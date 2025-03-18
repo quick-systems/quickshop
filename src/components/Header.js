@@ -44,6 +44,11 @@ export default function HeaderWrapper({ children }) {
 
   useEffect(() => {
     const handleScroll = () => {
+      if (menuOpen) {
+        setScrolling(false);
+        return;
+      }
+  
       if (window.scrollY > lastScrollY && window.scrollY > 50) {
         setScrolling(true);
       } else if (window.scrollY < lastScrollY) {
@@ -51,13 +56,13 @@ export default function HeaderWrapper({ children }) {
       }
       setLastScrollY(window.scrollY);
     };
-
+  
     window.addEventListener("scroll", handleScroll);
-
+  
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [lastScrollY]);
+  }, [lastScrollY, menuOpen]);  
 
   const [profileMenuToggle, setProfileMenuToggle] = useState(false);
 
