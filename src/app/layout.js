@@ -5,6 +5,8 @@ import Header from "@/components/Header";
 import Loader from "@/components/Loader";
 import SessionWrapper from "@/components/SessionWrapper";
 
+import { Analytics } from "@vercel/analytics/react"
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -39,6 +41,7 @@ export default function RootLayout({ children }) {
         </head>
         <body className="antialiased bg-black text-white">
           <Loader />
+          <Analytics />
           <div className="w-full h-screen">
             <Header />
             <div className="w-full h-screen ease-in-out">{children}</div>
