@@ -45,12 +45,12 @@ export default function HeaderWrapper({ children }) {
   useEffect(() => {
     const handleScroll = () => {
       if (window.scrollY > lastScrollY && window.scrollY > 50) {
-        setProfileMenuToggle(false);
-        setMenuOpen(false);
-        
-        setTimeout(() => {
-          setScrolling(true);
-        }, 250);
+        if(menuOpen) {
+          setScrolling(false);
+          return;
+        }
+
+        setScrolling(true);
       } else if (window.scrollY < lastScrollY) {
         setScrolling(false);
       }
