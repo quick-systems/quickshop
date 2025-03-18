@@ -44,13 +44,13 @@ export default function HeaderWrapper({ children }) {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (menuOpen) {
-        setScrolling(false);
-        return;
-      }
-  
       if (window.scrollY > lastScrollY && window.scrollY > 50) {
-        setScrolling(true);
+        setProfileMenuToggle(false);
+        setMenuOpen(false);
+        
+        setTimeout(() => {
+          setScrolling(true);
+        }, 250);
       } else if (window.scrollY < lastScrollY) {
         setScrolling(false);
       }
@@ -80,7 +80,7 @@ export default function HeaderWrapper({ children }) {
   };
   
   return (
-    <div className={`duration-300 ${scrolling ? "-translate-y-108 md:-translate-y-28" : "translate-y-0"} fixed w-full ${(menuOpen && profileMenuToggle) ? "!overflow-y-auto" : ""} ${menuOpen ? "h-[312px]" : "h-[105px]"} md:!h-auto p-5 flex flex-col md:flex-row overflow-y-hidden justify-between items-center z-[999] rounded-b-2xl md:rounded-none backdrop-blur-lg`}>
+    <div className={`fixed w-full duration-300 ${scrolling ? "-translate-y-108 md:-translate-y-28" : "translate-y-0"} ${(menuOpen && profileMenuToggle) ? "!overflow-y-auto" : ""} ${menuOpen ? "h-[312px]" : "h-[105px]"} md:!h-auto p-5 flex flex-col md:flex-row overflow-y-hidden justify-between items-center z-[999] rounded-b-2xl md:rounded-none backdrop-blur-lg md:overflow-y-visible`}>
       <div className="flex justify-between w-full md:w-auto items-center">
         <Link href="/" onClick={() => setMenuOpen(false)} className={`duration-800 ${logoLoaded ? "translate-y-0" : "-translate-y-24"}`}>
           <Image src="/logo.png" width={64} height={64} alt="quickshop logo" />
