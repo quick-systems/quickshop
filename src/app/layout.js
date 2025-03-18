@@ -4,7 +4,6 @@ import "./globals.css";
 import Header from "@/components/Header";
 import Loader from "@/components/Loader";
 import SessionWrapper from "@/components/SessionWrapper";
-import Head from "next/head";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -21,23 +20,28 @@ export const metadata = {
   description: "Create your own shop, for your server for FREE!",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1.0,
+};
+
 export default function RootLayout({ children }) {
   return (
     <SessionWrapper>
-      <html lang="en">
-        <Head>
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+        <head>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="true" />
-          <link href="https://fonts.googleapis.com/css2?family=Imperial+Script&family=Modak&family=Pacifico&family=Permanent+Marker&display=swap" rel="stylesheet" />
-        </Head>
-        <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
+          <link 
+            href="https://fonts.googleapis.com/css2?family=Imperial+Script&family=Modak&family=Pacifico&family=Permanent+Marker&display=swap" 
+            rel="stylesheet" 
+          />
+        </head>
+        <body className="antialiased bg-black text-white">
           <Loader />
-          <div className="w-full h-screen bg-black text-white">
+          <div className="w-full h-screen">
             <Header />
-            <div className="w-full h-screen ease-in-out">
-              {children}
-            </div>
+            <div className="w-full h-screen ease-in-out">{children}</div>
           </div>
         </body>
       </html>
