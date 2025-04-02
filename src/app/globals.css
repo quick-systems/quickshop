@@ -30,6 +30,17 @@
     scroll-behavior: smooth;
 }
 
+/* SELECTION */
+::-moz-selection {
+  background: #611aa8;
+  color: oklch(0.627 0.265 303.9);
+}
+::selection {
+  background: #611aa8;
+  color: oklch(0.627 0.265 303.9);
+}
+/* SELECTION */
+
 /* SCROLLBAR */
 ::-webkit-scrollbar {
   width: 10px;

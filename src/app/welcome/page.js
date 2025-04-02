@@ -8,7 +8,7 @@ export default function WelcomePage() {
 
     useEffect(() => {
         if (pathname !== "/welcome/basic" && pathname !== "/welcome/premium") {
-            router.replace("/welcome/basic");
+            router.replace("/");
         }
     }, [pathname, router]);
 }
