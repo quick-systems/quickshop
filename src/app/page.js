@@ -71,17 +71,17 @@ export default function Home() {
   }, [enableFontChange]);
 
   return (
-    <div className="bg-black">
+    <div className="bg-black overflow-x-clip">
       <div className="bg-black flex flex-col items-center justify-center h-full min-h-screen text-center">
         <div className="flex flex-col items-center font-bold">
-          <Image src="/logo.png" width={128} height={128} alt="quickshop logo" className={`duration-800 ${showLogo ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-12"} p-5`} />
-          <p className={`font-bold text-7xl`}>
-            <a className={`relative duration-800 ${showTitleThe ? "opacity-100 top-0" : "opacity-0 -top-12"}`}>The </a> 
-            <a className={`relative duration-800 ${showTitleFuture ? "opacity-100 top-0" : "opacity-0 -top-12"}`}>future </a> 
-            <a className={`relative duration-800 ${showTitleOf ? "opacity-100 top-0" : "opacity-0 -top-12"}`}>of </a> 
-            <a className={`relative duration-800 ${showTitleItemShops ? "opacity-100 top-0 " : "opacity-0 -top-12 "} ${enableFontChange ? fontClasses[currentFontIndex] : ""} font-black text-purple`}>item shops</a>
+          <Image src="/logo.png" width={128} height={128} alt="quickshop logo" className={`duration-800 ${showLogo ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} p-5`} />
+          <p className={`font-bold text-7xl text-white`}>
+            <a className={`relative duration-800 ${showTitleThe ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"}`}>The </a> 
+            <a className={`relative duration-800 ${showTitleFuture ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"}`}>future </a> 
+            <a className={`relative duration-800 ${showTitleOf ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"}`}>of </a> 
+            <a className={`relative duration-800 ${showTitleItemShops ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"} ${enableFontChange ? fontClasses[currentFontIndex] : ""} font-black text-purple`}>item shops</a>
           </p>
-          <Link href="#features" className={`duration-800 ${showFeaturesButton ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-12"} text-xl animate-btn-border hover:scale-110 mt-10 bg-[#11111180] hover:bg-[#222] py-2 px-5 rounded-4xl`}>
+          <Link href="#features" className={`duration-800 ${showFeaturesButton ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} text-xl animate-btn-border hover:scale-110 mt-10 bg-[#11111180] hover:bg-[#222] py-2 px-5 rounded-4xl`}>
             See more <FontAwesomeIcon className="bounce-arrow ml-2 font-black" icon={faArrowDown} />
           </Link>
         </div>

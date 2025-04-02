@@ -8,7 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 export default function FooterWrapper({ children }) {
     return (
-        <div className="w-full bg-[#111]/50 p-5 flex justify-between items-center">
+        <div className="footer w-full bg-[#111]/50 p-5 flex justify-between items-center">
             <Image src="/logo.png" width={64} height={64} alt="quickshop logo"/>  
             
             <div className="flex flex-row space-x-10"> 

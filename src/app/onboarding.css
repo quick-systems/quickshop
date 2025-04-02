@@ -1,0 +1,13 @@
+.category-hidden {
+    transform: translateX(-200px);
+    filter: blur(8px);
+    opacity: 0;
+    transition: .3s;
+}
+
+.category-not-shown {
+    transform: translateX(200px);
+    filter: blur(8px);
+    opacity: 0;
+    transition: .3s;
+}
