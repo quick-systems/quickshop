@@ -1,3 +1,10 @@
+"use client";
+import { useEffect, useState } from "react";
+
 export default function BasicOnboarding() {
-    return <div>Basic Onboarding Content</div>;
+    const [showHello, setShowHello] = useState(false);
+
+    return (
+        <div>Basic Onboarding Content</div>
+    );
 }
