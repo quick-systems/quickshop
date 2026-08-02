@@ -1,0 +1,159 @@
+/**
+ * quickshop documentation content.
+ *
+ * One flat, ordered list of articles grouped into sections. The docs shell
+ * builds the sidebar, search index and table of contents from this, so adding a
+ * page is just adding an entry here.
+ *
+ * Each block: { type: "p" | "steps" | "code" | "note", ... }
+ */
+export const DOCS = [
+  {
+    section: "Getting started",
+    slug: "introduction",
+    title: "Introduction",
+    summary: "What quickshop is and how selling works.",
+    blocks: [
+      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft is supported today, with more games coming." },
+      { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. quickshop takes a small percentage of each sale." },
+      { type: "note", text: "You will need a Discord account to sign in, a Stripe account that can accept payments in your country, and a server you control." },
+    ],
+  },
+  {
+    section: "Getting started",
+    slug: "create-a-shop",
+    title: "Create a shop",
+    summary: "Open your first shop in a minute.",
+    blocks: [
+      { type: "p", text: "Sign in with Discord, then open the dashboard and create a shop." },
+      {
+        type: "steps",
+        items: [
+          "Open the dashboard and click New shop.",
+          "Give the shop a name your players will recognise.",
+          "Pick the currency you want to charge in. You can change it later.",
+        ],
+      },
+      { type: "p", text: "You can run more than one shop from the same account - one per server, for example." },
+    ],
+  },
+  {
+    section: "Getting started",
+    slug: "connect-stripe",
+    title: "Connect Stripe",
+    summary: "Set up payouts before you sell.",
+    blocks: [
+      { type: "p", text: "Open Payments in the dashboard and connect a Stripe account. Nothing can be sold until this is done, because payments go straight to your account." },
+      { type: "note", text: "quickshop never sees your card details or Stripe API keys. Onboarding happens on Stripe, and you connect your own account." },
+      { type: "p", text: "If Stripe shows your account as in review after you finish, that is Stripe checking your details, not something you need to fix. It usually clears within a day." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "add-products",
+    title: "Add products",
+    summary: "Create the items players can buy.",
+    blocks: [
+      { type: "p", text: "In a shop, open Products and add an item. Each product has a name, a price, and the command your server runs to deliver it." },
+      {
+        type: "steps",
+        items: [
+          "Name - what the player sees, e.g. \"VIP rank\".",
+          "Price - in your shop's currency.",
+          "Action - the console command that delivers the purchase.",
+        ],
+      },
+      { type: "p", text: "In the action, {player} is replaced with the buyer's nickname when the command runs. For example:" },
+      { type: "code", text: "lp user {player} parent add vip" },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "promo-codes",
+    title: "Promo codes",
+    summary: "Give discounts with codes.",
+    blocks: [
+      { type: "p", text: "Each shop can have promo codes with a percentage discount. Open Promo codes in the shop, set a code and a discount, and optionally a usage limit." },
+      { type: "p", text: "Players enter the code at checkout and the discount is applied before payment." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "themes",
+    title: "Themes",
+    summary: "Change how your storefront looks.",
+    blocks: [
+      { type: "p", text: "Open Themes to browse available storefront themes and install one on a shop. Some themes are Pro only." },
+      { type: "note", text: "Choosing a theme is the final step of setting up a shop - a shop is not live until it has one." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "install-plugin",
+    title: "Install the plugin",
+    summary: "Connect your server to quickshop.",
+    blocks: [
+      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders, and runs their commands. Download the latest release, drop it in your plugins folder, and restart the server." },
+      {
+        type: "steps",
+        items: [
+          "Copy an API credential from your Account page.",
+          "Copy the shop ID from the shop's page.",
+          "Paste both into the plugin config file.",
+          "Restart the server.",
+        ],
+      },
+      { type: "note", text: "Keep your API credential secret. You can revoke and regenerate it any time from your Account page." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "delivery",
+    title: "How delivery works",
+    summary: "What happens after a purchase.",
+    blocks: [
+      { type: "p", text: "When a player pays, quickshop records the order. The plugin claims undelivered orders for your shop, runs each product's action on the server, and marks the order delivered so it never runs twice." },
+      { type: "p", text: "If your server is offline when someone buys, the order waits. It is delivered the next time the plugin polls." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "server-modes",
+    title: "Server modes & networks",
+    summary: "Route orders across a BungeeCord/Waterfall network.",
+    blocks: [
+      { type: "p", text: "Running a proxy network (BungeeCord or Waterfall) with several backend servers - SkyBlock, BedWars and so on? Open Modes in the shop and add a mode for each. Give it a name, a logo, and the internal address of that backend server." },
+      { type: "p", text: "Assign each product to a mode with its Server mode field. When a player buys, the order is routed to that mode's server, so a SkyBlock rank runs on the SkyBlock server and nowhere else. Shoppers pick a mode on your store page before they browse." },
+      {
+        type: "steps",
+        items: [
+          "Open Modes and add one mode per backend server, each with its internal address (for example 10.0.0.5:25565).",
+          "Install the plugin on every backend server.",
+          "In each server's config, set serverInternalIp to that server's internal address - it must match the mode exactly.",
+          "Set each product's Server mode to the mode it belongs to.",
+        ],
+      },
+      { type: "note", text: "A single server needs none of this - leave Modes empty and serverInternalIp blank, and every order is delivered on that one server." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "player-count",
+    title: "Live player count",
+    summary: "Show how many players are online.",
+    blocks: [
+      { type: "p", text: "In a shop's Settings, set the Network address - the public address players join (your proxy, for example play.yourserver.net). Your store page then shows a live player count and a copy-the-address button, refreshed automatically. Leave it blank to hide both." },
+    ],
+  },
+  {
+    section: "Money",
+    slug: "fees-and-payouts",
+    title: "Fees and payouts",
+    summary: "What you pay and how you get paid.",
+    blocks: [
+      { type: "p", text: "Opening a shop is free. quickshop takes a percentage of each sale, shown on the pricing section and in your dashboard. Stripe charges its own processing fee on top, taken from your Stripe balance." },
+      { type: "p", text: "Stripe pays your balance out to your bank automatically on its normal schedule. There are no payout requests and no waiting on quickshop." },
+      { type: "note", text: "You are the seller of record for everything sold through your shop, so refunds and chargebacks are handled in your Stripe dashboard." },
+    ],
+  },
+];

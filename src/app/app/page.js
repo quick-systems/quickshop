@@ -1,44 +1,301 @@
 "use client";
 
+import Image from "next/image";
 import { signIn, useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { usePopup } from "@/components/PopUpContext";
 
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faArrowRight, faClock, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { StatTileSkeleton, RowSkeleton } from "@/components/Skeleton";
+import { formatMoney } from "@/lib/currencies";
+
+function StatTile({ label, value, hint, progress }) {
+  const pct = Math.max(0, Math.min(100, progress * 100));
+
+  return (
+    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+      <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">{label}</p>
+      <p className="mt-4 text-3xl font-black text-white">{value}</p>
+      <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/5">
+        <div
+          className="h-full rounded-full bg-purple-500 duration-700 ease-out"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      {hint && <p className="mt-3 text-xs font-medium text-white/30">{hint}</p>}
+    </div>
+  );
+}
+
 export default function App() {
-    const { data: session, status } = useSession();
-    const router = useRouter();
-    const [elapsedTime, setElapsedTime] = useState(0);
+  const { data: session, status } = useSession();
+  const { showPopup } = usePopup();
 
-    useEffect(() => {
-        if (status === "authenticated") return;
-        if (status === "loading") return;
+  const [mounted, setMounted] = useState(false);
 
-        const interval = setInterval(() => {
-            setElapsedTime((prev) => {
-                if (prev >= 1000) { 
-                    signIn("discord", { callbackUrl: window.location.href });
-                    clearInterval(interval);
-                }
-                return prev + 500; 
-            });
-        }, 500);
+  const [stats, setStats] = useState({});
+  const [loadingStats, setLoadingStats] = useState(true);
 
-        return () => clearInterval(interval); 
-    }, [status]);
+  const [orders, setOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
 
-    if (status === "loading") {
-        return (
-            <div className="flex flex-col w-full min-h-screen text-center justify-center items-center">
-                <div className="loader"></div>
-            </div>
-        );
+  const [shops, setShops] = useState([]);
+  const [maxShops, setMaxShops] = useState(0);
+  const [loadingShops, setLoadingShops] = useState(true);
+
+  const [stripeReady, setStripeReady] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMounted(true), 60);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      signIn("discord", { callbackUrl: "/app" });
+      return;
     }
 
+    if (status === "authenticated" && session?.user?.email) {
+      fetch(
+        "/api/account/stats"
+      )
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data.error && data.stats && typeof data.stats === "object") {
+            setStats(data.stats);
+            setMaxShops(data.account_type === "basic" ? 10 : 500);
+
+          }
+          setLoadingStats(false);
+        })
+        .catch(() => setLoadingStats(false));
+
+      fetch("/api/orders?limit=5")
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data.error && Array.isArray(data.orders)) {
+            setOrders(data.orders);
+          }
+          setLoadingOrders(false);
+        })
+        .catch(() => setLoadingOrders(false));
+
+      fetch("/api/stripe/status")
+        .then((res) => res.json())
+        .then((data) => {
+          // Only nag when payments are actually set up on this instance.
+          if (data.configured !== false) setStripeReady(Boolean(data.ready));
+        })
+        .catch(() => {});
+
+      fetch(
+        "/api/shops"
+      )
+        .then((res) => res.json())
+        .then((data) => {
+          if (!data.error && Array.isArray(data.shops)) {
+            setShops(data.shops);
+          }
+          setLoadingShops(false);
+        })
+        .catch(() => setLoadingShops(false));
+    }
+  }, [status, session?.user?.email, showPopup]);
+
+  function formatUnixTimestamp(timestamp) {
+    const date = new Date(Number(timestamp) * 1000);
+    const pad = (n) => n.toString().padStart(2, "0");
+    return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} at ${pad(
+      date.getHours()
+    )}:${pad(date.getMinutes())}`;
+  }
+
+  if (status === "loading") {
     return (
-        <div className="flex flex-col w-full min-h-screen text-center justify-center items-center">
-            <h1>Welcome</h1>
-            <p>{session?.user?.name}</p>
-        </div>
+      <div className="flex items-center justify-center h-screen md:pl-72">
+        <div className="loader"></div>
+      </div>
     );
+  }
+
+  if (status === "unauthenticated") {
+    return (
+      <div className="flex items-center justify-center h-screen md:pl-72">
+        <p className="text-white/40">Redirecting to Discord login...</p>
+      </div>
+    );
+  }
+
+  const earned = Number(stats.earned || 0);
+
+  return (
+    <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
+      <div
+        className={`mx-auto flex w-full max-w-5xl flex-col gap-4 transition-[opacity,transform] duration-500 ${
+          mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+        }`}
+      >
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs tracking-[0.3em] text-purple-500">DASHBOARD</p>
+            <h1 className="mt-3 text-3xl font-black text-white">
+              Hello, {session?.user?.name}
+            </h1>
+          </div>
+          <Link
+            href="/app/new"
+            className="rounded-xl bg-purple px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
+          >
+            <FontAwesomeIcon icon={faPlus} className="mr-2 text-xs" /> New shop
+          </Link>
+        </div>
+
+        {!stripeReady && (
+          <Link
+            href="/app/wallet"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500"
+          >
+            <div>
+              <p className="font-bold text-white">Connect Stripe to start getting paid</p>
+              <p className="mt-1 text-sm font-medium text-white/40">
+                Your shops cannot take payments until your Stripe account is connected.
+              </p>
+            </div>
+            <span className="flex items-center gap-2 text-sm font-bold text-purple-500">
+              Set up payments
+              <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
+            </span>
+          </Link>
+        )}
+
+        {loadingStats ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatTileSkeleton />
+            <StatTileSkeleton />
+            <StatTileSkeleton />
+          </div>
+        ) : !stats || Object.keys(stats).length === 0 ? (
+          <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 text-sm font-medium text-white/40">
+            Couldn't fetch statistics.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatTile
+              label="YOUR SHOPS"
+              value={`${stats.shops ?? 0}/${maxShops}`}
+              hint={maxShops === 10 ? "Upgrade to Pro for unlimited shops" : "Pro plan"}
+              progress={maxShops ? (stats.shops ?? 0) / maxShops : 0}
+            />
+            <StatTile
+              label="PRODUCTS SOLD"
+              value={stats.products_sold ?? 0}
+              hint="All time"
+              progress={Math.min(1, (stats.products_sold ?? 0) / 500)}
+            />
+            <StatTile
+              label="EARNED"
+              value={`$${earned.toFixed(2)}`}
+              hint="Across all your shops"
+              progress={1}
+            />
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+          <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 lg:col-span-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-white">
+                Your shops{" "}
+                <span className="ml-1 font-mono text-sm font-normal text-white/30">
+                  {stats.shops ?? 0}/{maxShops}
+                </span>
+              </h2>
+            </div>
+
+            <div className="mt-6 grid max-h-96 gap-2 overflow-y-auto">
+              {loadingShops && (
+                <>
+                  <RowSkeleton />
+                  <RowSkeleton />
+                </>
+              )}
+              {!loadingShops && shops.length === 0 && (
+                <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/30">
+                  You have no shops yet.
+                </p>
+              )}
+              {shops.map((shop) => (
+                <Link
+                  key={shop.id}
+                  href={`/app/shop/${shop.id}`}
+                  className="group flex items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40"
+                >
+                  <Image
+                    src={shop.logo ? `/api/image/?url=${encodeURIComponent(shop.logo)}` : "/logo-2.png"}
+                    width={40}
+                    height={40}
+                    alt=""
+                    className="h-10 w-10 rounded-full object-cover"
+                    unoptimized={!!shop.logo}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-bold text-white">{shop.name}</p>
+                    <p className="truncate font-mono text-xs text-white/30">{shop.id}</p>
+                  </div>
+                  <span className="flex items-center gap-2 text-sm font-bold text-white/50 transition-colors duration-200 group-hover:text-purple-500">
+                    Manage
+                    <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-[color,translate] duration-300 group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 lg:col-span-2">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-white">Last orders</h2>
+              <Link
+                href="/app/orders"
+                className="text-sm font-bold text-white/50 transition-colors duration-200 hover:text-purple-500"
+              >
+                See all
+              </Link>
+            </div>
+
+            <div className="mt-6 grid gap-2">
+              {loadingOrders && (
+                <>
+                  <RowSkeleton />
+                  <RowSkeleton />
+                </>
+              )}
+              {!loadingOrders && orders.length === 0 && (
+                <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/30">
+                  No orders yet.
+                </p>
+              )}
+              {orders.map((order) => (
+                <Link
+                  key={order.id}
+                  href={`/app/shop/${order.shop_id}/orders/${order.id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40"
+                >
+                  <span className="flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
+                    <FontAwesomeIcon icon={faClock} />
+                    <span className="truncate">{formatUnixTimestamp(order.date)}</span>
+                  </span>
+                  <span className="shrink-0 font-bold text-white">
+                    {formatMoney(order.price, order.currency)}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

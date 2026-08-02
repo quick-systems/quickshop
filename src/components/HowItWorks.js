@@ -1,231 +1,120 @@
 "use client";
-import { useEffect, useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
-import { faDollarSign, faMoneyBill, faWallet } from "@fortawesome/free-solid-svg-icons";
+import { faCreditCard, faBuildingColumns } from "@fortawesome/free-solid-svg-icons";
 
-export default function HowItWorksWrapper({ children }) {
-    const [checkoutBtnDisabled, setCheckoutBtnDisabled] = useState(false);
-    const [stripeBtnReacted, setStripeBtnReacted] = useState(false);
-    const [moveTheMoney, setMoveTheMoney] = useState(false);
-    const [moneyInWallet, setMoneyInWallet] = useState(false);
-  
-    const animateWorks = () => {
-      if(checkoutBtnDisabled) return;
-      setCheckoutBtnDisabled(true)
-  
-      // first - line
-      const toStripeLine = document.querySelector('#line-toStripe-top');
-      const stripeBtn = document.querySelector('#stripeBtn');
-      
-      const toQuickshopLineWrapper = document.querySelector('#line-toQuickshop');
-      const toQuickshopLine = document.querySelector('#line-toQuickshop-top');
+const STEPS = [
+  {
+    num: "01",
+    title: "Player checks out",
+    text: "A player picks an item from your shop and pays in seconds through Stripe's fast & secure checkout.",
+  },
+  {
+    num: "02",
+    title: "We handle the order",
+    text: "quickshop confirms the payment and delivers the item on your server automatically.",
+  },
+  {
+    num: "03",
+    title: "You get paid",
+    text: "Your earnings land straight in your bank account as a payout.",
+  },
+];
 
-      const toQuickshopLine2Wrapper = document.querySelector('#line-toQuickshop2');
-      const toQuickshopLine2 = document.querySelector('#line-toQuickshop2-top');
+function Node({ active, icon, image, label }) {
+  return (
+    <div className={`hiw-node ${active ? "on" : ""}`}>
+      <span className="hiw-node-icon">
+        {image ? (
+          <Image src={image} width={18} height={18} alt="" />
+        ) : (
+          <FontAwesomeIcon icon={icon} className="text-sm" />
+        )}
+      </span>
+      {label}
+    </div>
+  );
+}
 
-      const toQuickshopLine3Wrapper = document.querySelector('#line-toQuickshop3');
-      const toQuickshopLine3 = document.querySelector('#line-toQuickshop3-top');
+export default function HowItWorks() {
+  const sectionRef = useRef(null);
+  const [stage, setStage] = useState(0);
 
-      const quickshopBtn = document.querySelector('#quickshopBtn');
+  useEffect(() => {
+    const onScroll = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const total = el.offsetHeight - window.innerHeight;
+      if (total <= 0) return;
+      const progress = Math.min(1, Math.max(0, -el.getBoundingClientRect().top / total));
+      setStage(Math.min(STEPS.length - 1, Math.floor(progress * STEPS.length)));
+    };
 
-      const linePayoutWrapper = document.querySelector('#line-payout');
-      const linePayout = document.querySelector('#line-payout-top');
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
-      const payoutWidget = document.querySelector('#payout-widget');
-      toStripeLine.classList.add("h-24");
-      setTimeout(() => {
-        toStripeLine.classList.add("!top-24");
-        
-        setTimeout(() => {
-          toStripeLine.classList.add("hidden");
+  return (
+    <div id="how-it-works" ref={sectionRef} className="relative bg-black h-[300vh]">
+      <div className="sticky top-0 flex h-screen flex-col items-center justify-center px-6 py-20">
+        <div className="w-full max-w-5xl">
+          <div className="text-center">
+            <p className="font-mono text-xs tracking-[0.3em] text-purple-500">HOW IT WORKS</p>
+            <h2 className="mt-4 text-4xl md:text-5xl font-black text-white">From checkout to payout</h2>
+          </div>
 
-          setTimeout(() => {
-            stripeBtn.classList.add("!bg-[#5433ff]");
-            stripeBtn.classList.add("!text-white");
-            setTimeout(() => {
-                setStripeBtnReacted(true);
-                setTimeout(() => {
-                    setMoveTheMoney(true);
-                    setTimeout(() => {
-                        setMoneyInWallet(true);
-                        toQuickshopLineWrapper.classList.remove("!opacity-0");
-                        toQuickshopLine2Wrapper.classList.remove("!opacity-0");
-                        toQuickshopLine3Wrapper.classList.remove("!opacity-0");
-                        quickshopBtn.classList.remove("!opacity-0");
-                        setTimeout(() => {
-                            toQuickshopLine.classList.add("w-24");
-                            setTimeout(() => {
-                                toQuickshopLine.classList.add("!left-24");
-                                setTimeout(() => {
-                                    toQuickshopLine.classList.add("hidden");
-                                    toQuickshopLine2.classList.add("!bottom-0");
-                                    setTimeout(() => {
-                                        toQuickshopLine2.classList.remove("!bottom-0");
-                                        toQuickshopLine2.classList.add("bottom-24");
-                                        setTimeout(() => {
-                                            toQuickshopLine2.classList.add("hidden")
-                                            toQuickshopLine3.classList.add("w-12");
-                                            setTimeout(() => {
-                                                toQuickshopLine3.classList.add("left-12");
-                                                linePayoutWrapper.classList.remove('!opacity-0');
-                                                setTimeout(() => {
-                                                    toQuickshopLine3.classList.add("hidden")
-                                                    setTimeout(() => {
-                                                        quickshopBtn.classList.add('!bg-purple-500');
-                                                        quickshopBtn.classList.add('!text-white');
-                                                        setTimeout(() => {
-                                                          linePayout.classList.add('w-12');
-                                                          setTimeout(() => {
-                                                            linePayout.classList.add('!left-12');
-                                                            payoutWidget.classList.add('!opacity-100');
-                                                            payoutWidget.classList.add('!scale-100');
-                                                            setTimeout(() => {
-                                                              // reverse
-                                                              payoutWidget.classList.remove('!scale-100');
-                                                              payoutWidget.classList.remove('!opacity-100');
-                                                              linePayout.classList.remove('!left-12');
-                                                              setTimeout(() => {
-                                                                linePayout.classList.remove('w-12');
-                                                                setTimeout(() => {
-                                                                  quickshopBtn.classList.remove('!bg-purple-500');
-                                                                  quickshopBtn.classList.remove('!text-white');
-                                                                  setTimeout(() => {
-                                                                    toQuickshopLine3.classList.remove("hidden")
-                                                                    setTimeout(() => {
-                                                                      toQuickshopLine3.classList.remove("left-12");
-                                                                      linePayoutWrapper.classList.add('!opacity-0');
-                                                                      setTimeout(() => {
-                                                                        toQuickshopLine2.classList.remove("hidden")
-                                                                        toQuickshopLine3.classList.remove("w-12");
-                                                                        setTimeout(() => {
-                                                                          toQuickshopLine2.classList.add("!bottom-0");
-                                                                          toQuickshopLine2.classList.remove("bottom-24");
-                                                                          setTimeout(() => {
-                                                                            toQuickshopLine.classList.remove("hidden");
-                                                                            toQuickshopLine2.classList.remove("!bottom-0");
-                                                                            setTimeout(() => {
-                                                                              toQuickshopLine.classList.remove("!left-24");
-                                                                              setTimeout(() => {
-                                                                                toQuickshopLine.classList.remove("w-24");
-                                                                                setTimeout(() => {
-                                                                                  setMoneyInWallet(false);
-                                                                                  toQuickshopLineWrapper.classList.add("!opacity-0");
-                                                                                  toQuickshopLine2Wrapper.classList.add("!opacity-0");
-                                                                                  toQuickshopLine3Wrapper.classList.add("!opacity-0");
-                                                                                  quickshopBtn.classList.add("!opacity-0");
-                                                                                  setTimeout(() => {
-                                                                                    setMoveTheMoney(false);
-                                                                                    setTimeout(() => {
-                                                                                      setStripeBtnReacted(false);
-                                                                                      setTimeout(() => {
-                                                                                        stripeBtn.classList.remove("!bg-[#5433ff]");
-                                                                                        stripeBtn.classList.remove("!text-white");
-                                                                                        setTimeout(() => {
-                                                                                          toStripeLine.classList.remove("hidden");
-                                                                                          setTimeout(() => {
-                                                                                            toStripeLine.classList.remove("!top-24");
-                                                                                            setTimeout(() => {
-                                                                                              toStripeLine.classList.remove("h-24");
-                                                                                              setTimeout(() => {
-                                                                                                setCheckoutBtnDisabled(false);
-                                                                                                setTimeout(() => {
-                                                                                                  animateWorks();
-                                                                                                }, 500);
-                                                                                              }, 250);
-                                                                                            }, 250);
-                                                                                          }, 250);
-                                                                                        }, 250);
-                                                                                      }, 250);
-                                                                                    }, 250);
-                                                                                  }, 250);
-                                                                                }, 250);
-                                                                              }, 250);
-                                                                            }, 250);
-                                                                          }, 250);
-                                                                        }, 250);
-                                                                      }, 250);
-                                                                    }, 250);
-                                                                  }, 250);
-                                                                }, 250);
-                                                              }, 250);
-                                                            }, 5000);
-                                                          }, 250);
-                                                        }, 500);
-                                                    }, 500);
-                                                }, 250);
-                                            }, 250);
-                                        }, 250);
-                                    }, 250);
-                                }, 250);
-                            }, 250);
-                        }, 250);
-                    }, 500);
-                }, 500);
-            }, 500);
-          }, 250);
-        }, 500);
-      }, 250);
-    };  
+          <div className="mt-12 grid grid-cols-1 items-center gap-10 md:mt-16 md:grid-cols-2 md:gap-16">
+            <div className="flex flex-col items-center md:items-start md:pl-10">
+              <Node active={stage >= 0} icon={faCreditCard} label="Checkout" />
+              <div className={`hiw-vline ${stage >= 0 ? "on" : ""}`}><div /></div>
+              <Node active={stage >= 0} icon={faStripe} label="Stripe" />
+              <div className={`hiw-vline ${stage >= 1 ? "on" : ""}`}><div /></div>
+              <Node active={stage >= 1} image="/logo-2.png" label="quickshop" />
+              <div className={`hiw-vline ${stage >= 2 ? "on" : ""}`}><div /></div>
+              <Node active={stage >= 2} icon={faBuildingColumns} label="Your bank" />
 
-    useEffect(() => {
-      animateWorks();
-    }, []);
-
-    return (
-        <div className="card-center hidden md:block mt-5 w-164 h-82 items-normal justify-normal">
-          <div>
-            <button
-              onClick={animateWorks}
-              disabled={checkoutBtnDisabled}
-              className={`${checkoutBtnDisabled ? "cursor-not-allowed pointer-events-none bg-white/50" : "cursor-pointer"} duration-150 bg-white text-black rounded-xl font-bold px-4 py-2 text-lg active:scale-90`}
-            >
-              Checkout
-            </button>
-            <div id="line-toStripe" className="duration-300 h-24 w-1 ml-13 bg-[#222]/50 overflow-hidden">
-              <div id="line-toStripe-top" className="duration-300 bg-purple-500 w-full h-0 relative top-0"></div>
-            </div>
-            <button
-              id="stripeBtn"
-              className={`bg-white text-black cursor-not-allowed pointer-events-none duration-300 rounded-xl font-bold px-10 py-2 text-2xl active:scale-90`}
-            >
-                <FontAwesomeIcon icon={stripeBtnReacted ? faMoneyBill : faStripe} className={`${stripeBtnReacted ? "rotate-360" : "duration-300 rotate-0"} z-2 relative ${moveTheMoney ? "text-purple-500 duration-800 top-20" : "duration-300 top-0"} ${moneyInWallet ? "!duration-0 opacity-0" : "opacity-100"}`}  />
-            </button>
-            <button
-                id="wallet"
-                className={`${moneyInWallet ? "bg-white text-purple-500" : "bg-black text-transparent"} cursor-not-allowed pointer-events-none absolute top-56 left-0 duration-300 rounded-xl font-bold px-10 py-2 text-2xl active:scale-90`}
-            >
-                <FontAwesomeIcon icon={faWallet}/>
-            </button>
-            <div id="line-toQuickshop" className="duration-300 h-1 w-24 ml-26 mt-15 bg-[#222]/50 overflow-hidden opacity-100 !opacity-0">
-              <div id="line-toQuickshop-top" className="duration-300 bg-purple-500 h-full w-0 relative left-0"></div>
-            </div>
-            <div id="line-toQuickshop2" className="duration-300 h-24 w-1 ml-49 -mt-25 bg-[#222]/50 overflow-hidden opacity-100 !opacity-0">
-                <div id="line-toQuickshop2-top" className="duration-300 bg-purple-500 h-24 w-full relative -bottom-24"></div>
-            </div>
-            <div id="line-toQuickshop3" className="duration-300 h-1 w-24 ml-49 -mt-25 bg-[#222]/50 overflow-hidden opacity-100 !opacity-0">
-                <div id="line-toQuickshop3-top" className="duration-300 bg-purple-500 h-full w-0 relative left-0"></div>
+              <div
+                className={`hiw-toast mt-4 w-56 rounded-xl border border-white/10 bg-[#0d0d0f] px-4 py-3 text-left ${
+                  stage >= 2 ? "on" : ""
+                }`}
+              >
+                <p className="text-xs font-bold tracking-wide text-purple-500">PAYOUT SENT</p>
+                <p className="mt-1 text-sm font-bold text-white">
+                  payout #123 <span className="text-purple-500">+$293.49</span>
+                </p>
+              </div>
             </div>
 
-            <button
-                id="quickshopBtn"
-                className={`bg-white text-black cursor-not-allowed pointer-events-none absolute top-30 left-62 duration-300 rounded-xl font-bold px-5 text-2xl active:scale-90 !opacity-0 opacity-100`}
-            ><Image src="/logo-2.png" width={64} height={64} alt="quickshop logo"/></button>
-
-            <div id="line-payout" className="duration-300 h-1 w-12 ml-88 -mt-1 bg-[#222]/50 overflow-hidden opacity-100 !opacity-0">
-                <div id="line-payout-top" className="duration-300 bg-purple-500 h-full w-0 relative left-0"></div>
+            <div className="hidden md:flex flex-col gap-8">
+              {STEPS.map((s, i) => (
+                <div
+                  key={s.num}
+                  className={`border-l-2 pl-6 duration-300 ${
+                    stage === i ? "border-purple-500 opacity-100" : "border-white/10 opacity-40"
+                  }`}
+                >
+                  <span className="font-mono text-xs tracking-[0.3em] text-purple-500">{s.num}</span>
+                  <h3 className="mt-2 text-xl font-bold text-white">{s.title}</h3>
+                  <p className="mt-2 max-w-md text-base font-medium text-white/50">{s.text}</p>
+                </div>
+              ))}
             </div>
 
-            <div id="payout-widget" className="animate-pulse bg-[#111] border border-purple-500/50 p-5 w-72 h-32 absolute left-98 top-22 rounded-2xl opacity-0 duration-300">
-              <h1 className="font-black text-lg text-purple-500">Bank • Money Received</h1>
-              <h2 className="font-bold">quickshop • Payout no 123</h2>
-              <h3 className="text-xl font-black text-purple-500">293.49 <FontAwesomeIcon icon={faDollarSign} className="spin-animation"/></h3>
+            <div key={stage} className="step-swap border-l-2 border-purple-500 pl-5 text-left md:hidden">
+              <span className="font-mono text-xs tracking-[0.3em] text-purple-500">{STEPS[stage].num}</span>
+              <h3 className="mt-2 text-lg font-bold text-white">{STEPS[stage].title}</h3>
+              <p className="mt-2 text-base font-medium text-white/50">{STEPS[stage].text}</p>
             </div>
           </div>
         </div>
-    );
+      </div>
+    </div>
+  );
 }
