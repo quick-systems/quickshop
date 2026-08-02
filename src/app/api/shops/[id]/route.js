@@ -1,0 +1,174 @@
+import { prisma } from "@/lib/prisma";
+import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { isCurrency } from "@/lib/currencies";
+import { deleteFromR2 } from "@/lib/r2";
+import { convertRate } from "@/lib/fx";
+
+
+/** Replaces shops/get.php. */
+export async function GET(request, { params }) {
+  const { user, error } = await requireUser();
+  if (error) return error;
+
+  const { id } = await params;
+  const shop = await prisma.shop.findFirst({
+    where: { id, ownerId: user.id },
+    select: {
+      id: true,
+      name: true,
+      logo: true,
+      theme: true,
+      currency: true,
+      game: true,
+      networkIp: true,
+      onboardingCompleted: true,
+      _count: { select: { products: true, orders: true } },
+    },
+  });
+
+  if (!shop) return fail("Unknown shop", 404);
+
+  // Earnings are derived rather than stored, so they cannot drift.
+  const [total, today, week, month] = await Promise.all([
+    prisma.order.aggregate({ where: { shopId: id }, _sum: { price: true } }),
+    prisma.order.aggregate({
+      where: { shopId: id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+      _sum: { price: true },
+    }),
+    prisma.order.aggregate({
+      where: { shopId: id, createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+      _sum: { price: true },
+    }),
+    prisma.order.aggregate({
+      where: { shopId: id, createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
+      _sum: { price: true },
+    }),
+  ]);
+
+  const sum = (result) => Number(result._sum.price ?? 0).toFixed(2);
+
+  return ok({
+    shop: {
+      ...shop,
+      onboarding_completed: shop.onboardingCompleted,
+      total_earned: sum(total),
+      earned_today: sum(today),
+      earned_7d: sum(week),
+      earned_30d: sum(month),
+    },
+  });
+}
+
+/** Replaces shops/update.php. */
+export async function PATCH(request, { params }) {
+  const { user, error } = await requireUser();
+  if (error) return error;
+
+  const { id } = await params;
+  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true });
+  if (!current) return fail("Unknown shop", 404);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return fail("Body must be JSON");
+  }
+
+  const data = {};
+  let oldLogo = null;
+
+  if (typeof body?.name === "string") {
+    const name = body.name.trim();
+    if (!name) return fail("Give the shop a name");
+    data.name = name;
+  }
+  if (body?.logo !== undefined) {
+    data.logo = body.logo?.trim() || null;
+    // Remember the previous logo so we can free the storage after saving.
+    if (data.logo !== current.logo) oldLogo = current.logo;
+  }
+  if (body?.theme !== undefined) {
+    const themeId = body.theme?.trim() || null;
+
+    // Pro-only themes are gated here, not just hidden in the UI, so the check
+    // cannot be skipped by calling the API directly.
+    if (themeId) {
+      const theme = await prisma.theme.findUnique({
+        where: { id: themeId },
+        select: { id: true, proOnly: true },
+      });
+      if (!theme) return fail("Unknown theme", 404);
+      if (theme.proOnly && user.accountType !== "PRO") {
+        return fail("This theme is available on the Pro plan", 403);
+      }
+    }
+
+    data.theme = themeId;
+    // Choosing a theme is the last step of setup.
+    if (themeId) data.onboardingCompleted = true;
+  }
+  let convertFrom = null;
+  if (body?.currency !== undefined) {
+    const currency = String(body.currency).toUpperCase();
+    if (!isCurrency(currency)) return fail("Unsupported currency");
+    data.currency = currency;
+    // Remember the old currency so product prices can be converted after saving.
+    if (currency !== current.currency) convertFrom = current.currency;
+  }
+  if (body?.networkIp !== undefined) {
+    const networkIp = String(body.networkIp || "").trim();
+    if (networkIp.length > 100) return fail("Network address is too long");
+    data.networkIp = networkIp || null;
+  }
+
+  if (Object.keys(data).length === 0) return fail("Nothing to update");
+
+  const shop = await prisma.shop.update({
+    where: { id },
+    data,
+    select: { id: true, name: true, logo: true, theme: true, currency: true, networkIp: true },
+  });
+
+  // Free the old image after the new one is saved. Best-effort - a storage
+  // hiccup must not fail the save.
+  if (oldLogo) deleteFromR2(oldLogo);
+
+  // Currency changed: convert every product price at today's rate so the
+  // numbers still mean the same amount of money.
+  let converted = 0;
+  if (convertFrom) {
+    const rate = await convertRate(convertFrom, data.currency);
+    if (rate && rate > 0 && rate !== 1) {
+      const products = await prisma.product.findMany({ where: { shopId: id }, select: { id: true, price: true } });
+      await Promise.all(
+        products.map((p) =>
+          prisma.product.update({
+            where: { id: p.id },
+            data: { price: Math.round(Number(p.price) * rate * 100) / 100 },
+          })
+        )
+      );
+      converted = products.length;
+    }
+  }
+
+  return ok({ shop, converted });
+}
+
+/** Replaces shops/delete.php. */
+export async function DELETE(request, { params }) {
+  const { user, error } = await requireUser();
+  if (error) return error;
+
+  const { id } = await params;
+  const shop = await requireShop(id, user.id, { id: true, logo: true });
+  if (!shop) return fail("Unknown shop", 404);
+
+  await prisma.shop.delete({ where: { id } });
+
+  // The shop's logo is now orphaned - clean it up.
+  if (shop.logo) deleteFromR2(shop.logo);
+
+  return ok({ deleted: true });
+}

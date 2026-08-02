@@ -97,7 +97,7 @@ export default function PremiumOnboarding() {
     };
 
     return (
-        <div className="flex flex-col items-center justify-center text-center overflow-hidden">
+        <div className="relative w-full min-h-[600px] flex flex-col items-center justify-center text-center overflow-hidden">
             <h1 className={`${showHello ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} duration-800 flex items-center font-black text-purple-500 text-6xl`}>
                 Hello
                 <Image src="/hello.gif" width={64} height={64} alt="Hello Emoji" />
@@ -105,20 +105,20 @@ export default function PremiumOnboarding() {
             <p className={`text-3xl mt-4 font-semibold`}>
                 <span className={`relative ${showSubCreateYour ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"} duration-800`}>Create your </span>
                 <span className={`relative ${showSubPremium ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"} duration-800 text-purple-500 font-black`}>
-                    <FontAwesomeIcon icon={faGem} /> Premium
+                    <FontAwesomeIcon icon={faGem} /> Pro
                 </span> 
                 <span className={`relative ${showSubAccount ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"} duration-800`}> shop!</span>
             </p>
 
             {(gameParam && nameParam) ? (
-                <div className={`category-set category-not-shown duration-800 mt-10 font-bold`}>
+                <div className={`category-set category-not-shown w-full flex flex-col items-center justify-center duration-800 mt-5 p-5 font-bold`}>
                     <p className={`${showSubdescTitle ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} duration-800 mt-5 text-2xl font-bold`}>
                         You are <span className="text-purple-500">all set</span>!
                     </p>
                     <button onClick={goToDash} className="cursor-pointer duration-300 bg-purple-500 hover:scale-110 px-4 py-2 rounded-xl font-semibold">Get me to the dashboard!</button>
                 </div>
             ) : gameParam ? (
-                <div className={`category-name category-not-shown duration-800 mt-10 font-bold`}>
+                <div className={`category-name category-not-shown w-full flex flex-col items-center justify-center duration-800 mt-10 font-bold`}>
                     <p className={`${showSubdescTitle ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} duration-800 mt-5 text-2xl font-bold`}>
                         What will your <span className="text-purple-500">Minecraft</span> server be named?
                     </p>
@@ -130,11 +130,11 @@ export default function PremiumOnboarding() {
                     </div>
                 </div>
             ) : (
-                <div className="category-game flex flex-col items-center justify-center text-center">
+                <div className="category-game w-full flex flex-col items-center justify-center text-center">
                     <p className={`${showSubdescTitle ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} duration-800 mt-5 text-2xl font-bold`}>
                         What game will you use <span className="text-purple-500">quickshop</span> for?
                     </p>
-                    <div className={`${showGameSelector ? "opacity-100 blur-none translate-y-0" : "opacity-0 blur-[8px] -translate-y-12"} duration-800 grid p-5 gap-5 grid-cols-1 grid-rows-1`}>
+                    <div className={`${showGameSelector ? "opacity-100 blur-none translate-y-0" : "opacity-0 blur-[8px] -translate-y-12"} w-full max-w-md mx-auto flex flex-col items-center gap-5 p-5 transition-all duration-700 ease-in-out`}>
                         <div
                             data-game-name="mc"
                             onClick={() => selectGame("mc")}
