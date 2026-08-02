@@ -1,44 +1,32 @@
-import { Geist, Geist_Mono } from "next/font/google";
-import "@/app/globals.css"; 
+import "@/app/globals.css";
 import "@/app/scroll-animations.css";
 
-import HeaderDash from "@/components/HeaderDash"; 
-import Loader from "@/components/Loader";
-import { PopupProvider } from "@/components/PopUpContext";
-import SessionWrapper from "@/components/SessionWrapper";
-import { Analytics } from "@vercel/analytics/react";
+import Link from "next/link";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import HeaderDash from "@/components/HeaderDash";
 
 export default function DashboardLayout({ children }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        <link 
-          href="https://fonts.googleapis.com/css2?family=Imperial+Script&family=Modak&family=Pacifico&family=Permanent+Marker&display=swap" 
-          rel="stylesheet" 
-        />
-      </head>
-      <body className="antialiased bg-black text-white">
-        <SessionWrapper>
-          <Loader />
-          <Analytics />
-          <div className="w-full h-screen">
-            <HeaderDash /> 
-            <div className="w-full h-screen ease-in-out">{children}</div>
-          </div>
-        </SessionWrapper>
-      </body>
-    </html>
+    <div className="flex h-screen w-full flex-col">
+      <div className="flex min-h-0 flex-1">
+        <HeaderDash />
+        <div className="h-full flex-1 overflow-auto ease-in-out">
+          {children}
+        </div>
+      </div>
+
+      <div className="border-t border-white/10 bg-black py-3 md:pl-64">
+        <p className="text-center text-sm font-medium text-white/40">
+          Copyright &copy; 2024-{new Date().getFullYear()}{" "}
+          <Link
+            href="https://kotelek.dev"
+            target="_blank"
+            className="font-bold text-purple-500 transition-colors duration-200 hover:text-white"
+          >
+            xKotelek
+          </Link>
+        </p>
+      </div>
+    </div>
   );
 }

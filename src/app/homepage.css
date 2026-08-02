@@ -16,6 +16,68 @@
   color: oklch(0.627 0.265 303.9);
 }
 
+/* hero font cycle - odometer roll inside a slot sized to the widest font.
+   The width never changes, so the centred line cannot slide sideways mid-swap. */
+.title-swap {
+  display: inline-grid;
+  place-items: center;
+  max-width: 100%;
+  line-height: 1;
+  vertical-align: bottom;
+  clip-path: inset(-0.35em -1em);
+}
+.title-swap > span {
+  grid-area: 1 / 1;
+  line-height: 1;
+  white-space: nowrap;
+}
+.title-measure {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.title-measure > span {
+  display: inline-block;
+  line-height: 1;
+  white-space: nowrap;
+}
+@keyframes titleFontIn {
+  from {
+    transform: translateY(-220%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes titleFontOut {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(220%);
+    opacity: 0;
+  }
+}
+.title-font-in {
+  animation: titleFontIn 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.title-font-out {
+  animation: titleFontOut 0.55s cubic-bezier(0.65, 0, 0.35, 1) both;
+  pointer-events: none;
+}
+
 @keyframes btnBorder {
   0% {
     border: 1px solid #111;
@@ -29,6 +91,94 @@
 }
 .animate-btn-border {
   animation: 1s btnBorder infinite ease-in-out;
+}
+
+/* how-it-works pipeline - .on toggled by scroll stage */
+.hiw-node {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 14rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  background: #0d0d0f;
+  color: rgba(255, 255, 255, 0.45);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color 0.35s ease 0.1s, color 0.35s ease 0.1s;
+}
+.hiw-node.on {
+  border-color: rgba(168, 85, 247, 0.45);
+  color: #fff;
+}
+.hiw-node-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.35s ease 0.1s;
+}
+.hiw-node.on .hiw-node-icon {
+  color: oklch(0.627 0.265 303.9);
+}
+.hiw-vline {
+  position: relative;
+  width: 2px;
+  height: 2.25rem;
+  margin-left: 2rem;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.hiw-vline > div {
+  position: absolute;
+  inset: 0;
+  background: oklch(0.627 0.265 303.9);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.45s ease;
+}
+.hiw-vline.on > div {
+  transform: scaleY(1);
+}
+.hiw-toast {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.4s ease 0.2s, transform 0.4s ease 0.2s;
+}
+.hiw-toast.on {
+  opacity: 1;
+  transform: translateY(0);
+}
+@keyframes stepIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.step-swap {
+  animation: stepIn 0.35s ease both;
+}
+@media (max-width: 767px) {
+  .hiw-node {
+    width: 12.5rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+  }
+  .hiw-vline {
+    height: 1.5rem;
+    margin-left: 1.75rem;
+  }
 }
 
 @keyframes spinAnim {
@@ -48,3 +198,5 @@
 .spin-animation {
   animation: 2.5s spinAnim infinite ease-in-out;
 }
+/* .spotlight / .shine / .lift moved to globals.css so dashboard pages can use
+   them too. Kept out of here to avoid two sources of truth. */
