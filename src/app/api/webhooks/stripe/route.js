@@ -1,25 +1,26 @@
 import { prisma } from "@/lib/prisma";
-import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { constructWebhookEvent, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { formatMoney } from "@/lib/currencies";
 import { escapeHtml } from "@/lib/utils";
 
 /**
- * Stripe webhook for platform events - currently the Pro subscription lifecycle,
- * which is what flips a user between Basic and Pro.
+ * Stripe webhook. Serves both endpoints Stripe lets us register: the platform
+ * one (the Pro subscription lifecycle, which flips a user between Basic and
+ * Pro) and the connected-accounts one (storefront orders, which are direct
+ * charges on the seller's account). Each is signed with its own secret, so
+ * verification tries both - see constructWebhookEvent.
  */
 export async function POST(request) {
   if (!isStripeConfigured()) return new Response("Payments are not configured", { status: 503 });
-
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!secret) return new Response("Webhook secret missing", { status: 503 });
+  if (!isWebhookConfigured()) return new Response("Webhook secret missing", { status: 503 });
 
   const signature = request.headers.get("stripe-signature");
   const payload = await request.text();
 
   let event;
   try {
-    event = getStripe().webhooks.constructEvent(payload, signature, secret);
+    event = constructWebhookEvent(payload, signature);
   } catch (error) {
     console.error("webhook signature check failed:", error.message);
     return new Response("Invalid signature", { status: 400 });
@@ -51,6 +52,17 @@ async function recordOrder(event) {
   const s = event.data.object;
   const meta = s.metadata ?? {};
   if (!meta.shop_id) return;
+
+  // Metadata is attacker-controlled: any connected account can create a session
+  // on its own account carrying someone else's shop_id, which would book the
+  // order (and its deliveries) against a shop they do not own. Only the account
+  // that owns the shop may record an order for it.
+  const shop = await prisma.shop.findUnique({
+    where: { id: meta.shop_id },
+    select: { name: true, owner: { select: { stripeAccountId: true } } },
+  });
+  if (!shop) return;
+  if (event.account && shop.owner?.stripeAccountId !== event.account) return;
 
   const paymentIntentId = typeof s.payment_intent === "string" ? s.payment_intent : null;
 
@@ -138,10 +150,6 @@ async function recordOrder(event) {
   const buyerEmail = s.customer_details?.email ?? null;
   if (buyerEmail && isMailConfigured()) {
     try {
-      const shop = await prisma.shop.findUnique({
-        where: { id: meta.shop_id },
-        select: { name: true },
-      });
       await sendMail({
         to: buyerEmail,
         subject: `Your receipt from ${shop?.name || "the shop"}`,

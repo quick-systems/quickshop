@@ -5,23 +5,22 @@ import { syncThemes } from "@/lib/theme-sync";
 /**
  * Pulls themes from GitHub into the database.
  *
- * Protected by a shared secret so only a cron job (or you) can trigger it, not
- * any visitor. Point a Vercel Cron at this path with the header set, or call it
- * manually after merging a theme PR.
+ * Protected by a shared secret so only the sync job (or you) can trigger it,
+ * not any visitor. The quickshop-themes GitHub Action calls this after a theme
+ * merge, and our own server schedules the periodic sync; you can also call it
+ * by hand.
  */
 function authorised(request) {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : header;
   const key = request.nextUrl.searchParams.get("key");
 
-  // THEME_SYNC_SECRET is what the quickshop-themes GitHub Action sends after a
-  // theme merge. Vercel Cron ignores it and sends `Bearer $CRON_SECRET`
-  // instead, and only when CRON_SECRET is set at all - so accept both, or the
-  // nightly sync in vercel.json silently 401s forever.
-  const secrets = [process.env.THEME_SYNC_SECRET, process.env.CRON_SECRET].filter(Boolean);
-  if (!secrets.length) return false;
+  // Accepted either as `Authorization: Bearer <secret>` or as ?key=<secret>,
+  // because a plain scheduler is easier to point at a URL than at a header.
+  const secret = process.env.THEME_SYNC_SECRET;
+  if (!secret) return false;
 
-  return secrets.some((secret) => token === secret || key === secret);
+  return token === secret || key === secret;
 }
 
 export async function GET(request) {
