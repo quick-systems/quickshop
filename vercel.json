@@ -1,5 +1,0 @@
-{
-  "crons": [
-    { "path": "/api/themes/sync", "schedule": "0 4 * * *" }
-  ]
-}
