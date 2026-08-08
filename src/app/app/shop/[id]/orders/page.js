@@ -78,15 +78,37 @@ export default function OrdersPage() {
                         <Link
                             key={order.id}
                             href={`/app/shop/${id}/orders/${order.id}`}
-                            className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40"
+                            className={`flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 ${
+                                order.refunded ? "opacity-60" : ""
+                            }`}
                         >
                             <span className="flex min-w-0 items-center gap-3">
                                 <span
-                                    title={order.delivered === "1" ? "Delivered" : "Pending delivery"}
-                                    className={`h-2 w-2 shrink-0 rounded-full ${order.delivered === "1" ? "bg-green-500" : "bg-amber-500"}`}
+                                    title={
+                                        order.refunded
+                                            ? "Refunded"
+                                            : order.delivered === "1"
+                                            ? "Delivered"
+                                            : "Pending delivery"
+                                    }
+                                    className={`h-2 w-2 shrink-0 rounded-full ${
+                                        order.refunded
+                                            ? "bg-white/30"
+                                            : order.delivered === "1"
+                                            ? "bg-green-500"
+                                            : "bg-amber-500"
+                                    }`}
                                 />
                                 <span className="min-w-0">
-                                    <span className="block truncate font-bold text-white">{order.product}</span>
+                                    <span className="flex items-center gap-2 truncate font-bold text-white">
+                                        {order.product}
+                                        {/* Refunded orders stay listed, so say why they are not in the total. */}
+                                        {order.refunded && (
+                                            <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-bold text-white/40">
+                                                REFUNDED
+                                            </span>
+                                        )}
+                                    </span>
                                     <span className="mt-0.5 flex items-center gap-2 font-mono text-xs text-white/40">
                                         {order.nickname && <span className="truncate text-white/60">{order.nickname}</span>}
                                         <FontAwesomeIcon icon={faClock} className="text-[10px]" />
@@ -94,7 +116,11 @@ export default function OrdersPage() {
                                     </span>
                                 </span>
                             </span>
-                            <span className="shrink-0 font-bold text-white">
+                            <span
+                                className={`shrink-0 font-bold ${
+                                    order.refunded ? "text-white/40 line-through" : "text-white"
+                                }`}
+                            >
                                 {formatMoney(order.price, order.currency)}
                             </span>
                         </Link>

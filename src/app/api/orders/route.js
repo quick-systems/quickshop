@@ -22,11 +22,15 @@ export async function GET(request) {
       price: true,
       currency: true,
       delivered: true,
+      refundedAt: true,
       createdAt: true,
       shop: { select: { name: true } },
     },
   });
 
+  // Refunded orders stay in the list - they happened, and hiding them would
+  // leave the earnings figures looking wrong instead of merely smaller. They
+  // are flagged so the list reconciles against totals that exclude them.
   return ok({
     shop_name: orders[0]?.shop.name ?? null,
     orders: orders.map((order) => ({
@@ -37,6 +41,7 @@ export async function GET(request) {
       price: Number(order.price),
       currency: order.currency,
       delivered: order.delivered ? "1" : "0",
+      refunded: Boolean(order.refundedAt),
       date: Math.floor(order.createdAt.getTime() / 1000),
     })),
   });

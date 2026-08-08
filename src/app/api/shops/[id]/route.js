@@ -3,6 +3,7 @@ import { requireUser, requireShop, ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
 import { deleteFromR2 } from "@/lib/r2";
 import { convertRate } from "@/lib/fx";
+import { keptOrdersForShop } from "@/lib/orders";
 
 
 /** Replaces shops/get.php. */
@@ -22,25 +23,32 @@ export async function GET(request, { params }) {
       game: true,
       networkIp: true,
       onboardingCompleted: true,
-      _count: { select: { products: true, orders: true } },
+      // Orders that stood. A refunded one is not a sale, and this count sits
+      // next to the earnings figures, which exclude them too.
+      _count: { select: { products: true, orders: { where: { refundedAt: null } } } },
     },
   });
 
   if (!shop) return fail("Unknown shop", 404);
 
-  // Earnings are derived rather than stored, so they cannot drift.
-  const [total, today, week, month] = await Promise.all([
-    prisma.order.aggregate({ where: { shopId: id }, _sum: { price: true } }),
+  // Earnings are derived rather than stored, so they cannot drift. Every window
+  // skips refunded orders: the seller handed that money back, so counting it
+  // would report earnings they do not have.
+  const kept = keptOrdersForShop(id);
+  const earnedSince = (ms) =>
     prisma.order.aggregate({
-      where: { shopId: id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } },
+      where: { ...kept, createdAt: { gte: new Date(Date.now() - ms) } },
       _sum: { price: true },
-    }),
+    });
+
+  const [total, today, week, month, refunds] = await Promise.all([
+    prisma.order.aggregate({ where: kept, _sum: { price: true } }),
+    earnedSince(24 * 60 * 60 * 1000),
+    earnedSince(7 * 24 * 60 * 60 * 1000),
+    earnedSince(30 * 24 * 60 * 60 * 1000),
     prisma.order.aggregate({
-      where: { shopId: id, createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
-      _sum: { price: true },
-    }),
-    prisma.order.aggregate({
-      where: { shopId: id, createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) } },
+      where: { shopId: id, refundedAt: { not: null } },
+      _count: true,
       _sum: { price: true },
     }),
   ]);
@@ -55,6 +63,8 @@ export async function GET(request, { params }) {
       earned_today: sum(today),
       earned_7d: sum(week),
       earned_30d: sum(month),
+      refunded_orders: refunds._count,
+      refunded: sum(refunds),
     },
   });
 }
