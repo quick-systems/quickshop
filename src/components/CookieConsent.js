@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 const KEY = "qs-cookie-consent";
@@ -8,6 +9,7 @@ const KEY = "qs-cookie-consent";
 /** Minimal cookie notice. quickshop only uses essential (sign-in) cookies. */
 export default function CookieConsent() {
   const [show, setShow] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     try {
@@ -16,6 +18,10 @@ export default function CookieConsent() {
       // localStorage blocked (private mode) - just don't nag.
     }
   }, []);
+
+  // The admin panel is not a public page and has no visitor to consent, so the
+  // banner would only sit on top of the numbers it exists to show.
+  if (pathname.startsWith("/admin")) return null;
 
   const accept = () => {
     try {
