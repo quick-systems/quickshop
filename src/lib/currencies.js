@@ -27,6 +27,20 @@ export const isCurrency = (code) => CURRENCY_CODES.includes(String(code).toUpper
 /** Zero-decimal currencies Stripe expects as whole units (no cents). */
 export const ZERO_DECIMAL = new Set(["JPY"]);
 
+/**
+ * How many minor units make one whole unit. Stripe takes every amount as an
+ * integer in the currency's smallest unit, and for zero-decimal currencies that
+ * unit *is* the whole one - dividing yen by 100 understates it 100x.
+ */
+export function minorUnitFactor(code) {
+  return ZERO_DECIMAL.has(String(code).toUpperCase()) ? 1 : 100;
+}
+
+/** A Stripe integer (Order.applicationFeeAmount) back to a display amount. */
+export function fromMinorUnits(minor, code) {
+  return Number(minor ?? 0) / minorUnitFactor(code);
+}
+
 export function formatMoney(amount, code = "PLN") {
   const meta = CURRENCIES.find((c) => c.code === code) ?? { symbol: code, symbolBefore: false };
   const decimals = ZERO_DECIMAL.has(code) ? 0 : 2;
