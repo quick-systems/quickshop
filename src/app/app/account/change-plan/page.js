@@ -92,6 +92,17 @@ export default function ChangePlan() {
         }
     }, [loading]);
 
+    // Checkout returns to whichever page started it, so this page has to greet
+    // a new Pro seller too rather than leaving the upgrade unacknowledged.
+    useEffect(() => {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("pro") !== "1") return;
+
+        showPopup("Welcome to Pro", "Your subscription is active - no more platform fees.");
+        url.searchParams.delete("pro");
+        window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    }, [showPopup]);
+
     const isPro = accountType === "premium";
 
     const [busy, setBusy] = useState(false);
@@ -100,7 +111,13 @@ export default function ChangePlan() {
         if (busy) return;
         setBusy(true);
         try {
-            const res = await fetch(endpoint, { method: "POST" });
+            // Where to come back to. The server only trusts it as a same-origin path.
+            const returnTo = `${window.location.pathname}${window.location.search}`;
+            const res = await fetch(endpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ return_to: returnTo }),
+            });
             const data = await res.json();
             if (data.url) {
                 window.location.href = data.url;

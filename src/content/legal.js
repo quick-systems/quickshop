@@ -37,6 +37,7 @@ export const terms = [
 
   { tag: "heading", text: "5. Accounts and termination" },
   { tag: "item", text: "The User may delete their account at any time from the dashboard. Deletion removes their shops, products, orders and credentials from the Service." },
+  { tag: "item", text: "quickshop and quickpay are one account. Deleting it from either dashboard deletes both: the User's shops, products and orders on quickshop, and their websites, checkout buttons and sales history on quickpay." },
   { tag: "item", text: "Deleting a quickshop account does not close the User's Stripe account, and does not erase records Stripe is required to keep." },
 
   { tag: "heading", text: "6. Governing law" },
@@ -65,6 +66,7 @@ export const privacy = [
 
   { tag: "heading", text: "5. How long it is kept" },
   { tag: "item", text: "Account and shop data is kept while your account exists. Deleting your account removes it, along with your shops, products, orders and credentials." },
+  { tag: "item", text: "quickshop and quickpay share one account, so deleting it from either dashboard erases your data on both, including your quickpay websites, checkout buttons and sales history." },
   { tag: "item", text: "Records that Stripe or tax law require to be retained are kept for the period those rules require, even after account deletion." },
 
   { tag: "heading", text: "6. Your rights" },
