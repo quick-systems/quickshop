@@ -24,9 +24,16 @@ export async function authPluginShop(request, shopId) {
   });
   if (!shop) return { error: { message: "No shop with that id for this key", status: 404 } };
 
-  // Best-effort "last used" stamp - never block the request on it.
+  // Best-effort "last seen" stamps - never block the request on them. The
+  // credential stamp answers "has this key ever worked"; the shop stamp answers
+  // "is a plugin polling for this shop", which the credential cannot when one
+  // key serves several shops. Both feed the dashboard's connection status.
+  const seenAt = new Date();
   prisma.credential
-    .update({ where: { id: credential.id }, data: { lastUsedAt: new Date() } })
+    .update({ where: { id: credential.id }, data: { lastUsedAt: seenAt } })
+    .catch(() => {});
+  prisma.shop
+    .update({ where: { id: shop.id }, data: { lastPluginAt: seenAt } })
     .catch(() => {});
 
   return { shop, userId: credential.userId };

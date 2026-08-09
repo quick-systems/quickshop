@@ -31,6 +31,21 @@ export async function GET(request, { params }) {
 
   if (!shop) return fail("Unknown shop", 404);
 
+  /**
+   * Asked for separately, and allowed to fail.
+   *
+   * quickshop deploys independently of the migrations that shape its database -
+   * those are owned by quickpay and applied by hand - so this app can be live
+   * against a schema that does not have the column yet. Selecting it above
+   * would turn that ordering into a 500 on the shop's settings page; here the
+   * worst case is a status badge that reads "not seen yet" until the migration
+   * lands.
+   */
+  const lastPluginAt = await prisma.shop
+    .findUnique({ where: { id }, select: { lastPluginAt: true } })
+    .then((row) => row?.lastPluginAt ?? null)
+    .catch(() => null);
+
   // Earnings are derived rather than stored, so they cannot drift. Every window
   // skips refunded orders: the seller handed that money back, so counting it
   // would report earnings they do not have.
@@ -59,6 +74,9 @@ export async function GET(request, { params }) {
     shop: {
       ...shop,
       onboarding_completed: shop.onboardingCompleted,
+      // When a server plugin last authenticated for this shop, so the setup
+      // page can say whether it is connected without the seller going in game.
+      last_plugin_at: lastPluginAt,
       total_earned: sum(total),
       earned_today: sum(today),
       earned_7d: sum(week),
