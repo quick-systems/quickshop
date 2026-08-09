@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { constructWebhookEvent, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { formatMoney } from "@/lib/currencies";
-import { escapeHtml } from "@/lib/utils";
+import { renderReceipt } from "@/lib/email-templates";
 
 /**
  * Stripe webhook. Serves both endpoints Stripe lets us register: the platform
@@ -166,38 +166,6 @@ async function recordOrder(event) {
       console.error("receipt email failed:", e);
     }
   }
-}
-
-function renderReceipt({ shopName, orderId, nickname, items, total }) {
-  const rows =
-    items && items.length
-      ? items
-          .map(
-            (it) =>
-              `<tr><td style="padding:8px 12px;color:#fff;font-weight:600;">${escapeHtml(it.name)}${it.qty > 1 ? ` <span style="color:#8a8a90;">x${it.qty}</span>` : ""}</td></tr>`
-          )
-          .join("")
-      : `<tr><td style="padding:8px 12px;color:#8a8a90;">Your order</td></tr>`;
-
-  return `
-  <div style="background:#0a0a0c;padding:32px;font-family:Arial,Helvetica,sans-serif;color:#ddd;">
-    <div style="max-width:520px;margin:0 auto;background:#0d0d0f;border:1px solid #1c1c22;border-radius:16px;overflow:hidden;">
-      <div style="padding:24px 28px;border-bottom:1px solid #1c1c22;">
-        <p style="margin:0;font-size:11px;letter-spacing:3px;color:#a855f7;">${escapeHtml(shopName).toUpperCase()}</p>
-        <h1 style="margin:8px 0 0;font-size:22px;color:#fff;">Thanks for your purchase</h1>
-        <p style="margin:8px 0 0;font-size:13px;color:#8a8a90;">Your items are delivered in-game automatically${nickname ? ` to <b style="color:#fff;">${escapeHtml(nickname)}</b>` : ""}. Hop on and enjoy.</p>
-      </div>
-      <div style="padding:24px 28px;">
-        <p style="margin:0 0 8px;font-size:11px;letter-spacing:2px;color:#8a8a90;">ITEMS</p>
-        <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows}</table>
-        <div style="margin-top:16px;padding-top:16px;border-top:1px solid #1c1c22;display:flex;justify-content:space-between;">
-          <span style="font-size:14px;color:#8a8a90;">Total paid</span>
-          <span style="font-size:16px;color:#fff;font-weight:700;">${escapeHtml(total)}</span>
-        </div>
-        <p style="margin:20px 0 0;font-size:12px;color:#5a5a60;">Order ${escapeHtml(orderId)}. Keep this email as your receipt.</p>
-      </div>
-    </div>
-  </div>`;
 }
 
 async function handleSubscriptionStart(event) {

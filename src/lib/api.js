@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { findManageableShop, findOwnedShop } from "@/lib/shop-access";
 
 export const ok = (data, init) => NextResponse.json({ error: false, ...data }, init);
 
@@ -26,12 +27,18 @@ export async function requireUser() {
   return { user };
 }
 
-/** Loads a shop only when the signed-in user owns it. */
+/**
+ * Loads a shop the signed-in user may manage: theirs, or one they are a member
+ * of. Owner-only actions use `requireOwnedShop` instead - see `shop-access.js`
+ * for where that line falls.
+ */
 export async function requireShop(shopId, userId, select) {
-  return prisma.shop.findFirst({
-    where: { id: shopId, ownerId: userId },
-    select: select ?? { id: true, name: true, currency: true },
-  });
+  return findManageableShop(shopId, userId, select);
+}
+
+/** Loads a shop only when the signed-in user owns it outright. */
+export async function requireOwnedShop(shopId, userId, select) {
+  return findOwnedShop(shopId, userId, select);
 }
 
 /** Decimal columns come back as Prisma Decimal; the UI wants numbers. */

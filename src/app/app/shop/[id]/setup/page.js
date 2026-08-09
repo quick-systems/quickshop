@@ -407,23 +407,27 @@ export default function SetupShopPage() {
                             )}
                         </div>
 
-                        <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/70">DANGER ZONE</p>
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                                <div>
-                                    <h2 className="text-lg font-bold text-white">Delete shop</h2>
-                                    <p className="mt-2 text-sm font-medium text-white/40">
-                                        Permanently removes this shop and every product, promo code and order.
-                                    </p>
+                        {/* Members manage a shop but do not own it, so the API refuses this
+                            for them. Hiding it is kinder than a button that always fails. */}
+                        {shop.owned !== false && (
+                            <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-8">
+                                <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/70">DANGER ZONE</p>
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                                    <div>
+                                        <h2 className="text-lg font-bold text-white">Delete shop</h2>
+                                        <p className="mt-2 text-sm font-medium text-white/40">
+                                            Permanently removes this shop and every product, promo code and order.
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={deleteShop}
+                                        className="shrink-0 cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-400 transition-colors duration-200 hover:border-red-500/60 hover:text-red-300"
+                                    >
+                                        <FontAwesomeIcon icon={faTrash} className="mr-2 text-xs" /> Delete shop
+                                    </button>
                                 </div>
-                                <button
-                                    onClick={deleteShop}
-                                    className="shrink-0 cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-400 transition-colors duration-200 hover:border-red-500/60 hover:text-red-300"
-                                >
-                                    <FontAwesomeIcon icon={faTrash} className="mr-2 text-xs" /> Delete shop
-                                </button>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             )}

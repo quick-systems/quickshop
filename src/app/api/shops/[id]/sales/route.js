@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
 import { analyticsDaysFor } from "@/lib/config";
+import { shopOwnerPlan } from "@/lib/shop-access";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,10 @@ export async function GET(request, { params }) {
   const { id } = await params;
   if (!(await requireShop(id, user.id))) return fail("Unknown shop", 404);
 
-  const maxDays = analyticsDaysFor(user.accountType);
+  // The shop's own plan, which is its owner's - a member reads the history the
+  // shop is entitled to, not the one their personal account would buy.
+  const plan = await shopOwnerPlan(id);
+  const maxDays = analyticsDaysFor(plan);
   const asked = Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30);
   // Clamped rather than rejected: a Basic account asking for 90 days gets the 7
   // it is entitled to, plus the numbers below telling the UI why.
@@ -56,7 +60,7 @@ export async function GET(request, { params }) {
     // So the UI can show which ranges are available without hardcoding the plan
     // rules a second time, and can say plainly when a request was trimmed.
     maxDays,
-    plan: user.accountType,
+    plan,
     truncated: asked > maxDays,
   });
 }
