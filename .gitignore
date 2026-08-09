@@ -44,3 +44,7 @@ next-env.d.ts
 /.playwright-cli
 # local-only production runbook (contains deployment specifics, not for GitHub)
 PRODUCTION.md
+
+# agent instruction files written by `next dev` on every run
+AGENTS.md
+CLAUDE.md
