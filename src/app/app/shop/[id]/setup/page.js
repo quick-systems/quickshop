@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
+import { pluginConnection } from "@/lib/plugin-status";
 import { useToast } from "@/components/ToastContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faCopy, faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -31,7 +32,26 @@ export default function SetupShopPage() {
     const [networkIp, setNetworkIp] = useState("");
     const [themeMeta, setThemeMeta] = useState(null);
     const [saving, setSaving] = useState(false);
+    const [credentials, setCredentials] = useState(null);
 
+    // Whether a plugin has ever reached us. Derived from the API keys rather
+    // than from this shop, because the timestamp lives on the credential.
+    const connection = credentials ? pluginConnection(credentials) : null;
+
+    useEffect(() => {
+        if (status !== "authenticated") return;
+
+        let active = true;
+        fetch("/api/credentials")
+            .then((res) => res.json())
+            .then((data) => {
+                if (active && !data.error) setCredentials(data.credentials ?? []);
+            })
+            .catch(() => {
+                // The rest of the page is still useful without the badge.
+            });
+        return () => { active = false; };
+    }, [status]);
 
     useEffect(() => {
         if (status === "unauthenticated") {
@@ -328,10 +348,61 @@ export default function SetupShopPage() {
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-500">03</span>
                                     <p className="text-sm font-medium text-white/50">
-                                        Paste both into the plugin config file on your Minecraft server.
+                                        Paste both into the plugin config file on your Minecraft server, then restart it.
+                                    </p>
+                                </li>
+                                <li className="flex gap-4">
+                                    <span className="mt-0.5 font-mono text-xs text-purple-500">04</span>
+                                    <p className="text-sm font-medium text-white/50">
+                                        Run{" "}
+                                        <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-500">
+                                            /quickshop test
+                                        </code>{" "}
+                                        in game to check the connection. The status below updates once the plugin
+                                        reaches us.
                                     </p>
                                 </li>
                             </ol>
+
+                            {/* The seller otherwise has to go in game as an op to find out
+                                whether their key works at all. */}
+                            {connection && (
+                                <div
+                                    className={`mt-6 flex items-start gap-3 rounded-xl border p-4 ${
+                                        connection.state === "connected"
+                                            ? "border-green-500/30 bg-green-500/5"
+                                            : connection.state === "stale"
+                                            ? "border-amber-500/30 bg-amber-500/5"
+                                            : "border-white/10 bg-white/5"
+                                    }`}
+                                >
+                                    <span
+                                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                            connection.state === "connected"
+                                                ? "bg-green-500"
+                                                : connection.state === "stale"
+                                                ? "bg-amber-500"
+                                                : "bg-white/25"
+                                        }`}
+                                    />
+                                    <span className="min-w-0">
+                                        <span
+                                            className={`block text-sm font-bold ${
+                                                connection.state === "connected"
+                                                    ? "text-green-400"
+                                                    : connection.state === "stale"
+                                                    ? "text-amber-400"
+                                                    : "text-white/70"
+                                            }`}
+                                        >
+                                            {connection.title}
+                                        </span>
+                                        <span className="mt-1 block text-sm font-medium text-white/40">
+                                            {connection.detail}
+                                        </span>
+                                    </span>
+                                </div>
+                            )}
                         </div>
 
                         <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-8">
