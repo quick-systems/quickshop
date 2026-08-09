@@ -9,6 +9,7 @@ import Image from "next/image";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
 import { generateRandomToken } from "@/lib/utils";
+import { pluginConnection, timeAgo } from "@/lib/plugin-status";
 
 export default function Account() {
     const { data: session, status } = useSession();
@@ -40,6 +41,8 @@ export default function Account() {
     const [loadingCredentials, setLoadingCredentials] = useState(true);
     const [requesting, setRequesting] = useState(false);
     const [planNotice, setPlanNotice] = useState(null);
+
+    const connection = pluginConnection(credentials);
 
     const fetchUserData = () => {
         if(status !== "authenticated" || !session?.user?.email) return;
@@ -240,6 +243,29 @@ export default function Account() {
                                 Use these keys to connect your server with quickshop.
                             </p>
                         </div>
+                        {!loadingCredentials && (
+                            <p
+                                className={`order-last w-full text-sm font-medium ${
+                                    connection.state === "connected"
+                                        ? "text-green-400"
+                                        : connection.state === "stale"
+                                        ? "text-amber-400"
+                                        : "text-white/40"
+                                }`}
+                            >
+                                <span
+                                    className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${
+                                        connection.state === "connected"
+                                            ? "bg-green-500"
+                                            : connection.state === "stale"
+                                            ? "bg-amber-500"
+                                            : "bg-white/25"
+                                    }`}
+                                />
+                                {connection.title}
+                                <span className="ml-2 text-white/30">{connection.detail}</span>
+                            </p>
+                        )}
                         <button
                             onClick={addCredential}
                             className="cursor-pointer rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
@@ -287,6 +313,17 @@ export default function Account() {
                                             <span className="ml-2 text-white/20 transition-colors duration-200 group-hover:text-purple-500">
                                                 <FontAwesomeIcon icon={faCopy} className="mr-1" />click to copy
                                             </span>
+                                        </span>
+                                        {/* Whether this key has ever authenticated. A seller who has
+                                            just pasted it into a config file has no other way to tell. */}
+                                        <span className="mt-1 text-xs font-medium">
+                                            {credential.lastUsedAt ? (
+                                                <span className="text-white/40">
+                                                    Last used {timeAgo(credential.lastUsedAt)}
+                                                </span>
+                                            ) : (
+                                                <span className="text-amber-400/80">Never used</span>
+                                            )}
                                         </span>
                                     </button>
                                     <button
