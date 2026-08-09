@@ -27,8 +27,6 @@ export async function generateMetadata({ params }) {
   };
 }
 
-// Base storefront styling. Themes only override the CSS custom properties (or
-// add rules), so the layout always holds together.
 const BASE_CSS = `
 .qs-store{--qs-bg:#0b0b0f;--qs-fg:#fff;--qs-muted:#9a9aa6;--qs-card:#15151b;--qs-border:rgba(255,255,255,.08);--qs-accent:#611aa8;--qs-accent-2:#a855f7;--qs-accent-fg:#fff;--qs-radius:16px;min-height:100dvh;background:var(--qs-bg);color:var(--qs-fg);font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;overflow-x:clip}
 .qs-store *{box-sizing:border-box}
@@ -238,9 +236,6 @@ export default async function Storefront({ params }) {
     themeData = theme?.data ?? null;
   }
 
-  // Top buyers - public social proof. Summed per player (case-insensitive, so
-  // "Kotik" and "kotik" merge) and only real spenders (free/voucher orders are
-  // 0 and excluded).
   const topRows = await prisma.$queryRaw`
     SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total
     FROM "quicksystems"."orders"

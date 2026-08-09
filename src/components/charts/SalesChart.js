@@ -4,36 +4,12 @@ import { useMemo, useRef, useState } from "react";
 
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 
-/**
- * Sales over time: one bar per day, with a reference line for a normal day.
- *
- * Bars carry revenue. An earlier version put revenue on a line and orders on
- * the bars, on two scales, and it was misread immediately and fairly - a day
- * taking 999.50 from one order sat beside a day taking 98.93 from three, and
- * the second had the taller bar. Bars are the loudest mark on a chart, so they
- * carry the quantity the chart is about; orders live in the tooltip and the
- * summary, where they inform without competing.
- *
- * Hand-rolled SVG rather than a chart library: this needs a hover band, a
- * floating tooltip and an annotated reference line, and all three are less code
- * here than the wiring to make a library render them the way the app looks.
- */
-
 const W = 720;
 const H = 240;
 const PAD = { top: 20, right: 18, bottom: 26, left: 70 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
-/**
- * Shortest bar a day that earned something may draw.
- *
- * One big day flattens the rest: against 999.50, a 2.00 sale is 0.2% of the
- * plot, which rounds away and reads as a day with no sales at all. Two and a
- * half pixels is not a height anyone measures, but it carries the difference
- * between "took something" and "took nothing", which is the one comparison a
- * bar that small still has to make.
- */
 const MIN_BAR = 2.5;
 
 export default function SalesChart({ series = [], currency = "PLN" }) {
@@ -56,8 +32,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
       : formatMoney(value, currency);
   const axisLabel = (value) => (mode === "orders" ? String(value) : axisMoney(value, money));
 
-  // Dense ranges close up into a histogram; a week's worth gets wide bars, or
-  // seven hairlines float in a lot of empty card.
   const density = points.length >= 60 ? 0.8 : points.length >= 32 ? 0.72 : 0.62;
   const barW = Math.max(2, Math.min(points.length <= 10 ? 46 : 22, band * density));
 
@@ -324,11 +298,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
   );
 }
 
-/**
- * `value` is kept out of the uppercasing on purpose: running it through
- * toUpperCase turned "47.43 zł" into "47.43 ZŁ", and a currency symbol is not
- * a word to be shouted.
- */
 function Legend({ swatch, label, value }) {
   return (
     <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.15em] text-white/30">
@@ -356,16 +325,10 @@ function build(series) {
   const totalRevenue = series.reduce((sum, p) => sum + (p.total || 0), 0);
   const totalOrders = series.reduce((sum, p) => sum + (p.count || 0), 0);
 
-  // A shop handing everything out through 100% off codes has a month of real
-  // activity and no money in it. Plotting revenue there draws an empty box, so
-  // the bars count orders instead and the axis says so.
   const mode = totalRevenue === 0 && totalOrders > 0 ? "orders" : "revenue";
   const valueOf = (p) => (mode === "orders" ? p.count || 0 : p.total || 0);
 
   const scale = niceScale(Math.max(...series.map(valueOf)), { integer: mode === "orders" });
-  // Each day owns a band and sits in the middle of it. Spacing the points from
-  // edge to edge instead put half of the first and last bars outside the plot,
-  // over the axis labels.
   const band = PLOT_W / series.length;
   const y = (value) => PAD.top + PLOT_H - (scale.max ? (value / scale.max) * PLOT_H : 0);
 
@@ -381,20 +344,11 @@ function build(series) {
   const average = points.reduce((sum, p) => sum + p.value, 0) / points.length;
   const selling = points.filter((p) => p.value > 0).length;
 
-  /**
-   * A smoothed line is only honest on a long range where most days sold
-   * something. On a sparse month it fits noise and reads as a trend the shop
-   * does not have, so below these thresholds there is no line at all - the
-   * average reference carries the "what is normal" job on its own.
-   */
   const window = points.length >= 60 ? 7 : 5;
   const showTrend = points.length >= 45 && selling >= points.length * 0.5;
   const half = Math.floor(window / 2);
   const trend = showTrend
     ? points.map((p, i) => {
-        // Centred: the window reaches equally into the past and the future, so
-        // a rise in the line sits over the days that caused it rather than
-        // half a window later.
         const slice = points.slice(Math.max(0, i - half), Math.min(points.length, i + half + 1));
         return { x: p.x, y: y(slice.reduce((sum, q) => sum + q.value, 0) / slice.length) };
       })
@@ -412,8 +366,6 @@ function build(series) {
     trend,
     window,
     mode,
-    // Orders count as activity even when they earned nothing: a shop giving
-    // items away through 100% off codes did not have a dead month.
     hasSales: totalRevenue > 0 || totalOrders > 0,
     totals: {
       revenue: totalRevenue,
@@ -426,14 +378,6 @@ function build(series) {
   };
 }
 
-/**
- * An axis a person would draw: a round step, and a top just above the data.
- *
- * Rounding the maximum up to the next 1/2/5 left too much air - a peak of 240
- * became an axis to 500, so the whole series sat squashed into the bottom half.
- * Rounding the *step* instead and stopping at the first multiple past the peak
- * keeps the shape of the data and still labels in whole numbers.
- */
 function niceScale(max, { integer = false } = {}) {
   if (!max || max <= 0) return { max: 0, ticks: [0] };
 
@@ -454,8 +398,6 @@ function niceScale(max, { integer = false } = {}) {
 
 /** A bar rounded at the top only, so it grows out of the axis rather than floating. */
 function barPath(x, top, width, height, radius) {
-  // Half the height, not the whole of it: a 2.5px minimum bar rounded by its
-  // full height turns into a floating pill instead of a very short bar.
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   const bottom = top + height;
   return [
@@ -469,14 +411,6 @@ function barPath(x, top, width, height, radius) {
   ].join(" ");
 }
 
-/**
- * Monotone cubic (Fritsch-Carlson) through the points.
- *
- * Catmull-Rom looked smoother and invented sales: either side of a spike it
- * swung below the baseline, drawing negative revenue on days that took none.
- * Limiting the tangents means the curve can never leave the range of the points
- * it joins.
- */
 function linePath(points) {
   const n = points.length;
   if (n === 0) return "";
@@ -513,13 +447,6 @@ function linePath(points) {
   return d;
 }
 
-/**
- * Axis labels in the shop's own currency notation.
- *
- * Prefixing every currency put "zł500" on a Polish shop's axis, which reads as
- * one and a half thousand at a glance. CURRENCIES already knows which side the
- * symbol belongs on.
- */
 function axisMoney(value, money) {
   const number =
     value >= 1000

@@ -7,13 +7,6 @@ import { findAccountByEmail } from "@/lib/stripe-accounts";
 
 const STRIPE_DASHBOARD_URL = "https://dashboard.stripe.com/";
 
-/**
- * Sends the seller to their Stripe dashboard.
- *
- * Sellers own their accounts (full dashboard), so they sign in at stripe.com
- * with their own credentials. Login links only exist for Express and Custom
- * accounts, which is why they are only attempted as a fallback.
- */
 export async function POST() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {

@@ -12,28 +12,17 @@ export async function GET() {
 
   const [shops, sharedShops, orderAgg, refundAgg, recentRows] = await Promise.all([
     prisma.shop.count({ where: { ownerId: user.id } }),
-    // Shops someone else owns and invited this account onto. Counted apart from
-    // `shops`, which is measured against the plan's limit - a shared shop costs
-    // its owner a slot, not the member. Allowed to fail so the dashboard still
-    // loads against a database whose migrations have not been applied yet.
     prisma.shopMember.count({ where: { userId: user.id } }).catch(() => 0),
-    // Refunded orders are excluded: that money went back to the buyer, so it is
-    // neither earned nor a sale that stood.
     prisma.order.aggregate({
       where: keptOrdersForOwner(user.id),
       _count: true,
       _sum: { price: true },
     }),
-    // Reported alongside rather than dropped silently, so the totals still
-    // reconcile against the seller's own order list.
     prisma.order.aggregate({
       where: { shop: { ownerId: user.id }, refundedAt: { not: null } },
       _count: true,
       _sum: { price: true },
     }),
-    // Two windows in one pass: the last 30 days, and the 30 before them to
-    // compare against. Grouped by currency as well as by day, because a seller
-    // with a PLN shop and a EUR shop has two totals, not one bigger number.
     prisma.$queryRaw`
       SELECT to_char(date_trunc('day', o."createdAt"), 'YYYY-MM-DD') AS day,
              o."currency"::text AS currency,
@@ -47,8 +36,6 @@ export async function GET() {
       GROUP BY 1, 2`.catch(() => []),
   ]);
 
-  // Earnings are derived from real orders now - the old user.balance column was
-  // a leftover from before Stripe paid sellers directly.
   return ok({
     account_type: user.accountType === "PRO" ? "premium" : "basic",
     user_id: user.id,
@@ -65,13 +52,6 @@ export async function GET() {
   });
 }
 
-/**
- * Folds the raw day/currency rows into the shape the dashboard draws.
- *
- * The chart can only carry one currency honestly, so the busiest one leads and
- * the rest are reported next to it rather than being quietly added on top. A
- * seller with one currency - almost all of them - never sees the difference.
- */
 function summarise(rows) {
   const dayKeys = lastDays(WINDOW_DAYS);
   const cutoff = dayKeys[0];
@@ -131,8 +111,6 @@ function summarise(rows) {
     orders: primary.orders,
     previousRevenue: primary.previousRevenue,
     previousOrders: primary.previousOrders,
-    // Null rather than 0% or Infinity when there is nothing to compare against:
-    // "up 100%" from a standing start says less than showing no trend at all.
     revenueChange: percentChange(primary.previousRevenue, primary.revenue),
     ordersChange: percentChange(primary.previousOrders, primary.orders),
     bestDay: best && best.total > 0 ? best : null,

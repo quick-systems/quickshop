@@ -1,19 +1,8 @@
-// quickpay data model.
-//
-// Rewritten from the legacy PHP/MySQL schema rather than copied: the old tables
-// joined on email strings, stored money as loose columns and kept sellers'
-// Stripe secret keys. Here rows join on ids, money is Decimal, and payouts run
-// through Stripe Connect, so no seller API keys are ever stored.
-//
-// Everything lives in the "quicksystems" Postgres schema, scoped through the
-// ?schema=quicksystems parameter on DATABASE_URL.
 
 generator client {
   provider = "prisma-client-js"
 }
 
-// Prisma 7 moved the connection URL out of the schema: see prisma.config.mjs
-// for Migrate, and src/lib/prisma.js for the runtime driver adapter.
 datasource db {
   provider = "postgresql"
   schemas  = ["quicksystems"]
@@ -65,10 +54,6 @@ enum WithdrawalStatus {
   @@schema("quicksystems")
 }
 
-// ---------------------------------------------------------------------------
-// NextAuth (database sessions)
-// ---------------------------------------------------------------------------
-
 model User {
   id            String    @id @default(dbgenerated("('user_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   name          String?
@@ -79,8 +64,6 @@ model User {
   accountType     AccountType @default(BASIC)
   balance         Decimal     @default(0) @db.Decimal(12, 2)
   productsSold    Int         @default(0)
-  // Stripe Connect account the seller owns. Replaces the legacy habit of
-  // storing their Stripe secret key.
   stripeAccountId String?     @unique
   stripeCustomerId     String?
   stripeSubscriptionId String?
@@ -88,9 +71,6 @@ model User {
   // Overrides the plan's default cut for this seller, when agreed separately.
   feePercentOverride Decimal? @db.Decimal(5, 2)
 
-  // Discord @username, kept apart from `name` because `name` holds the display
-  // name. Shop invites resolve against this: a display name is neither unique
-  // nor stable, so it cannot identify who is being handed a shop.
   discordUsername String?
 
   createdAt DateTime @default(now())
@@ -160,10 +140,6 @@ model VerificationToken {
   @@schema("quicksystems")
 }
 
-// ---------------------------------------------------------------------------
-// Shops
-// ---------------------------------------------------------------------------
-
 model Shop {
   id       String   @id @default(dbgenerated("('shop_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   ownerId  String
@@ -178,10 +154,6 @@ model Shop {
 
   onboardingCompleted Boolean @default(false)
 
-  // Last time a server plugin authenticated against this shop. Stamped by
-  // authPluginShop(), and the only per-shop evidence that a seller's plugin is
-  // actually wired up - Credential.lastUsedAt cannot tell two shops apart when
-  // one key serves both.
   lastPluginAt DateTime?
 
   createdAt DateTime @default(now())
@@ -201,18 +173,10 @@ model Shop {
   @@schema("quicksystems")
 }
 
-// Someone other than the owner who manages a shop.
-//
-// Access is all or nothing: a member does everything the owner does with the
-// shop itself. The shop still belongs to - and pays out to - the owner, so the
-// two ownership-level actions, deleting the shop and changing who is on the
-// team, stay with them.
 model ShopMember {
   id     String @id @default(dbgenerated("('member_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   shopId String
   userId String
-  // Who let them in, so an owner reading the list can tell where a member came
-  // from once more than one person has been handing out access.
   invitedById String?
 
   createdAt DateTime @default(now())
@@ -227,17 +191,10 @@ model ShopMember {
   @@schema("quicksystems")
 }
 
-// A pending invitation.
-//
-// It names a person rather than an account, because whoever was invited may not
-// have signed up yet. The row is matched to a user when they accept, by email
-// or by Discord username.
 model ShopInvite {
   id     String @id @default(dbgenerated("('inv_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   shopId String
 
-  // Exactly one of the two is set. The Discord field holds the @username, never
-  // the display name, for the reason given on User.discordUsername.
   email           String?
   discordUsername String?
 
@@ -295,8 +252,6 @@ model Order {
   price       Decimal  @db.Decimal(12, 2)
   currency    Currency @default(PLN)
 
-  // Which backend server (mode) this order runs on, so the matching plugin
-  // instance claims it. Null = deliver on any server (single-server shops).
   serverIp String?
 
   // Who bought it: in-game nickname plus the email Stripe collected.
@@ -380,8 +335,6 @@ model Voucher {
   @@schema("quicksystems")
 }
 
-// Legacy manual payouts. Stripe pays sellers directly under Connect, so this
-// only exists to carry over history and settle balances earned before the move.
 model Withdrawal {
   id     String @id @default(dbgenerated("('with_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   userId String
@@ -398,8 +351,6 @@ model Withdrawal {
   @@schema("quicksystems")
 }
 
-// A payment taken through a website button or the Discord bot. Shop orders are
-// quickshop's and live in Order; these are quickpay's own sales.
 model Sale {
   id       String     @id @default(dbgenerated("('sale_'::text || substr(md5(((random())::text || (clock_timestamp())::text)), 1, 16))"))
   sellerId String
@@ -538,8 +489,6 @@ model Category {
   shopId   String
   name     String
   icon     String?
-  // Internal network address of the backend server this mode lives on, so the
-  // right plugin instance picks up its orders (BungeeCord/Waterfall networks).
   internalIp String?
   position Int     @default(0)
 

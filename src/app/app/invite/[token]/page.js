@@ -12,15 +12,6 @@ import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import Loader from "@/components/Loader";
 import { useToast } from "@/components/ToastContext";
 
-/**
- * Accepting an invitation to help run a shop.
- *
- * The page reads the invitation before asking anyone to sign in - being made to
- * authenticate to find out what you are authenticating for is how invitation
- * links get ignored. The accept call still checks that the signed-in account is
- * the one that was invited, so the preview gives nothing away that the link
- * itself did not already carry.
- */
 export default function InvitePage() {
   const { token } = useParams();
   const { status } = useSession();

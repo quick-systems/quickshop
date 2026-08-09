@@ -12,8 +12,6 @@ export async function POST(request) {
 
   const base = getBaseUrl();
 
-  // Both ends of Checkout land back on the page the seller upgraded from, so
-  // whichever page offered Pro is the one that confirms it.
   const body = await request.json().catch(() => null);
   const cancelUrl = returnUrlFor(body?.return_to, base, "/app/account/change-plan");
   // ?pro=1 is what tells the page to show the welcome message.

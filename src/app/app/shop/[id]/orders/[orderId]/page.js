@@ -223,8 +223,6 @@ export default function OrderDetailPage() {
                     </div>
 
                     {order.actions && (() => {
-                        // actions is a JSON array of { type, command }. Show each
-                        // command on its own line instead of raw JSON.
                         let commands = [];
                         try {
                             const arr = JSON.parse(order.actions);

@@ -1,9 +1,3 @@
-/**
- * Skeleton placeholders that mirror the real layout while data loads.
- *
- * Prefer these over a centered spinner: showing the shape of what is coming
- * reads as "almost ready" instead of "nothing here yet".
- */
 export function Skeleton({ className = "" }) {
   return <div className={`skeleton ${className}`} />;
 }
@@ -36,11 +30,6 @@ export function RowSkeleton() {
   );
 }
 
-/**
- * A whole-page placeholder for full-page loading states: the standard header
- * plus a few content blocks, offset for the dashboard sidebar. Replaces the
- * lone centered spinner so the layout is visible while data arrives.
- */
 export function PageSkeleton({ rows = 3, wide = false }) {
   return (
     <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
@@ -62,11 +51,6 @@ export function PageSkeleton({ rows = 3, wide = false }) {
   );
 }
 
-/**
- * Placeholder for a single shop's home page: header card (logo + name + total
- * earned), three earning tiles and the plugin row. Mirrors the real layout so
- * the page fills in rather than popping in whole.
- */
 export function ShopHomeSkeleton() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">

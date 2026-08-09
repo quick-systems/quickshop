@@ -10,15 +10,6 @@ function tokenMatches(given, stored) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/**
- * Replaces users/DELETE.php.
- *
- * The old endpoint took an email and a token from the query string. Here the
- * account being deleted is always the one in the session, and the emailed token
- * still has to match, so a leaked link alone is not enough. The token carries
- * its own expiry (see /api/account/delete-request), so an old link in a mailbox
- * cannot be replayed months later.
- */
 export async function DELETE(request) {
   const { user, error } = await requireUser();
   if (error) return error;
