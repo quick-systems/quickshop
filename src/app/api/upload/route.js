@@ -5,8 +5,6 @@ import { r2Configured, uploadToR2 } from "@/lib/r2";
 
 const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
 
-// Raster only. SVG is intentionally excluded: it can carry scripts, and these
-// assets are shown to shoppers.
 const ALLOWED = {
   "image/png": "png",
   "image/jpeg": "jpg",
@@ -35,8 +33,6 @@ export async function POST(request) {
   if (!ext) return fail("Use a PNG, JPG, WEBP or GIF image");
   if (file.size > MAX_BYTES) return fail("Image must be 2 MB or smaller");
 
-  // `kind` namespaces assets so theme uploads (banners, icons) can share this
-  // route later without colliding with logos.
   const kindRaw = String(form.get("kind") || "logos").toLowerCase();
   const kind = /^[a-z0-9-]{1,32}$/.test(kindRaw) ? kindRaw : "logos";
 

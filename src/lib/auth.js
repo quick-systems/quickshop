@@ -6,10 +6,6 @@ import { sendMail, isMailConfigured } from "@/lib/mail";
 import { renderWelcome } from "@/lib/email-templates";
 import { getBaseUrl } from "@/lib/stripe";
 
-/**
- * Builds the CDN url for a Discord profile. Animated avatars are prefixed with
- * "a_" and only served as .gif, so a .png url for one is a 404.
- */
 function discordAvatarUrl(profile) {
   if (!profile) return null;
 
@@ -26,11 +22,6 @@ function discordAvatarUrl(profile) {
   return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
 }
 
-/**
- * Sessions live in the shared database rather than in a JWT, so signing out or
- * deleting an account takes effect immediately. quickshop and quickpay share
- * the same user table, so one account works across both.
- */
 export const authOptions = {
   adapter: PrismaAdapter(prisma),
   secret: process.env.NEXTAUTH_SECRET,
@@ -52,10 +43,6 @@ export const authOptions = {
     signOut: "/",
   },
   events: {
-    /**
-     * The adapter only writes an Account row the first time a provider is
-     * linked, so later sign-ins would keep stale tokens and a stale avatar.
-     */
     async signIn({ user, account, profile }) {
       if (account?.provider !== "discord" || !user?.id) return;
 
@@ -72,8 +59,6 @@ export const authOptions = {
 
       const image = discordAvatarUrl(profile);
       const name = profile?.global_name || profile?.username || user.name;
-      // The @username, which is what shop invites are addressed to. Kept
-      // separate from `name`, which holds the display name and is not unique.
       const discordUsername =
         typeof profile?.username === "string" ? profile.username.toLowerCase() : null;
 
@@ -87,17 +72,10 @@ export const authOptions = {
               discordUsername: discordUsername ?? undefined,
             },
           })
-          // Refreshing a profile is not worth failing a sign-in over, and this
-          // app can be live against a database whose migrations have not been
-          // applied yet (they are owned by quickpay and run by hand).
           .catch((e) => console.error("profile refresh on sign-in failed:", e));
       }
     },
 
-    /**
-     * First sign-in. Best-effort: a welcome email that does not send must not
-     * stop an account from being created.
-     */
     async createUser({ user }) {
       if (!user?.email || !isMailConfigured()) return;
       try {

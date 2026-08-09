@@ -25,9 +25,6 @@ export async function GET() {
   });
 
   return ok({
-    // `owned` distinguishes the two without leaking the owner's id to a member:
-    // the dashboard counts owned shops against the plan limit and labels the
-    // rest as shared, and nothing else needs to know whose they are.
     shops: shops.map(({ ownerId, ...shop }) => ({ ...shop, owned: ownerId === user.id })),
   });
 }
@@ -47,8 +44,6 @@ export async function POST(request) {
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return fail("Give the shop a name");
 
-  // The plan limit is enforced here rather than in the UI, where it could be
-  // bypassed by calling the API directly.
   if (user.accountType !== "PRO") {
     const owned = await prisma.shop.count({ where: { ownerId: user.id } });
     if (owned >= MAX_SHOPS_BASIC) {

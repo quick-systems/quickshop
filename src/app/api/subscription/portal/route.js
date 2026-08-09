@@ -10,8 +10,6 @@ export async function POST(request) {
   if (!isStripeConfigured()) return fail("Payments are not configured", 503);
   if (!user.stripeCustomerId) return fail("No subscription to manage", 404);
 
-  // Stripe drops the seller back wherever they opened the portal from, so this
-  // behaves like a modal no matter which page carries the button.
   const body = await request.json().catch(() => null);
   const returnUrl = returnUrlFor(body?.return_to, getBaseUrl(), "/app/account");
 

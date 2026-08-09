@@ -10,11 +10,6 @@ export const dynamic = "force-dynamic";
 const MAX_ITEMS = 20;
 const MAX_QTY = 64;
 
-/**
- * Public storefront checkout for a cart. Creates one hosted Stripe Checkout on
- * the shop owner's connected account, with the platform fee (0% for Pro).
- * Body: { items: [{ product_id, quantity }], nickname, code? }.
- */
 export async function POST(request, { params }) {
   if (!isStripeConfigured()) {
     return Response.json({ error: true, message: "Payments are not available right now" }, { status: 503 });
@@ -130,8 +125,6 @@ export async function POST(request, { params }) {
   const totalAmount = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
   const base = getBaseUrl();
 
-  // A 100%-off code (or free items) means nothing to charge - Stripe has a
-  // minimum, so record the order directly instead of routing through Stripe.
   if (totalAmount <= 0) {
     const first = orderItems[0];
     const totalQty = orderItems.reduce((n, i) => n + i.qty, 0);
@@ -191,12 +184,6 @@ export async function POST(request, { params }) {
       { stripeAccount: seller }
     );
 
-    // The code is deliberately NOT counted here. Creating a session is free and
-    // unauthenticated, so incrementing at this point lets anyone burn through a
-    // limited code's usages - or a shopper exhaust it by abandoning checkout -
-    // without a single payment. The webhook increments it once the order is
-    // real. (The zero-total path above is different: it records the order
-    // immediately, so it counts the use immediately.)
     return Response.json({ error: false, url: session.url });
   } catch (error) {
     console.error("storefront checkout failed:", error);

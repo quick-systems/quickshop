@@ -2,8 +2,6 @@ import { createReadStream } from 'fs';
 import { join } from 'path';
 import { stat } from 'fs/promises';
 
-// Only these hosts may be proxied. Without an allowlist this endpoint is an
-// open SSRF: it would fetch any URL (including internal services) server-side.
 const ALLOWED_HOSTS = new Set(['cdn.discordapp.com', 'media.discordapp.net']);
 try {
   if (process.env.R2_PUBLIC_URL) ALLOWED_HOSTS.add(new URL(process.env.R2_PUBLIC_URL).host);

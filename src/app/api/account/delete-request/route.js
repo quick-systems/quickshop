@@ -10,15 +10,6 @@ import { renderDeleteConfirmation } from "@/lib/email-templates";
 /** How long a confirmation link stays valid. */
 const TOKEN_TTL_MS = 30 * 60 * 1000;
 
-/**
- * Issues the account-deletion confirmation token and emails the link.
- *
- * The token is generated, stored and mailed entirely server-side: it is never
- * returned to the browser, so possession of a session is not enough to delete
- * an account - the user has to prove they still control the mailbox. The
- * expiry is packed into the token itself, which avoids a schema change for a
- * column only this flow would use.
- */
 export async function POST(request) {
   const { user, error } = await requireUser();
   if (error) return error;

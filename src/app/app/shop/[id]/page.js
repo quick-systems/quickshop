@@ -87,9 +87,6 @@ export default function ShopPage() {
         }
     }, [id, status, session?.user?.email]);
 
-    // Sales are fetched separately from the shop so switching range refreshes
-    // the chart alone. Folding it into fetchShop would set `loading` and flash
-    // the page skeleton every time someone clicks 7d.
     useEffect(() => {
         if (!id || status !== "authenticated" || !session?.user?.email) return;
 
@@ -99,8 +96,6 @@ export default function ShopPage() {
             .then((d) => { if (!cancelled && !d.error) setSales(d); })
             .catch(() => {});
 
-        // Two range clicks in quick succession can resolve out of order, and the
-        // slower one would win. This drops any response whose request is stale.
         return () => { cancelled = true; };
     }, [id, salesDays, status, session?.user?.email]);
 

@@ -23,9 +23,6 @@ export function PopupProvider({ children }) {
         cb = null,
         popupConfirmText = 'Okay',
         popupCancelText = null,
-        // When true the confirm action is styled as destructive (red) and, with
-        // a cancel present, sits on the LEFT while cancel takes the RIGHT - so a
-        // reflex click on the right-hand button never deletes anything.
         popupDestructive = false
     ) => {
         setTitle(popupTitle);
@@ -103,8 +100,6 @@ export function PopupProvider({ children }) {
                     />
                     <div className="mt-6 flex flex-wrap justify-end gap-2">
                         {destructive ? (
-                            // Destructive: red confirm sits LEFT, cancel takes the
-                            // right-most spot so a reflex click never deletes.
                             <>
                                 <button onClick={handleConfirm} className={dangerButton}>
                                     {confirmText}

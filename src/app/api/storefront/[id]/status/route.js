@@ -4,10 +4,6 @@ import { rateLimit, tooMany, getClientIp } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Public live status for a storefront: the network address and current player
- * count. Polled by the store page so the count stays fresh without a reload.
- */
 export async function GET(request, { params }) {
   const { id } = await params;
 

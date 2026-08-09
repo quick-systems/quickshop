@@ -24,14 +24,6 @@ function loadInvite(token) {
   });
 }
 
-/**
- * What an invitation is for, so the accept page can show it before asking
- * anyone to sign in.
- *
- * Deliberately open: the token is 64 random hex characters and is the only way
- * to reach this, and requiring a session first would mean signing in to find
- * out what you are signing in for.
- */
 export async function GET(request, { params }) {
   const { token } = await params;
   const invite = await loadInvite(token);
@@ -64,8 +56,6 @@ export async function POST(request, { params }) {
     return fail("This invitation is no longer valid", 404);
   }
 
-  // The link alone is not enough. It was addressed to a person, and handing the
-  // shop to whoever opened the URL would make a forwarded email a takeover.
   if (!inviteIsFor(invite, user)) {
     if (invite.discordUsername && !user.discordUsername) {
       return fail(
@@ -83,8 +73,6 @@ export async function POST(request, { params }) {
 
   if (invite.shop.ownerId === user.id) return fail("You already own this shop", 409);
 
-  // Idempotent: a double-clicked button, or a second invite for a seat already
-  // taken, must not fail and must not create a second membership.
   await prisma.shopMember.upsert({
     where: { shopId_userId: { shopId: invite.shopId, userId: user.id } },
     create: { shopId: invite.shopId, userId: user.id, invitedById: invite.invitedById },
@@ -96,8 +84,6 @@ export async function POST(request, { params }) {
     data: { acceptedAt: new Date() },
   });
 
-  // Any other outstanding invitation to the same shop for this person is now
-  // pointless, and a live token nobody needs is a token nobody is watching.
   await prisma.shopInvite.deleteMany({
     where: {
       shopId: invite.shopId,

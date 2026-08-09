@@ -4,10 +4,6 @@ import { PLATFORM_FEE_PERCENT } from "@/lib/config";
 
 let client = null;
 
-/**
- * Server-side Stripe client. Throws a readable error instead of a cryptic
- * "apiKey is required" when the env var is missing.
- */
 export function getStripe() {
   if (client) return client;
 
@@ -29,18 +25,6 @@ export function isWebhookConfigured() {
   return Boolean(process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET_CONNECT);
 }
 
-/**
- * Verifies a webhook payload against every configured signing secret.
- *
- * Stripe allows one endpoint for the platform account and one for connected
- * accounts, and each has its own signing secret. Both point at
- * /api/webhooks/stripe, so a delivery can be signed with either: platform
- * events (the Pro subscription lifecycle) carry `STRIPE_WEBHOOK_SECRET`, while
- * connected-account events (storefront orders, which are direct charges) carry
- * `STRIPE_WEBHOOK_SECRET_CONNECT`. Trying both keeps verification strict - the
- * payload still has to match a real secret, we just do not know in advance
- * which endpoint delivered it.
- */
 export function constructWebhookEvent(payload, signature) {
   const secrets = [
     process.env.STRIPE_WEBHOOK_SECRET,

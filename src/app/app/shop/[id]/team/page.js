@@ -88,8 +88,6 @@ export default function TeamPage() {
         setIdentifier("");
         load();
       } else {
-        // No address to send to - a Discord handle with no account here yet.
-        // The invitation exists; the owner just has to pass the link on.
         navigator.clipboard?.writeText(data.invite.link).catch(() => {});
         toast(
           "Invitation created",

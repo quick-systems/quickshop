@@ -7,14 +7,6 @@ import { rateLimit, tooMany } from "@/lib/ratelimit";
 // Server plugins poll this; never cache it.
 export const dynamic = "force-dynamic";
 
-/**
- * Undelivered orders for a shop, for the server plugin to claim and run.
- *
- * On a BungeeCord/Waterfall network the plugin runs on several backend servers.
- * Each instance passes its own internal address as `?ip=`, and only gets orders
- * routed to that server (plus any unrouted order, so a paid item never strands).
- * Omit `ip` and you get every undelivered order - fine for a single server.
- */
 export async function GET(request) {
   const shopId = request.nextUrl.searchParams.get("shop_id");
   const ip = request.nextUrl.searchParams.get("ip")?.trim();
@@ -23,8 +15,6 @@ export async function GET(request) {
     return NextResponse.json({ error: true, message: auth.error.message }, { status: auth.error.status });
   }
 
-  // Generous cap so a whole network of servers polls freely, but a leaked key
-  // can't hammer the API. ~180/min covers many servers on a short interval.
   const rl = await rateLimit(`plugin:undelivered:${shopId}`, 180, 60);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
