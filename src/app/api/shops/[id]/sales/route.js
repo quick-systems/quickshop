@@ -24,8 +24,8 @@ export async function GET(request, { params }) {
   const plan = await shopOwnerPlan(id);
   const maxDays = analyticsDaysFor(plan);
   const asked = Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30);
-  // Clamped rather than rejected: a Basic account asking for 90 days gets the 7
-  // it is entitled to, plus the numbers below telling the UI why.
+  // Clamped rather than rejected: a Basic account asking for 90 days gets the
+  // 30 it is entitled to, plus the numbers below telling the UI why.
   const days = Math.min(maxDays, asked);
 
   const rows = await prisma.$queryRaw`

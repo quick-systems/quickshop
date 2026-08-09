@@ -241,14 +241,7 @@ export default function App() {
                   <Trend change={last30.revenueChange} />
                 </p>
                 <p className="mt-2 text-sm font-medium text-white/40">
-                  {last30.orders} order{last30.orders === 1 ? "" : "s"} across your shops
-                  {last30.bestDay && (
-                    <span className="text-white/25">
-                      {" "}
-                      · best day {last30.bestDay.day.slice(5)} at{" "}
-                      {formatMoney(last30.bestDay.total, last30.currency)}
-                    </span>
-                  )}
+                  Across your shops. The breakdown is under the chart.
                 </p>
               </div>
 
