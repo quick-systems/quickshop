@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { findAccountByEmail } from "@/lib/stripe-accounts";
+import { shopScopedWhere } from "@/lib/shop-access";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export async function POST(request, { params }) {
 
   const { id } = await params;
   const order = await prisma.order.findFirst({
-    where: { id, shop: { ownerId: user.id } },
+    where: { id, ...shopScopedWhere(user.id) },
     select: {
       id: true,
       price: true,

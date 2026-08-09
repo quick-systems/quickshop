@@ -1,21 +1,35 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
+import { shopAccessWhere } from "@/lib/shop-access";
 
 const MAX_SHOPS_BASIC = 10;
 
-/** Replaces shops/get_all.php. */
+/** Replaces shops/get_all.php. Lists shops owned plus shops joined as a member. */
 export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
 
   const shops = await prisma.shop.findMany({
-    where: { ownerId: user.id },
+    where: shopAccessWhere(user.id),
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, logo: true, theme: true, currency: true, game: true },
+    select: {
+      id: true,
+      name: true,
+      logo: true,
+      theme: true,
+      currency: true,
+      game: true,
+      ownerId: true,
+    },
   });
 
-  return ok({ shops });
+  return ok({
+    // `owned` distinguishes the two without leaking the owner's id to a member:
+    // the dashboard counts owned shops against the plan limit and labels the
+    // rest as shared, and nothing else needs to know whose they are.
+    shops: shops.map(({ ownerId, ...shop }) => ({ ...shop, owned: ownerId === user.id })),
+  });
 }
 
 /** Replaces shops/add.php. */

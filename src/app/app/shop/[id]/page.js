@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faDollarSign, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket } from "@fortawesome/free-solid-svg-icons";
+import { faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faDollarSign, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/components/Loader";
 import { ShopHomeSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
@@ -239,6 +239,14 @@ export default function ShopPage() {
                                     <div className="min-w-0">
                                         <h1 className="truncate text-2xl font-black text-white">{shop.name}</h1>
                                         <p className="mt-1 font-mono text-xs text-white/30">{shop.id}</p>
+                                        {/* A shop you were invited onto looks the same as your own,
+                                            so say which it is rather than letting the difference
+                                            surface as a refused delete. */}
+                                        {shop.owned === false && (
+                                            <p className="mt-2 inline-block rounded-full border border-white/10 px-3 py-1 text-xs font-bold text-white/40">
+                                                Shared with you
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
 
@@ -386,6 +394,7 @@ export default function ShopPage() {
                                     { href: `/app/shop/${shop.id}/codes`, label: "Promo codes", icon: faTags },
                                     { href: `/app/shop/${shop.id}/vouchers`, label: "Vouchers", icon: faTicket },
                                     { href: `/app/shop/${shop.id}/orders`, label: "Orders", icon: faCalendarDays },
+                                    { href: `/app/shop/${shop.id}/team`, label: "Team", icon: faUsers },
                                     { href: `/app/shop/${shop.id}/setup`, label: "Settings", icon: faGear },
                                 ].map((l) => (
                                     <Link

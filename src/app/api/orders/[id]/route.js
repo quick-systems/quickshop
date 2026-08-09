@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { shopScopedWhere } from "@/lib/shop-access";
 
 /** Replaces orders/get.php. */
 export async function GET(request, { params }) {
@@ -8,7 +9,7 @@ export async function GET(request, { params }) {
 
   const { id } = await params;
   const order = await prisma.order.findFirst({
-    where: { id, shop: { ownerId: user.id } },
+    where: { id, ...shopScopedWhere(user.id) },
     select: {
       id: true,
       shopId: true,
