@@ -298,10 +298,6 @@ export default function ShopPage() {
                                     </div>
 
                                     <div className="flex items-center gap-4">
-                                        <p className="font-mono text-xs text-white/30">
-                                            {sales.totalOrders} order{sales.totalOrders === 1 ? "" : "s"}
-                                        </p>
-
                                         {/* Ranges past the plan's cap are shown but locked, so the
                                             limit is legible as a plan boundary rather than as a
                                             missing feature. */}

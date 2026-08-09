@@ -23,11 +23,15 @@ export const PRO_PRICE_MONTHLY = Number(process.env.NEXT_PUBLIC_PRO_PRICE_MONTHL
  * The gate is history depth rather than the chart itself. A seller who cannot
  * see any numbers cannot tell whether the product is working for them, so
  * hiding the chart outright reads as a crippled product rather than as a reason
- * to upgrade. Seven days is enough to run a shop day to day; ninety is enough
- * to see whether a sale or a price change worked, which is the part worth
- * paying for.
+ * to upgrade.
+ *
+ * Basic used to stop at seven days, which was too tight to be useful: a week
+ * cannot show a weekend pattern against a weekday one, and it made the standard
+ * month view - the window every seller actually thinks in - a paid feature. A
+ * month is the honest floor. Ninety days is what you pay for: enough to see
+ * whether a sale or a price change worked, across seasons.
  */
-export const ANALYTICS_DAYS = { BASIC: 7, PRO: 90 };
+export const ANALYTICS_DAYS = { BASIC: 30, PRO: 90 };
 
 /** The furthest back this account may look. */
 export function analyticsDaysFor(accountType) {
