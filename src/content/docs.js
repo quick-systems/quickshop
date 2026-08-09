@@ -1,12 +1,3 @@
-/**
- * quickshop documentation content.
- *
- * One flat, ordered list of articles grouped into sections. The docs shell
- * builds the sidebar, search index and table of contents from this, so adding a
- * page is just adding an entry here.
- *
- * Each block: { type: "p" | "steps" | "code" | "note", ... }
- */
 export const DOCS = [
   {
     section: "Getting started",

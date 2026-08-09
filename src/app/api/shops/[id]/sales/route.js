@@ -5,13 +5,6 @@ import { shopOwnerPlan } from "@/lib/shop-access";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Daily sales totals for a shop over the last N days, gaps filled with zeros.
- *
- * How far back the caller may look depends on their plan. The cap is applied
- * here rather than in the UI, because the query string is the caller's to write
- * and `?days=90` would otherwise hand a Basic account the Pro feature.
- */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -19,13 +12,9 @@ export async function GET(request, { params }) {
   const { id } = await params;
   if (!(await requireShop(id, user.id))) return fail("Unknown shop", 404);
 
-  // The shop's own plan, which is its owner's - a member reads the history the
-  // shop is entitled to, not the one their personal account would buy.
   const plan = await shopOwnerPlan(id);
   const maxDays = analyticsDaysFor(plan);
   const asked = Math.max(7, Number(request.nextUrl.searchParams.get("days")) || 30);
-  // Clamped rather than rejected: a Basic account asking for 90 days gets the
-  // 30 it is entitled to, plus the numbers below telling the UI why.
   const days = Math.min(maxDays, asked);
 
   const rows = await prisma.$queryRaw`
@@ -57,8 +46,6 @@ export async function GET(request, { params }) {
     series,
     totalRevenue,
     totalOrders,
-    // So the UI can show which ranges are available without hardcoding the plan
-    // rules a second time, and can say plainly when a request was trimmed.
     maxDays,
     plan,
     truncated: asked > maxDays,

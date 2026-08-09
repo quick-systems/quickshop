@@ -1,14 +1,3 @@
-/**
- * How the dashboard describes whether a server plugin has reached us.
- *
- * `Credential.lastUsedAt` is stamped by authPluginShop() on every authenticated
- * plugin request, so a credential that has never been used is a plugin that has
- * never successfully connected - the single most useful thing to tell a seller
- * who has just pasted a key into a config file and restarted their server.
- *
- * Kept here rather than inline so the account page and the shop setup page say
- * the same thing about the same timestamp.
- */
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -31,23 +20,8 @@ export function timeAgo(value) {
   return plural(Math.floor(diff / DAY), "day");
 }
 
-/**
- * A plugin that has not called in this long is treated as quiet rather than
- * connected. The plugin polls for undelivered orders continuously, so a whole
- * day of silence means it is stopped, misconfigured, or the server is down.
- */
 const STALE_AFTER = DAY;
 
-/**
- * Connection state for one shop, from its own `lastPluginAt`.
- *
- * Exact where the credential view is not: this stamp is written by
- * authPluginShop() for the shop the plugin actually asked about, so a seller
- * running two shops off one API key gets the truth for each.
- *
- * `hasKey` keeps the advice useful - a shop with no plugin and no key needs a
- * key first, and saying "check your config" would send them the wrong way.
- */
 export function shopPluginConnection(lastPluginAt, hasKey = true) {
   if (!lastPluginAt) {
     if (!hasKey) {
@@ -89,13 +63,6 @@ export function shopPluginConnection(lastPluginAt, hasKey = true) {
   };
 }
 
-/**
- * Connection state across a seller's API keys, for the account page.
- *
- * Deliberately phrased around the key rather than a named shop: the stamp lives
- * on the credential, and one key may serve several shops. Per-shop truth comes
- * from shopPluginConnection().
- */
 export function pluginConnection(credentials) {
   const stamps = (credentials ?? [])
     .map((credential) => credential?.lastUsedAt)

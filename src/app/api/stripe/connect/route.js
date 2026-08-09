@@ -5,11 +5,6 @@ import { authOptions } from "@/lib/auth";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getOrCreateAccount } from "@/lib/stripe-accounts";
 
-/**
- * Starts (or resumes) Stripe Express onboarding and returns the hosted link.
- * Account links are single use and short lived, so this is called every time
- * the seller clicks "connect" or "finish setup".
- */
 export async function POST() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {

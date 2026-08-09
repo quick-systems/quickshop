@@ -19,8 +19,6 @@ export default function CookieConsent() {
     }
   }, []);
 
-  // The admin panel is not a public page and has no visitor to consent, so the
-  // banner would only sit on top of the numbers it exists to show.
   if (pathname.startsWith("/admin")) return null;
 
   const accept = () => {

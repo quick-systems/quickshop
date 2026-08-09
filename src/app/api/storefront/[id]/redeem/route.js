@@ -3,12 +3,6 @@ import { rateLimit, tooMany, getClientIp } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Public voucher redemption. A player enters a prepaid voucher code + their
- * in-game name; the voucher is marked used and a delivery order is created
- * (price 0), which the server plugin then runs. No payment.
- * Body: { code, nickname }.
- */
 export async function POST(request, { params }) {
   const { id: shopId } = await params;
 
@@ -49,8 +43,6 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: "This voucher has already been redeemed" }, { status: 409 });
   }
 
-  // Guard the update on redeemedAt still being null, so two people can't redeem
-  // the same code at once.
   const claimed = await prisma.voucher.updateMany({
     where: { id: voucher.id, redeemedAt: null },
     data: { redeemedAt: new Date(), redeemedByNick: nickname },

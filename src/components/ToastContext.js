@@ -6,13 +6,6 @@ const ToastContext = createContext(null);
 
 let nextId = 0;
 
-/**
- * Non-blocking toasts, stacked bottom-right.
- *
- * Use this for transient feedback ("Copied", "Saved") rather than the modal
- * popup, which covers the page and steals clicks. Each toast slides in, runs a
- * timer bar, then slides out; several can stack.
- */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const timers = useRef(new Map());

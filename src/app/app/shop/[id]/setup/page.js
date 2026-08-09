@@ -34,8 +34,6 @@ export default function SetupShopPage() {
     const [saving, setSaving] = useState(false);
     const [credentials, setCredentials] = useState(null);
 
-    // Whether a plugin is polling for *this* shop. The keys are fetched only to
-    // tell "no plugin yet" apart from "no key to configure one with".
     const connection = shop && credentials
         ? shopPluginConnection(shop.last_plugin_at, credentials.length > 0)
         : null;
@@ -95,8 +93,6 @@ export default function SetupShopPage() {
         }
     }, [shop]);
 
-    // Resolve the stored theme id to its name and preview so the card shows more
-    // than a raw id.
     useEffect(() => {
         if (!shop?.theme) {
             setThemeMeta(null);
@@ -152,8 +148,6 @@ export default function SetupShopPage() {
             });
             const data = await res.json();
             if (!data.error) {
-                // Stay on this page - the theme card is here, so setup can finish
-                // in one flow without bouncing to a not-yet-open shop.
                 const msg = data.converted > 0
                     ? `Prices converted to ${currency} for ${data.converted} product${data.converted === 1 ? "" : "s"}.`
                     : "Your shop details are updated.";

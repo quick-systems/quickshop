@@ -1,8 +1,3 @@
-/**
- * Live FX rate between two currencies, via frankfurter.app (free, no key, ECB
- * data - covers every currency quickshop supports). Returns null on failure so
- * callers can skip conversion rather than corrupt prices.
- */
 export async function convertRate(from, to) {
   const a = String(from || "").toUpperCase();
   const b = String(to || "").toUpperCase();

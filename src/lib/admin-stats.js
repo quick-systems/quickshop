@@ -2,37 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { fromMinorUnits } from "@/lib/currencies";
 import { PRO_PRICE_MONTHLY } from "@/lib/config";
 
-/**
- * Everything the admin panel reports, in one place.
- *
- * Two things are worth knowing before reading any number here.
- *
- * **Fees are stored in minor units.** `Order.applicationFeeAmount` is whatever
- * Stripe put on the charge, which is cents for most currencies and whole yen
- * for JPY. Dividing the column by 100 would understate every yen order by 100x,
- * so it goes through fromMinorUnits() with the order's own currency.
- *
- * **Nothing here converts between currencies.** A platform that took 100 PLN
- * and 100 USD has not earned "200" of anything, and inventing a rate would put
- * a made-up number on the page you use to decide things. Totals are therefore
- * reported per currency, and the only figure summed platform-wide is the
- * subscription line, which is billed in USD by definition.
- *
- * Refunded orders are excluded from every revenue figure. The money went back
- * to the buyer, so counting it would overstate both the seller's takings and
- * our own fee income. They are reported on their own instead.
- */
-
 const DAY = 24 * 60 * 60 * 1000;
 const since = (days) => new Date(Date.now() - days * DAY);
 
-/**
- * Everything returned from here crosses into a Client Component, which only
- * accepts plain values. Prisma hands back `Decimal` for money columns and this
- * file builds `Map`s while aggregating; neither survives the boundary, and both
- * fail at render rather than at build. Rows are flattened once, on the way out,
- * so no caller has to remember.
- */
 const plainOrder = (order) => ({
   id: order.id,
   productName: order.productName,
@@ -77,15 +49,6 @@ function totalByCurrency(orders) {
   return [...byCurrency.values()].sort((a, b) => b.fees - a.fees);
 }
 
-/**
- * The whole report.
- *
- * Orders are pulled once and aggregated in memory rather than issued as a dozen
- * grouped queries. At quickshop's scale that is the cheaper option by a wide
- * margin, and it keeps every window computed from exactly the same rows, so the
- * numbers on the page cannot disagree with each other. Revisit it if the table
- * passes a few hundred thousand rows.
- */
 export async function getAdminStats() {
   const [
     orders,
@@ -186,8 +149,6 @@ export async function getAdminStats() {
     bySeller.set(key, entry);
   }
 
-  // byCurrency is a Map used only while aggregating, so it is turned into an
-  // array here and deliberately not spread into the result.
   const sellers = [...bySeller.values()]
     .map(({ byCurrency, ...seller }) => ({
       ...seller,
@@ -209,12 +170,6 @@ export async function getAdminStats() {
       today: window(1),
     },
 
-    /**
-     * Subscriptions. Counted from users actually on the Pro plan rather than
-     * read back from Stripe, so this is what the app believes it is charging.
-     * A mismatch against the Stripe dashboard means a webhook was missed, which
-     * is exactly the kind of thing this page exists to surface.
-     */
     subscriptions: {
       proCount: proUsers.length,
       /** Monthly recurring revenue, USD, since Pro is priced in USD. */
@@ -229,11 +184,6 @@ export async function getAdminStats() {
       live: live.length,
       refunded: refunded.length,
       refundedValue: totalByCurrency(refunded),
-      /**
-       * Paid for but not handed out. Delivery is the plugin's job, so a number
-       * here that will not go down means a game server is offline or its
-       * credential stopped working.
-       */
       undelivered: live.filter((o) => !o.delivered).length,
       recent: orders.slice(0, 15).map(plainOrder),
     },
@@ -265,11 +215,6 @@ export async function getAdminStats() {
       credentials,
     },
 
-    /**
-     * Legacy manual payouts. Stripe pays sellers directly under Connect, so a
-     * non-zero pending figure is money owed from before that move, not a queue
-     * that drains on its own.
-     */
     withdrawals: {
       pendingCount: pendingWithdrawals._count ?? 0,
       pendingAmount: Number(pendingWithdrawals._sum.amount ?? 0),

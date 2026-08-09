@@ -5,11 +5,7 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Escapes user-supplied text before it goes into a popup's dangerouslySetInnerHTML.
- * Shop, product and code names are attacker-controllable, so interpolating them
- * raw would be stored XSS.
- */
+
 export function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")

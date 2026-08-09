@@ -5,11 +5,6 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { CURRENCIES } from "@/lib/currencies";
 
-/**
- * Compact currency picker. Replaces the wall of 13 buttons with a single-line
- * control that opens a scrollable list - same footprint whether we support 13
- * currencies or 50.
- */
 export default function CurrencySelect({ value, onChange }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);

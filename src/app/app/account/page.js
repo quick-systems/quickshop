@@ -97,8 +97,6 @@ export default function Account() {
         const url = new URL(window.location.href);
         if (url.searchParams.get("pro") === "1") {
             toast("Welcome to Pro", "Your subscription is active - no more platform fees.", { type: "success" });
-            // Drop only our own marker: Stripe now returns to whichever page
-            // opened the flow, and that page's own query has to survive.
             url.searchParams.delete("pro");
             window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
         }

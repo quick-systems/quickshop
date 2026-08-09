@@ -60,8 +60,6 @@ export default function Wallet() {
             .catch(() => setLoadingStats(false));
     }, [status, session?.user?.email, loadStripeStatus]);
 
-    // Re-check when the user comes back from the Stripe tab, so the status
-    // updates without a manual refresh.
     useEffect(() => {
         if (status !== "authenticated") return;
 
@@ -74,8 +72,6 @@ export default function Wallet() {
         };
     }, [status, loadStripeStatus]);
 
-    // Returning from onboarding lands on ?stripe=return. Stripe can be a beat
-    // behind, so poll a few times before giving up.
     useEffect(() => {
         if (status !== "authenticated") return;
         const params = new URLSearchParams(window.location.search);

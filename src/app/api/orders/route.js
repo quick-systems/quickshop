@@ -29,9 +29,6 @@ export async function GET(request) {
     },
   });
 
-  // Refunded orders stay in the list - they happened, and hiding them would
-  // leave the earnings figures looking wrong instead of merely smaller. They
-  // are flagged so the list reconciles against totals that exclude them.
   return ok({
     shop_name: orders[0]?.shop.name ?? null,
     orders: orders.map((order) => ({

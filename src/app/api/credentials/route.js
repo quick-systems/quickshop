@@ -17,8 +17,6 @@ export async function GET() {
   return ok({ credentials });
 }
 
-/** Replaces credentials/add.php. The value is generated server-side now: the
- *  old flow let the browser choose the key it would later authenticate with. */
 export async function POST() {
   const { user, error } = await requireUser();
   if (error) return error;

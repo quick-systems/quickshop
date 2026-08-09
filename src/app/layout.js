@@ -8,8 +8,6 @@ import CookieConsent from "@/components/CookieConsent";
 import { PopupProvider } from "@/components/PopUpContext";
 import { ToastProvider } from "@/components/ToastContext";
 import SessionWrapper from "@/components/SessionWrapper";
-// The /next entrypoint over /react: it hooks Next's router, so client-side
-// navigations register as page views instead of only the first load.
 import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = Geist({

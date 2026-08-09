@@ -1,17 +1,5 @@
 import { AwsClient } from "aws4fetch";
 
-/**
- * Cloudflare R2 storage for user-uploaded assets (shop logos today, theme
- * assets later). R2 speaks the S3 API, so a small SigV4 client is all we need.
- *
- * Required env (uploads are disabled until every one is set):
- *   R2_ACCOUNT_ID          Cloudflare account id
- *   R2_ACCESS_KEY_ID       R2 API token access key
- *   R2_SECRET_ACCESS_KEY   R2 API token secret
- *   R2_BUCKET              bucket name
- *   R2_PUBLIC_URL          public base URL for the bucket (custom domain or
- *                          https://<hash>.r2.dev), no trailing slash
- */
 const ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
 const ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
 const SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY;
@@ -44,8 +32,6 @@ export async function uploadToR2(key, body, contentType) {
     body,
     headers: {
       "Content-Type": contentType,
-      // Keys are random per upload, so an object never changes under a key -
-      // safe to cache forever.
       "Cache-Control": "public, max-age=31536000, immutable",
     },
   });
@@ -62,11 +48,6 @@ export function isR2Url(url) {
   return r2Configured && typeof url === "string" && url.startsWith(`${PUBLIC_URL}/`);
 }
 
-/**
- * Delete an object we uploaded, given its public URL. Best-effort: a failure to
- * clean up old storage must never block the user's save, so callers should not
- * await-throw on it. No-op for URLs that are not ours.
- */
 export async function deleteFromR2(url) {
   if (!isR2Url(url)) return;
 

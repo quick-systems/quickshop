@@ -1,8 +1,3 @@
-/**
- * Live player count for a Minecraft address via the free mcsrvstat service.
- * Timeout-guarded and cached for a minute so a slow or offline server never
- * holds up a request. Returns null when unknown so callers can just hide it.
- */
 export async function fetchPlayerCount(address) {
   if (!address) return null;
   try {

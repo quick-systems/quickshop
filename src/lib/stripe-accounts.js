@@ -1,20 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe, PLATFORM_FEE_PERCENT } from "@/lib/stripe";
 
-/**
- * One Stripe Connect account per quickshop user.
- *
- * The mapping is the `stripeAccountId` column on the user row, which is a
- * single indexed read. It used to be kept only in the connected account's
- * metadata, which meant paging through every account on the platform to find
- * one seller. That is O(all connected accounts) per lookup and it sat on the
- * buyer's checkout path, so it got slower for everyone each time anybody
- * onboarded.
- *
- * The metadata is still written, and still read as a fallback, so sellers who
- * connected before the column existed keep working. That path backfills the
- * column, so it runs at most once per seller.
- */
 const METADATA_KEY = "quickshop_user";
 
 /** Remembers the account id for this server instance, including a legacy hit. */
@@ -29,11 +15,6 @@ async function scanForAccount(email) {
   return null;
 }
 
-/**
- * Writes the account id onto the user row. Never throws: a seller with a
- * working Stripe account must not be blocked because the backfill lost a race
- * with another request (the column is unique).
- */
 async function linkAccount(email, accountId) {
   await prisma.user
     .update({ where: { email }, data: { stripeAccountId: accountId } })
@@ -63,18 +44,12 @@ export async function findAccountByEmail(email) {
     return legacy;
   }
 
-  // Deliberately not cached: a miss means "not connected yet", and caching that
-  // would keep showing the seller as disconnected after they finish onboarding.
   return null;
 }
 
 export async function createAccount({ email, name }) {
   const stripe = getStripe();
 
-  // The seller pays Stripe's fees and owns refunds, chargebacks and negative
-  // balances, so quickshop is never out of pocket. Stripe rejects that split
-  // with the Express dashboard ("your platform must collect fees and be liable
-  // for negative balances"), so sellers get the full Stripe dashboard instead.
   const account = await stripe.accounts.create({
     email,
     controller: {
@@ -91,8 +66,6 @@ export async function createAccount({ email, name }) {
       card_payments: { requested: true },
       transfers: { requested: true },
     },
-    // Still written so the legacy lookup keeps resolving, and so an account can
-    // be traced back to a seller from the Stripe dashboard alone.
     metadata: { [METADATA_KEY]: email },
   });
 
@@ -131,11 +104,6 @@ export async function getAccountStatus(accountId) {
   };
 }
 
-/**
- * Platform cut for a sale, in the smallest currency unit (grosz, cents...).
- * Stripe's processing fee is charged to the connected account by direct charges
- * and is deliberately not included here.
- */
 export function calculateApplicationFee(amountInMinorUnits, percent = PLATFORM_FEE_PERCENT) {
   const amount = Number(amountInMinorUnits);
   if (!Number.isFinite(amount) || amount <= 0) return 0;

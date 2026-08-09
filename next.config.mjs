@@ -3,9 +3,6 @@ const nextConfig = {
     devIndicators: false,
     // Don't advertise the framework/version to attackers.
     poweredByHeader: false,
-    // Load Prisma's generated client at runtime instead of bundling it, so a
-    // regenerate after a schema change is picked up without a stale copy
-    // lingering in the Turbopack bundle.
     serverExternalPackages: ["@prisma/client", ".prisma/client"],
     images: {
         remotePatterns: [
@@ -34,8 +31,6 @@ const nextConfig = {
                 headers: [
                     { key: "X-Content-Type-Options", value: "nosniff" },
                     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-                    // The dashboard should never be framed - clickjacking a
-                    // payments page is a real risk.
                     { key: "X-Frame-Options", value: "SAMEORIGIN" },
                     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
                     // Only sent over HTTPS in production; ignored on http://localhost.

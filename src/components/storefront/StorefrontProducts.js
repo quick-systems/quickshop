@@ -150,8 +150,6 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
     );
 
   const activeMode = hasCategories ? categories.find((c) => c.id === mode) : null;
-  // Only worth a picker if at least one mode actually holds products; otherwise
-  // there is nothing to split, so just show every item.
   const modesWithItems = categories.filter((c) => (counts[c.id] || 0) > 0);
   const showPicker = modesWithItems.length > 0;
 

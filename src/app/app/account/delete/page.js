@@ -22,8 +22,6 @@ export default function DeletePage() {
       }
 
       try {
-        // The token is minted and mailed server-side; it deliberately never
-        // reaches the browser, so a session alone cannot delete the account.
         const res = await fetch('/api/account/delete-request', { method: 'POST' });
         const result = await res.json();
 

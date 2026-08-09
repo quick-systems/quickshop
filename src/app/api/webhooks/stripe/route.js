@@ -4,13 +4,6 @@ import { sendMail, isMailConfigured } from "@/lib/mail";
 import { formatMoney } from "@/lib/currencies";
 import { renderReceipt } from "@/lib/email-templates";
 
-/**
- * Stripe webhook. Serves both endpoints Stripe lets us register: the platform
- * one (the Pro subscription lifecycle, which flips a user between Basic and
- * Pro) and the connected-accounts one (storefront orders, which are direct
- * charges on the seller's account). Each is signed with its own secret, so
- * verification tries both - see constructWebhookEvent.
- */
 export async function POST(request) {
   if (!isStripeConfigured()) return new Response("Payments are not configured", { status: 503 });
   if (!isWebhookConfigured()) return new Response("Webhook secret missing", { status: 503 });
@@ -28,8 +21,6 @@ export async function POST(request) {
 
   try {
     if (event.type === "checkout.session.completed") {
-      // A subscription checkout is the Pro upgrade; a payment checkout is a
-      // storefront purchase.
       if (event.data.object?.mode === "subscription") await handleSubscriptionStart(event);
       else await recordOrder(event);
     } else if (
@@ -53,10 +44,6 @@ async function recordOrder(event) {
   const meta = s.metadata ?? {};
   if (!meta.shop_id) return;
 
-  // Metadata is attacker-controlled: any connected account can create a session
-  // on its own account carrying someone else's shop_id, which would book the
-  // order (and its deliveries) against a shop they do not own. Only the account
-  // that owns the shop may record an order for it.
   const shop = await prisma.shop.findUnique({
     where: { id: meta.shop_id },
     select: { name: true, owner: { select: { stripeAccountId: true } } },
@@ -88,9 +75,6 @@ async function recordOrder(event) {
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
-  // The plugin expects actions as a JSON array of {type, command}. Product.action
-  // is a single command; repeat it per quantity. `orderItems` is the human
-  // breakdown for the order detail page.
   const actions = [];
   const orderItems = [];
   let firstName = null;
@@ -135,18 +119,12 @@ async function recordOrder(event) {
     },
   });
 
-  // Count the promo code now that the payment has actually landed. Doing it at
-  // checkout-session creation would let anyone exhaust a limited code without
-  // paying. Guarded by the paymentIntentId dedup above, so a Stripe retry
-  // cannot double-count it.
   if (meta.code_id) {
     await prisma.promoCode
       .update({ where: { id: meta.code_id }, data: { usedCount: { increment: 1 } } })
       .catch((e) => console.error("promo code count failed:", e));
   }
 
-  // Email the buyer a receipt. Best-effort - a mail hiccup must not fail the
-  // webhook (Stripe would retry, and the order already exists).
   const buyerEmail = s.customer_details?.email ?? null;
   if (buyerEmail && isMailConfigured()) {
     try {
@@ -213,10 +191,6 @@ async function handleSubscriptionChange(event) {
   }
 }
 
-/**
- * Downgraded users can't keep Pro themes. Clear those shops' theme and re-open
- * setup so they pick a free theme before the shop goes live again.
- */
 async function clearProThemesFor(userId) {
   const proThemes = await prisma.theme.findMany({ where: { proOnly: true }, select: { id: true } });
   const proIds = proThemes.map((t) => t.id);

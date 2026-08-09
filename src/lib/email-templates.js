@@ -1,19 +1,5 @@
 import { escapeHtml } from "@/lib/utils";
 
-/**
- * Every email quickshop sends, in one place.
- *
- * The templates used to live next to whichever route happened to send them, so
- * the receipt looked like the product and the account-removal notice looked
- * like a 2004 forum, and each one carried its own copy of `escapeHtml`. They
- * are all built from `layout()` now, which means a change to the shell reaches
- * all of them and a new email is a title, a paragraph and a button.
- *
- * Inline styles and tables only: mail clients strip <style> blocks, ignore
- * flexbox, and Outlook renders through Word. Anything interpolated goes through
- * escapeHtml - shop names, nicknames and display names are attacker-supplied.
- */
-
 const PURPLE = "#a855f7";
 const RED = "#f04d4d";
 

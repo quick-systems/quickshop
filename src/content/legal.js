@@ -1,14 +1,3 @@
-/**
- * Legal text for quickshop.
- *
- * Adapted from the quickpay documents (same operator, same jurisdiction) and
- * updated for what quickshop actually does: Minecraft item shops, Stripe
- * Connect payouts, and the server plugin. The data-handling section describes
- * the real flows in this codebase rather than boilerplate.
- *
- * This is a starting point written by a developer, not a lawyer. Have it
- * reviewed before relying on it.
- */
 
 export const terms = [
   { tag: "heading", text: "1. Definitions" },

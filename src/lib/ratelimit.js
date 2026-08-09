@@ -7,14 +7,6 @@ export function getClientIp(request) {
   return request.headers.get("x-real-ip") || "0.0.0.0";
 }
 
-/**
- * Fixed-window rate limit backed by Postgres, so it holds across serverless
- * instances (in-memory counters would reset on every cold start). One atomic
- * upsert increments the window's counter, or resets it once the window expires.
- *
- * Returns { ok, remaining, retryAfter }. Fails open - a limiter error must never
- * take an endpoint down.
- */
 export async function rateLimit(key, limit, windowSec) {
   try {
     const window = `${windowSec} seconds`;

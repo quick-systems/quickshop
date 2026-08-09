@@ -6,7 +6,6 @@ import { convertRate } from "@/lib/fx";
 import { keptOrdersForShop } from "@/lib/orders";
 import { shopAccessWhere, shopOwnerPlan } from "@/lib/shop-access";
 
-
 /** Replaces shops/get.php. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
@@ -25,32 +24,17 @@ export async function GET(request, { params }) {
       networkIp: true,
       onboardingCompleted: true,
       ownerId: true,
-      // Orders that stood. A refunded one is not a sale, and this count sits
-      // next to the earnings figures, which exclude them too.
       _count: { select: { products: true, orders: { where: { refundedAt: null } } } },
     },
   });
 
   if (!shop) return fail("Unknown shop", 404);
 
-  /**
-   * Asked for separately, and allowed to fail.
-   *
-   * quickshop deploys independently of the migrations that shape its database -
-   * those are owned by quickpay and applied by hand - so this app can be live
-   * against a schema that does not have the column yet. Selecting it above
-   * would turn that ordering into a 500 on the shop's settings page; here the
-   * worst case is a status badge that reads "not seen yet" until the migration
-   * lands.
-   */
   const lastPluginAt = await prisma.shop
     .findUnique({ where: { id }, select: { lastPluginAt: true } })
     .then((row) => row?.lastPluginAt ?? null)
     .catch(() => null);
 
-  // Earnings are derived rather than stored, so they cannot drift. Every window
-  // skips refunded orders: the seller handed that money back, so counting it
-  // would report earnings they do not have.
   const kept = keptOrdersForShop(id);
   const earnedSince = (ms) =>
     prisma.order.aggregate({
@@ -78,11 +62,7 @@ export async function GET(request, { params }) {
     shop: {
       ...rest,
       onboarding_completed: shop.onboardingCompleted,
-      // Members manage the shop but do not own it, and the UI hides the
-      // owner-only controls (delete, team) rather than letting them 403.
       owned: ownerId === user.id,
-      // When a server plugin last authenticated for this shop, so the setup
-      // page can say whether it is connected without the seller going in game.
       last_plugin_at: lastPluginAt,
       total_earned: sum(total),
       earned_today: sum(today),
@@ -126,17 +106,12 @@ export async function PATCH(request, { params }) {
   if (body?.theme !== undefined) {
     const themeId = body.theme?.trim() || null;
 
-    // Pro-only themes are gated here, not just hidden in the UI, so the check
-    // cannot be skipped by calling the API directly.
     if (themeId) {
       const theme = await prisma.theme.findUnique({
         where: { id: themeId },
         select: { id: true, proOnly: true },
       });
       if (!theme) return fail("Unknown theme", 404);
-      // Gated on the shop owner's plan, not the caller's: Pro is bought for a
-      // shop's benefit, so a Basic member must not lose access to a Pro owner's
-      // themes, and a Pro member must not unlock a Basic owner's shop.
       if (theme.proOnly && (await shopOwnerPlan(id)) !== "PRO") {
         return fail("This theme is available on the Pro plan", 403);
       }
@@ -168,12 +143,8 @@ export async function PATCH(request, { params }) {
     select: { id: true, name: true, logo: true, theme: true, currency: true, networkIp: true },
   });
 
-  // Free the old image after the new one is saved. Best-effort - a storage
-  // hiccup must not fail the save.
   if (oldLogo) deleteFromR2(oldLogo);
 
-  // Currency changed: convert every product price at today's rate so the
-  // numbers still mean the same amount of money.
   let converted = 0;
   if (convertFrom) {
     const rate = await convertRate(convertFrom, data.currency);

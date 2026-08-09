@@ -1,19 +1,9 @@
 import { prisma } from "@/lib/prisma";
 
-/**
- * Mirrors the public quickshop-themes repo into the database.
- *
- * Each theme is a folder under themes/<id>/ with a theme.json (metadata) and a
- * style.css (the actual theme). Only free themes live in the repo; Pro themes
- * are seeded straight into the DB (source "internal") and never appear publicly.
- * The app reads themes from the DB, which is fast and offline-safe.
- */
 const REPO = "quick-systems/quickshop-themes";
 const BRANCH = "main";
 const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}`;
 
-// Optional: repo theme ids to gate behind Pro (Pro themes normally live only in
-// the DB, so this is usually empty).
 const PRO_THEME_IDS = new Set(
   (process.env.PRO_THEME_IDS || "")
     .split(",")
@@ -77,8 +67,6 @@ export async function syncThemes() {
     }
   }
 
-  // Remove github themes no longer in the repo. Pro themes (source "internal")
-  // are left untouched.
   await prisma.theme.deleteMany({
     where: { source: "github", id: { notIn: results.length ? results : ["__none__"] } },
   });

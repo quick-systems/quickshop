@@ -3,13 +3,6 @@ import { requireUser, requireShop, ok, fail } from "@/lib/api";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { renderAccessRemoved } from "@/lib/email-templates";
 
-/**
- * Takes someone off a shop's team.
- *
- * Two people may do this: the owner, and the member themselves - leaving a shop
- * you were added to should not require asking. Everyone else gets the same 404
- * as a member id that does not exist.
- */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -30,8 +23,6 @@ export async function DELETE(request, { params }) {
 
   await prisma.shopMember.delete({ where: { id: member.id } });
 
-  // Losing access to a shop you were working in should not be silent. Nobody
-  // needs telling that they left of their own accord.
   if (!isSelf && member.user?.email && isMailConfigured()) {
     sendMail({
       to: member.user.email,

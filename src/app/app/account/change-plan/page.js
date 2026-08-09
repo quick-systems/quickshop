@@ -92,8 +92,6 @@ export default function ChangePlan() {
         }
     }, [loading]);
 
-    // Checkout returns to whichever page started it, so this page has to greet
-    // a new Pro seller too rather than leaving the upgrade unacknowledged.
     useEffect(() => {
         const url = new URL(window.location.href);
         if (url.searchParams.get("pro") !== "1") return;

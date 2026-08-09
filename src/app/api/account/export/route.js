@@ -10,11 +10,6 @@ const SMTP_USER = process.env.SMTP_USER;
 const SMTP_PASSWORD = process.env.SMTP_PASSWORD;
 const SMTP_FROM = process.env.SMTP_FROM || `quickshop <${SMTP_USER}>`;
 
-/**
- * Gathers everything quickshop stores about the signed-in user and emails it as
- * a formatted data package. API keys are listed but their secret values are
- * never included.
- */
 export async function POST() {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -25,8 +20,6 @@ export async function POST() {
   if (!user.email) return fail("Your account has no email to send to", 400);
 
   const [shops, credentials, withdrawals] = await Promise.all([
-    // Full shop records with every child row nested, so the export is a complete
-    // copy of the shops, products, orders, codes, vouchers and categories.
     prisma.shop.findMany({
       where: { ownerId: user.id },
       include: {

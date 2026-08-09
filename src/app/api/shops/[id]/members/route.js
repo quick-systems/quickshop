@@ -12,14 +12,6 @@ import {
   parseInviteIdentifier,
 } from "@/lib/shop-invites";
 
-/**
- * A shop's team: its owner, the people invited onto it, and invitations still
- * outstanding.
- *
- * Readable by anyone who manages the shop, so a member can see who else is on
- * it. Only the owner can change it, which is why POST re-checks ownership
- * rather than reusing the read's result.
- */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -69,9 +61,6 @@ export async function GET(request, { params }) {
       discordUsername: invite.discordUsername,
       createdAt: invite.createdAt,
       expiresAt: invite.expiresAt,
-      // The token IS the invitation, so it only goes back to the person who is
-      // allowed to hand it out - and only so they can share the link by hand
-      // when there was no address to email it to.
       link: isOwner ? inviteLink(invite.token) : undefined,
     })),
     isOwner,
@@ -112,9 +101,6 @@ export async function POST(request, { params }) {
     if (already) return fail("They already manage this shop", 409);
   }
 
-  // Inviting the same person twice replaces the outstanding invitation rather
-  // than stacking a second one: the owner meant "send it again", and two live
-  // tokens for one seat is a leak waiting to happen.
   await prisma.shopInvite.deleteMany({
     where: {
       shopId: id,
@@ -136,8 +122,6 @@ export async function POST(request, { params }) {
     select: { id: true, email: true, discordUsername: true, createdAt: true, expiresAt: true },
   });
 
-  // Where to send it: an email invite goes to that address; a Discord invite
-  // can only be emailed if that handle already belongs to an account here.
   const to = parsed.email || invited?.email || null;
   let emailed = false;
 
@@ -155,8 +139,6 @@ export async function POST(request, { params }) {
       });
       emailed = true;
     } catch (mailError) {
-      // The invitation is real whether or not the mail went out, and the owner
-      // gets the link back to pass on by hand.
       console.error("shop invite email failed:", mailError);
     }
   }
@@ -165,8 +147,6 @@ export async function POST(request, { params }) {
     {
       invite: { ...invite, label: inviteLabel(invite), link: inviteLink(token) },
       emailed,
-      // So the UI can say "we could not email them, send this link yourself"
-      // instead of implying an email that never left.
       knownUser: Boolean(invited),
     },
     { status: 201 }

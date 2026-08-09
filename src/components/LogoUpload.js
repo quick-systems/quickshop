@@ -4,12 +4,6 @@ import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload, faImage } from "@fortawesome/free-solid-svg-icons";
 
-/**
- * Uploads an image to R2 and reports back the public URL. Replaces the old
- * "paste a direct link" flow so sellers do not have to host images elsewhere.
- * `kind` is forwarded to the upload route so the same component can handle
- * theme assets later.
- */
 export default function LogoUpload({ value, onChange, kind = "logos", onError }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);

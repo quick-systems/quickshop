@@ -2,14 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-/**
- * Network address + live player count in the store header. Polls the shop's
- * status endpoint on an interval so the count stays current, and lets a shopper
- * copy the address to join the server.
- */
-// Group digits deterministically (e.g. 3184 -> "3,184") so the server and
-// client render identical text - toLocaleString() varies by locale and breaks
-// hydration.
 const groupDigits = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 export default function StorefrontNetwork({ shopId, address, initialOnline = null }) {
@@ -27,8 +19,6 @@ export default function StorefrontNetwork({ shopId, address, initialOnline = nul
         // Keep the last known count on a transient failure.
       }
     };
-    // If the server-side ping came back empty, try again right away instead of
-    // waiting a full cycle; otherwise the count just refreshes on the interval.
     if (initialOnline === null) tick();
     const iv = setInterval(tick, 60000);
     return () => {
