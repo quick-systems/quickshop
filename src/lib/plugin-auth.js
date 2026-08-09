@@ -1,11 +1,15 @@
 import { prisma } from "@/lib/prisma";
+import { shopAccessWhere } from "@/lib/shop-access";
 
 /**
  * Authenticates a server-plugin request.
  *
  * The plugin sends an `x-api-key` header holding a credential value and a
- * `shop_id`. The credential must exist and its owner must own that shop, so a
- * key can only ever touch its own shops. Returns `{ shop }` or `{ error }`.
+ * `shop_id`. A key is only ever a stand-in for the account that created it, so
+ * it reaches exactly the shops that account may manage in the dashboard: their
+ * own, plus the ones they were invited onto. A valid key aimed at a stranger's
+ * shop is answered the same way an unknown id is, so the endpoint cannot be
+ * used to find out which shop ids exist. Returns `{ shop }` or `{ error }`.
  */
 export async function authPluginShop(request, shopId) {
   const key = request.headers.get("x-api-key");
@@ -19,7 +23,7 @@ export async function authPluginShop(request, shopId) {
   if (!credential) return { error: { message: "Invalid API key", status: 401 } };
 
   const shop = await prisma.shop.findFirst({
-    where: { id: shopId, ownerId: credential.userId },
+    where: { id: shopId, ...shopAccessWhere(credential.userId) },
     select: { id: true, name: true },
   });
   if (!shop) return { error: { message: "No shop with that id for this key", status: 404 } };

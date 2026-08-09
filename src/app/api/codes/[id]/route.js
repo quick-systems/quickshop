@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { shopScopedWhere } from "@/lib/shop-access";
 
 /** Edits a promo code's discount and usage limit. */
 export async function PATCH(request, { params }) {
@@ -8,7 +9,7 @@ export async function PATCH(request, { params }) {
 
   const { id } = await params;
   const existing = await prisma.promoCode.findFirst({
-    where: { id, shop: { ownerId: user.id } },
+    where: { id, ...shopScopedWhere(user.id) },
     select: { id: true },
   });
   if (!existing) return fail("Unknown code", 404);
@@ -66,7 +67,7 @@ export async function DELETE(request, { params }) {
 
   const { id } = await params;
   const code = await prisma.promoCode.findFirst({
-    where: { id, shop: { ownerId: user.id } },
+    where: { id, ...shopScopedWhere(user.id) },
     select: { id: true },
   });
   if (!code) return fail("Unknown code", 404);

@@ -5,32 +5,10 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { getBaseUrl } from "@/lib/stripe";
 import { rateLimit, tooMany, getClientIp } from "@/lib/ratelimit";
+import { renderDeleteConfirmation } from "@/lib/email-templates";
 
 /** How long a confirmation link stays valid. */
 const TOKEN_TTL_MS = 30 * 60 * 1000;
-
-const escapeHtml = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
-  );
-
-function renderConfirmation(name, link) {
-  return `
-    <div style="padding:50px 20px; font-family: Arial, sans-serif; font-size:16px; color:#ddd; background:#111; text-align:center;">
-      <h2 style="color:#d32f2f;">Confirm account removal</h2>
-      <p>Hello, <b>${escapeHtml(name || "there")}</b>,</p>
-      <p>To confirm account removal, click the button below. The link expires in 30 minutes.</p>
-      <a href="${link}"
-         style="display:inline-block; padding:10px 20px; background-color:#d32f2f; color:#fff; text-decoration:none; border-radius:10px;">
-         Delete Account
-      </a>
-      <p style="margin-top:20px;">If you didn't request account removal, ignore this message.</p>
-      <hr>
-      <small>quickshop</small>
-    </div>
-  `;
-}
 
 /**
  * Issues the account-deletion confirmation token and emails the link.
@@ -62,7 +40,11 @@ export async function POST(request) {
     await sendMail({
       to: user.email,
       subject: "Confirm account removal - quickshop",
-      html: renderConfirmation(user.name, link),
+      html: renderDeleteConfirmation({
+        name: user.name,
+        link,
+        expiresInMinutes: TOKEN_TTL_MS / 60000,
+      }),
     });
   } catch (mailError) {
     console.error("delete-request: sending the confirmation email failed:", mailError);

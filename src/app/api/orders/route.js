@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok } from "@/lib/api";
+import { shopScopedWhere } from "@/lib/shop-access";
 
-/** Replaces orders/get_all.php, scoped to the signed-in seller. */
+/** Replaces orders/get_all.php, scoped to the shops the caller manages. */
 export async function GET(request) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -11,7 +12,7 @@ export async function GET(request) {
   const limit = Math.min(Number(params.get("limit")) || 100, 200);
 
   const orders = await prisma.order.findMany({
-    where: { shop: { ownerId: user.id }, ...(shopId ? { shopId } : {}) },
+    where: { ...shopScopedWhere(user.id), ...(shopId ? { shopId } : {}) },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {

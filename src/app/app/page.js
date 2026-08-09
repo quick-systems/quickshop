@@ -7,8 +7,9 @@ import React, { useEffect, useState } from "react";
 import { usePopup } from "@/components/PopUpContext";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faClock, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faArrowTrendDown, faArrowTrendUp, faClock, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { StatTileSkeleton, RowSkeleton } from "@/components/Skeleton";
+import SalesChart from "@/components/charts/SalesChart";
 import { formatMoney } from "@/lib/currencies";
 
 function StatTile({ label, value, hint, progress }) {
@@ -29,6 +30,19 @@ function StatTile({ label, value, hint, progress }) {
   );
 }
 
+/** Change against the previous window, or nothing when there is none to show. */
+function Trend({ change }) {
+  if (change == null) return null;
+  const up = change >= 0;
+
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs font-bold ${up ? "text-green-400" : "text-red-400"}`}>
+      <FontAwesomeIcon icon={up ? faArrowTrendUp : faArrowTrendDown} className="text-[10px]" />
+      {up ? "+" : ""}{change}%
+    </span>
+  );
+}
+
 export default function App() {
   const { data: session, status } = useSession();
   const { showPopup } = usePopup();
@@ -36,6 +50,7 @@ export default function App() {
   const [mounted, setMounted] = useState(false);
 
   const [stats, setStats] = useState({});
+  const [last30, setLast30] = useState(null);
   const [loadingStats, setLoadingStats] = useState(true);
 
   const [orders, setOrders] = useState([]);
@@ -67,7 +82,7 @@ export default function App() {
           if (!data.error && data.stats && typeof data.stats === "object") {
             setStats(data.stats);
             setMaxShops(data.account_type === "basic" ? 10 : 500);
-
+            setLast30(data.last30 ?? null);
           }
           setLoadingStats(false);
         })
@@ -186,7 +201,13 @@ export default function App() {
             <StatTile
               label="YOUR SHOPS"
               value={`${stats.shops ?? 0}/${maxShops}`}
-              hint={maxShops === 10 ? "Upgrade to Pro for unlimited shops" : "Pro plan"}
+              hint={
+                stats.shared_shops
+                  ? `+ ${stats.shared_shops} shared with you`
+                  : maxShops === 10
+                    ? "Upgrade to Pro for unlimited shops"
+                    : "Pro plan"
+              }
               progress={maxShops ? (stats.shops ?? 0) / maxShops : 0}
             />
             <StatTile
@@ -201,6 +222,58 @@ export default function App() {
               hint="Across all your shops"
               progress={1}
             />
+          </div>
+        )}
+
+        {/* The lifetime tiles above say how the account has done; this says how
+            it is doing. Thirty days is long enough to survive a quiet week and
+            short enough that a change made last week still shows up in it. */}
+        {last30 && (
+          <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">LAST {last30.days} DAYS</p>
+                <p className="mt-2 flex items-center gap-3 text-3xl font-black text-white">
+                  {/* No currency means no orders in either window, so there is no
+                      figure to give - inventing one in a currency they may not
+                      even sell in would be worse than saying so. */}
+                  {last30.currency ? formatMoney(last30.revenue, last30.currency) : "No sales yet"}
+                  <Trend change={last30.revenueChange} />
+                </p>
+                <p className="mt-2 text-sm font-medium text-white/40">
+                  {last30.orders} order{last30.orders === 1 ? "" : "s"} across your shops
+                  {last30.bestDay && (
+                    <span className="text-white/25">
+                      {" "}
+                      · best day {last30.bestDay.day.slice(5)} at{" "}
+                      {formatMoney(last30.bestDay.total, last30.currency)}
+                    </span>
+                  )}
+                </p>
+              </div>
+
+              {last30.ordersChange != null && (
+                <p className="font-mono text-xs text-white/30">
+                  orders <Trend change={last30.ordersChange} /> vs the {last30.days} days before
+                </p>
+              )}
+            </div>
+
+            <div className="mt-6">
+              <SalesChart series={last30.series} currency={last30.currency || "PLN"} />
+            </div>
+
+            {/* Adding up two currencies would produce a number that is not money
+                in either of them, so the rest are named rather than merged. */}
+            {last30.otherCurrencies?.length > 0 && (
+              <p className="mt-4 text-xs font-medium text-white/30">
+                Shown in {last30.currency}. Also earned{" "}
+                {last30.otherCurrencies
+                  .map((c) => formatMoney(c.revenue, c.currency))
+                  .join(", ")}{" "}
+                in this period - open a shop to see its own chart.
+              </p>
+            )}
           </div>
         )}
 
@@ -242,7 +315,14 @@ export default function App() {
                     unoptimized={!!shop.logo}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold text-white">{shop.name}</p>
+                    <p className="flex items-center gap-2 truncate font-bold text-white">
+                      {shop.name}
+                      {shop.owned === false && (
+                        <span className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-bold text-white/40">
+                          SHARED
+                        </span>
+                      )}
+                    </p>
                     <p className="truncate font-mono text-xs text-white/30">{shop.id}</p>
                   </div>
                   <span className="flex items-center gap-2 text-sm font-bold text-white/50 transition-colors duration-200 group-hover:text-purple-500">

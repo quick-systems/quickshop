@@ -149,6 +149,26 @@ export const DOCS = [
     ],
   },
   {
+    section: "Your shop",
+    slug: "team",
+    title: "Invite people to your shop",
+    summary: "Let staff manage a shop without sharing your login.",
+    blocks: [
+      { type: "p", text: "Open a shop and click Team to invite someone to help run it. Invite them by email address, or by their Discord username - the @handle they sign in with, not their display name." },
+      {
+        type: "steps",
+        items: [
+          "Open the shop, then Team.",
+          "Type their email address or Discord username and click Invite.",
+          "They get an email with a link. If we have no address for them, the link is copied to your clipboard so you can send it yourself.",
+          "They sign in with Discord and accept. The shop then appears in their dashboard, marked as shared.",
+        ],
+      },
+      { type: "p", text: "Everyone on the team manages the whole shop: products, server modes, promo codes, vouchers, orders and refunds. An API credential they create works for this shop too, so they can run the plugin on their own server." },
+      { type: "note", text: "Only you can delete the shop, change who is on the team, or see anything about your account - your plan, your other shops and your Stripe payouts stay yours. Remove someone from the Team page and their access ends immediately." },
+    ],
+  },
+  {
     section: "Money",
     slug: "fees-and-payouts",
     title: "Fees and payouts",

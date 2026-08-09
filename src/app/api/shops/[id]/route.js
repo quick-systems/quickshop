@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, requireShop, requireOwnedShop, ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
 import { deleteFromR2 } from "@/lib/r2";
 import { convertRate } from "@/lib/fx";
 import { keptOrdersForShop } from "@/lib/orders";
+import { shopAccessWhere, shopOwnerPlan } from "@/lib/shop-access";
 
 
 /** Replaces shops/get.php. */
@@ -13,7 +14,7 @@ export async function GET(request, { params }) {
 
   const { id } = await params;
   const shop = await prisma.shop.findFirst({
-    where: { id, ownerId: user.id },
+    where: { id, ...shopAccessWhere(user.id) },
     select: {
       id: true,
       name: true,
@@ -23,6 +24,7 @@ export async function GET(request, { params }) {
       game: true,
       networkIp: true,
       onboardingCompleted: true,
+      ownerId: true,
       // Orders that stood. A refunded one is not a sale, and this count sits
       // next to the earnings figures, which exclude them too.
       _count: { select: { products: true, orders: { where: { refundedAt: null } } } },
@@ -70,10 +72,15 @@ export async function GET(request, { params }) {
 
   const sum = (result) => Number(result._sum.price ?? 0).toFixed(2);
 
+  const { ownerId, ...rest } = shop;
+
   return ok({
     shop: {
-      ...shop,
+      ...rest,
       onboarding_completed: shop.onboardingCompleted,
+      // Members manage the shop but do not own it, and the UI hides the
+      // owner-only controls (delete, team) rather than letting them 403.
+      owned: ownerId === user.id,
       // When a server plugin last authenticated for this shop, so the setup
       // page can say whether it is connected without the seller going in game.
       last_plugin_at: lastPluginAt,
@@ -127,7 +134,10 @@ export async function PATCH(request, { params }) {
         select: { id: true, proOnly: true },
       });
       if (!theme) return fail("Unknown theme", 404);
-      if (theme.proOnly && user.accountType !== "PRO") {
+      // Gated on the shop owner's plan, not the caller's: Pro is bought for a
+      // shop's benefit, so a Basic member must not lose access to a Pro owner's
+      // themes, and a Pro member must not unlock a Basic owner's shop.
+      if (theme.proOnly && (await shopOwnerPlan(id)) !== "PRO") {
         return fail("This theme is available on the Pro plan", 403);
       }
     }
@@ -184,13 +194,13 @@ export async function PATCH(request, { params }) {
   return ok({ shop, converted });
 }
 
-/** Replaces shops/delete.php. */
+/** Replaces shops/delete.php. Owner only - a member manages a shop, not its fate. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
-  const shop = await requireShop(id, user.id, { id: true, logo: true });
+  const shop = await requireOwnedShop(id, user.id, { id: true, logo: true });
   if (!shop) return fail("Unknown shop", 404);
 
   await prisma.shop.delete({ where: { id } });

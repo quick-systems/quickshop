@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { shopScopedWhere } from "@/lib/shop-access";
 
 /** Updates a mode: name, logo, or internal server address. */
 export async function PATCH(request, { params }) {
@@ -8,7 +9,7 @@ export async function PATCH(request, { params }) {
 
   const { id } = await params;
   const category = await prisma.category.findFirst({
-    where: { id, shop: { ownerId: user.id } },
+    where: { id, ...shopScopedWhere(user.id) },
     select: { id: true },
   });
   if (!category) return fail("Unknown category", 404);
@@ -53,7 +54,7 @@ export async function DELETE(request, { params }) {
 
   const { id } = await params;
   const category = await prisma.category.findFirst({
-    where: { id, shop: { ownerId: user.id } },
+    where: { id, ...shopScopedWhere(user.id) },
     select: { id: true },
   });
   if (!category) return fail("Unknown category", 404);

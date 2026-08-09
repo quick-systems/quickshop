@@ -72,10 +72,11 @@ returning to a success page. A player closing the tab still gets their rank.
 | **In game delivery** | The [Spigot plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs each product's command. One jar covers 1.8 to latest. |
 | **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord and Waterfall setups. |
 | **Promo codes** | Percentage off with usage limits and expiry, validated at checkout. |
-| **Analytics** | Revenue and order charts, per shop and across the account. |
+| **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list and payouts stay with the owner. |
+| **Analytics** | Revenue and order charts, per shop and a rolling 30 days across the account. |
 | **Refunds** | One click, on your own connected account. |
 | **Free items** | A 100% off code or a zero price records the order directly, skipping Stripe's minimum. |
-| **API credentials** | Scoped keys so the plugin, or your own tooling, can read and claim orders. |
+| **API credentials** | Scoped keys so the plugin, or your own tooling, can read and claim orders - and only the shops that account may manage. |
 
 ## Stack
 

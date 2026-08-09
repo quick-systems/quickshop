@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { shopScopedWhere } from "@/lib/shop-access";
 
-/** Loads a product only when the caller owns the shop it belongs to. */
+/** Loads a product only when the caller manages the shop it belongs to. */
 async function ownedProduct(id, userId) {
   return prisma.product.findFirst({
-    where: { id, shop: { ownerId: userId } },
+    where: { id, ...shopScopedWhere(userId) },
     select: {
       id: true,
       shopId: true,
