@@ -5,35 +5,36 @@ import { useMemo, useRef, useState } from "react";
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 
 /**
- * Sales over time: revenue as a line, orders as bars behind it.
+ * Sales over time: one bar per day of revenue, with a rolling average over it.
  *
- * Two series rather than one, because revenue alone cannot tell a good day from
- * a busy one - three hundred from one whale and three hundred from thirty
- * players are the same bar and very different shops. The bars carry their own
- * scale, labelled on the right, and are confined to the lower half of the plot
- * so they read as a backdrop to the revenue line rather than competing with it.
+ * An earlier version drew revenue as the line and orders as the bars, on two
+ * scales. It was misread immediately and fairly: a day that took 999.50 from
+ * one order sat next to a day that took 98.93 from three, and the second had a
+ * bar three times taller. Bars are the loudest mark on a chart, so they have to
+ * carry the quantity the chart is about. Orders live in the tooltip and the
+ * summary now, where they inform without competing.
  *
  * Hand-rolled SVG rather than a chart library: this needs a crosshair, a
- * floating tooltip and an average line, and all three are less code here than
- * the wiring to make a library render them the way the dashboard looks.
+ * floating tooltip and a trend line, and all three are less code here than the
+ * wiring to make a library render them the way the dashboard looks.
  */
 
 const W = 720;
 const H = 240;
-const PAD = { top: 18, right: 46, bottom: 26, left: 66 };
+const PAD = { top: 18, right: 16, bottom: 26, left: 66 };
 const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
 
 /**
- * How much of the plot the order bars may fill.
+ * Shortest bar a day that earned something may draw.
  *
- * Scaling them to the full height meant any day that matched the busiest one
- * drew a bar from the axis to the ceiling - a month of steady trade rendered as
- * a solid wall behind the line, and a single order in a quiet month looked
- * identical to a record day. Capping the band keeps the comparison between bars
- * honest while leaving the line the taller half of the chart.
+ * A shop with one big day flattens everything else: against 999.50, a 2.00 sale
+ * is 0.2% of the plot, which rounds to nothing and reads as a day with no sales
+ * at all. Two pixels is not a quantity anyone measures, but it is the
+ * difference between "took nothing" and "took something", which is the one
+ * comparison a bar of that size still has to make.
  */
-const BAR_BAND = 0.55;
+const MIN_BAR = 2.5;
 
 export default function SalesChart({ series = [], currency = "PLN" }) {
   const svgRef = useRef(null);
@@ -47,7 +48,8 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
   if (!model) return null;
 
-  const { points, revenue, orders, totals, hasSales, hasRevenue } = model;
+  const { points, scale, trend, window, mode, totals, hasSales, hasRevenue } = model;
+  const axisLabel = (value) => (mode === "orders" ? String(value) : axisMoney(value, money));
 
   /** Nearest day to the pointer, in plot coordinates. */
   const onMove = (event) => {
@@ -62,16 +64,24 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
   };
 
   const active = hover != null ? points[hover] : null;
-  const barTop = PAD.top + PLOT_H * (1 - BAR_BAND);
+  const barW = Math.max(2, Math.min(18, (PLOT_W / points.length) * 0.62));
 
   return (
     <div className="w-full">
       <div className="mb-3 flex flex-wrap items-center gap-4">
-        <Legend swatch={<span className="h-0.5 w-4 rounded bg-purple-500" />} label="Revenue" />
-        <Legend swatch={<span className="h-3 w-2 rounded-sm bg-white/15" />} label="Orders" />
+        <Legend
+          swatch={<span className="h-3 w-2 rounded-sm bg-purple-500" />}
+          label={mode === "orders" ? "Orders" : "Revenue"}
+        />
+        {hasSales && (
+          <Legend
+            swatch={<span className="h-0.5 w-4 rounded bg-purple-300/70" />}
+            label={`${window} day average`}
+          />
+        )}
         {hasRevenue && (
           <span className="ml-auto font-mono text-[10px] text-white/25">
-            avg {formatMoney(totals.average, currency)} / day
+            {formatMoney(totals.average, currency)} / day
           </span>
         )}
       </div>
@@ -89,20 +99,16 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           onTouchEnd={() => setHover(null)}
         >
           <defs>
-            <linearGradient id="salesArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#a855f7" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#a855f7" stopOpacity="0" />
-            </linearGradient>
-            <linearGradient id="salesLine" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#8b5cf6" />
-              <stop offset="1" stopColor="#c084fc" />
+            <linearGradient id="salesBar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#c084fc" />
+              <stop offset="1" stopColor="#7c3aed" />
             </linearGradient>
           </defs>
 
           {/* Grid, on a scale rounded to figures a person would label an axis
               with, and written the way the shop's currency is written. */}
-          {revenue.ticks.map((value) => {
-            const y = PAD.top + PLOT_H - (revenue.max ? (value / revenue.max) * PLOT_H : 0);
+          {scale.ticks.map((value) => {
+            const y = PAD.top + PLOT_H - (scale.max ? (value / scale.max) * PLOT_H : 0);
             return (
               <g key={value}>
                 <line
@@ -121,53 +127,15 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
                   fill="#6b6b73"
                   fontFamily="monospace"
                 >
-                  {axisMoney(value, money)}
+                  {axisLabel(value)}
                 </text>
               </g>
             );
           })}
 
-          {/* Orders keep their own axis on the right, so the two quantities can
-              never be read off the same scale. */}
-          {orders.max > 0 && (
-            <>
-              {/* Short ticks, so the two numbers read as an axis rather than as
-                  labels floating in the middle of the plot. */}
-              <line
-                x1={W - PAD.right}
-                x2={W - PAD.right + 4}
-                y1={barTop}
-                y2={barTop}
-                stroke="#ffffff"
-                strokeOpacity="0.15"
-              />
-              <line
-                x1={W - PAD.right}
-                x2={W - PAD.right + 4}
-                y1={PAD.top + PLOT_H}
-                y2={PAD.top + PLOT_H}
-                stroke="#ffffff"
-                strokeOpacity="0.15"
-              />
-              <text x={W - PAD.right + 8} y={barTop + 4} fontSize="10" fill="#4b4b53" fontFamily="monospace">
-                {orders.max}
-              </text>
-              <text
-                x={W - PAD.right + 8}
-                y={PAD.top + PLOT_H + 3}
-                fontSize="10"
-                fill="#4b4b53"
-                fontFamily="monospace"
-              >
-                0
-              </text>
-            </>
-          )}
-
           {points.map((p, i) => {
-            if (!p.count) return null;
-            const barW = Math.max(2, Math.min(14, (PLOT_W / points.length) * 0.55));
-            const h = (p.count / orders.max) * PLOT_H * BAR_BAND;
+            if (p.value <= 0) return null;
+            const h = Math.max(MIN_BAR, (p.value / scale.max) * PLOT_H);
             return (
               <rect
                 key={`bar-${p.day}`}
@@ -176,35 +144,24 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
                 width={barW}
                 height={h}
                 rx={2}
-                fill="#ffffff"
-                fillOpacity={hover === i ? 0.22 : 0.1}
+                fill="url(#salesBar)"
+                fillOpacity={hover == null || hover === i ? 1 : 0.55}
               />
             );
           })}
 
-          {hasRevenue && (
-            <>
-              <path d={areaPath(points)} fill="url(#salesArea)" />
-              <path
-                d={linePath(points)}
-                fill="none"
-                stroke="url(#salesLine)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Average, so a day reads as above or below the run rate rather
-                  than just as a height. */}
-              <line
-                x1={PAD.left}
-                x2={W - PAD.right}
-                y1={PAD.top + PLOT_H - (totals.average / revenue.max) * PLOT_H}
-                y2={PAD.top + PLOT_H - (totals.average / revenue.max) * PLOT_H}
-                stroke="#a855f7"
-                strokeOpacity="0.35"
-                strokeDasharray="4 5"
-              />
-            </>
+          {/* The trend, so a run of good days is legible as a direction rather
+              than as a row of bars the eye has to average by itself. */}
+          {hasSales && points.length > 2 && (
+            <path
+              d={linePath(trend)}
+              fill="none"
+              stroke="#d8b4fe"
+              strokeOpacity="0.75"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           )}
 
           {/* Date ticks, thinned so they never collide on a 90 day range. */}
@@ -227,17 +184,14 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           })}
 
           {active && (
-            <g>
-              <line
-                x1={active.x}
-                x2={active.x}
-                y1={PAD.top}
-                y2={PAD.top + PLOT_H}
-                stroke="#a855f7"
-                strokeOpacity="0.5"
-              />
-              <circle cx={active.x} cy={active.y} r="5" fill="#0d0d0f" stroke="#c084fc" strokeWidth="2.5" />
-            </g>
+            <line
+              x1={active.x}
+              x2={active.x}
+              y1={PAD.top}
+              y2={PAD.top + PLOT_H}
+              stroke="#a855f7"
+              strokeOpacity="0.45"
+            />
           )}
         </svg>
 
@@ -252,6 +206,9 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             <p className="mt-1 text-base font-black text-white">{formatMoney(active.total, currency)}</p>
             <p className="mt-0.5 text-xs font-medium text-white/40">
               {active.count} order{active.count === 1 ? "" : "s"}
+              {active.count > 0 && (
+                <span className="text-white/25"> · {formatMoney(active.total / active.count, currency)} each</span>
+              )}
             </p>
           </div>
         )}
@@ -321,26 +278,45 @@ function build(series) {
   const totalRevenue = series.reduce((sum, p) => sum + (p.total || 0), 0);
   const totalOrders = series.reduce((sum, p) => sum + (p.count || 0), 0);
 
-  const revenue = niceScale(Math.max(...series.map((p) => p.total || 0)));
-  const orders = niceScale(Math.max(...series.map((p) => p.count || 0)), { integer: true });
+  // A shop handing everything out through 100% off codes has a month of real
+  // activity and no money in it. Plotting revenue there draws an empty box, so
+  // the bars switch to counting orders and the axis says so.
+  const mode = totalRevenue === 0 && totalOrders > 0 ? "orders" : "revenue";
+  const valueOf = (p) => (mode === "orders" ? p.count || 0 : p.total || 0);
 
+  const scale = niceScale(Math.max(...series.map(valueOf)), { integer: mode === "orders" });
   const step = series.length > 1 ? PLOT_W / (series.length - 1) : 0;
+
+  const y = (value) => PAD.top + PLOT_H - (scale.max ? (value / scale.max) * PLOT_H : 0);
 
   const points = series.map((p, i) => ({
     ...p,
     total: p.total || 0,
     count: p.count || 0,
+    value: valueOf(p),
     x: PAD.left + (series.length > 1 ? i * step : PLOT_W / 2),
-    y: PAD.top + PLOT_H - (revenue.max ? ((p.total || 0) / revenue.max) * PLOT_H : 0),
+    y: y(valueOf(p)),
   }));
+
+  // A week smooths the weekend, which is the pattern most shops have. Short
+  // ranges get a shorter window, or the line would be flat by construction.
+  const window = series.length >= 21 ? 7 : series.length >= 10 ? 5 : 3;
+  const trend = points.map((p, i) => {
+    const from = Math.max(0, i - window + 1);
+    const slice = points.slice(from, i + 1);
+    const mean = slice.reduce((sum, q) => sum + q.value, 0) / slice.length;
+    return { x: p.x, y: y(mean), day: p.day };
+  });
 
   const best = points.reduce((a, b) => (b.total > a.total ? b : a), points[0]);
   const busiest = points.reduce((a, b) => (b.count > a.count ? b : a), points[0]);
 
   return {
     points,
-    revenue,
-    orders,
+    scale,
+    trend,
+    window,
+    mode,
     // Orders count as activity even when they earned nothing: a shop giving
     // items away through 100% off codes did not have a dead month.
     hasSales: totalRevenue > 0 || totalOrders > 0,
@@ -385,9 +361,9 @@ function niceScale(max, { integer = false } = {}) {
  * Monotone cubic (Fritsch-Carlson) through the points.
  *
  * Catmull-Rom looked smoother and invented sales: either side of a spike it
- * swung below the baseline, drawing negative revenue on days that took none,
- * and it overshot the top of a step. Limiting the tangents means the curve can
- * never leave the range of the points it joins.
+ * swung below the baseline, drawing negative revenue on days that took none.
+ * Limiting the tangents means the curve can never leave the range of the points
+ * it joins.
  */
 function linePath(points) {
   const n = points.length;
@@ -425,17 +401,11 @@ function linePath(points) {
   return d;
 }
 
-function areaPath(points) {
-  if (points.length === 0) return "";
-  const base = PAD.top + PLOT_H;
-  return `${linePath(points)} L ${points[points.length - 1].x} ${base} L ${points[0].x} ${base} Z`;
-}
-
 /**
  * Axis labels in the shop's own currency notation.
  *
  * Prefixing every currency put "zł500" on a Polish shop's axis, which reads as
- * one and a half thousand at 10px. CURRENCIES already knows which side the
+ * one and a half thousand at a glance. CURRENCIES already knows which side the
  * symbol belongs on.
  */
 function axisMoney(value, money) {
