@@ -39,11 +39,62 @@ export function timeAgo(value) {
 const STALE_AFTER = DAY;
 
 /**
- * Reduces a set of credentials to one connection state.
+ * Connection state for one shop, from its own `lastPluginAt`.
  *
- * Deliberately phrased around the API key rather than a named shop: the stamp
- * lives on the credential, and one key may serve several shops. Claiming "this
- * shop is connected" would be more than the data supports.
+ * Exact where the credential view is not: this stamp is written by
+ * authPluginShop() for the shop the plugin actually asked about, so a seller
+ * running two shops off one API key gets the truth for each.
+ *
+ * `hasKey` keeps the advice useful - a shop with no plugin and no key needs a
+ * key first, and saying "check your config" would send them the wrong way.
+ */
+export function shopPluginConnection(lastPluginAt, hasKey = true) {
+  if (!lastPluginAt) {
+    if (!hasKey) {
+      return {
+        state: "no-key",
+        title: "No API key yet",
+        detail: "Create one on your account page, then paste it into the plugin config.",
+      };
+    }
+    return {
+      state: "never",
+      title: "No plugin has connected yet",
+      detail:
+        "Nothing has polled quickshop for this shop. Check shopId, apiKey and apiBaseUrl in the plugin config, then run /quickshop test on your server.",
+    };
+  }
+
+  const last = new Date(lastPluginAt).getTime();
+  if (!Number.isFinite(last)) {
+    return { state: "never", title: "No plugin has connected yet", detail: "" };
+  }
+
+  const ago = timeAgo(last);
+  if (Date.now() - last > STALE_AFTER) {
+    return {
+      state: "stale",
+      title: `Last contact ${ago}`,
+      detail:
+        "The plugin polls constantly, so a gap this long usually means the server is offline or the plugin is stopped.",
+      lastPluginAt: last,
+    };
+  }
+
+  return {
+    state: "connected",
+    title: `Plugin connected, last seen ${ago}`,
+    detail: "Your server is reaching quickshop and will pick up paid orders for this shop.",
+    lastPluginAt: last,
+  };
+}
+
+/**
+ * Connection state across a seller's API keys, for the account page.
+ *
+ * Deliberately phrased around the key rather than a named shop: the stamp lives
+ * on the credential, and one key may serve several shops. Per-shop truth comes
+ * from shopPluginConnection().
  */
 export function pluginConnection(credentials) {
   const stamps = (credentials ?? [])

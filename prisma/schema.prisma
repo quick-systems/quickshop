@@ -168,6 +168,12 @@ model Shop {
 
   onboardingCompleted Boolean @default(false)
 
+  // Last time a server plugin authenticated against this shop. Stamped by
+  // authPluginShop(), and the only per-shop evidence that a seller's plugin is
+  // actually wired up - Credential.lastUsedAt cannot tell two shops apart when
+  // one key serves both.
+  lastPluginAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
-import { pluginConnection } from "@/lib/plugin-status";
+import { shopPluginConnection } from "@/lib/plugin-status";
 import { useToast } from "@/components/ToastContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faCopy, faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -34,9 +34,11 @@ export default function SetupShopPage() {
     const [saving, setSaving] = useState(false);
     const [credentials, setCredentials] = useState(null);
 
-    // Whether a plugin has ever reached us. Derived from the API keys rather
-    // than from this shop, because the timestamp lives on the credential.
-    const connection = credentials ? pluginConnection(credentials) : null;
+    // Whether a plugin is polling for *this* shop. The keys are fetched only to
+    // tell "no plugin yet" apart from "no key to configure one with".
+    const connection = shop && credentials
+        ? shopPluginConnection(shop.last_plugin_at, credentials.length > 0)
+        : null;
 
     useEffect(() => {
         if (status !== "authenticated") return;
