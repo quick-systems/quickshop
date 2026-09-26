@@ -27,16 +27,12 @@ export default function Wallet() {
         return () => clearTimeout(timer);
     }, []);
 
-    const loadStripeStatus = useCallback(async () => {
-        setLoadingStripe(true);
-        try {
-            const res = await fetch("/api/stripe/status");
-            const data = await res.json();
-            setStripeStatus(data);
-        } catch {
-            setStripeStatus({ configured: false, connected: false });
-        }
-        setLoadingStripe(false);
+    const loadStripeStatus = useCallback(() => {
+        return fetch("/api/stripe/status")
+            .then((res) => res.json())
+            .then(setStripeStatus)
+            .catch(() => setStripeStatus({ configured: false, connected: false }))
+            .finally(() => setLoadingStripe(false));
     }, []);
 
     useEffect(() => {
@@ -249,7 +245,7 @@ export default function Wallet() {
                         <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
                             <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PLATFORM FEE</p>
                             <p className="mt-4 text-2xl font-black text-white">{feePercent}%</p>
-                            <p className="mt-3 text-xs font-medium text-white/30">Per sale, plus Stripe's fees</p>
+                            <p className="mt-3 text-xs font-medium text-white/30">Per sale, plus Stripe&apos;s fees</p>
                         </div>
                     </div>
 

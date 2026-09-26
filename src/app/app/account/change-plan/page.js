@@ -96,7 +96,7 @@ export default function ChangePlan() {
         const url = new URL(window.location.href);
         if (url.searchParams.get("pro") !== "1") return;
 
-        showPopup("Welcome to Pro", "Your subscription is active - no more platform fees.");
+        showPopup("Checkout complete", "Your Pro plan will activate after payment is confirmed.");
         url.searchParams.delete("pro");
         window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }, [showPopup]);
@@ -118,7 +118,7 @@ export default function ChangePlan() {
             });
             const data = await res.json();
             if (data.url) {
-                window.location.href = data.url;
+                window.location.assign(data.url);
                 return;
             }
             showPopup(failTitle, data.message || "Please try again.");

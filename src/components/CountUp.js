@@ -5,37 +5,41 @@ import { useEffect, useRef, useState } from "react";
 export default function CountUp({ value, decimals = 0, suffix = "", duration = 900, className }) {
   const [display, setDisplay] = useState(0);
   const ref = useRef(null);
-  const done = useRef(false);
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
 
+    let frame;
+    let done = false;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
-      setDisplay(value);
-      return;
+      frame = requestAnimationFrame(() => setDisplay(value));
+      return () => cancelAnimationFrame(frame);
     }
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (!entries[0].isIntersecting || done.current) return;
-        done.current = true;
+        if (!entries[0].isIntersecting || done) return;
+        done = true;
 
         const start = performance.now();
         const tick = (now) => {
           const progress = Math.min(1, (now - start) / duration);
           // Ease out so it decelerates into the final number.
           setDisplay(value * (1 - Math.pow(1 - progress, 3)));
-          if (progress < 1) requestAnimationFrame(tick);
+          if (progress < 1) frame = requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
+        frame = requestAnimationFrame(tick);
       },
       { threshold: 0.4 }
     );
 
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [value, duration]);
 
   return (

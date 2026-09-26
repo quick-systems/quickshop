@@ -1,23 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 const KEY = "qs-cookie-consent";
 
+function readConsent() {
+  try { return !localStorage.getItem(KEY); } catch { return false; }
+}
+function subscribe(onChange) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener("qs-consent-change", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("qs-consent-change", onChange);
+  };
+}
+const serverConsent = () => false;
+
 /** Minimal cookie notice. quickshop only uses essential (sign-in) cookies. */
 export default function CookieConsent() {
-  const [show, setShow] = useState(false);
+  const show = useSyncExternalStore(subscribe, readConsent, serverConsent);
   const pathname = usePathname();
-
-  useEffect(() => {
-    try {
-      if (!localStorage.getItem(KEY)) setShow(true);
-    } catch {
-      // localStorage blocked (private mode) - just don't nag.
-    }
-  }, []);
 
   if (pathname.startsWith("/admin")) return null;
 
@@ -27,7 +32,7 @@ export default function CookieConsent() {
     } catch {
       // ignore
     }
-    setShow(false);
+    window.dispatchEvent(new Event("qs-consent-change"));
   };
 
   if (!show) return null;

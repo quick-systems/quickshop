@@ -17,7 +17,8 @@ export default function Codes() {
     const { showPopup } = usePopup();
     const { toast } = useToast();
     const [codes, setCodes] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [loadedId, setLoadedId] = useState(null);
+    const loading = loadedId !== id;
     const [mounted, setMounted] = useState(false);
 
     const [code, setCode] = useState("");
@@ -42,18 +43,18 @@ export default function Codes() {
         }
 
         if (status === "authenticated" && session?.user?.email) {
-            setLoading(true);
+            let active = true;
             fetch(`/api/shops/${id}/codes`)
                 .then(res => res.json())
                 .then(data => {
-                    if (!data.error && Array.isArray(data.codes)) {
-                        setCodes(data.codes);
-                    }
-                    setLoading(false);
+                    if (!active) return;
+                    setCodes(!data.error && Array.isArray(data.codes) ? data.codes : []);
+                    setLoadedId(id);
                 })
-                .catch(() => setLoading(false));
+                .catch(() => { if (active) setLoadedId(id); });
+            return () => { active = false; };
         }
-    }, [status, session?.user?.email]);
+    }, [status, session?.user?.email, id]);
 
     const copyCode = (value) => {
         navigator.clipboard.writeText(value);

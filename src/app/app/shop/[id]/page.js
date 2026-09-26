@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
@@ -38,7 +38,8 @@ export default function ShopPage() {
     const [shop, setShop] = useState(null);
     const [sales, setSales] = useState(null);
     const [salesDays, setSalesDays] = useState(30);
-    const [loading, setLoading] = useState(true);
+    const [loadedId, setLoadedId] = useState(null);
+    const loading = loadedId !== id;
     const [onboardingCompleted, setOnboardingCompleted] = useState(false);
     const [notFound, setNotFound] = useState(false);
 
@@ -54,38 +55,39 @@ export default function ShopPage() {
         }
     }, [status]);
 
-    const fetchShop = () => {
+    const fetchShop = useCallback((signal) => {
         if (!id || !session?.user?.email) return;
 
-        setLoading(true);
-        fetch(`/api/shops/${id}`)
+        fetch(`/api/shops/${id}`, { signal })
             .then(res => res.json())
             .then(data => {
+                if (signal?.aborted) return;
                 if (data.error || !data.shop) {
                     setNotFound(true);
                 } else {
+                    setNotFound(false);
                     setShop(data.shop);
                     setOnboardingCompleted(data.shop.onboarding_completed);
                     setShopLogo(data.shop.logo || "");
                     setLogoError(false);
                 }
-                setLoading(false);
+                setLoadedId(id);
             })
             .catch(() => {
+                if (signal?.aborted) return;
                 setNotFound(true);
-                setLoading(false);
+                setLoadedId(id);
             });
-    };
+    }, [id, session?.user?.email]);
 
     useEffect(() => {
         if (status === "loading") return;
         if (status === "authenticated" && session?.user?.email) {
-            fetchShop();
+            const controller = new AbortController();
+            fetchShop(controller.signal);
+            return () => controller.abort();
         }
-        if (status === "unauthenticated") {
-            setNotFound(true);
-        }
-    }, [id, status, session?.user?.email]);
+    }, [status, session?.user?.email, fetchShop]);
 
     useEffect(() => {
         if (!id || status !== "authenticated" || !session?.user?.email) return;
