@@ -2,7 +2,7 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faPen, faTrash, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
@@ -16,7 +16,8 @@ export default function Products() {
     const { showPopup } = usePopup();
 
     const [products, setProducts] = useState([]);
-    const [loadingProducts, setLoadingProducts] = useState(true);
+    const [loadedId, setLoadedId] = useState(null);
+    const loadingProducts = loadedId !== id;
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -24,27 +25,14 @@ export default function Products() {
         return () => clearTimeout(timer);
     }, []);
 
-    const loadProducts = async () => {
+    const loadProducts = useCallback((signal) => {
         if (!session?.user?.email || !id) return;
-
-        setLoadingProducts(true);
-        try {
-            const res = await fetch(
-                `/api/shops/${id}/products`
-            );
-            const data = await res.json();
-
-            if (!data.error && Array.isArray(data.products)) {
-                setProducts(data.products);
-            } else {
-                setProducts([]);
-            }
-        } catch (err) {
-            setProducts([]);
-        } finally {
-            setLoadingProducts(false);
-        }
-    };
+        return fetch(`/api/shops/${id}/products`, { signal })
+            .then((res) => res.json())
+            .then((data) => { if (!signal.aborted) setProducts(!data.error && Array.isArray(data.products) ? data.products : []); })
+            .catch(() => { if (!signal.aborted) setProducts([]); })
+            .finally(() => { if (!signal.aborted) setLoadedId(id); });
+    }, [id, session?.user?.email]);
 
     useEffect(() => {
         if (status === "loading") return;
@@ -55,9 +43,11 @@ export default function Products() {
         }
 
         if (status === "authenticated") {
-            loadProducts();
+            const controller = new AbortController();
+            loadProducts(controller.signal);
+            return () => controller.abort();
         }
-    }, [status, session?.user?.email, id]);
+    }, [status, loadProducts]);
 
     const deleteProduct = (productId, productName) => {
         showPopup(

@@ -25,7 +25,8 @@ export default function OrderDetailPage() {
     const { showPopup } = usePopup();
     const { toast } = useToast();
     const [order, setOrder] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loadedId, setLoadedId] = useState(null);
+    const loading = loadedId !== orderId;
     const [mounted, setMounted] = useState(false);
     const [refunding, setRefunding] = useState(false);
 
@@ -65,14 +66,16 @@ export default function OrderDetailPage() {
         }
 
         if (status === "authenticated" && session?.user?.email && orderId) {
-            setLoading(true);
+            let active = true;
             fetch(`/api/orders/${orderId}`)
                 .then(res => res.json())
                 .then(data => {
-                    if (!data.error && data.order) setOrder(data.order);
-                    setLoading(false);
+                    if (!active) return;
+                    setOrder(!data.error && data.order ? data.order : null);
+                    setLoadedId(orderId);
                 })
-                .catch(() => setLoading(false));
+                .catch(() => { if (active) { setOrder(null); setLoadedId(orderId); } });
+            return () => { active = false; };
         }
     }, [status, session?.user?.email, orderId]);
 

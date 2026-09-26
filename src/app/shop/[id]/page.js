@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -202,7 +203,7 @@ function themeOverride(data) {
   return vars.length ? `.qs-store{${vars.join(";")}}` : "";
 }
 
-export default async function Storefront({ params }) {
+export default async function Storefront({ params, searchParams }) {
   const { id } = await params;
 
   const shop = await prisma.shop.findUnique({
@@ -297,7 +298,7 @@ export default async function Storefront({ params }) {
           )}
         </header>
 
-        <StorefrontProducts shopId={shop.id} products={products} categories={categories} currency={shop.currency} />
+        <StorefrontProducts initiallyPaid={(await searchParams)?.paid === "1"} shopId={shop.id} products={products} categories={categories} currency={shop.currency} />
 
         {topBuyers.length > 0 && (
           <div className="qs-top">
@@ -319,7 +320,7 @@ export default async function Storefront({ params }) {
         )}
 
         <footer className="qs-footer">
-          Powered by <a href="/">quickshop</a> &bull; made by{" "}
+          Powered by <Link href="/">quickshop</Link> &bull; made by{" "}
           <a href="https://kotelek.dev" target="_blank" rel="noopener noreferrer">xKotelek</a>
         </footer>
       </div>

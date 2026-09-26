@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useState } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { useParams, useRouter } from "next/navigation";
@@ -30,7 +32,8 @@ export default function SetupShopPage() {
     const [shopLogo, setShopLogo] = useState("");
     const [currency, setCurrency] = useState("PLN");
     const [networkIp, setNetworkIp] = useState("");
-    const [themeMeta, setThemeMeta] = useState(null);
+    const [themeResult, setThemeResult] = useState(null);
+    const themeMeta = themeResult?.id === shop?.theme ? themeResult : null;
     const [saving, setSaving] = useState(false);
     const [credentials, setCredentials] = useState(null);
 
@@ -94,15 +97,12 @@ export default function SetupShopPage() {
     }, [shop]);
 
     useEffect(() => {
-        if (!shop?.theme) {
-            setThemeMeta(null);
-            return;
-        }
+        if (!shop?.theme) return;
         let active = true;
         fetch(`/api/themes/${shop.theme}`)
             .then(res => res.json())
             .then(data => {
-                if (active && !data.error && data.theme) setThemeMeta(data.theme);
+                if (active && !data.error && data.theme) setThemeResult(data.theme);
             })
             .catch(() => {});
         return () => { active = false; };
@@ -270,7 +270,7 @@ export default function SetupShopPage() {
                                     <div className="mt-4 flex items-center gap-4">
                                         <div className="flex aspect-video w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5">
                                             {themeMeta?.image ? (
-                                                <img
+                                                <Image unoptimized width={128} height={72}
                                                     src={themeMeta.image}
                                                     alt=""
                                                     className="h-full w-full object-cover"

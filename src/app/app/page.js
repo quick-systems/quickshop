@@ -194,7 +194,7 @@ export default function App() {
           </div>
         ) : !stats || Object.keys(stats).length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 text-sm font-medium text-white/40">
-            Couldn't fetch statistics.
+            Couldn&apos;t fetch statistics.
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

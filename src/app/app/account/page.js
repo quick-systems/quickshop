@@ -3,8 +3,9 @@
 import { faCircleQuestion, faGem, faCopy, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { signIn, useSession } from "next-auth/react";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
@@ -12,6 +13,7 @@ import { generateRandomToken } from "@/lib/utils";
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
 
 export default function Account() {
+    const router = useRouter();
     const { data: session, status } = useSession();
     const [elapsedTime, setElapsedTime] = useState(0);
     const { showPopup } = usePopup();
@@ -44,10 +46,8 @@ export default function Account() {
 
     const connection = pluginConnection(credentials);
 
-    const fetchUserData = () => {
+    const fetchUserData = useCallback(() => {
         if(status !== "authenticated" || !session?.user?.email) return;
-
-        const email = session.user.email;
 
         fetch("/api/account/stats")
             .then(res => res.json())
@@ -57,10 +57,10 @@ export default function Account() {
                     setAccountType(data.account_type);
                     setUserId(data.user_id);
                 } else {
-                    window.location.href = "/app";
+                    router.replace("/app");
                 }
             })
-            .catch(() => window.location.href = "/app");
+            .catch(() => router.replace("/app"));
 
         fetch("/api/credentials")
             .then(res => res.json())
@@ -80,11 +80,11 @@ export default function Account() {
                 }
             })
             .catch(() => {});
-    };
+    }, [status, session?.user?.email, router]);
 
     useEffect(() => {
         if(status === "authenticated") fetchUserData();
-    }, [status, session?.user?.email]);
+    }, [status, fetchUserData]);
 
     const [mounted, setMounted] = useState(false);
 
@@ -96,7 +96,7 @@ export default function Account() {
     useEffect(() => {
         const url = new URL(window.location.href);
         if (url.searchParams.get("pro") === "1") {
-            toast("Welcome to Pro", "Your subscription is active - no more platform fees.", { type: "success" });
+            toast("Checkout complete", "Your Pro plan will activate after payment is confirmed.", { type: "success" });
             url.searchParams.delete("pro");
             window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
         }
@@ -171,7 +171,7 @@ export default function Account() {
             'This deletes both your <b>quickpay</b> and <b>quickshop</b> accounts, with every shop, product and order. This <b>cannot</b> be undone.',
             null,
             null,
-            () => { window.location.href = '/app/account/delete'; },
+            () => { router.push('/app/account/delete'); },
             'Delete account',
             'Keep my account',
             true

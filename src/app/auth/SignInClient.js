@@ -25,7 +25,7 @@ export default function SignInClient() {
     if (session) {
       router.push('/app');
     }
-  }, [error, session]);
+  }, [error, session, params, router]);
 
   const [mounted, setMounted] = useState(false);
 

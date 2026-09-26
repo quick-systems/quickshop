@@ -2,8 +2,10 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import Loader from "@/components/Loader";
+
+const words = ["Creating", "your", "shop"];
 
 export default function WelcomePage({ type }) {
     const { data: session, status } = useSession();
@@ -15,7 +17,6 @@ export default function WelcomePage({ type }) {
     const currencyParam = searchParams.get("currency"); // <--- nowy parametr
 
     const [wordIndex, setWordIndex] = useState(0);
-    const words = ["Creating", "your", "shop"];
 
     const shopAdded = useRef(false);
 
@@ -23,12 +24,12 @@ export default function WelcomePage({ type }) {
         if (status === "loading") return;
 
         if (!session) {
-            window.location.href = "/api/auth/signin/discord?callbackUrl=" + encodeURIComponent(window.location.href);
+            signIn("discord", { callbackUrl: window.location.href });
             return;
         }
 
         if (type !== "basic" && type !== "premium") {
-            window.location.href = "/app/new";
+            router.replace("/app/new");
             return;
         }
 
@@ -51,19 +52,19 @@ export default function WelcomePage({ type }) {
                     window.removeEventListener("beforeunload", handleBeforeUnload);
                     if (data?.shop_id) {
                         // redirect po utworzeniu sklepu
-                        window.location.href = `/app/shop/${data.shop_id}`;
+                        router.replace(`/app/shop/${data.shop_id}`);
                     } else {
-                        window.location.href = "/app/new";
+                        router.replace("/app/new");
                     }
                 })
                 .catch(() => {
                     window.removeEventListener("beforeunload", handleBeforeUnload);
-                    window.location.href = "/app/new";
+                    router.replace("/app/new");
                 });
         } else if (!gameParam || !nameParam || !currencyParam) {
-            window.location.href = "/app/new";
+            router.replace("/app/new");
         }
-    }, [status, session, type, gameParam, nameParam, currencyParam]);
+    }, [status, session, type, gameParam, nameParam, currencyParam, router]);
 
     useEffect(() => {
         if (status === "loading") return;

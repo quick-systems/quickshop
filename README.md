@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://nextjs.org"><img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-000?logo=next.js&logoColor=white"></a>
+  <a href="https://nextjs.org"><img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=next.js&logoColor=white"></a>
   <a href="https://react.dev"><img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black"></a>
   <a href="https://prisma.io"><img alt="Prisma 7" src="https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma&logoColor=white"></a>
   <a href="https://stripe.com/connect"><img alt="Stripe Connect" src="https://img.shields.io/badge/Stripe-Connect-635bff?logo=stripe&logoColor=white"></a>
@@ -80,7 +80,7 @@ returning to a success page. A player closing the tab still gets their rank.
 
 ## Stack
 
-- **Next.js 15** (App Router, React 19, Turbopack dev)
+- **Next.js 16** (App Router, React 19, Turbopack dev)
 - **Tailwind CSS 4** with a small shadcn style component layer
 - **Prisma 7** on **Postgres**, in a shared `quicksystems` schema
 - **NextAuth** with Discord OAuth and database sessions
@@ -121,6 +121,22 @@ with `node scripts/migrate.mjs`.
 Every environment variable is documented in [`.env.example`](.env.example).
 R2 and SMTP are optional: leaving them blank disables uploads and the deletion
 confirmation email respectively.
+
+## Release checks
+
+```bash
+npm run lint
+npm test
+npm audit
+npm run build
+```
+
+Configure both Stripe webhook destinations at `/api/webhooks/stripe` to receive
+`checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+The platform destination also needs `customer.subscription.updated` and
+`customer.subscription.deleted`. Orders and Pro access wait for a paid checkout
+(or a no-payment-required subscription trial); delayed payments are fulfilled
+when Stripe confirms success.
 
 ## The quick systems family
 

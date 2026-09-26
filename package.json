@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "npx prisma generate && next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "^6.7.2",
@@ -21,9 +22,9 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",
-    "next": "16.3.0",
+    "next": "16.3.6",
     "next-auth": "^4.24.15",
-    "nodemailer": "^9.0.4",
+    "nodemailer": "^9.1.1",
     "pg": "^8.22.0",
     "postcss": "^8.5.25",
     "react": "^19.0.0",
@@ -38,7 +39,7 @@
     "@tailwindcss/postcss": "^4.0.14",
     "dotenv": "^17.4.2",
     "eslint": "^9",
-    "eslint-config-next": "16.3.0",
+    "eslint-config-next": "16.3.6",
     "prisma": "^7.9.1",
     "tailwindcss": "^4.0.14"
   },
@@ -46,9 +47,11 @@
     "react-is": "^19.0.0",
     "postcss": "$postcss",
     "lodash": "^4.18.1",
-    "fast-uri": "^3.1.5",
+    "fast-uri": "^3.1.6",
     "next-auth": {
       "nodemailer": "$nodemailer"
-    }
+    },
+    "deepmerge-ts": "^8.0.2",
+    "mysql2": "^3.24.4"
   }
 }

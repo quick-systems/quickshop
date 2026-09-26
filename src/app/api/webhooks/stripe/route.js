@@ -20,12 +20,20 @@ export async function POST(request) {
   }
 
   try {
-    if (event.type === "checkout.session.completed") {
-      if (event.data.object?.mode === "subscription") await handleSubscriptionStart(event);
-      else await recordOrder(event);
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
+      const session = event.data.object;
+      if (session?.payment_status === "paid" || session?.payment_status === "no_payment_required") {
+        if (session.mode === "subscription" && !event.account) await handleSubscriptionStart(event);
+        else if (session.mode === "payment" && session.payment_status === "paid") await recordOrder(event);
+      }
     } else if (
-      event.type === "customer.subscription.updated" ||
-      event.type === "customer.subscription.deleted"
+      !event.account && (
+        event.type === "customer.subscription.updated" ||
+        event.type === "customer.subscription.deleted"
+      )
     ) {
       await handleSubscriptionChange(event);
     }

@@ -14,7 +14,8 @@ export default function OrdersPage() {
     const { id } = useParams();
     const [orders, setOrders] = useState([]);
     const [shopName, setShopName] = useState("");
-    const [loading, setLoading] = useState(true);
+    const [loadedId, setLoadedId] = useState(null);
+    const loading = loadedId !== id;
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -24,15 +25,17 @@ export default function OrdersPage() {
         }
 
         if (status === "authenticated" && session?.user?.email && id) {
-            setLoading(true);
+            let active = true;
             fetch(`/api/orders?shop_id=${id}`)
                 .then(res => res.json())
                 .then(data => {
+                    if (!active) return;
                     setOrders(data.orders || []);
                     setShopName(data.shop_name || id);
-                    setLoading(false);
+                    setLoadedId(id);
                 })
-                .catch(() => setLoading(false));
+                .catch(() => { if (active) setLoadedId(id); });
+            return () => { active = false; };
         }
     }, [status, session?.user?.email, id]);
 

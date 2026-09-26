@@ -20,7 +20,8 @@ export default function Categories() {
 
   const [mounted, setMounted] = useState(false);
   const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState(null);
+  const loading = loadedId !== id;
 
   // New-mode form.
   const [name, setName] = useState("");
@@ -47,14 +48,15 @@ export default function Categories() {
 
   useEffect(() => {
     if (status !== "authenticated" || !session?.user?.email) return;
-    setLoading(true);
+    let active = true;
     fetch(`/api/shops/${id}/categories`)
       .then((r) => r.json())
       .then((d) => {
-        if (!d.error && Array.isArray(d.categories)) setCategories(d.categories);
+        if (active) setCategories(!d.error && Array.isArray(d.categories) ? d.categories : []);
       })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => { if (active) setCategories([]); })
+      .finally(() => { if (active) setLoadedId(id); });
+    return () => { active = false; };
   }, [status, session?.user?.email, id]);
 
   const create = async (e) => {
