@@ -2,100 +2,39 @@
 
 import { useSession, signIn } from "next-auth/react";
 import ThemeCard from "@/components/ThemeCard";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 
 export default function Themes() {
   const { data: session, status } = useSession();
   const [visibleThemes, setVisibleThemes] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const loadMoreRef = useRef(null);
-
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [showTitle, setShowTitle] = useState(false);
-  const [showThemes, setShowThemes] = useState(false);
-
-  const INITIAL_LOAD = 8;
-  const LOAD_MORE = 4;
 
   useEffect(() => {
-    if (visibleThemes.length > 0) {
-      requestAnimationFrame(() => {
-        setTimeout(() => setShowTitle(true), 100);
-        setTimeout(() => setShowThemes(true), 300);
-      });
-    }
-  }, [visibleThemes]);
-
-  const fetchingRef = useRef(false);
-  const hasMoreRef = useRef(true);
-  const offsetRef = useRef(1);
-
-  const stopLoadingMore = () => {
-    hasMoreRef.current = false;
-    setHasMore(false);
-  };
-
-  const loadThemes = async (count) => {
-    if (fetchingRef.current || !hasMoreRef.current) return;
-    fetchingRef.current = true;
-    setLoading(true);
-
-    const start = offsetRef.current;
-    const end = start + count - 1;
-
-    try {
-      const res = await fetch("/api/themes");
-      if (!res.ok) throw new Error("Failed to fetch themes");
-      const data = await res.json();
-
-      if (!data.error && Array.isArray(data.themes) && data.themes.length > 0) {
-        setVisibleThemes(prev => {
-          const known = new Set(prev);
-          return [...prev, ...data.themes.map(t => t.id).filter(id => !known.has(id))];
-        });
-
-        offsetRef.current = end + 1;
-        if (data.themes.length < count) stopLoadingMore();
-      } else {
-        stopLoadingMore();
-      }
-    } catch (error) {
-      console.error(error);
-      stopLoadingMore();
-    }
-
-    setLoading(false);
-    fetchingRef.current = false;
-  };
+    const timer = setTimeout(() => setShowTitle(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (status === "unauthenticated") {
       signIn("discord", { callbackUrl: "/app/themes" });
+      return;
     }
+    if (status !== "authenticated") return;
+
+    let active = true;
+    // The endpoint returns the entire catalog; it does not support pagination.
+    fetch("/api/themes")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || data.error || !Array.isArray(data.themes)) throw new Error("Could not load themes.");
+        if (active) setVisibleThemes(data.themes.map((theme) => theme.id));
+      })
+      .catch(() => { if (active) setError("Could not load themes. Please reload to try again."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [status]);
-
-  useEffect(() => {
-    if (status === "authenticated") {
-      loadThemes(INITIAL_LOAD);
-    }
-  }, [status]);
-
-  useEffect(() => {
-    if (!hasMore) return;
-
-    const sentinel = loadMoreRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) loadThemes(LOAD_MORE);
-      },
-      { root: null, rootMargin: "200px", threshold: 0 }
-    );
-
-    observer.observe(sentinel);
-    return () => observer.unobserve(sentinel);
-  }, [loading, hasMore]);
 
   if (status === "loading" || status === "unauthenticated") {
     return (
@@ -132,9 +71,10 @@ export default function Themes() {
             <ThemeCard key={id} id={id} />
           ))}
         </div>
-        <div ref={loadMoreRef} className="flex justify-center py-8">
-          {loading && <span className="text-sm font-medium text-white/40">Loading more themes...</span>}
-          {!hasMore && <span className="text-sm font-medium text-white/25">No more themes</span>}
+        <div className="flex justify-center py-8">
+          {loading && <span className="text-sm font-medium text-white/40">Loading themes...</span>}
+          {error && <span role="alert" className="text-sm text-red-400">{error}</span>}
+          {!loading && !error && visibleThemes.length === 0 && <span className="text-sm font-medium text-white/25">No themes available yet</span>}
         </div>
       </div>
     </div>

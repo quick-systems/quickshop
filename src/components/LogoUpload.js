@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload, faImage } from "@fortawesome/free-solid-svg-icons";
@@ -40,7 +42,7 @@ export default function LogoUpload({ value, onChange, kind = "logos", onError })
     <div className="flex items-center gap-4">
       <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5">
         {value && !broken ? (
-          <img
+          <Image unoptimized width={64} height={64}
             src={value}
             alt=""
             className="h-16 w-16 object-cover"

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatMoney } from "@/lib/currencies";
 
-export default function StorefrontProducts({ shopId, products, categories = [], currency }) {
+export default function StorefrontProducts({ shopId, products, categories = [], currency, initiallyPaid = false }) {
   const hasCategories = categories.length > 0;
   // null = show the mode picker first; "all" or a categoryId = show that list.
   const [mode, setMode] = useState(null);
@@ -14,7 +14,7 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [paid, setPaid] = useState(false);
+  const [paid] = useState(initiallyPaid);
 
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [vCode, setVCode] = useState("");
@@ -60,9 +60,9 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("paid") === "1") {
-      setPaid(true);
-      setCart({});
-      window.history.replaceState({}, "", window.location.pathname);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("paid");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }
   }, []);
 
@@ -155,7 +155,7 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
 
   return (
     <>
-      {paid && <div className="qs-banner">Payment received - your items are on the way in-game.</div>}
+      {paid && <div className="qs-banner">Checkout complete. Your items will be delivered in-game after payment is confirmed.</div>}
 
       <div className="qs-redeem">
         <button onClick={() => { setRedeemOpen(true); setVDone(null); setVErr(null); }}>Redeem a voucher</button>

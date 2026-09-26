@@ -20,7 +20,8 @@ export default function Vouchers() {
   const [mounted, setMounted] = useState(false);
   const [products, setProducts] = useState([]);
   const [vouchers, setVouchers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState(null);
+  const loading = loadedId !== id;
 
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -38,18 +39,19 @@ export default function Vouchers() {
 
   useEffect(() => {
     if (status !== "authenticated" || !session?.user?.email) return;
-    setLoading(true);
+    let active = true;
     Promise.all([
       fetch(`/api/shops/${id}/products`).then((r) => r.json()).catch(() => ({})),
       fetch(`/api/shops/${id}/vouchers`).then((r) => r.json()).catch(() => ({})),
     ]).then(([p, v]) => {
-      if (!p.error && Array.isArray(p.products)) {
-        setProducts(p.products);
-        if (p.products[0]) setProductId(p.products[0].id);
-      }
-      if (!v.error && Array.isArray(v.vouchers)) setVouchers(v.vouchers);
-      setLoading(false);
+      if (!active) return;
+      const products = !p.error && Array.isArray(p.products) ? p.products : [];
+      setProducts(products);
+      setProductId(products[0]?.id || "");
+      setVouchers(!v.error && Array.isArray(v.vouchers) ? v.vouchers : []);
+      setLoadedId(id);
     });
+    return () => { active = false; };
   }, [status, session?.user?.email, id]);
 
   const create = async (event) => {

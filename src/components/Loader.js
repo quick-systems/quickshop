@@ -6,9 +6,12 @@ export default function LoaderWrapper() {
     const [isRemoved, setRemoved] = useState(false);
 
     useEffect(() => {
-        setLoaded(true);
+        const frame = requestAnimationFrame(() => setLoaded(true));
         const timer = setTimeout(() => setRemoved(true), 400);
-        return () => clearTimeout(timer);
+        return () => {
+            cancelAnimationFrame(frame);
+            clearTimeout(timer);
+        };
     }, []);
 
     if (isRemoved) return null;

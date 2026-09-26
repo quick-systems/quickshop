@@ -37,16 +37,16 @@ export default function NewShop() {
 
                         if (data.account_type === "basic" && data.stats.shops >= 10) {
                             showPopup('Shop limit reached', `You've reached your shop limit (10). Upgrade to Pro for unlimited shops.`, null, null, () => {
-                                window.location.href = "/app";
+                                router.replace("/app");
                             });
                         }
                     } else {
-                        window.location.href = "/app";
+                        router.replace("/app");
                     }
                 })
-                .catch(() => window.location.href = "/app");
+                .catch(() => router.replace("/app"));
         }
-    }, [status, session, showPopup]);
+    }, [status, session, showPopup, router]);
 
     useEffect(() => {
         const handleBeforeUnload = (event) => {

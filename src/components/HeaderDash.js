@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { signIn, signOut, useSession } from 'next-auth/react';
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -37,43 +37,15 @@ export default function HeaderWrapper() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuToggle, setProfileMenuToggle] = useState(false);
-  const [activeMenu, setActiveMenu] = useState('');
-  const [shopId, setShopId] = useState(null);
-  const [activeShopMenu, setActiveShopMenu] = useState('');
-
-  useEffect(() => {
-    if (!pathname) return;
-
-    if (pathname.startsWith('/app/themes')) {
-      setActiveMenu('themes');
-      setShopId(null);
-      setActiveShopMenu('');
-    } else if (pathname.startsWith('/app/wallet')) {
-      setActiveMenu('wallet');
-      setShopId(null);
-      setActiveShopMenu('');
-    } else if (pathname.startsWith('/app/account')) {
-      setActiveMenu('account');
-      setShopId(null);
-      setActiveShopMenu('');
-    } else if (pathname.startsWith('/app/shop/')) {
-      setActiveMenu('shop');
-      const parts = pathname.split('/');
-      if (parts.length >= 4) {
-        setShopId(parts[3]);
-        const section = parts.length === 4 ? 'homepage' : parts[4];
-        setActiveShopMenu(SHOP_LINKS.some((l) => l.key === section) ? section : '');
-      }
-    } else if (pathname.startsWith('/app')) {
-      setActiveMenu('shops');
-      setShopId(null);
-      setActiveShopMenu('');
-    } else {
-      setActiveMenu('');
-      setShopId(null);
-      setActiveShopMenu('');
-    }
-  }, [pathname]);
+  const parts = (pathname || "").split("/");
+  const shopId = pathname?.startsWith("/app/shop/") ? parts[3] : null;
+  const section = parts.length === 4 ? "homepage" : parts[4];
+  const activeShopMenu = shopId && SHOP_LINKS.some((link) => link.key === section) ? section : "";
+  const activeMenu = shopId ? "shop"
+    : pathname?.startsWith("/app/themes") ? "themes"
+    : pathname?.startsWith("/app/wallet") ? "wallet"
+    : pathname?.startsWith("/app/account") ? "account"
+    : pathname?.startsWith("/app") ? "shops" : "";
 
   const closeAll = () => {
     setMenuOpen(false);

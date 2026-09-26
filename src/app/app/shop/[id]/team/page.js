@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -50,7 +50,7 @@ export default function TeamPage() {
     if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
   }, [status]);
 
-  const load = () => {
+  const load = useCallback(() => {
     fetch(`/api/shops/${id}/members`)
       .then((r) => r.json())
       .then((d) => {
@@ -62,11 +62,11 @@ export default function TeamPage() {
         setLoading(false);
         router.push("/app");
       });
-  };
+  }, [id, router]);
 
   useEffect(() => {
     if (status === "authenticated" && id) load();
-  }, [status, id]);
+  }, [status, id, load]);
 
   const invite = async (event) => {
     event.preventDefault();

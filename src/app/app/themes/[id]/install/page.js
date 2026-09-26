@@ -135,7 +135,7 @@ export default function ThemeInstallPage() {
               <>
                 <div className="mt-4 flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5">
                   {!previewError && theme.image ? (
-                    <img
+                    <Image unoptimized width={640} height={360}
                       src={theme.image}
                       alt={`${theme.name} preview`}
                       className="h-full w-full object-cover"

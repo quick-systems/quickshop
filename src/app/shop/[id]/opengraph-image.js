@@ -31,7 +31,6 @@ export default async function OpengraphImage({ params }) {
         }}
       >
         {shop?.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={shop.logo}
             width={148}
