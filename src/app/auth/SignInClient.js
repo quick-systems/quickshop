@@ -16,16 +16,10 @@ export default function SignInClient() {
   const error = params.get("error");
 
   useEffect(() => {
-    if (error === "OAuthCallback") {
-      const newParams = new URLSearchParams(params.toString());
-      newParams.delete("error");
-      router.replace("/auth" + (newParams.toString() ? "?" + newParams.toString() : ""));
-    }
-
     if (session) {
       router.push('/app');
     }
-  }, [error, session, params, router]);
+  }, [session, router]);
 
   const [mounted, setMounted] = useState(false);
 
