@@ -85,6 +85,7 @@ test('the previews folder listing needs 3 to 5 files named 01.png onwards withou
   const tree = (names, slug = 'neo') => names.map((name) => blob(`themes/${slug}/previews/${name}`));
   assert.deepEqual(host(previews.previewFilesFromTree(tree(['01.png', '02.png', '03.png']), 'neo')), { files: ['01.png', '02.png', '03.png'], problem: null });
   assert.deepEqual(host(previews.previewFilesFromTree(tree(['05.png', '03.png', '01.png', '02.png', '04.png']), 'neo')).files, ['01.png', '02.png', '03.png', '04.png', '05.png']);
+  assert.deepEqual(host(previews.previewFilesFromTree(tree(['cover.png', 'manifest.json', '01.png', '02.png', '03.png', '04.png', '05.png', 'palettes/dusk.png']), 'neo')), { files: ['01.png', '02.png', '03.png', '04.png', '05.png'], problem: null });
   assert.deepEqual(host(previews.previewFilesFromTree([], 'neo')), { files: [], problem: null });
   assert.deepEqual(host(previews.previewFilesFromTree(tree(['01.png'], 'other'), 'neo')), { files: [], problem: null });
   assert.match(previews.previewFilesFromTree(tree(['01.png', '02.png']), 'neo').problem, /3 to 5/);

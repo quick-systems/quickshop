@@ -298,7 +298,7 @@ test('the preview workflow renders in isolation, cannot loop, reports to quicksh
   } catch {
     return;
   }
-  for (const pattern of [/paths: \["themes\/\*\*", "!themes\/\*\/previews\/\*\*"\]/, /repository_dispatch:\s*\n\s*types: \[regenerate-previews\]/, /workflow_dispatch:/, /group: theme-previews/, /persist-credentials: false/, /repository: quick-systems\/quickshop/, /--pipeline/, /git status --porcelain -- 'themes\/\*\/previews'/, /changed files outside themes\/\*\/previews/, /previews\/run-\$\{GITHUB_RUN_ID\}/, /action: "previews_report"/, /PLAYWRIGHT_VERSION: "1\.64\.1"/, /timeout-minutes: 45/]) {
+  for (const pattern of [/paths: \["themes\/\*\*", "!themes\/\*\/previews\/\*\*"\]/, /repository_dispatch:\s*\n\s*types: \[regenerate-previews\]/, /workflow_dispatch:/, /group: theme-previews/, /persist-credentials: false/, /repository: quick-systems\/quickshop/, /--pipeline/, /git status --porcelain --untracked-files=all -- 'themes\/\*\/previews\/\*'/, /git add -- 'themes\/\*\/previews\/\*'/, /changed files outside themes\/\*\/previews/, /previews\/run-\$\{GITHUB_RUN_ID\}/, /action: "previews_report"/, /PLAYWRIGHT_VERSION: "1\.64\.1"/, /timeout-minutes: 45/]) {
     assert.match(workflow, pattern, String(pattern));
   }
   assert.doesNotMatch(workflow, /pull_request_target|\$\{\{ github\.event\.client_payload\.slug \}\}"?\s*$/m);
