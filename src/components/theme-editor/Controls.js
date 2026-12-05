@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 
-import { toHex6 } from "@/lib/color-contrast";
+import ColorPicker from "@/components/ui/ColorPicker";
 
 export const inputClass =
   "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/60 disabled:cursor-not-allowed disabled:opacity-50";
@@ -184,48 +184,22 @@ export function TextField({ label, value, onChange, onBlur, disabled, error, hin
   );
 }
 
-export function ColorField({ label, value, onChange, disabled, error, placeholder, hint }) {
-  const id = useId();
-  const [draft, setDraft] = useState(null);
-  const hex = toHex6(value || placeholder) ?? "#000000";
-  const shown = draft ?? value ?? "";
+export function ColorField({ label, value, onChange, disabled, error, placeholder, hint, defaultValue, contrastWith, contrastLabel, contrastMin }) {
   return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-bold text-white/60">
-        {label}
-      </label>
-      <div className="flex items-center gap-2">
-        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15" style={{ background: value || placeholder }}>
-          <input
-            type="color"
-            aria-label={`${label} picker`}
-            value={hex}
-            disabled={disabled}
-            onChange={(event) => {
-              setDraft(null);
-              onChange(event.target.value);
-            }}
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-          />
-        </span>
-        <input
-          id={id}
-          value={shown}
-          maxLength={64}
-          placeholder={placeholder}
-          disabled={disabled}
-          spellCheck={false}
-          aria-invalid={Boolean(error)}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            onChange(event.target.value);
-          }}
-          onBlur={() => setDraft(null)}
-          className={`${inputClass} font-mono`}
-        />
-      </div>
-      {hint && !error && <p className="mt-1.5 text-[11px] font-medium text-white/30">{hint}</p>}
-      <FieldError message={error} />
-    </div>
+    <ColorPicker
+      label={label}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      error={error}
+      placeholder={placeholder}
+      hint={hint}
+      defaultValue={defaultValue}
+      contrastWith={contrastWith}
+      contrastLabel={contrastLabel}
+      contrastMin={contrastMin}
+      alpha
+      recentKey="theme-editor"
+    />
   );
 }
