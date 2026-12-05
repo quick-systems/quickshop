@@ -48,6 +48,7 @@ function world() {
       },
     },
     $executeRaw: async () => 0,
+    $queryRaw: async () => [{ locked: true }],
   };
   prisma.$transaction = async (run) => run(prisma);
   const stripe = {
@@ -60,8 +61,11 @@ function world() {
           return { url: `https://connect.stripe.test/${account}` };
         },
       },
+      customers: { create: async () => ({ id: 'cus_a' }) },
+      subscriptions: { list: async () => ({ data: [] }) },
       checkout: {
         sessions: {
+          list: async () => ({ data: [] }),
           create: async () => {
             state.stripe.push(['checkout']);
             return { url: 'https://checkout.stripe.test/pro' };
