@@ -136,9 +136,14 @@ export default function SubmitDialog({ draft, theme, github, repo, onClose, onSu
         )}
 
         {phase === "sending" && (
-          <div className="mt-6 flex items-center gap-3" role="status" aria-live="polite">
-            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-purple-500" aria-hidden="true" />
-            <p className="text-sm font-medium text-white/60">Checking the theme, preparing your fork and opening the pull request. This can take up to a minute.</p>
+          <div className="mt-6" role="status" aria-live="polite">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-white/15 border-t-purple-500 motion-reduce:animate-none" aria-hidden="true" />
+              <p className="min-w-0 text-sm font-medium leading-relaxed text-white/60">Checking the theme, preparing your fork and opening the pull request. This can take up to a minute.</p>
+            </div>
+            <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+              <div className="qs-indeterminate h-full w-1/3 rounded-full bg-purple-500" />
+            </div>
           </div>
         )}
 
