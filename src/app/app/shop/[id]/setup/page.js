@@ -1,225 +1,289 @@
 "use client";
 
-import Image from "next/image";
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSession, signIn } from "next-auth/react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { usePopup } from "@/components/PopUpContext";
-import { escapeHtml } from "@/lib/utils";
 import { shopPluginConnection } from "@/lib/plugin-status";
 import { useToast } from "@/components/ToastContext";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faCopy, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faTrash, faStore, faPalette, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import CurrencySelect from "@/components/CurrencySelect";
 import LogoUpload from "@/components/LogoUpload";
-import { PageSkeleton } from "@/components/Skeleton";
+import { PreviewImage } from "@/components/PreviewGallery";
+import { Skeleton } from "@/components/Skeleton";
+import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, dangerButton, inputBase, pageClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
+import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, changedSettings, settingsSnapshot, validateSettings } from "@/lib/shop-settings";
+import { copyText } from "@/lib/clipboard";
+
+const STATUS_STYLE = {
+    connected: { box: "border-emerald-500/30 bg-emerald-500/5", dot: "bg-emerald-400", text: "text-emerald-300" },
+    stale: { box: "border-amber-500/30 bg-amber-500/5", dot: "bg-amber-400", text: "text-amber-300" },
+    never: { box: "border-white/10 bg-white/5", dot: "bg-white/25", text: "text-white/70" },
+    "no-key": { box: "border-white/10 bg-white/5", dot: "bg-white/25", text: "text-white/70" },
+};
+
+function SettingsSkeleton() {
+    return (
+        <div className="mt-8 flex flex-col gap-4" aria-hidden="true">
+            {[0, 1, 2].map((index) => (
+                <div key={index} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                    <Skeleton className="h-2.5 w-24" />
+                    <Skeleton className="mt-6 h-3.5 w-28" />
+                    <Skeleton className="mt-3 h-11 w-full rounded-xl" />
+                    <Skeleton className="mt-6 h-3.5 w-20" />
+                    <Skeleton className="mt-3 h-11 w-full rounded-xl" />
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export default function SetupShopPage() {
     const { data: session, status } = useSession();
     const { id } = useParams();
     const router = useRouter();
-    const { showPopup } = usePopup();
     const { toast } = useToast();
+    const formId = useId();
 
     const [shop, setShop] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [notFound, setNotFound] = useState(false);
-    const [mounted, setMounted] = useState(false);
-
-    const [shopName, setShopName] = useState("");
-    const [shopLogo, setShopLogo] = useState("");
-    const [currency, setCurrency] = useState("PLN");
-    const [networkIp, setNetworkIp] = useState("");
+    const [loadState, setLoadState] = useState("loading");
+    const [retrying, setRetrying] = useState(false);
+    const [draft, setDraft] = useState(settingsSnapshot(null));
+    const [errors, setErrors] = useState({});
     const [themeResult, setThemeResult] = useState(null);
-    const themeMeta = themeResult?.id === shop?.theme ? themeResult : null;
     const [saving, setSaving] = useState(false);
     const [credentials, setCredentials] = useState(null);
+    const [confirm, setConfirm] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const saveRef = useRef(null);
 
-    const connection = shop && credentials
-        ? shopPluginConnection(shop.last_plugin_at, credentials.length > 0)
-        : null;
+    const themeMeta = themeResult?.id === shop?.theme ? themeResult : null;
+    const changed = useMemo(() => (shop ? changedSettings(shop, draft) : []), [shop, draft]);
+    const dirty = changed.length > 0;
+    const guard = useUnsavedGuard(dirty && !deleting);
+    const connection = shop && credentials ? shopPluginConnection(shop.last_plugin_at, credentials.length > 0) : null;
 
     useEffect(() => {
-        if (status !== "authenticated") return;
+        if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
+    }, [status]);
 
-        let active = true;
+    const loadShop = useCallback(async () => {
+        try {
+            const res = await fetch(`/api/shops/${id}`, { cache: "no-store" });
+            const data = await res.json().catch(() => ({}));
+            if (res.status === 404 || (data.error && res.status < 500 && res.status !== 429)) {
+                setLoadState("missing");
+                return;
+            }
+            if (!res.ok || data.error || !data.shop) throw new Error("shop");
+            setShop(data.shop);
+            setDraft(settingsSnapshot(data.shop));
+            setLoadState("ready");
+        } catch {
+            setLoadState("error");
+        } finally {
+            setRetrying(false);
+        }
+    }, [id]);
+
+    useEffect(() => {
+        if (status !== "authenticated" || !session?.user?.email || !id) return;
+        const timer = setTimeout(loadShop, 0);
         fetch("/api/credentials")
             .then((res) => res.json())
             .then((data) => {
-                if (active && !data.error) setCredentials(data.credentials ?? []);
+                if (!data.error) setCredentials(data.credentials ?? []);
             })
-            .catch(() => {
-                // The rest of the page is still useful without the badge.
-            });
-        return () => { active = false; };
-    }, [status]);
-
-    useEffect(() => {
-        if (status === "unauthenticated") {
-            signIn("discord", { callbackUrl: window.location.href });
-            return;
-        }
-        if (!id || status === "loading" || !session?.user?.email) return;
-
-        fetch(`/api/shops/${id}`)
-            .then(res => res.json())
-            .then(data => {
-                if (data.error || !data.shop) {
-                    setNotFound(true);
-                } else {
-                    setShop(data.shop);
-                    setShopName(data.shop.name);
-                    setShopLogo(data.shop.logo);
-                    setCurrency(data.shop.currency || "PLN");
-                    setNetworkIp(data.shop.networkIp || "");
-                }
-                setLoading(false);
-            })
-            .catch(() => {
-                setNotFound(true);
-                setLoading(false);
-            });
-    }, [id, session, status]);
-
-    useEffect(() => {
-        if (!loading && notFound) {
-            router.push("/app");
-        }
-    }, [loading, notFound, router]);
-
-    useEffect(() => {
-        if (shop) {
-            const timer = setTimeout(() => setMounted(true), 60);
-            return () => clearTimeout(timer);
-        }
-    }, [shop]);
+            .catch(() => {});
+        return () => clearTimeout(timer);
+    }, [status, session?.user?.email, id, loadShop]);
 
     useEffect(() => {
         if (!shop?.theme) return;
         let active = true;
-        fetch(`/api/themes/${shop.theme}`)
-            .then(res => res.json())
-            .then(data => {
+        fetch(`/api/themes/${encodeURIComponent(shop.theme)}`)
+            .then((res) => res.json())
+            .then((data) => {
                 if (active && !data.error && data.theme) setThemeResult(data.theme);
             })
             .catch(() => {});
         return () => { active = false; };
     }, [shop?.theme]);
 
-    const deleteShop = () => {
-        if (!shop?.id) return;
-
-        const doDelete = () => {
-            fetch(`/api/shops/${shop.id}`, { method: "DELETE" })
-                .then(res => res.json())
-                .then(data => {
-                    if (!data.error) {
-                        toast("Shop deleted", `${shop.name} and all its data are gone.`);
-                        router.push("/app");
-                    } else {
-                        toast("Couldn't delete shop", "", { type: "error" });
-                    }
-                })
-                .catch(() => toast("Couldn't delete shop", "", { type: "error" }));
-        };
-
-        showPopup(
-            "Delete this shop?",
-            `<b>${escapeHtml(shop.name)}</b>, along with every product, promo code and order, will be permanently removed. This cannot be undone.`,
-            null,
-            null,
-            doDelete,
-            "Delete shop",
-            "Keep it",
-            true
-        );
+    const update = (key) => (value) => {
+        setDraft((prev) => ({ ...prev, [key]: value }));
+        if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
     };
 
-    const submitSettings = async () => {
+    const save = useCallback(async () => {
         if (!shop?.id || saving) return;
+        const found = validateSettings(draft);
+        setErrors(found);
+        if (Object.keys(found).length) return;
         setSaving(true);
         try {
             const res = await fetch(`/api/shops/${shop.id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: shopName, logo: shopLogo, currency, networkIp }),
+                body: JSON.stringify({ name: draft.name, logo: draft.logo, currency: draft.currency, networkIp: draft.networkIp }),
             });
             const data = await res.json();
-            if (!data.error) {
+            if (data.error) {
+                toast("Could not save", data.message || "Please try again.", { type: "error" });
+            } else {
+                const next = { ...shop, ...data.shop, logo: data.shop?.logo ?? null, networkIp: data.shop?.networkIp ?? null };
+                setShop(next);
+                setDraft(settingsSnapshot(next));
                 const msg = data.converted > 0
-                    ? `Prices converted to ${currency} for ${data.converted} product${data.converted === 1 ? "" : "s"}.`
+                    ? `Prices converted to ${next.currency} for ${data.converted} product${data.converted === 1 ? "" : "s"}.`
                     : "Your shop details are updated.";
                 toast("Settings saved", msg, { type: "success" });
-            } else {
-                toast("Couldn't save", data.message || "Please try again.", { type: "error" });
             }
         } catch {
-            toast("Couldn't save", "Please try again.", { type: "error" });
+            toast("Could not save", "Please try again.", { type: "error" });
         }
         setSaving(false);
+        setConfirm(null);
+    }, [shop, saving, draft, toast]);
+
+    const requestSave = useCallback(() => {
+        if (!dirty || saving) return;
+        if (changed.includes("currency")) setConfirm({ kind: "currency" });
+        else save();
+    }, [dirty, saving, changed, save]);
+
+    useEffect(() => {
+        saveRef.current = requestSave;
+    }, [requestSave]);
+
+    useEffect(() => {
+        const onKey = (event) => {
+            if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+                event.preventDefault();
+                saveRef.current?.();
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, []);
+
+    const deleteShop = async () => {
+        if (!shop?.id || deleting) return;
+        setDeleting(true);
+        try {
+            const res = await fetch(`/api/shops/${shop.id}`, { method: "DELETE" });
+            const data = await res.json();
+            if (!data.error) {
+                toast("Shop deleted", `${shop.name} and all its data are gone.`);
+                router.push("/app");
+                return;
+            }
+            toast("Could not delete the shop", data.message || "Please try again.", { type: "error" });
+        } catch {
+            toast("Could not delete the shop", "Please try again.", { type: "error" });
+        }
+        setDeleting(false);
+        setConfirm(null);
     };
 
-    if (status === "loading" || !session?.user?.email) {
+    const copyShopId = async () => {
+        if (await copyText(shop.id)) toast("Copied", "Shop ID copied to your clipboard.");
+        else toast("Could not copy", "Select the ID and copy it by hand.", { type: "error" });
+    };
+
+    if (status !== "authenticated") return <RedirectingNotice status={status} />;
+
+    if (loadState === "missing") {
         return (
-            <div className="flex h-screen items-center justify-center md:pl-72">
-                <div className="loader"></div>
-            </div>
+            <main className={pageClass}>
+                <div className="mx-auto w-full max-w-3xl">
+                    <PageHeader back={{ href: "/app", label: "Shops" }} eyebrow="SETTINGS" title="Shop not found" />
+                    <div className="mt-8">
+                        <EmptyState
+                            icon={faStore}
+                            title="This shop is not available"
+                            text="It may have been deleted, or you are no longer on its team."
+                            action={<Link href="/app" className={primaryButton}>Back to your shops</Link>}
+                        />
+                    </div>
+                </div>
+            </main>
         );
     }
 
-    if (loading) {
-        return <PageSkeleton rows={3} />;
-    }
-
-    const inputClass =
-        "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/40";
+    const nameId = `${formId}-name`;
+    const ipId = `${formId}-ip`;
+    const style = STATUS_STYLE[connection?.state] ?? STATUS_STYLE.never;
+    const productCount = shop?._count?.products ?? 0;
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            {shop && (
-                <div
-                    className={`mx-auto w-full max-w-3xl transition-[opacity,transform] duration-500 ${
-                        mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                    }`}
-                >
-                    <div className="flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                            <p className="font-mono text-xs tracking-[0.3em] text-purple-500">SETTINGS</p>
-                            <h1 className="mt-3 text-3xl font-black text-white">{shop.name}</h1>
-                        </div>
-                        <Link
-                            href={`/app/shop/${id}`}
-                            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                        >
-                            <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-                        </Link>
+        <main className={`${pageClass} ${dirty ? "pb-32" : ""}`}>
+            <div className="mx-auto w-full max-w-3xl">
+                <PageHeader
+                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
+                    eyebrow="SETTINGS"
+                    title={shop?.name || (loadState === "loading" ? "Shop settings" : "Settings")}
+                    description="Name, logo, currency and the server connection for this shop."
+                />
+
+                {loadState === "loading" ? (
+                    <SettingsSkeleton />
+                ) : loadState === "error" ? (
+                    <div className="mt-8">
+                        <ErrorState
+                            title="Settings could not be loaded"
+                            text="Check your connection and try again."
+                            retrying={retrying}
+                            onRetry={() => {
+                                setRetrying(true);
+                                loadShop();
+                            }}
+                        />
                     </div>
-
+                ) : (
                     <div className="mt-8 flex flex-col gap-4">
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">GENERAL</p>
-
-                            <div className="mt-6 flex flex-col gap-6">
+                        <Panel label="GENERAL" className="qs-rise">
+                            <form
+                                id={formId}
+                                noValidate
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    requestSave();
+                                }}
+                                className="mt-6 flex flex-col gap-6"
+                            >
                                 <div>
-                                    <label htmlFor="shopName" className="text-sm font-bold text-white">Shop name</label>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor={nameId} className="text-sm font-bold text-white">Shop name</label>
+                                        <span className={`font-mono text-[11px] tabular-nums ${draft.name.length > MAX_SHOP_NAME - 8 ? "text-amber-300/80" : "text-white/25"}`} aria-hidden="true">
+                                            {draft.name.length}/{MAX_SHOP_NAME}
+                                        </span>
+                                    </div>
                                     <input
-                                        id="shopName"
-                                        value={shopName}
-                                        onChange={(e) => setShopName(e.target.value)}
+                                        id={nameId}
+                                        value={draft.name}
+                                        maxLength={MAX_SHOP_NAME}
+                                        onChange={(event) => update("name")(event.target.value)}
                                         placeholder="Shop name"
-                                        className={`mt-3 ${inputClass}`}
+                                        aria-invalid={Boolean(errors.name)}
+                                        aria-describedby={errors.name ? `${nameId}-error` : undefined}
+                                        className={`mt-3 ${inputBase} py-3 ${errors.name ? "border-red-500/50" : ""}`}
                                     />
+                                    <FieldError id={`${nameId}-error`}>{errors.name}</FieldError>
                                 </div>
 
                                 <div>
                                     <p className="text-sm font-bold text-white">Logo</p>
+                                    <p className="mt-1 text-xs font-medium text-white/35">Shown in your store header and on link previews.</p>
                                     <div className="mt-3">
                                         <LogoUpload
-                                            value={shopLogo}
-                                            onChange={setShopLogo}
+                                            value={draft.logo}
+                                            onChange={update("logo")}
                                             kind="logos"
+                                            shopId={id}
                                             onError={(msg) => toast("Upload failed", msg, { type: "error" })}
                                         />
                                     </div>
@@ -228,203 +292,218 @@ export default function SetupShopPage() {
                                 <div>
                                     <p className="text-sm font-bold text-white">Currency</p>
                                     <div className="mt-3">
-                                        <CurrencySelect value={currency} onChange={setCurrency} />
+                                        <CurrencySelect value={draft.currency} onChange={update("currency")} />
                                     </div>
-                                    <p className="mt-2 text-xs font-medium text-white/30">
-                                        Changing this converts all product prices at today&apos;s exchange rate.
+                                    <p className={`mt-2 text-xs font-medium ${changed.includes("currency") ? "text-amber-300/90" : "text-white/35"}`}>
+                                        {changed.includes("currency")
+                                            ? `Saving converts ${productCount} product price${productCount === 1 ? "" : "s"} from ${shop.currency} to ${draft.currency} at today's exchange rate.`
+                                            : "Changing this converts all product prices at today's exchange rate."}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label htmlFor="networkIp" className="text-sm font-bold text-white">Network address</label>
+                                    <label htmlFor={ipId} className="text-sm font-bold text-white">Network address</label>
                                     <input
-                                        id="networkIp"
-                                        value={networkIp}
-                                        onChange={(e) => setNetworkIp(e.target.value)}
-                                        placeholder="play.fajnemc.pl"
-                                        className={`mt-3 ${inputClass}`}
+                                        id={ipId}
+                                        value={draft.networkIp}
+                                        maxLength={MAX_NETWORK_ADDRESS}
+                                        onChange={(event) => update("networkIp")(event.target.value)}
+                                        placeholder="play.example.net"
+                                        spellCheck={false}
+                                        autoCapitalize="off"
+                                        aria-invalid={Boolean(errors.networkIp)}
+                                        aria-describedby={`${ipId}-help`}
+                                        className={`mt-3 ${inputBase} py-3 font-mono`}
                                     />
-                                    <p className="mt-2 text-xs font-medium text-white/30">
-                                        Public address of your whole network (the proxy players join). We ping it to show a live player count on your store. Leave blank to hide it.
+                                    <FieldError id={`${ipId}-error`}>{errors.networkIp}</FieldError>
+                                    <p id={`${ipId}-help`} className="mt-2 text-xs font-medium text-white/35">
+                                        Public address of your whole network, the proxy players join. We ping it to show a live player count on your store. Leave blank to hide it.
                                     </p>
                                 </div>
-                            </div>
+                            </form>
+                        </Panel>
 
-                            <button
-                                onClick={submitSettings}
-                                disabled={saving}
-                                className="mt-8 w-full cursor-pointer rounded-xl bg-purple px-4 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-8"
-                            >
-                                {saving ? (
-                                    <><span className="loader-sm mr-2" /> Saving</>
-                                ) : (
-                                    "Save changes"
-                                )}
-                            </button>
-                        </div>
-
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">THEME</p>
+                        <Panel label="THEME" className="qs-rise" style={{ "--i": 1 }}>
                             {shop.theme ? (
-                                <>
-                                    <div className="mt-4 flex items-center gap-4">
-                                        <div className="flex aspect-video w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5">
-                                            {themeMeta?.image ? (
-                                                <Image unoptimized width={128} height={72}
-                                                    src={themeMeta.image}
-                                                    alt=""
-                                                    className="h-full w-full object-cover"
-                                                />
-                                            ) : (
-                                                <span className="text-[10px] font-medium text-white/25">No preview</span>
-                                            )}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="truncate text-base font-bold text-white">
-                                                {themeMeta?.name || shop.theme}
-                                            </p>
-                                            {themeMeta?.author && (
-                                                <p className="mt-1 truncate text-sm font-medium text-white/40">
-                                                    by {themeMeta.author}
-                                                </p>
-                                            )}
-                                            <p className="mt-1 font-mono text-xs text-white/25">{shop.theme}</p>
-                                        </div>
+                                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+                                    <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/10 sm:w-44">
+                                        {themeMeta ? (
+                                            <PreviewImage
+                                                item={themeMeta.previews?.[0] ?? (themeMeta.image ? { url: themeMeta.image, width: 1440, height: 900 } : null)}
+                                                alt={`${themeMeta.name} preview`}
+                                                sizes="176px"
+                                            />
+                                        ) : (
+                                            <Skeleton className="aspect-[16/10] w-full rounded-none" />
+                                        )}
                                     </div>
-                                    <button
-                                        onClick={() => router.replace('/app/themes')}
-                                        className="mt-6 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                                    >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-base font-bold text-white">{themeMeta?.name || shop.theme}</p>
+                                        {themeMeta?.author && <p className="mt-1 truncate text-sm font-medium text-white/40">by {themeMeta.author}</p>}
+                                        <p className="mt-1 font-mono text-xs text-white/25">{shop.theme}</p>
+                                    </div>
+                                    <Link href="/app/themes" className={`${secondaryButton} self-start sm:self-center`}>
+                                        <FontAwesomeIcon icon={faPalette} className="text-xs" aria-hidden="true" />
                                         Change theme
-                                    </button>
-                                </>
+                                    </Link>
+                                </div>
                             ) : (
-                                <>
-                                    <p className="mt-4 text-sm font-medium text-white/50">
-                                        Pick a theme from the store before your shop goes live.
-                                    </p>
-                                    <button
-                                        onClick={() => router.replace('/app/themes')}
-                                        className="mt-6 cursor-pointer rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-                                    >
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                                    <p className="text-sm font-medium text-white/55">Pick a theme from the store before your shop goes live.</p>
+                                    <Link href="/app/themes" className={primaryButton}>
                                         Open theme store
-                                    </button>
-                                </>
+                                        <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
+                                    </Link>
+                                </div>
                             )}
-                        </div>
+                        </Panel>
 
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">CONNECTING YOUR SERVER</p>
+                        <Panel label="CONNECTING YOUR SERVER" className="qs-rise" style={{ "--i": 2 }}>
                             <ol className="mt-6 flex flex-col gap-4">
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-500">01</span>
-                                    <p className="text-sm font-medium text-white/50">
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">01</span>
+                                    <p className="text-sm font-medium text-white/55">
                                         Copy an API key from{" "}
-                                        <Link href="/app/account" className="font-bold text-purple-500 transition-colors duration-200 hover:text-white">
+                                        <Link href="/app/account" className="font-bold text-purple-400 underline-offset-4 transition-colors duration-200 hover:text-white hover:underline">
                                             your account
                                         </Link>
                                         .
                                     </p>
                                 </li>
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-500">02</span>
-                                    <p className="text-sm font-medium text-white/50">
-                                        Copy this shop ID:{" "}
-                                        <button
-                                            onClick={() => {
-                                                navigator.clipboard.writeText(shop.id);
-                                                toast("Copied", "Shop ID copied to your clipboard.");
-                                            }}
-                                            className="cursor-pointer font-mono text-purple-500 transition-colors duration-200 hover:text-white"
-                                        >
-                                            {shop.id} <FontAwesomeIcon icon={faCopy} className="text-xs" />
-                                        </button>
-                                    </p>
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">02</span>
+                                    <div className="min-w-0 text-sm font-medium text-white/55">
+                                        Copy this shop ID:
+                                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                                            <code className="break-all rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shop.id}</code>
+                                            <button type="button" onClick={copyShopId} className={smallButton}>
+                                                <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
+                                                Copy ID
+                                            </button>
+                                        </div>
+                                    </div>
                                 </li>
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-500">03</span>
-                                    <p className="text-sm font-medium text-white/50">
-                                        Paste both into the plugin config file on your Minecraft server, then restart it.
-                                    </p>
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">03</span>
+                                    <p className="text-sm font-medium text-white/55">Paste both into the plugin config file on your Minecraft server, then restart it.</p>
                                 </li>
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-500">04</span>
-                                    <p className="text-sm font-medium text-white/50">
-                                        Run{" "}
-                                        <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-500">
-                                            /quickshop test
-                                        </code>{" "}
-                                        in game to check the connection. The status below updates once the plugin
-                                        reaches us.
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">04</span>
+                                    <p className="text-sm font-medium text-white/55">
+                                        Run <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-300">/quickshop test</code> in game to check the connection. The status below updates once the plugin reaches us.
                                     </p>
                                 </li>
                             </ol>
 
-                            {/* The seller otherwise has to go in game as an op to find out
-                                whether their key works at all. */}
-                            {connection && (
-                                <div
-                                    className={`mt-6 flex items-start gap-3 rounded-xl border p-4 ${
-                                        connection.state === "connected"
-                                            ? "border-green-500/30 bg-green-500/5"
-                                            : connection.state === "stale"
-                                            ? "border-amber-500/30 bg-amber-500/5"
-                                            : "border-white/10 bg-white/5"
-                                    }`}
-                                >
-                                    <span
-                                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                                            connection.state === "connected"
-                                                ? "bg-green-500"
-                                                : connection.state === "stale"
-                                                ? "bg-amber-500"
-                                                : "bg-white/25"
-                                        }`}
-                                    />
+                            {connection ? (
+                                <div className={`qs-fade mt-6 flex items-start gap-3 rounded-xl border p-4 ${style.box}`} role="status">
+                                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
                                     <span className="min-w-0">
-                                        <span
-                                            className={`block text-sm font-bold ${
-                                                connection.state === "connected"
-                                                    ? "text-green-400"
-                                                    : connection.state === "stale"
-                                                    ? "text-amber-400"
-                                                    : "text-white/70"
-                                            }`}
-                                        >
-                                            {connection.title}
-                                        </span>
-                                        <span className="mt-1 block text-sm font-medium text-white/40">
-                                            {connection.detail}
-                                        </span>
+                                        <span className={`block text-sm font-bold ${style.text}`}>{connection.title}</span>
+                                        {connection.detail && <span className="mt-1 block text-sm font-medium text-white/40">{connection.detail}</span>}
                                     </span>
                                 </div>
+                            ) : (
+                                <Skeleton className="mt-6 h-16 w-full rounded-xl" />
                             )}
-                        </div>
+                        </Panel>
 
-                        {/* Members manage a shop but do not own it, so the API refuses this
-                            for them. Hiding it is kinder than a button that always fails. */}
                         {shop.owned !== false && (
-                            <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-8">
-                                <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/70">DANGER ZONE</p>
-                                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                                    <div>
+                            <Panel tone="danger" label="DANGER ZONE" className="qs-rise" style={{ "--i": 3 }}>
+                                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
                                         <h2 className="text-lg font-bold text-white">Delete shop</h2>
-                                        <p className="mt-2 text-sm font-medium text-white/40">
-                                            Permanently removes this shop and every product, promo code and order.
+                                        <p className="mt-2 text-sm font-medium text-white/45">
+                                            Permanently removes this shop and every product, promo code, order and uploaded image. Orders with an open dispute, and paid orders that are not delivered or refunded, must be settled first.
                                         </p>
                                     </div>
-                                    <button
-                                        onClick={deleteShop}
-                                        className="shrink-0 cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-400 transition-colors duration-200 hover:border-red-500/60 hover:text-red-300"
-                                    >
-                                        <FontAwesomeIcon icon={faTrash} className="mr-2 text-xs" /> Delete shop
+                                    <button type="button" onClick={() => setConfirm({ kind: "delete" })} className={`${dangerButton} self-start sm:self-center`}>
+                                        <FontAwesomeIcon icon={faTrash} className="text-xs" aria-hidden="true" />
+                                        Delete shop
                                     </button>
                                 </div>
-                            </div>
+                            </Panel>
                         )}
+                    </div>
+                )}
+            </div>
+
+            {shop && (
+                <div
+                    className={`fixed inset-x-0 bottom-0 z-[900] px-4 pb-4 transition-[opacity,transform] duration-300 motion-reduce:transition-none md:pl-72 ${
+                        dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
+                    }`}
+                    aria-hidden={!dirty}
+                >
+                    <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#121216]/95 p-3 pl-5 shadow-2xl backdrop-blur">
+                        <p className="text-sm font-bold text-white" role="status">
+                            {dirty ? `Unsaved changes (${changed.length})` : "All changes saved"}
+                            <span className="ml-2 hidden font-mono text-[11px] font-medium text-white/30 sm:inline">Ctrl+S</span>
+                        </p>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                tabIndex={dirty ? 0 : -1}
+                                onClick={() => {
+                                    setDraft(settingsSnapshot(shop));
+                                    setErrors({});
+                                }}
+                                disabled={saving}
+                                className={secondaryButton}
+                            >
+                                Discard
+                            </button>
+                            <button type="submit" form={formId} tabIndex={dirty ? 0 : -1} disabled={saving} className={primaryButton}>
+                                {saving && <span className="loader-sm" aria-hidden="true" />}
+                                {saving ? "Saving" : "Save changes"}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
-        </div>
+
+            <ConfirmDialog
+                open={confirm?.kind === "currency"}
+                title={`Switch to ${draft.currency}?`}
+                confirmLabel="Convert and save"
+                cancelLabel="Cancel"
+                busy={saving}
+                onConfirm={save}
+                onCancel={() => setConfirm(null)}
+            >
+                {productCount > 0 ? (
+                    <>
+                        All <b className="text-white">{productCount}</b> product price{productCount === 1 ? "" : "s"} are converted from {shop?.currency} to {draft.currency} at today&apos;s exchange rate and rounded to cents. Players see the new prices right away. Past orders keep their original currency.
+                    </>
+                ) : (
+                    <>New products will be priced in {draft.currency}. Past orders keep their original currency.</>
+                )}
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                open={confirm?.kind === "delete"}
+                title="Delete this shop?"
+                confirmLabel="Delete shop"
+                cancelLabel="Keep it"
+                danger
+                busy={deleting}
+                onConfirm={deleteShop}
+                onCancel={() => setConfirm(null)}
+            >
+                <b className="text-white">{shop?.name}</b>, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                open={Boolean(guard.leaving)}
+                title="Leave without saving?"
+                confirmLabel="Leave"
+                cancelLabel="Stay"
+                danger
+                onConfirm={guard.leave}
+                onCancel={guard.stay}
+            >
+                Your changes to this shop are not saved yet.
+            </ConfirmDialog>
+        </main>
     );
 }

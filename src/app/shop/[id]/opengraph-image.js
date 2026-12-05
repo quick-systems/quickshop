@@ -1,12 +1,24 @@
 import { ImageResponse } from "next/og";
 import { prisma } from "@/lib/prisma";
+import { r2PublicHost } from "@/lib/r2";
+import { fetchImage } from "@/lib/remote-image";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "quickshop store";
 
-/** Branded social-share card for a storefront: shop logo + name over a dark, purple-lit background. */
+const LOGO_TYPES = ["image/png", "image/jpeg"];
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+
+async function logoDataUrl(logo) {
+  const host = r2PublicHost();
+  if (!logo || !host) return null;
+  const image = await fetchImage(logo, { hosts: new Set([host]), types: LOGO_TYPES, maxBytes: MAX_LOGO_BYTES });
+  if (!image) return null;
+  return `data:${image.contentType};base64,${Buffer.from(image.bytes).toString("base64")}`;
+}
+
 export default async function OpengraphImage({ params }) {
   const { id } = await params;
   const shop = await prisma.shop.findUnique({
@@ -14,6 +26,7 @@ export default async function OpengraphImage({ params }) {
     select: { name: true, logo: true },
   });
   const name = shop?.name || "Store";
+  const logo = await logoDataUrl(shop?.logo);
 
   return new ImageResponse(
     (
@@ -30,9 +43,9 @@ export default async function OpengraphImage({ params }) {
           fontFamily: "sans-serif",
         }}
       >
-        {shop?.logo ? (
+        {logo ? (
           <img
-            src={shop.logo}
+            src={logo}
             width={148}
             height={148}
             style={{ borderRadius: 34, objectFit: "cover", border: "1px solid rgba(255,255,255,0.12)" }}

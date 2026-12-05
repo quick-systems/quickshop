@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { releaseShopUpload } from "@/lib/uploads";
 
-/** Updates a mode: name, logo, or internal server address. */
 export async function PATCH(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -10,7 +10,7 @@ export async function PATCH(request, { params }) {
   const { id } = await params;
   const category = await prisma.category.findFirst({
     where: { id, ...shopScopedWhere(user.id) },
-    select: { id: true },
+    select: { id: true, shopId: true, icon: true },
   });
   if (!category) return fail("Unknown category", 404);
 
@@ -43,11 +43,11 @@ export async function PATCH(request, { params }) {
     data,
     select: { id: true, name: true, icon: true, internalIp: true, position: true, _count: { select: { products: true } } },
   });
+  if (category.icon && category.icon !== updated.icon) await releaseShopUpload(category.icon, category.shopId);
 
   return ok({ category: { id: updated.id, name: updated.name, icon: updated.icon, internalIp: updated.internalIp, position: updated.position, products: updated._count.products } });
 }
 
-/** Deletes a category. Its products stay (they fall back to "All"). */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -55,10 +55,11 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   const category = await prisma.category.findFirst({
     where: { id, ...shopScopedWhere(user.id) },
-    select: { id: true },
+    select: { id: true, shopId: true, icon: true },
   });
   if (!category) return fail("Unknown category", 404);
 
   await prisma.category.delete({ where: { id } });
+  if (category.icon) await releaseShopUpload(category.icon, category.shopId);
   return ok({ deleted: true });
 }

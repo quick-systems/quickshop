@@ -3,7 +3,6 @@ import { escapeHtml } from "@/lib/utils";
 const PURPLE = "#a855f7";
 const RED = "#f04d4d";
 
-/** Dark card the body sits in, matching the dashboard. */
 function layout({ eyebrow, title, lead, body = "", cta, note, accent = PURPLE }) {
   return `
   <div style="background:#0a0a0c;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;color:#ddd;">
@@ -25,12 +24,10 @@ function layout({ eyebrow, title, lead, body = "", cta, note, accent = PURPLE })
   </div>`;
 }
 
-/** A link that still reads as a button where CSS is stripped. */
 function button(href, label, accent) {
   return `<a href="${escapeHtml(href)}" style="display:inline-block;margin-top:20px;padding:12px 22px;background:${accent};color:#fff;font-weight:700;font-size:14px;text-decoration:none;border-radius:12px;">${escapeHtml(label)}</a>`;
 }
 
-/** Label/value rows, for the summaries most of these emails end with. */
 function rows(pairs) {
   return `<table style="width:100%;border-collapse:collapse;font-size:14px;">${pairs
     .filter(([, value]) => value != null && value !== "")
@@ -41,7 +38,6 @@ function rows(pairs) {
     .join("")}</table>`;
 }
 
-/** Someone was invited to help run a shop. */
 export function renderShopInvite({ shopName, inviterName, link, expiresInDays }) {
   return layout({
     eyebrow: shopName,
@@ -53,7 +49,6 @@ export function renderShopInvite({ shopName, inviterName, link, expiresInDays })
   });
 }
 
-/** The owner's copy, once an invitation is taken up. */
 export function renderInviteAccepted({ shopName, memberName, shopLink }) {
   return layout({
     eyebrow: shopName,
@@ -65,7 +60,6 @@ export function renderInviteAccepted({ shopName, memberName, shopLink }) {
   });
 }
 
-/** Sent to a member whose access was taken away. */
 export function renderAccessRemoved({ shopName }) {
   return layout({
     eyebrow: shopName,
@@ -75,7 +69,6 @@ export function renderAccessRemoved({ shopName }) {
   });
 }
 
-/** First sign-in. */
 export function renderWelcome({ name, link }) {
   return layout({
     eyebrow: "quickshop",
@@ -87,7 +80,17 @@ export function renderWelcome({ name, link }) {
   });
 }
 
-/** Buyer's receipt, sent from the Stripe webhook. */
+export function renderOrderAlert({ shopName, title, lead, details, link }) {
+  return layout({
+    eyebrow: shopName,
+    title,
+    lead: escapeHtml(lead),
+    body: rows(details),
+    cta: link ? { href: link, label: "Open the order" } : null,
+    accent: RED,
+  });
+}
+
 export function renderReceipt({ shopName, orderId, nickname, items, total }) {
   const list =
     items && items.length
@@ -117,7 +120,6 @@ export function renderReceipt({ shopName, orderId, nickname, items, total }) {
   });
 }
 
-/** Account removal, which is the one email that should not look inviting. */
 export function renderDeleteConfirmation({ name, link, expiresInMinutes = 30 }) {
   return layout({
     eyebrow: "account",

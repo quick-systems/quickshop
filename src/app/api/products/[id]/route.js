@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { checkProductAction, checkProductIcon, checkProductName, checkProductPrice } from "@/lib/product-input";
+import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { releaseShopUpload } from "@/lib/uploads";
 
-/** Loads a product only when the caller manages the shop it belongs to. */
 async function ownedProduct(id, userId) {
   return prisma.product.findFirst({
     where: { id, ...shopScopedWhere(userId) },
@@ -19,7 +21,6 @@ async function ownedProduct(id, userId) {
   });
 }
 
-/** Replaces products/get.php. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -41,7 +42,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Replaces products/update.php. */
 export async function PATCH(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -57,17 +57,30 @@ export async function PATCH(request, { params }) {
     return fail("Body must be JSON");
   }
 
+  const limit = await rateLimit(`product-write:${user.id}`, 120, 600);
+  if (!limit.ok) return tooMany(limit.retryAfter);
+
   const data = {};
-  if (typeof body?.name === "string") {
-    const name = body.name.trim();
-    if (!name) return fail("Give the product a name");
-    data.name = name;
+  if (body?.name !== undefined) {
+    const name = checkProductName(body.name);
+    if (name.error) return fail(name.error);
+    data.name = name.value;
   }
-  if (body?.icon !== undefined) data.icon = body.icon?.trim() || null;
-  if (body?.action !== undefined) data.action = body.action?.trim() || null;
+  if (body?.icon !== undefined) {
+    const icon = checkProductIcon(body.icon);
+    if (icon.error) return fail(icon.error);
+    data.icon = icon.value;
+  }
+  if (body?.action !== undefined) {
+    const action = checkProductAction(body.action);
+    if (action.error) return fail(action.error);
+    data.action = action.value;
+  }
   if (body?.categoryId !== undefined) {
     if (!body.categoryId) {
       data.categoryId = null;
+    } else if (typeof body.categoryId !== "string") {
+      return fail("Unknown category", 404);
     } else {
       const cat = await prisma.category.findFirst({
         where: { id: body.categoryId, shopId: owned.shopId },
@@ -77,9 +90,9 @@ export async function PATCH(request, { params }) {
     }
   }
   if (body?.price !== undefined) {
-    const price = Number(body.price);
-    if (!Number.isFinite(price) || price <= 0) return fail("Enter a price above zero");
-    data.price = price;
+    const price = checkProductPrice(body.price);
+    if (price.error) return fail(price.error);
+    data.price = price.value;
   }
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");
@@ -89,18 +102,20 @@ export async function PATCH(request, { params }) {
     data,
     select: { id: true, name: true, icon: true, action: true, price: true },
   });
+  if (owned.icon && owned.icon !== product.icon) await releaseShopUpload(owned.icon, owned.shopId);
 
   return ok({ product: { ...product, price: Number(product.price) } });
 }
 
-/** Replaces products/delete.php. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
-  if (!(await ownedProduct(id, user.id))) return fail("Unknown product", 404);
+  const product = await ownedProduct(id, user.id);
+  if (!product) return fail("Unknown product", 404);
 
   await prisma.product.delete({ where: { id } });
+  if (product.icon) await releaseShopUpload(product.icon, product.shopId);
   return ok({ deleted: true });
 }

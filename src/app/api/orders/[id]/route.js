@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { disputeState, heldByDispute } from "@/lib/orders";
 
-/** Replaces orders/get.php. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -24,13 +24,17 @@ export async function GET(request, { params }) {
       delivered: true,
       deliveredAt: true,
       refundedAt: true,
+      disputeId: true,
+      disputeStatus: true,
+      disputedAt: true,
+      disputeClosedAt: true,
+      disputeOutcome: true,
       createdAt: true,
     },
   });
 
   if (!order) return fail("Unknown order", 404);
 
-  // Resolve the routed server address back to its mode name, if one matches.
   let serverMode = null;
   if (order.serverIp) {
     const cat = await prisma.category.findFirst({
@@ -56,6 +60,11 @@ export async function GET(request, { params }) {
       delivered: order.delivered ? "1" : "0",
       delivered_at: order.deliveredAt ? Math.floor(order.deliveredAt.getTime() / 1000) : null,
       refunded_at: order.refundedAt ? Math.floor(order.refundedAt.getTime() / 1000) : null,
+      dispute: disputeState(order),
+      dispute_status: order.disputeStatus,
+      disputed_at: order.disputedAt ? Math.floor(order.disputedAt.getTime() / 1000) : null,
+      dispute_closed_at: order.disputeClosedAt ? Math.floor(order.disputeClosedAt.getTime() / 1000) : null,
+      held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),
     },
   });

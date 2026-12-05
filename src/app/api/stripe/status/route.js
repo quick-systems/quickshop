@@ -4,15 +4,14 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { isStripeConfigured } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
-import { findAccountByEmail, getAccountStatus } from "@/lib/stripe-accounts";
+import { findAccountForUser, getAccountStatus } from "@/lib/stripe-accounts";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  // Pro sellers pay no per-sale fee.
   const feePercent = feePercentForUser(session.user.accountType);
 
   if (!isStripeConfigured()) {
@@ -20,7 +19,7 @@ export async function GET() {
   }
 
   try {
-    const accountId = await findAccountByEmail(session.user.email);
+    const accountId = await findAccountForUser(session.user.id);
 
     if (!accountId) {
       return NextResponse.json({ configured: true, connected: false, feePercent });

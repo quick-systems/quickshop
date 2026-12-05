@@ -8,7 +8,11 @@ import CookieConsent from "@/components/CookieConsent";
 import { PopupProvider } from "@/components/PopUpContext";
 import { ToastProvider } from "@/components/ToastContext";
 import SessionWrapper from "@/components/SessionWrapper";
-import { Analytics } from "@vercel/analytics/next";
+import AnalyticsGate from "@/components/legal/AnalyticsGate";
+import LegalAcceptanceDialog from "@/components/legal/LegalAcceptanceDialog";
+import { LegalFlagProvider } from "@/components/legal/LegalFlag";
+import { DOCUMENTS } from "@/content/legal-v2";
+import { legalPublished } from "@/lib/legal-flag";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -73,6 +77,8 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }) {
+  const published = legalPublished();
+  const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <SessionWrapper>
       <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
@@ -81,15 +87,18 @@ export default function RootLayout({ children }) {
           <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
         </head>
         <body className="antialiased bg-black text-white">
-          <ToastProvider>
-            <PopupProvider>
-              <Loader />
-              <Analytics />
-              <Header />
-              {children}
-              <CookieConsent />
-            </PopupProvider>
-          </ToastProvider>
+          <LegalFlagProvider published={published}>
+            <ToastProvider>
+              <PopupProvider>
+                <Loader />
+                <AnalyticsGate choice={published} version={cookieVersion} />
+                <Header />
+                {children}
+                <CookieConsent choice={published} version={cookieVersion} />
+                {published && <LegalAcceptanceDialog />}
+              </PopupProvider>
+            </ToastProvider>
+          </LegalFlagProvider>
         </body>
       </html>
     </SessionWrapper>

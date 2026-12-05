@@ -1,117 +1,78 @@
 'use client';
 
 import { useSession, signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { usePopup } from "@/components/PopUpContext";
+import { useCallback, useEffect, useState } from "react";
+import { legalFetch } from "@/lib/legal-client";
+import { useToast } from "@/components/ToastContext";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import Spotlight from "@/components/Spotlight";
+import { Skeleton } from "@/components/Skeleton";
+import { Badge, ErrorState, PageHeader, RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { planCards } from "@/lib/plan-view";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faCheck, faXmark, faGem } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faXmark, faGem } from "@fortawesome/free-solid-svg-icons";
 
-const PLANS = [
-    {
-        key: "basic",
-        name: "Basic",
-        price: "$0",
-        period: "forever",
-        features: [
-            { label: "No platform fees", on: false },
-            { label: "Unlimited items", on: true },
-            { label: "Fast & secure checkout", on: true },
-            { label: "Up to 10 stores", on: true },
-            { label: "Exclusive shop themes", on: false },
-            { label: "Advanced sales analytics", on: false },
-            { label: "Early access to new features", on: false },
-            { label: "24/7 customer support", on: false },
-        ],
-    },
-    {
-        key: "premium",
-        name: "Pro",
-        price: "$4.99",
-        period: "per month",
-        features: [
-            { label: "No platform fees", on: true },
-            { label: "Unlimited items", on: true },
-            { label: "Fast & secure checkout", on: true },
-            { label: "Unlimited stores", on: true },
-            { label: "Exclusive shop themes", on: true },
-            { label: "Advanced sales analytics", on: true },
-            { label: "Early access to new features", on: true },
-            { label: "24/7 customer support", on: true },
-        ],
-    },
-];
+const PLANS = planCards();
+const PRO = PLANS.find((plan) => plan.key === "premium");
+
+function PlanSkeleton() {
+    return (
+        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8" aria-hidden="true">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="mt-6 h-10 w-32" />
+            <div className="mt-8 flex flex-col gap-3">
+                {Array.from({ length: 6 }).map((_, index) => (
+                    <Skeleton key={index} className="h-3.5 w-48 max-w-full" />
+                ))}
+            </div>
+            <Skeleton className="mt-10 h-11 w-full rounded-xl" />
+        </div>
+    );
+}
 
 export default function ChangePlan() {
     const { data: session, status } = useSession();
-    const [elapsedTime, setElapsedTime] = useState(0);
-    const router = useRouter();
-    const { showPopup } = usePopup();
-    const [accountType, setAccountType] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [mounted, setMounted] = useState(false);
+    const { toast } = useToast();
+    const [accountType, setAccountType] = useState(null);
+    const [failed, setFailed] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [confirm, setConfirm] = useState(null);
 
     useEffect(() => {
-        if(status === "authenticated" || status === "loading") return;
-
-        const interval = setInterval(() => {
-            setElapsedTime((prev) => {
-                if(prev >= 1000) {
-                    signIn("discord", { callbackUrl: window.location.href });
-                    clearInterval(interval);
-                }
-                return prev + 500;
-            });
-        }, 500);
-
-        return () => clearInterval(interval);
+        if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
     }, [status]);
 
-    useEffect(() => {
-        if(status !== "authenticated" || !session?.user?.email) return;
-
-        fetch("/api/account/stats")
-            .then(res => res.json())
-            .then(data => {
-                if(!data.error && data.account_type) {
-                    setAccountType(data.account_type);
-                } else {
-                    router.replace("/app");
-                }
+    const load = useCallback(() => {
+        setFailed(false);
+        return fetch("/api/account/stats", { cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.error || !data.account_type) throw new Error("stats");
+                setAccountType(data.account_type);
             })
-            .catch(() => router.replace("/app"))
-            .finally(() => setLoading(false));
-    }, [status, session, router]);
+            .catch(() => setFailed(true));
+    }, []);
 
     useEffect(() => {
-        if (!loading) {
-            const timer = setTimeout(() => setMounted(true), 60);
-            return () => clearTimeout(timer);
-        }
-    }, [loading]);
+        if (status !== "authenticated" || !session?.user?.email) return;
+        const timer = setTimeout(load, 0);
+        return () => clearTimeout(timer);
+    }, [status, session?.user?.email, load]);
 
     useEffect(() => {
         const url = new URL(window.location.href);
         if (url.searchParams.get("pro") !== "1") return;
-
-        showPopup("Checkout complete", "Your Pro plan will activate after payment is confirmed.");
+        toast("Checkout complete", "Your Pro plan will activate after payment is confirmed.", { type: "success" });
         url.searchParams.delete("pro");
         window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-    }, [showPopup]);
-
-    const isPro = accountType === "premium";
-
-    const [busy, setBusy] = useState(false);
+    }, [toast]);
 
     const goStripe = async (endpoint, failTitle) => {
         if (busy) return;
         setBusy(true);
         try {
-            // Where to come back to. The server only trusts it as a same-origin path.
             const returnTo = `${window.location.pathname}${window.location.search}`;
-            const res = await fetch(endpoint, {
+            const res = await legalFetch(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ return_to: returnTo }),
@@ -121,128 +82,121 @@ export default function ChangePlan() {
                 window.location.assign(data.url);
                 return;
             }
-            showPopup(failTitle, data.message || "Please try again.");
+            toast(failTitle, data.message || "Please try again.", { type: "error" });
         } catch {
-            showPopup(failTitle, "Please try again.");
+            toast(failTitle, "Please try again.", { type: "error" });
         }
         setBusy(false);
+        setConfirm(null);
     };
 
-    const handlePlanAction = (planKey) => {
-        if (planKey === accountType) return;
-        if (planKey === "premium") {
-            goStripe("/api/subscription/checkout", "Couldn't start checkout");
-        } else {
-            // Switching to Basic = manage/cancel the subscription in Stripe.
-            goStripe("/api/subscription/portal", "Couldn't open billing");
-        }
+    const runConfirm = () => {
+        if (confirm === "premium") goStripe("/api/subscription/checkout", "Could not start checkout");
+        else if (confirm === "basic") goStripe("/api/subscription/portal", "Could not open billing");
     };
 
-    if(loading || status === "loading") {
-        return (
-            <div className="flex h-screen flex-col items-center justify-center gap-4 md:pl-72">
-                <div className="loader"></div>
-                <p className="text-sm font-medium text-white/40">Checking your account...</p>
-            </div>
-        );
-    }
+    if (status !== "authenticated") return <RedirectingNotice status={status} />;
+
+    const isPro = accountType === "premium";
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto w-full max-w-4xl transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">PLAN</p>
-                        <h1 className="mt-3 text-3xl font-black text-white">
-                            You are on {isPro ? "Pro" : "Basic"}
-                        </h1>
+        <main className={pageClass}>
+            <div className="mx-auto w-full max-w-4xl">
+                <PageHeader
+                    back={{ href: "/app/account", label: "Account" }}
+                    eyebrow="PLAN"
+                    title={accountType ? `You are on ${isPro ? "Pro" : "Basic"}` : "Your plan"}
+                    description="Pro removes the platform fee on every sale and unlocks the longer sales history and exclusive themes."
+                />
+
+                {failed ? (
+                    <div className="mt-8">
+                        <ErrorState title="Your plan could not be loaded" text="Check your connection and try again." onRetry={load} />
                     </div>
-                    <Link
-                        href="/app/account"
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                    >
-                        <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-                    </Link>
-                </div>
+                ) : (
+                    <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {!accountType
+                            ? [0, 1].map((index) => <PlanSkeleton key={index} />)
+                            : PLANS.map((plan, index) => {
+                                  const current = plan.key === accountType;
+                                  return (
+                                      <Spotlight
+                                          key={plan.key}
+                                          style={{ "--i": index }}
+                                          className={`qs-rise flex flex-col rounded-2xl border bg-[#0d0d0f] p-6 transition-colors duration-200 sm:p-8 ${
+                                              current ? "border-purple-500/50" : plan.key === "premium" ? "border-purple-500/25" : "border-white/10"
+                                          }`}
+                                      >
+                                          <div className="flex items-center justify-between gap-3">
+                                              <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                                                  {plan.key === "premium" && <FontAwesomeIcon icon={faGem} className="text-sm text-purple-400" aria-hidden="true" />}
+                                                  {plan.name}
+                                              </h2>
+                                              {current && <Badge tone="pro">Current plan</Badge>}
+                                          </div>
 
-                <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {PLANS.map((plan) => {
-                        const current = plan.key === accountType;
+                                          <div className="mt-6 flex items-baseline gap-2">
+                                              <div className="text-4xl font-black tabular-nums text-white">{plan.price}</div>
+                                              <div className="text-sm font-medium text-white/40">{plan.period}</div>
+                                          </div>
 
-                        return (
-                            <Spotlight
-                                key={plan.key}
-                                className={`flex flex-col rounded-2xl border p-8 transition-colors duration-200 ${
-                                    plan.key === "premium"
-                                        ? "border-purple-500/40 bg-[#0d0d0f]"
-                                        : "border-white/10 bg-[#0d0d0f]"
-                                }`}
-                            >
-                                <div className="flex items-center justify-between">
-                                    <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                                        {plan.key === "premium" && (
-                                            <FontAwesomeIcon icon={faGem} className="text-sm text-purple-500" />
-                                        )}
-                                        {plan.name}
-                                    </h2>
-                                    {current && (
-                                        <div className="rounded-full border border-white/10 px-3 py-1 text-xs font-bold text-white/40">
-                                            Current plan
-                                        </div>
-                                    )}
-                                </div>
+                                          <ul className="mt-8 flex flex-col gap-3">
+                                              {plan.features.map((feature) => (
+                                                  <li key={feature.label} className={`flex items-center gap-3 text-sm font-medium ${feature.on ? "text-white/80" : "text-white/30"}`}>
+                                                      <FontAwesomeIcon icon={feature.on ? faCheck : faXmark} className={`w-3 text-xs ${feature.on ? "text-purple-400" : "text-white/25"}`} aria-hidden="true" />
+                                                      <span>
+                                                          {feature.label}
+                                                          {!feature.on && <span className="sr-only"> (not included)</span>}
+                                                      </span>
+                                                  </li>
+                                              ))}
+                                          </ul>
 
-                                <div className="mt-6 flex items-baseline gap-2">
-                                    <div className="text-4xl font-black text-white">{plan.price}</div>
-                                    <div className="text-sm font-medium text-white/40">{plan.period}</div>
-                                </div>
-
-                                <ul className="mt-8 flex flex-col gap-3">
-                                    {plan.features.map((f) => (
-                                        <li
-                                            key={f.label}
-                                            className={`flex items-center gap-3 text-sm font-medium ${
-                                                f.on ? "text-white/80" : "text-white/25"
-                                            }`}
-                                        >
-                                            <FontAwesomeIcon
-                                                icon={f.on ? faCheck : faXmark}
-                                                className={`text-xs ${f.on ? "text-purple-500" : "text-white/25"}`}
-                                            />
-                                            {f.label}
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                <div className="mt-auto pt-10">
-                                    <button
-                                        onClick={() => handlePlanAction(plan.key)}
-                                        disabled={current || busy}
-                                        className={`w-full rounded-xl px-4 py-3 text-sm font-bold transition-colors duration-200 disabled:opacity-60 ${
-                                            current
-                                                ? "cursor-not-allowed border border-white/10 bg-white/5 text-white/30"
-                                                : plan.key === "premium"
-                                                ? "cursor-pointer bg-purple text-white hover:bg-purple-500"
-                                                : "cursor-pointer border border-white/10 bg-white/5 text-white/80 hover:border-white/25 hover:text-white"
-                                        }`}
-                                    >
-                                        {busy && !current && <span className="loader-sm mr-2" />}
-                                        {current
-                                            ? "Your current plan"
-                                            : plan.key === "premium"
-                                            ? "Upgrade to Pro"
-                                            : "Switch to Basic"}
-                                    </button>
-                                </div>
-                            </Spotlight>
-                        );
-                    })}
-                </div>
+                                          <div className="mt-auto pt-10">
+                                              {current ? (
+                                                  <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white/40">Your current plan</p>
+                                              ) : (
+                                                  <button
+                                                      type="button"
+                                                      onClick={() => setConfirm(plan.key)}
+                                                      disabled={busy}
+                                                      className={`${plan.key === "premium" ? primaryButton : secondaryButton} w-full py-3`}
+                                                  >
+                                                      {plan.key === "premium" ? `Upgrade to Pro for ${plan.price} a month` : "Switch to Basic"}
+                                                  </button>
+                                              )}
+                                          </div>
+                                      </Spotlight>
+                                  );
+                              })}
+                    </div>
+                )}
             </div>
-        </div>
+
+            <ConfirmDialog
+                open={confirm === "premium"}
+                title="Upgrade to Pro?"
+                confirmLabel="Continue to checkout"
+                cancelLabel="Not now"
+                busy={busy}
+                onConfirm={runConfirm}
+                onCancel={() => setConfirm(null)}
+            >
+                Pro costs <b className="text-white">{PRO.price} per month</b> and renews every month until you cancel. You pay on a secure Stripe checkout page, and your plan switches to Pro once the payment is confirmed.
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                open={confirm === "basic"}
+                title="Switch to Basic?"
+                confirmLabel="Open billing"
+                cancelLabel="Stay on Pro"
+                danger
+                busy={busy}
+                onConfirm={runConfirm}
+                onCancel={() => setConfirm(null)}
+            >
+                You cancel the subscription on the Stripe billing page. Pro stays active until the end of the period you already paid for, then the platform fee applies to new sales and Pro only themes and the longer sales history lock.
+            </ConfirmDialog>
+        </main>
     );
 }

@@ -1,87 +1,274 @@
 'use client';
 
-import { useSession, signIn } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useSession, signIn, signOut } from 'next-auth/react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEnvelope, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { Skeleton } from '@/components/Skeleton';
+import { ErrorState, focusRing, secondaryButton } from '@/components/dash/ui';
+
+const QUICKPAY_URL = process.env.NEXT_PUBLIC_QUICKPAY_URL || 'https://quickpay.kotelek.dev';
+
+function blockerLines(blocker) {
+  const items = Array.isArray(blocker?.items) ? blocker.items : [];
+  switch (blocker?.code) {
+    case 'guild_payouts':
+      return {
+        title: 'You receive payouts for a Discord server on quickpay',
+        hint: 'Hand payouts over to another account, or ask the server owner to claim them.',
+        links: items.map((item) => ({ href: `${QUICKPAY_URL}/dash/guilds/${encodeURIComponent(item.id)}`, label: item.name || item.id })),
+      };
+    case 'shops':
+      return {
+        title: 'You own a shop',
+        hint: 'Delete the shop in its settings first. This permanently deletes its orders, so request the data export on your account page before.',
+        links: items.map((item) => ({ href: `/app/shop/${encodeURIComponent(item.id)}/setup`, label: item.name || item.id })),
+      };
+    case 'website_subscriptions':
+      return {
+        title: 'A quickpay website still has an active subscription',
+        hint: 'Cancel the website subscription on quickpay first.',
+        links: items.map((item) => ({ href: `${QUICKPAY_URL}/dash/websites/${encodeURIComponent(item.id)}`, label: item.domain || item.id })),
+      };
+    case 'pro_subscription':
+      return {
+        title: 'Your Pro plan is still active',
+        hint: 'Cancel Pro from your account page. You can delete the account once the subscription has ended.',
+        links: [{ href: '/app/account', label: 'Manage plan' }],
+      };
+    case 'open_disputes':
+      return {
+        title: `${blocker.count ?? 'Some'} sale(s) have an open Stripe dispute`,
+        hint: 'Wait until Stripe closes the dispute.',
+        links: [{ href: `${QUICKPAY_URL}/dash/sales`, label: 'Open quickpay sales' }],
+      };
+    case 'pending_withdrawals':
+      return {
+        title: `${blocker.count ?? 'Some'} payout request(s) are still pending`,
+        hint: 'Wait until they are paid or rejected.',
+        links: [{ href: `${QUICKPAY_URL}/dash/payouts`, label: 'Open quickpay payouts' }],
+      };
+    default:
+      return { title: 'Something still needs your attention', hint: '', links: [] };
+  }
+}
 
 export default function DeletePage() {
   const { data: session, status: authStatus } = useSession();
-  const [status, setStatus] = useState('Sending confirmation email...');
-  const [emailSent, setEmailSent] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [blockers, setBlockers] = useState([]);
+  const [phrase, setPhrase] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [reauth, setReauth] = useState(false);
+
+  const [attempt, setAttempt] = useState(0);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
-    const sendDeleteRequest = async () => {
-      if (authStatus === 'loading') return;
+    if (authStatus === 'loading') return;
+    if (!session?.user) {
+      signIn('discord', { callbackUrl: window.location.href });
+      return;
+    }
 
-      if (!session?.user?.email) {
-        signIn('discord', { callbackUrl: window.location.href });
+    let cancelled = false;
+    fetch('/api/account/deletion', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data.error) {
+          setLoadFailed(true);
+        } else {
+          setLoadFailed(false);
+          setBlockers(Array.isArray(data.blockers) ? data.blockers : []);
+          setPhrase(data.phrase || '');
+        }
+        setLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLoadFailed(true);
+        setLoaded(true);
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, authStatus, attempt]);
+
+  const retry = useCallback(() => {
+    setChecking(true);
+    setAttempt((value) => value + 1);
+  }, []);
+
+  const blocked = blockers.length > 0;
+  const ready = loaded && !loadFailed && !blocked && phrase && confirm === phrase && !busy;
+
+  const reauthenticate = async () => {
+    await signOut({ redirect: false });
+    await signIn('discord', { callbackUrl: '/app/account/delete' }, { prompt: 'consent' });
+  };
+
+  const remove = async () => {
+    if (!ready) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/account/deletion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm }),
+      });
+      const data = await res.json();
+      if (data.reauth) {
+        setReauth(true);
+        setBusy(false);
         return;
       }
-
-      try {
-        const res = await fetch('/api/account/delete-request', { method: 'POST' });
-        const result = await res.json();
-
-        if (!result.error) {
-          setStatus('Check your inbox');
-          setEmailSent(true);
-        } else {
-          setStatus(result.message || "Couldn't send the email");
-          setFailed(true);
-        }
-      } catch (error) {
-        console.error('Error while trying to send email: ', error);
-        setStatus("Couldn't send the email");
-        setFailed(true);
+      if (Array.isArray(data.blockers)) setBlockers(data.blockers);
+      if (data.error) {
+        setError(data.message || 'Could not delete your account.');
+        setBusy(false);
+        return;
       }
-    };
-
-    sendDeleteRequest();
-  }, [session, authStatus]);
-
-  const pending = !emailSent && !failed;
+      await signOut({ callbackUrl: '/' });
+    } catch {
+      setError('Could not delete your account. Please try again.');
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-20 md:pl-72">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 text-center">
-        <span
-          className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl border text-lg ${
-            failed
-              ? "border-red-500/30 bg-red-500/10 text-red-400"
-              : "border-white/10 bg-white/5 text-purple-500"
-          }`}
-        >
-          <FontAwesomeIcon icon={failed ? faTriangleExclamation : faEnvelope} />
+    <main className="flex min-h-screen items-center justify-center px-4 py-20 sm:px-6 md:pl-72">
+      <div className="qs-rise w-full max-w-xl rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-6 sm:p-8">
+        <Link href="/app/account" className={`mb-6 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
+          <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
+          Account
+        </Link>
+        <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-red-500/30 bg-red-500/10 text-lg text-red-400">
+          <FontAwesomeIcon icon={faTriangleExclamation} />
         </span>
 
-        <h1 className="mt-6 text-xl font-bold text-white">{status}</h1>
+        <h1 className="mt-6 text-xl font-bold text-white">Delete account</h1>
+        <p className="mt-2 text-sm font-medium text-white/40">
+          quickshop and quickpay share one account, so this closes both. This cannot be undone.
+        </p>
 
-        {pending && <div className="loader mx-auto mt-6"></div>}
-
-        {emailSent && (
-          <p className="mt-3 text-sm font-medium text-white/40">
-            We sent a confirmation link to your email. The account is only removed after you click it.
+        <div className="mt-4 space-y-3 text-sm font-medium text-white/40">
+          <p>
+            <span className="font-bold text-white/60">Deleted now:</span> your Discord sign-in link and its tokens, every
+            signed-in session on quickshop and quickpay, plugin API keys, your memberships in other people&apos;s shops,
+            shop invites sent to you, your pending notices, and your name, email, avatar and Discord username. quickpay
+            website webhooks and redirect addresses are cleared and checkout buttons stop selling.
           </p>
+          <p>
+            <span className="font-bold text-white/60">Kept, without your name or email:</span> quickpay sales, refunds,
+            disputes, payout handover history and withdrawals, with their amounts, dates and buyer details, because
+            accounting, tax and chargeback rules require them. They stay linked to an anonymous account number, together
+            with your Stripe connected account and Stripe customer ids so late refunds and disputes still work. Your
+            Stripe account itself is not deleted, manage it at Stripe, where the payment records of your shops remain.
+          </p>
+          <p>
+            <span className="font-bold text-white/60">Not kept:</span> quickshop orders. They belong to a shop, and
+            deleting a shop, which you must do before deleting the account, permanently deletes its orders, products,
+            promo codes and uploaded images. Request the data export on your account page first to keep a copy.
+          </p>
+          <p>
+            Signing in later with the same Discord account creates a new, empty account. We revoke the Discord
+            authorization when we can, you can also remove quickshop and quickpay under Discord Settings, Authorized Apps.
+          </p>
+        </div>
+
+        {!loaded && (
+          <div className="mt-6" aria-label="Checking your account" role="status">
+            <Skeleton className="h-3 w-48" />
+            <Skeleton className="mt-4 h-10 w-full rounded-xl" />
+          </div>
         )}
 
-        {failed && (
-          <p className="mt-3 text-sm font-medium text-white/40">
-            Nothing was deleted. Try again in a moment, or contact support if it keeps failing.
-          </p>
+        {loaded && loadFailed && (
+          <div className="mt-6">
+            <ErrorState title="Your account could not be checked" text="Nothing was deleted. Check your connection and try again." onRetry={retry} retrying={checking} />
+          </div>
         )}
 
-        {(emailSent || failed) && (
-          <Link
-            href="/app/account"
-            className="mt-8 inline-flex rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-          >
-            Back to account
-          </Link>
+        {blocked && (
+          <div className="qs-fade mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4" role="status">
+            <p className="text-sm font-bold text-amber-200">Before you can delete your account</p>
+            <ul className="mt-3 space-y-3">
+              {blockers.map((blocker, index) => {
+                const line = blockerLines(blocker);
+                return (
+                  <li key={`${blocker.code}-${index}`} className="text-sm font-medium text-amber-100/80">
+                    <p className="font-bold text-amber-100">{line.title}</p>
+                    {line.hint && <p className="mt-1">{line.hint}</p>}
+                    {line.links.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                        {line.links.map((link) => (
+                          <a key={link.href} href={link.href} className="underline decoration-amber-200/40 hover:text-white">
+                            {link.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
+        {reauth && (
+          <div className="mt-6 rounded-xl border border-purple-500/30 bg-purple-500/10 p-4">
+            <p className="text-sm font-medium text-purple-200">
+              For your safety, sign in with Discord again and delete within 10 minutes.
+            </p>
+            <button
+              onClick={reauthenticate}
+              className="mt-3 cursor-pointer rounded-xl bg-purple-600 px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
+            >
+              Sign in again
+            </button>
+          </div>
+        )}
+
+        {loaded && !loadFailed && phrase && (
+          <div className="mt-6">
+            <label htmlFor="confirm" className="text-sm font-medium text-white/50">
+              Type <span className="font-mono font-bold text-white">{phrase}</span> to confirm.
+            </label>
+            <input
+              id="confirm"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              disabled={blocked}
+              autoComplete="off"
+              placeholder={phrase}
+              spellCheck={false}
+              className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-red-500/40 focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-40"
+            />
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <button
+                onClick={remove}
+                disabled={!ready}
+                className={`cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+              >
+                {busy ? 'Deleting...' : 'Delete forever'}
+              </button>
+              <Link href="/app/account" className={secondaryButton}>
+                Keep my account
+              </Link>
+            </div>
+            {error && <p role="alert" className="mt-3 text-sm font-medium text-red-400">{error}</p>}
+          </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

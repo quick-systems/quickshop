@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload, faImage } from "@fortawesome/free-solid-svg-icons";
 
-export default function LogoUpload({ value, onChange, kind = "logos", onError }) {
+export default function LogoUpload({ value, onChange, kind = "logos", shopId, onError }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -21,6 +21,7 @@ export default function LogoUpload({ value, onChange, kind = "logos", onError })
       const body = new FormData();
       body.append("file", file);
       body.append("kind", kind);
+      if (shopId) body.append("shop_id", shopId);
 
       const res = await fetch("/api/upload", { method: "POST", body });
       const data = await res.json();

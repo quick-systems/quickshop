@@ -1,7 +1,7 @@
 import { getStripe } from "@/lib/stripe";
 import { PRO_PRICE_MONTHLY } from "@/lib/config";
+import { PRO_LOOKUP_KEY as LOOKUP_KEY } from "@/lib/pro-plan";
 
-const LOOKUP_KEY = "quickshop_pro_monthly";
 let cachedPriceId = null;
 
 export async function getProPriceId() {

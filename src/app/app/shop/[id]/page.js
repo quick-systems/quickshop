@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faDollarSign, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faDollarSign, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn } from "@fortawesome/free-solid-svg-icons";
 import Loader from "@/components/Loader";
 import { ShopHomeSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
@@ -15,8 +15,10 @@ import CountUp from "@/components/CountUp";
 import SalesChart from "@/components/charts/SalesChart";
 import { CURRENCIES } from "@/lib/currencies";
 import { ANALYTICS_DAYS, ANALYTICS_RANGES } from "@/lib/config";
+import { rangeOptions, salesSummary } from "@/lib/analytics-view";
+import { ErrorState, TrendPill, focusRing } from "@/components/dash/ui";
+import { Skeleton } from "@/components/Skeleton";
 
-/** An amount that counts up when it scrolls in, with the shop's currency symbol. */
 function Money({ amount, currency }) {
   const meta = CURRENCIES.find((c) => c.code === currency) ?? { symbol: currency || "", symbolBefore: false };
   const decimals = currency === "JPY" ? 0 : 2;
@@ -38,6 +40,8 @@ export default function ShopPage() {
     const [shop, setShop] = useState(null);
     const [sales, setSales] = useState(null);
     const [salesDays, setSalesDays] = useState(30);
+    const [salesState, setSalesState] = useState("loading");
+    const [salesAttempt, setSalesAttempt] = useState(0);
     const [loadedId, setLoadedId] = useState(null);
     const loading = loadedId !== id;
     const [onboardingCompleted, setOnboardingCompleted] = useState(false);
@@ -92,14 +96,32 @@ export default function ShopPage() {
     useEffect(() => {
         if (!id || status !== "authenticated" || !session?.user?.email) return;
 
-        let cancelled = false;
-        fetch(`/api/shops/${id}/sales?days=${salesDays}`)
-            .then((r) => r.json())
-            .then((d) => { if (!cancelled && !d.error) setSales(d); })
-            .catch(() => {});
+        const controller = new AbortController();
+        fetch(`/api/shops/${id}/sales?days=${salesDays}`, { signal: controller.signal, cache: "no-store" })
+            .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+            .then(({ ok, d }) => {
+                if (controller.signal.aborted) return;
+                if (!ok || d.error || !Array.isArray(d.series)) throw new Error("sales");
+                setSales(d);
+                setSalesState("ready");
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setSalesState("error");
+            });
 
-        return () => { cancelled = true; };
-    }, [id, salesDays, status, session?.user?.email]);
+        return () => controller.abort();
+    }, [id, salesDays, salesAttempt, status, session?.user?.email]);
+
+    const pickRange = (range) => {
+        if (range === salesDays && salesState === "ready") return;
+        setSalesState("loading");
+        setSalesDays(range);
+    };
+
+    const retrySales = () => {
+        setSalesState("loading");
+        setSalesAttempt((value) => value + 1);
+    };
 
     useEffect(() => {
         if (!loading && notFound) {
@@ -150,9 +172,9 @@ export default function ShopPage() {
 
     const earnings = shop
         ? [
-              { label: "TODAY", icon: faDollarSign, amount: shop.earned_today },
+              { label: "LAST 24 HOURS", icon: faDollarSign, amount: shop.earned_today },
               { label: "LAST 7 DAYS", icon: faCalendarDays, amount: shop.earned_7d },
-              { label: "THIS MONTH", icon: faCalendarDays, amount: shop.earned_30d },
+              { label: "LAST 30 DAYS", icon: faCalendarDays, amount: shop.earned_30d },
           ]
         : [];
 
@@ -181,6 +203,7 @@ export default function ShopPage() {
                             value={shopLogo}
                             onChange={(url) => { setShopLogo(url); setLogoError(false); }}
                             kind="logos"
+                            shopId={id}
                             onError={(msg) => toast("Upload failed", msg, { type: "error" })}
                         />
                     </div>
@@ -282,69 +305,111 @@ export default function ShopPage() {
                             </div>
                         </div>
 
-                        {sales && sales.series && (
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
-                                <div className="flex flex-wrap items-end justify-between gap-4">
-                                    <div>
-                                        <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">
-                                            LAST {sales.days} DAYS
-                                        </p>
-                                        <p className="mt-2 text-2xl font-black text-white">
-                                            <Money amount={sales.totalRevenue} currency={shop.currency} />
-                                        </p>
-                                    </div>
-
-                                    <div className="flex items-center gap-4">
-                                        {/* Ranges past the plan's cap are shown but locked, so the
-                                            limit is legible as a plan boundary rather than as a
-                                            missing feature. */}
-                                        <div className="flex rounded-lg border border-white/10 p-0.5">
-                                            {ANALYTICS_RANGES.map((range) => {
-                                                const locked = range > (sales.maxDays ?? range);
-                                                const active = !locked && sales.days === range;
-                                                return (
-                                                    <button
-                                                        key={range}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            if (locked) router.push("/app/account/change-plan");
-                                                            else setSalesDays(range);
-                                                        }}
-                                                        title={locked ? "Pro shows up to 90 days" : undefined}
-                                                        className={`rounded-md px-3 py-1 font-mono text-[11px] transition-colors duration-200 ${
-                                                            active
-                                                                ? "bg-purple-600 text-white"
-                                                                : locked
-                                                                  ? "text-white/25 hover:text-purple-300"
-                                                                  : "text-white/50 hover:text-white"
-                                                        }`}
-                                                    >
-                                                        {range}d{locked ? " \u00b7 PRO" : ""}
-                                                    </button>
-                                                );
-                                            })}
+                        <section aria-labelledby="sales-title" aria-busy={salesState === "loading"} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                    <h2 id="sales-title" className="font-mono text-[10px] tracking-[0.3em] text-white/35">
+                                        SALES, LAST {salesDays} DAYS
+                                    </h2>
+                                    {sales && salesState !== "error" ? (
+                                        (() => {
+                                            const summary = salesSummary(sales);
+                                            return (
+                                                <div className={`transition-opacity duration-200 ${salesState === "loading" ? "opacity-50" : "opacity-100"}`}>
+                                                    <p className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-black tabular-nums text-white">
+                                                        <span>
+                                                            <Money amount={summary.revenue} currency={shop.currency} />
+                                                        </span>
+                                                        <TrendPill change={summary.revenueChange} context={`revenue compared with the ${sales.days} days before`} />
+                                                    </p>
+                                                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
+                                                        <span>
+                                                            {summary.orders} paid order{summary.orders === 1 ? "" : "s"}
+                                                        </span>
+                                                        {summary.ordersChange && (
+                                                            <span className="inline-flex items-center gap-1.5">
+                                                                orders <TrendPill change={summary.ordersChange} context={`orders compared with the ${sales.days} days before`} />
+                                                            </span>
+                                                        )}
+                                                        {summary.revenueChange ? (
+                                                            <span className="text-white/25">vs the {sales.days} days before</span>
+                                                        ) : sales.previousRevenue === null ? (
+                                                            <span className="text-white/25">No earlier period inside your {sales.maxDays} day history</span>
+                                                        ) : null}
+                                                    </p>
+                                                </div>
+                                            );
+                                        })()
+                                    ) : salesState === "loading" ? (
+                                        <div aria-hidden="true">
+                                            <Skeleton className="mt-3 h-7 w-36" />
+                                            <Skeleton className="mt-2 h-3 w-48" />
                                         </div>
-                                    </div>
+                                    ) : null}
                                 </div>
+
+                                <div role="group" aria-label="Sales range" className="flex rounded-lg border border-white/10 p-0.5">
+                                    {rangeOptions(ANALYTICS_RANGES, sales?.maxDays ?? ANALYTICS_DAYS.BASIC).map(({ days: range, locked }) =>
+                                        locked ? (
+                                            <Link
+                                                key={range}
+                                                href="/app/account/change-plan"
+                                                title={`Pro shows up to ${ANALYTICS_DAYS.PRO} days`}
+                                                aria-label={`${range} days, available on Pro`}
+                                                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-[11px] text-white/30 transition-colors duration-200 hover:text-purple-300 ${focusRing}`}
+                                            >
+                                                <FontAwesomeIcon icon={faLock} className="text-[9px]" aria-hidden="true" />
+                                                {range}d
+                                            </Link>
+                                        ) : (
+                                            <button
+                                                key={range}
+                                                type="button"
+                                                onClick={() => pickRange(range)}
+                                                aria-pressed={salesDays === range}
+                                                className={`rounded-md px-3 py-1.5 font-mono text-[11px] transition-colors duration-200 ${focusRing} ${
+                                                    salesDays === range ? "bg-purple-600 text-white" : "text-white/55 hover:text-white"
+                                                }`}
+                                            >
+                                                {range}d
+                                            </button>
+                                        )
+                                    )}
+                                </div>
+                            </div>
+
+                            {salesState === "error" ? (
                                 <div className="mt-6">
+                                    <ErrorState title="Sales could not be loaded" text="Your orders are safe. Check your connection and try again." onRetry={retrySales} />
+                                </div>
+                            ) : sales ? (
+                                <div className={`mt-6 transition-opacity duration-200 motion-reduce:transition-none ${salesState === "loading" ? "opacity-50" : "opacity-100"}`}>
                                     <SalesChart series={sales.series} currency={shop.currency} />
                                 </div>
+                            ) : (
+                                <div className="mt-6" aria-hidden="true">
+                                    <Skeleton className="h-3 w-40" />
+                                    <Skeleton className="mt-4 h-56 w-full rounded-xl" />
+                                    <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                        {[0, 1, 2, 3].map((index) => (
+                                            <Skeleton key={index} className="h-16 w-full rounded-xl" />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
-                                {sales.plan !== "PRO" && (
-                                    <Link
-                                        href="/app/account/change-plan"
-                                        className="mt-5 flex items-center justify-between gap-4 rounded-xl border border-purple-500/25 bg-purple-500/5 px-4 py-3 transition-colors duration-200 hover:border-purple-500/60"
-                                    >
-                                        <span className="text-sm font-medium text-white/60">
-                                            Pro keeps {ANALYTICS_DAYS.PRO} days of history, not {ANALYTICS_DAYS.BASIC}.
-                                        </span>
-                                        <span className="whitespace-nowrap text-sm font-bold text-purple-300">
-                                            Upgrade
-                                        </span>
-                                    </Link>
-                                )}
-                            </div>
-                        )}
+                            {sales && sales.plan !== "PRO" && salesState !== "error" && (
+                                <Link
+                                    href="/app/account/change-plan"
+                                    className={`mt-5 flex items-center justify-between gap-4 rounded-xl border border-purple-500/25 bg-purple-500/5 px-4 py-3 transition-colors duration-200 hover:border-purple-500/60 ${focusRing}`}
+                                >
+                                    <span className="text-sm font-medium text-white/60">
+                                        Pro keeps {ANALYTICS_DAYS.PRO} days of history, not {ANALYTICS_DAYS.BASIC}, and compares each period with the one before.
+                                    </span>
+                                    <span className="whitespace-nowrap text-sm font-bold text-purple-300">Upgrade</span>
+                                </Link>
+                            )}
+                        </section>
 
                         {!onboardingCompleted && (
                             <Link
@@ -388,6 +453,7 @@ export default function ShopPage() {
                                     { href: `/app/shop/${shop.id}/vouchers`, label: "Vouchers", icon: faTicket },
                                     { href: `/app/shop/${shop.id}/orders`, label: "Orders", icon: faCalendarDays },
                                     { href: `/app/shop/${shop.id}/team`, label: "Team", icon: faUsers },
+                                    { href: `/app/shop/${shop.id}/motd`, label: "MOTD", icon: faBullhorn },
                                     { href: `/app/shop/${shop.id}/setup`, label: "Settings", icon: faGear },
                                 ].map((l) => (
                                     <Link

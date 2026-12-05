@@ -1,12 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
-import { findAccountByEmail } from "@/lib/stripe-accounts";
+import { findAccountForUser } from "@/lib/stripe-accounts";
 import { shopScopedWhere } from "@/lib/shop-access";
 
 export const dynamic = "force-dynamic";
 
-/** Refunds a paid order through Stripe (on the seller's connected account). */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -21,7 +20,7 @@ export async function POST(request, { params }) {
       price: true,
       paymentIntentId: true,
       refundedAt: true,
-      shop: { select: { owner: { select: { email: true } } } },
+      shop: { select: { ownerId: true } },
     },
   });
 
@@ -31,7 +30,7 @@ export async function POST(request, { params }) {
     return fail("This order has no payment to refund", 422);
   }
 
-  const seller = await findAccountByEmail(order.shop.owner?.email);
+  const seller = await findAccountForUser(order.shop.ownerId, { scope: "public" });
   if (!seller) return fail("No connected Stripe account for this shop", 409);
 
   try {
@@ -40,10 +39,12 @@ export async function POST(request, { params }) {
       { stripeAccount: seller }
     );
   } catch (e) {
-    console.error("refund failed:", e);
-    return fail("Stripe could not process the refund", 502);
+    if (e?.code !== "charge_already_refunded") {
+      console.error("refund failed:", e);
+      return fail("Stripe could not process the refund", 502);
+    }
   }
 
-  await prisma.order.update({ where: { id: order.id }, data: { refundedAt: new Date() } });
+  await prisma.order.updateMany({ where: { id: order.id, refundedAt: null }, data: { refundedAt: new Date() } });
   return ok({ refunded: true });
 }

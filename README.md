@@ -122,7 +122,26 @@ Every environment variable is documented in [`.env.example`](.env.example).
 R2 and SMTP are optional: leaving them blank disables uploads and the deletion
 confirmation email respectively.
 
+The database client always uses TLS with full certificate and hostname
+verification for a non-local host, whatever `sslmode` the URL carries. Set
+`DATABASE_SSL_CA` (a PEM path or the PEM itself) when the server uses a private
+CA. `DATABASE_SSL=disable` is the only opt-out and is meant for a trusted
+private network. Local hosts and Unix sockets connect as the URL says. The rules
+match quickpay's `src/lib/database-config.mjs`.
+
 ## Release checks
+
+Apply the quickpay migrations first. This version reads columns and calls SQL
+functions that only exist after quickpay's migrations up to and including
+`20261126070000_plugin_claim_token` (`users.deletedAt`, `deletionRequestedAt`
+and `stripeSubscriptionStatus`, `sessions.createdAt`, `orders.claimToken` and
+the dispute columns, `shop_invites.discordUserId`, `promo_code_reservations`,
+and the `account_deletion_*` and `account_data_export` functions). Run
+`node scripts/migrate.mjs` in quickpay, confirm
+`node scripts/migrate.mjs --status` reports nothing pending, and only then
+deploy quickshop. Deployed before them, every signed-in API route, the plugin
+routes and the Stripe webhook fail with a missing column, and account deletion
+and export fail on the missing functions.
 
 ```bash
 npm run lint
@@ -137,6 +156,77 @@ The platform destination also needs `customer.subscription.updated` and
 `customer.subscription.deleted`. Orders and Pro access wait for a paid checkout
 (or a no-payment-required subscription trial); delayed payments are fulfilled
 when Stripe confirms success.
+
+The connected destination also needs `checkout.session.expired` and
+`checkout.session.async_payment_failed`. A limited promo code reserves one use
+when a checkout starts, and these events hand the use back when the buyer never
+pays. Checkouts expire after 31 minutes, and a full code also reclaims
+reservations past that age whose session Stripe reports as expired. One client
+address (an IPv6 client counts by its /64) holds at most one open use of a code
+at a time, or two for codes with 20 or more uses. A checkout that carries a code
+with a usage limit excludes the delayed payment methods (bank debits, bank
+transfers and vouchers such as SEPA Direct Debit, ACH, Bacs, BECS, Boleto, OXXO,
+Konbini and Multibanco), so its buyer cannot hold a use for days without paying.
+If such a checkout still completes unpaid, its use stays held until
+`checkout.session.async_payment_succeeded` consumes it or
+`checkout.session.async_payment_failed` hands it back, so a code never ends
+above its limit.
+
+The connected destination also needs `charge.refunded`,
+`charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed`.
+A full refund made anywhere, including the Stripe Dashboard, marks the order
+refunded, so the plugin never delivers it. An open dispute holds an undelivered
+order, a won or closed inquiry releases it, and a lost dispute marks the order
+refunded. Delivered orders stay delivered and keep the refund or dispute flag.
+The one exception is a plugin claim whose answer was lost: when the plugin
+retries it with the same claim token while a dispute is open, the commands have
+not run yet, so the claim is handed back (the order is undelivered again) and
+the answer is 409 disputed. A won or closed dispute then lists the order again.
+
+Deleting a shop also deletes its orders, so the delete is refused while an order
+has an open dispute or a recent paid order is undelivered, and while a Stripe
+Checkout of the shop is still open or completed but waiting for a delayed
+payment (checked on the seller's Stripe account; when Stripe cannot be reached
+the delete is refused with 503). A payment, refund or dispute that still
+arrives for a deleted shop is acked, logged and mailed to the seller who owns
+the Stripe account, so they can refund or answer it in the Stripe Dashboard.
+
+Subscription events are never trusted as they arrive: the handler re-reads the
+subscription from Stripe, grants Pro only for an active or trialing quickshop
+Pro price, and downgrades only the subscription stored on the user. A subscription
+that is not active or trialing (past_due, unpaid, canceled) moves the account to
+Basic but keeps `stripeSubscriptionId` and records `stripeSubscriptionStatus`,
+so the shared deletion check keeps blocking until Stripe ends it. Before the
+deletion page lists blockers and again before it deletes, quickshop re-reads the
+stored subscription from Stripe and, when that one has ended, lists the
+customer's subscriptions and tracks any quickshop Pro subscription that has not
+ended, so a retrying past_due one still blocks the deletion. An event for a
+deleted account never writes to it; a quickshop Pro subscription that is still
+running on a deleted account is canceled in Stripe. Pro lives in
+the `users.accountType` column that quickshop shares with quickpay, so one Pro
+account covers both apps, as before. quickshop never grants Pro for a quickpay
+subscription; quickpay's own webhook does that.
+
+Discord sign-in adopts an existing `users` row by its verified, unique email
+only when that row has no linked account, API key or live session and its
+stored Discord avatar, if it has one, names the same Discord id (quickpay does
+the same). A legacy row without such an avatar is still adopted by its verified
+email. Whether to close that remaining case, for example with a manual claim
+step, is an open owner decision.
+
+Rate limits key on the client address from `x-vercel-forwarded-for`, then
+`x-real-ip`, then the last `x-forwarded-for` hop, with IPv6 addresses grouped by
+their /64. Run the app on Vercel or behind a proxy that overwrites those headers. The admin login, data export and
+Stripe account lookups fail closed when the limiter cannot reach the database.
+
+The full test suite needs a local scratch Postgres with the shared schema:
+
+```bash
+QUICKSHOP_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:5432/quickshop_test npm test
+```
+
+Without it the database tests are skipped. The variable is only honoured for a
+local host, so a production URL can never be used by mistake.
 
 ## The quick systems family
 

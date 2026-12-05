@@ -1,38 +1,85 @@
 "use client";
 
 import { signIn, useSession } from "next-auth/react";
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { usePopup } from "@/components/PopUpContext";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { legalFetch } from "@/lib/legal-client";
+import { useToast } from "@/components/ToastContext";
+import { Skeleton } from "@/components/Skeleton";
+import { Badge, ErrorState, PageHeader, Panel, RedirectingNotice, StatCard, TrendPill, labelClass, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { earnedByCurrency, readStripeStatus, stripeChecklist, stripeState, stripeStateView } from "@/lib/wallet-view";
+import { periodChange } from "@/lib/analytics-view";
+import { formatMoney } from "@/lib/currencies";
+import { PLATFORM_FEE_PERCENT } from "@/lib/config";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faArrowUpRightFromSquare, faCheck, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { faArrowUpRightFromSquare, faCircleCheck, faCircle, faRotate, faBagShopping, faPercent, faCoins } from "@fortawesome/free-solid-svg-icons";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
+
+const STATE_TEXT = {
+    unconfigured: "Payments are not switched on for this quickshop instance yet. Nothing for you to do here.",
+    disconnected: "Connect a Stripe account to start selling. You keep your own account and your own money, and quickshop never sees your card details or API keys.",
+    incomplete: "Stripe still needs a few details before it can accept payments or pay you out.",
+    review: "Your details are in and Stripe is reviewing them. This usually clears within a day, with nothing more for you to do. Test mode accounts can stay here until switched to live.",
+    ready: "Payments from your shops go straight to your own Stripe account, and Stripe pays out to your bank on its normal schedule.",
+};
+
+function StripeSkeleton() {
+    return (
+        <div className="mt-6" aria-hidden="true">
+            <Skeleton className="h-3.5 w-3/4" />
+            <Skeleton className="mt-3 h-3.5 w-1/2" />
+            <div className="mt-8 flex flex-wrap gap-3">
+                <Skeleton className="h-10 w-40 rounded-xl" />
+                <Skeleton className="h-10 w-36 rounded-xl" />
+            </div>
+        </div>
+    );
+}
 
 export default function Wallet() {
     const { data: session, status } = useSession();
-    const { showPopup } = usePopup();
+    const { toast } = useToast();
 
-    const [earned, setEarned] = useState(0);
-    const [productsSold, setProductsSold] = useState(0);
-    const [loadingStats, setLoadingStats] = useState(true);
-
+    const [stats, setStats] = useState(null);
+    const [statsFailed, setStatsFailed] = useState(false);
     const [stripeStatus, setStripeStatus] = useState(null);
-    const [loadingStripe, setLoadingStripe] = useState(true);
-    const [busy, setBusy] = useState(false);
-    const [mounted, setMounted] = useState(false);
+    const [stripeFailed, setStripeFailed] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const [polling, setPolling] = useState(false);
+    const [busy, setBusy] = useState(null);
+    const inFlight = useRef(false);
 
-    useEffect(() => {
-        const timer = setTimeout(() => setMounted(true), 60);
-        return () => clearTimeout(timer);
+    const loadStripeStatus = useCallback(async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setChecking(true);
+        try {
+            const res = await fetch("/api/stripe/status", { cache: "no-store" });
+            const result = await readStripeStatus(res);
+            if (result.failed) {
+                setStripeFailed(true);
+            } else {
+                setStripeFailed(false);
+                setStripeStatus(result.status);
+            }
+        } catch {
+            setStripeFailed(true);
+        } finally {
+            inFlight.current = false;
+            setChecking(false);
+        }
     }, []);
 
-    const loadStripeStatus = useCallback(() => {
-        return fetch("/api/stripe/status")
-            .then((res) => res.json())
-            .then(setStripeStatus)
-            .catch(() => setStripeStatus({ configured: false, connected: false }))
-            .finally(() => setLoadingStripe(false));
+    const loadStats = useCallback(async () => {
+        setStatsFailed(false);
+        try {
+            const res = await fetch("/api/account/stats", { cache: "no-store" });
+            const data = await res.json();
+            if (!res.ok || data.error || !data.stats) throw new Error("stats");
+            setStats(data);
+        } catch {
+            setStatsFailed(true);
+        }
     }, []);
 
     useEffect(() => {
@@ -41,25 +88,18 @@ export default function Wallet() {
             return;
         }
         if (status !== "authenticated" || !session?.user?.email) return;
-
-        loadStripeStatus();
-
-        fetch("/api/account/stats")
-            .then(res => res.json())
-            .then(data => {
-                if (!data.error && data.stats) {
-                    setEarned(Number(data.stats.earned || 0));
-                    setProductsSold(data.stats.products_sold || 0);
-                }
-                setLoadingStats(false);
-            })
-            .catch(() => setLoadingStats(false));
-    }, [status, session?.user?.email, loadStripeStatus]);
+        const timer = setTimeout(() => {
+            loadStripeStatus();
+            loadStats();
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [status, session?.user?.email, loadStripeStatus, loadStats]);
 
     useEffect(() => {
         if (status !== "authenticated") return;
-
-        const onFocus = () => loadStripeStatus();
+        const onFocus = () => {
+            if (document.visibilityState === "visible") loadStripeStatus();
+        };
         window.addEventListener("focus", onFocus);
         document.addEventListener("visibilitychange", onFocus);
         return () => {
@@ -73,207 +113,229 @@ export default function Wallet() {
         const params = new URLSearchParams(window.location.search);
         if (params.get("stripe") !== "return") return;
 
+        const start = setTimeout(() => setPolling(true), 0);
         let tries = 0;
-        const id = setInterval(() => {
+        const timer = setInterval(() => {
             tries += 1;
             loadStripeStatus();
-            if (tries >= 5) clearInterval(id);
+            if (tries >= 5) {
+                clearInterval(timer);
+                setPolling(false);
+            }
         }, 1500);
-        return () => clearInterval(id);
+        return () => {
+            clearTimeout(start);
+            clearInterval(timer);
+            setPolling(false);
+        };
     }, [status, loadStripeStatus]);
 
     const openStripe = async (endpoint, failureTitle) => {
         if (busy) return;
-        setBusy(true);
+        setBusy(endpoint);
         try {
-            const res = await fetch(endpoint, { method: "POST" });
+            const res = await legalFetch(endpoint, { method: "POST" });
             const data = await res.json();
-
             if (data.url) {
                 window.location.href = data.url;
                 return;
             }
-            showPopup(failureTitle, data.error || "Something went wrong. Please try again.");
+            toast(failureTitle, data.error || data.message || "Something went wrong. Please try again.", { type: "error" });
         } catch {
-            showPopup(failureTitle, "Something went wrong. Please try again.");
+            toast(failureTitle, "Something went wrong. Please try again.", { type: "error" });
         }
-        setBusy(false);
+        setBusy(null);
     };
 
-    if (status === "loading") {
-        return (
-            <div className="flex h-screen items-center justify-center md:pl-72">
-                <div className="loader"></div>
-            </div>
-        );
-    }
+    if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-    const connected = stripeStatus?.connected;
-    const ready = stripeStatus?.ready;
-    const pendingReview = stripeStatus?.pendingReview;
-    const feePercent = stripeStatus?.feePercent ?? 5;
+    const state = stripeState(stripeStatus, { failed: stripeFailed && !stripeStatus });
+    const view = stripeStateView(state);
+    const checklist = stripeChecklist(stripeStatus);
+    const feePercent = stripeStatus?.feePercent ?? (stats ? (stats.account_type === "premium" ? 0 : PLATFORM_FEE_PERCENT) : null);
+    const earned = earnedByCurrency(stats?.stats);
+    const last30 = stats?.last30;
+    const last30Change = last30?.currency ? periodChange(last30.revenue, last30.previousRevenue ?? null) : null;
+    const rejected = String(stripeStatus?.disabledReason || "").startsWith("rejected");
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto w-full max-w-3xl transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">PAYMENTS</p>
-                        <h1 className="mt-3 text-3xl font-black text-white">Get paid</h1>
-                    </div>
-                    <Link
-                        href="/app"
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                    >
-                        <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-                    </Link>
-                </div>
+        <main className={pageClass}>
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+                <PageHeader
+                    eyebrow="WALLET"
+                    title="Get paid"
+                    description="Your earnings and the Stripe account that receives them."
+                />
 
-                <div className="mt-8 flex flex-col gap-4">
-                    <div
-                        className={`rounded-2xl border bg-[#0d0d0f] p-8 ${
-                            ready ? "border-purple-500/40" : "border-white/10"
-                        }`}
-                    >
-                        <div className="flex flex-wrap items-start justify-between gap-4">
-                            <div>
-                                <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">STRIPE ACCOUNT</p>
-                                <h2 className="mt-3 flex items-center gap-3 text-xl font-bold text-white">
-                                    <FontAwesomeIcon icon={faStripe} className="text-3xl" />
-                                    {loadingStripe
-                                        ? "Checking..."
-                                        : ready
-                                        ? "Connected"
-                                        : pendingReview
-                                        ? "In review"
-                                        : connected
-                                        ? "Setup unfinished"
-                                        : "Not connected"}
-                                </h2>
-                            </div>
-
-                            {!loadingStripe && stripeStatus?.configured !== false && (
-                                <div
-                                    className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${
-                                        ready || pendingReview
-                                            ? "border-purple-500/40 text-purple-500"
-                                            : "border-white/10 text-white/40"
-                                    }`}
-                                >
-                                    <FontAwesomeIcon icon={ready ? faCheck : faTriangleExclamation} />
-                                    {ready ? "Ready to sell" : pendingReview ? "Reviewing" : "Action needed"}
-                                </div>
-                            )}
+                <Panel
+                    aria-labelledby="stripe-title"
+                    tone={state === "ready" ? "accent" : "default"}
+                    className="qs-rise mt-4"
+                >
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className={labelClass}>STRIPE ACCOUNT</p>
+                            <h2 id="stripe-title" className="mt-3 flex items-center gap-3 text-xl font-bold text-white">
+                                <FontAwesomeIcon icon={faStripe} className="text-3xl" aria-hidden="true" />
+                                {view.title}
+                            </h2>
                         </div>
+                        <div className="flex items-center gap-2">
+                            {(checking || polling) && stripeStatus && (
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/35" aria-live="polite">
+                                    <FontAwesomeIcon icon={faRotate} className="animate-spin text-[10px] motion-reduce:animate-none" aria-hidden="true" />
+                                    Updating
+                                </span>
+                            )}
+                            {view.badge && state !== "loading" && <Badge tone={view.tone}>{view.badge}</Badge>}
+                        </div>
+                    </div>
 
-                        {loadingStripe ? (
-                            <div className="mt-6">
-                                <div className="skeleton h-4 w-3/4 rounded" />
-                                <div className="skeleton mt-3 h-4 w-1/2 rounded" />
-                                <div className="mt-8 flex gap-3">
-                                    <div className="skeleton h-11 w-40 rounded-xl" />
-                                    <div className="skeleton h-11 w-36 rounded-xl" />
-                                </div>
-                            </div>
-                        ) : stripeStatus?.configured === false ? (
-                            <p className="mt-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/50">
-                                Payments are not configured on this instance yet.
+                    {state === "loading" ? (
+                        <StripeSkeleton />
+                    ) : state === "error" ? (
+                        <div className="mt-6">
+                            <ErrorState
+                                title="Stripe status could not be checked"
+                                text="Your account, payments and payouts are not affected. We could not reach Stripe just now."
+                                onRetry={loadStripeStatus}
+                                retrying={checking}
+                            />
+                        </div>
+                    ) : (
+                        <div className="qs-fade">
+                            <p className="mt-6 max-w-2xl text-sm font-medium leading-relaxed text-white/55">
+                                {rejected && state === "incomplete"
+                                    ? "Stripe has closed this account for payments. Open your Stripe dashboard to see the reason and what you can do."
+                                    : STATE_TEXT[state]}
                             </p>
-                        ) : (
-                            <>
-                                <p className="mt-6 text-sm font-medium text-white/50">
-                                    {ready
-                                        ? "Payments from your shops go straight to your own Stripe account, and Stripe pays out to your bank on its normal schedule."
-                                        : pendingReview
-                                        ? "Your details are in and Stripe is reviewing them. This usually clears within a day, with nothing more for you to do. Test-mode accounts can stay here until switched to live."
-                                        : connected
-                                        ? "Stripe still needs a few details before it can accept payments or pay you out."
-                                        : "Connect a Stripe account to start selling. You keep your own account and your own money, and quickshop never sees your card details or API keys."}
-                                </p>
 
-                                {connected && !ready && !pendingReview && stripeStatus?.requirementsCount > 0 && (
-                                    <p className="mt-3 text-xs font-medium text-white/30">
-                                        {stripeStatus.requirementsCount} item
-                                        {stripeStatus.requirementsCount === 1 ? "" : "s"} still required by Stripe.
-                                    </p>
-                                )}
-
-                                <div className="mt-8 flex flex-wrap gap-3">
-                                    {!ready && !pendingReview && (
-                                        <button
-                                            onClick={() => openStripe("/api/stripe/connect", "Couldn't open Stripe")}
-                                            disabled={busy}
-                                            className="cursor-pointer rounded-xl bg-purple px-6 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
+                            {checklist.length > 0 && (
+                                <ul className="mt-6 grid gap-2 sm:grid-cols-3" aria-label="Stripe setup steps">
+                                    {checklist.map((item) => (
+                                        <li
+                                            key={item.key}
+                                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                                                item.done ? "border-emerald-500/25 bg-emerald-500/5 text-emerald-200" : "border-white/10 bg-white/5 text-white/50"
+                                            }`}
                                         >
-                                            {busy && <span className="loader-sm mr-2" />}
-                                            {connected ? "Finish Stripe setup" : "Connect Stripe"}
+                                            <FontAwesomeIcon icon={item.done ? faCircleCheck : faCircle} className={item.done ? "text-emerald-400" : "text-[8px] text-white/25"} aria-hidden="true" />
+                                            {item.label}
+                                            <span className="sr-only">{item.done ? "done" : "not done yet"}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {state === "incomplete" && stripeStatus?.requirementsCount > 0 && (
+                                <p className="mt-4 text-xs font-medium text-amber-300/80">
+                                    Stripe still needs {stripeStatus.requirementsCount} item{stripeStatus.requirementsCount === 1 ? "" : "s"} from you.
+                                </p>
+                            )}
+
+                            {state === "ready" && (stripeStatus?.country || stripeStatus?.defaultCurrency) && (
+                                <p className="mt-4 font-mono text-[11px] text-white/30">
+                                    {[stripeStatus.country, stripeStatus.defaultCurrency ? `payouts in ${String(stripeStatus.defaultCurrency).toUpperCase()}` : null].filter(Boolean).join(" · ")}
+                                </p>
+                            )}
+
+                            {state !== "unconfigured" && (
+                                <div className="mt-8 flex flex-wrap gap-3">
+                                    {(state === "disconnected" || state === "incomplete") && (
+                                        <button
+                                            type="button"
+                                            onClick={() => openStripe("/api/stripe/connect", "Could not open Stripe")}
+                                            disabled={Boolean(busy)}
+                                            className={`${primaryButton} px-6 py-2.5`}
+                                        >
+                                            {busy === "/api/stripe/connect" && <span className="loader-sm" aria-hidden="true" />}
+                                            {state === "incomplete" ? "Finish Stripe setup" : "Connect Stripe"}
                                         </button>
                                     )}
-
-                                    {connected && (
+                                    {stripeStatus?.connected && (
                                         <button
-                                            onClick={() => openStripe("/api/stripe/dashboard", "Couldn't open your dashboard")}
-                                            disabled={busy}
-                                            className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                                            type="button"
+                                            onClick={() => openStripe("/api/stripe/dashboard", "Could not open your dashboard")}
+                                            disabled={Boolean(busy)}
+                                            className={`${secondaryButton} px-6 py-2.5`}
                                         >
-                                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="mr-2 text-xs" />
+                                            {busy === "/api/stripe/dashboard" ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" />}
                                             Stripe dashboard
                                         </button>
                                     )}
                                 </div>
-                            </>
-                        )}
-                    </div>
+                            )}
+                            {stripeFailed && stripeStatus && (
+                                <p className="mt-4 text-xs font-medium text-amber-300/80" role="status">
+                                    The last refresh failed, so this may be out of date.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                </Panel>
 
+                {statsFailed ? (
+                    <ErrorState title="Earnings could not be loaded" text="Check your connection and try again." onRetry={loadStats} />
+                ) : (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">EARNED</p>
-                            <p className="mt-4 text-2xl font-black text-white">
-                                {loadingStats ? "-" : `$${earned.toFixed(2)}`}
-                            </p>
-                            <p className="mt-3 text-xs font-medium text-white/30">Across all your shops</p>
-                        </div>
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PRODUCTS SOLD</p>
-                            <p className="mt-4 text-2xl font-black text-white">{loadingStats ? "-" : productsSold}</p>
-                            <p className="mt-3 text-xs font-medium text-white/30">All time</p>
-                        </div>
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PLATFORM FEE</p>
-                            <p className="mt-4 text-2xl font-black text-white">{feePercent}%</p>
-                            <p className="mt-3 text-xs font-medium text-white/30">Per sale, plus Stripe&apos;s fees</p>
-                        </div>
+                        <StatCard
+                            index={1}
+                            label="EARNED"
+                            icon={faCoins}
+                            value={
+                                !stats ? (
+                                    <Skeleton className="h-7 w-28" />
+                                ) : earned.length === 0 ? (
+                                    formatMoney(0, last30?.currency || "PLN")
+                                ) : (
+                                    <span className="flex flex-col gap-1">
+                                        {earned.map((line) => (
+                                            <span key={line.currency}>{formatMoney(line.amount, line.currency)}</span>
+                                        ))}
+                                    </span>
+                                )
+                            }
+                            hint={earned.length > 1 ? "All time, per currency" : "All time, across your shops"}
+                        />
+                        <StatCard
+                            index={2}
+                            label="LAST 30 DAYS"
+                            icon={faBagShopping}
+                            value={!stats ? <Skeleton className="h-7 w-24" /> : formatMoney(last30?.revenue ?? 0, last30?.currency || "PLN")}
+                            hint={stats ? `${last30?.orders ?? 0} paid order${last30?.orders === 1 ? "" : "s"}${last30?.otherCurrencies?.length ? `, plus sales in ${last30.otherCurrencies.map((c) => c.currency).join(", ")}` : ""}` : null}
+                        >
+                            {last30Change && (
+                                <div className="mt-2 flex flex-wrap items-center gap-2">
+                                    <TrendPill change={last30Change} context="compared with the 30 days before" />
+                                    <span className="text-[11px] font-medium text-white/30" aria-hidden="true">vs the 30 days before</span>
+                                </div>
+                            )}
+                        </StatCard>
+                        <StatCard
+                            index={3}
+                            label="PLATFORM FEE"
+                            icon={faPercent}
+                            value={feePercent === null ? <Skeleton className="h-7 w-14" /> : `${feePercent}%`}
+                            hint={feePercent === 0 ? "Pro plan, only Stripe's fees apply" : "Per sale, plus Stripe's fees"}
+                        />
                     </div>
+                )}
 
-                    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                        <h2 className="text-lg font-bold text-white">How your money moves</h2>
-                        <ol className="mt-6 flex flex-col gap-4">
-                            <li className="flex gap-4">
-                                <span className="mt-0.5 font-mono text-xs text-purple-500">01</span>
-                                <p className="text-sm font-medium text-white/50">
-                                    A player pays in your shop. The payment is created directly on your Stripe account.
-                                </p>
+                <Panel title="How your money moves" className="qs-rise" style={{ "--i": 4 }}>
+                    <ol className="mt-6 flex flex-col gap-4">
+                        {[
+                            "A player pays in your shop. The payment is created directly on your Stripe account.",
+                            `Stripe takes its processing fee${feePercent ? ` and quickshop takes ${feePercent}%` : ""}. The rest stays in your balance.`,
+                            "Stripe pays your balance out to your bank account automatically. No payout requests, no waiting on us.",
+                        ].map((text, index) => (
+                            <li key={index} className="flex gap-4">
+                                <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                                <p className="text-sm font-medium text-white/55">{text}</p>
                             </li>
-                            <li className="flex gap-4">
-                                <span className="mt-0.5 font-mono text-xs text-purple-500">02</span>
-                                <p className="text-sm font-medium text-white/50">
-                                    Stripe takes its processing fee and quickshop takes {feePercent}%. The rest stays in your balance.
-                                </p>
-                            </li>
-                            <li className="flex gap-4">
-                                <span className="mt-0.5 font-mono text-xs text-purple-500">03</span>
-                                <p className="text-sm font-medium text-white/50">
-                                    Stripe pays your balance out to your bank account automatically. No payout requests, no waiting on us.
-                                </p>
-                            </li>
-                        </ol>
-                    </div>
-                </div>
+                        ))}
+                    </ol>
+                </Panel>
             </div>
-        </div>
+        </main>
     );
 }

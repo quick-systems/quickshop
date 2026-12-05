@@ -1,9 +1,15 @@
 import LegalPage from "@/components/LegalPage";
+import { PublishedLegalPage, publishedLegalMetadata } from "@/components/legal/legal-pages";
 import { privacy } from "@/content/legal";
+import { legalPublished } from "@/lib/legal-flag";
 
-export const metadata = { title: "Privacy policy • quickshop" };
+export async function generateMetadata({ searchParams }) {
+  if (legalPublished()) return publishedLegalMetadata("privacy", searchParams);
+  return { title: "Privacy policy • quickshop" };
+}
 
-export default function PrivacyPage() {
+export default function PrivacyPage({ searchParams }) {
+  if (legalPublished()) return <PublishedLegalPage id="privacy" searchParams={searchParams} />;
   return (
     <LegalPage
       eyebrow="PRIVACY POLICY"

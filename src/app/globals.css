@@ -33,7 +33,6 @@
     scroll-behavior: smooth;
 }
 
-/* SELECTION */
 ::-moz-selection {
   background: #611aa8;
   color: oklch(0.627 0.265 303.9);
@@ -42,9 +41,7 @@
   background: #611aa8;
   color: oklch(0.627 0.265 303.9);
 }
-/* SELECTION */
 
-/* SCROLLBAR */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
@@ -66,15 +63,11 @@
   background: transparent;
 }
 
-/* Firefox */
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }
-/* SCROLLBAR */
 
-/* loader - thin ring, matches the flat card design rather than the old
-   thick conic gradient */
 .loader {
   width: 34px;
   aspect-ratio: 1;
@@ -88,7 +81,6 @@
     transform: rotate(1turn);
   }
 }
-/* Small ring for inside buttons - white top so it reads on coloured buttons. */
 .loader-sm {
   display: inline-block;
   width: 15px;
@@ -99,10 +91,7 @@
   animation: loader 0.7s linear infinite;
   vertical-align: -2px;
 }
-/* loader */
 
-/* skeleton - shows the layout with a moving sheen while data loads, so the
-   page feels like it is about to appear rather than blank-then-pop */
 .skeleton {
   position: relative;
   overflow: hidden;
@@ -132,7 +121,6 @@
     animation: none;
   }
 }
-/* skeleton */
 
 @layer base {
   :root {
@@ -152,10 +140,8 @@
   }
 }
 
-/* HIDE "ARROWS" FOR NUM INPUTS */
 input::-webkit-outer-spin-button,
 input::-webkit-inner-spin-button {
-    /* display: none; <- Crashes Chrome on hover */
     -webkit-appearance: none;
     margin: 0; /* <-- Apparently some margin are still there even though it's hidden */
 }
@@ -163,7 +149,6 @@ input::-webkit-inner-spin-button {
 input[type=number] {
     -moz-appearance:textfield; /* Firefox */
 }
-/* toast animations */
 @keyframes toastIn {
   from { transform: translateX(1rem); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
@@ -175,11 +160,7 @@ input[type=number] {
 @media (prefers-reduced-motion: reduce) {
   [style*="toastBar"] { animation: none !important; }
 }
-/* toast animations */
 
-/* Cursor spotlight on cards - site-wide so dashboard pages (e.g. change-plan)
-   get the same purple glow the homepage uses. Driven by --x/--y custom props
-   written on mousemove, so it never triggers a React render. */
 .spotlight {
   position: relative;
   isolation: isolate;
@@ -203,7 +184,6 @@ input[type=number] {
   opacity: 1;
 }
 
-/* Light sweeping across a primary call to action. */
 .shine {
   position: relative;
   overflow: hidden;
@@ -235,4 +215,32 @@ input[type=number] {
   .spotlight::before,
   .shine::after { display: none; }
   .lift:hover { transform: none; }
+}
+
+@keyframes qsRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes qsFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes qsPop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.qs-rise {
+  animation: qsRise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.qs-fade {
+  animation: qsFade 0.3s ease-out both;
+}
+.qs-pop {
+  animation: qsPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-rise,
+  .qs-fade,
+  .qs-pop { animation: none; }
 }

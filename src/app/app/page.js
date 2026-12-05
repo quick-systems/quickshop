@@ -30,7 +30,6 @@ function StatTile({ label, value, hint, progress }) {
   );
 }
 
-/** Change against the previous window, or nothing when there is none to show. */
 function Trend({ change }) {
   if (change == null) return null;
   const up = change >= 0;
@@ -101,7 +100,6 @@ export default function App() {
       fetch("/api/stripe/status")
         .then((res) => res.json())
         .then((data) => {
-          // Only nag when payments are actually set up on this instance.
           if (data.configured !== false) setStripeReady(Boolean(data.ready));
         })
         .catch(() => {});
@@ -145,6 +143,7 @@ export default function App() {
   }
 
   const earned = Number(stats.earned || 0);
+  const earnedLines = Array.isArray(stats.earned_by_currency) ? stats.earned_by_currency : [];
 
   return (
     <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
@@ -218,8 +217,15 @@ export default function App() {
             />
             <StatTile
               label="EARNED"
-              value={`$${earned.toFixed(2)}`}
-              hint="Across all your shops"
+              value={earnedLines.length ? formatMoney(earnedLines[0].amount, earnedLines[0].currency) : formatMoney(earned, "PLN")}
+              hint={
+                earnedLines.length > 1
+                  ? `Also ${earnedLines
+                      .slice(1)
+                      .map((line) => formatMoney(line.amount, line.currency))
+                      .join(", ")}`
+                  : "Across all your shops, after refunds"
+              }
               progress={1}
             />
           </div>
