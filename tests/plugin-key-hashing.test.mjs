@@ -185,13 +185,13 @@ const status = async (key, shopId) => {
 
 test('a hashed key authenticates and the database keeps no plaintext for it', { skip: dbSkip }, async () => {
   assert.equal(await status(fx.wide.value, fx.shopA.id), 200);
-  const [row] = await prisma.$queryRaw`SELECT "value", "keyHash", "keyPrefix" FROM "quicksystems"."credentials" WHERE "id" = ${fx.wide.id}`;
-  assert.equal(row.value, null);
+  const [row] = await prisma.$queryRaw`SELECT to_jsonb(c) AS doc, "keyHash", "keyPrefix" FROM "quicksystems"."credentials" c WHERE "id" = ${fx.wide.id}`;
+  assert.equal(row.doc.value ?? null, null);
   assert.equal(row.keyHash, sha(fx.wide.value));
   assert.equal(row.keyPrefix, fx.wide.value.slice(0, 8));
 });
 
-test('a legacy plaintext key still authenticates after the migration', { skip: dbSkip }, async () => {
+test('a key created before hashing, user wide and without a shop, still authenticates', { skip: dbSkip }, async () => {
   const [row] = await prisma.$queryRaw`SELECT "keyHash", "keyPrefix" FROM "quicksystems"."credentials" WHERE "id" = ${fx.legacy.id}`;
   assert.equal(row.keyHash, sha(fx.legacy.value));
   assert.equal(row.keyPrefix, fx.legacy.value.slice(0, 8));
