@@ -319,7 +319,7 @@ test('every bundled theme ships 3 to 5 valid previews and a safe cover svg', asy
   assert.ok(names.length >= 10, `${names.length} themes`);
   const sync = await load('lib/theme-sync.js', { mocks: { '@/lib/prisma': { prisma: {} } } });
   for (const name of names) {
-    const files = (await readdir(new URL(`${name}/previews/`, THEMES_DIR))).filter((file) => !file.startsWith('.')).sort();
+    const files = (await readdir(new URL(`${name}/previews/`, THEMES_DIR), { withFileTypes: true })).filter((entry) => entry.isFile() && !entry.name.startsWith('.')).map((entry) => entry.name).sort();
     const tree = files.map((file) => blob(`themes/${name}/previews/${file}`));
     const listed = previews.previewFilesFromTree(tree, name);
     assert.equal(listed.problem, null, name);
