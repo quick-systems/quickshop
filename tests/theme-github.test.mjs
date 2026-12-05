@@ -97,7 +97,7 @@ function fakeGithub({ login = 'octo', scopes = 'public_repo', forkPolls = 1, ove
 }
 
 function memoryDb({ themes = {} } = {}) {
-  const tables = { themeDraft: [], themeSlug: [], githubConnection: [], themeSubmission: [], themeEvent: [], adminAuditLog: [] };
+  const tables = { themeDraft: [], themeSlug: [], githubConnection: [], themeSubmission: [], themeEvent: [], adminAuditLog: [], themeDeletionRequest: [], themePreviewRun: [] };
   let seq = 0;
   const same = (a, b) => (a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b);
   const matches = (row, where = {}) =>
@@ -177,6 +177,7 @@ function memoryDb({ themes = {} } = {}) {
     githubConnection: model('githubConnection', { key: 'userId', defaults: () => ({ revokedAt: null, scopes: '', ...now() }) }),
     themeSubmission: model('themeSubmission', { defaults: () => ({ status: 'submitted', validation: {}, ...now() }) }),
     themeEvent: model('themeEvent', { defaults: () => ({ detail: {}, createdAt: new Date() }) }),
+    themeDeletionRequest: model('themeDeletionRequest', { defaults: () => ({ status: 'pending', stage: 'requested', attempts: 0, ...now() }) }),
     theme: {
       findUnique: async ({ where }) => (themes[where.id] ? { id: where.id } : null),
       findMany: async ({ where }) => Object.values(themes).filter((row) => (where?.proOnly ? row.proOnly : true)),

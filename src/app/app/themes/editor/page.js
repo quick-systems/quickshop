@@ -62,6 +62,7 @@ export default function ThemeDrafts() {
   const [creating, setCreating] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteReason, setDeleteReason] = useState("");
 
   useEffect(() => {
     if (status === "unauthenticated") signIn("discord", { callbackUrl: "/app/themes/editor" });
@@ -125,19 +126,27 @@ export default function ThemeDrafts() {
     if (!draft || deleting) return;
     setDeleting(true);
     try {
-      const res = await fetch(`/api/theme-drafts/${encodeURIComponent(draft.id)}`, { method: "DELETE" });
+      const res = await fetch(`/api/theme-drafts/${encodeURIComponent(draft.id)}`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: deleteReason.trim() || null }),
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast("Could not delete the draft", data.message || "Please try again.", { type: "error" });
+        toast("Could not delete the theme", data.message || "Please try again.", { type: "error" });
+      } else if (data.outcome === "requested") {
+        setDrafts((list) => list.map((item) => (item.id === draft.id ? { ...item, deletion: data.request } : item)));
+        toast("Deletion requested", `${draft.name} is on GitHub or in the store, so a theme admin removes it everywhere. You will see the status here.`, { type: "success" });
       } else {
         setDrafts((list) => list.filter((item) => item.id !== draft.id));
-        toast("Draft deleted", `${draft.name} was deleted.`, { type: "success" });
+        toast("Theme deleted", data.closedPulls?.length ? `${draft.name} was deleted and its pull request closed.` : `${draft.name} was deleted.`, { type: "success" });
       }
     } catch {
       toast("Could not delete the draft", "Please try again.", { type: "error" });
     }
     setDeleting(false);
     setRemoving(null);
+    setDeleteReason("");
   };
 
   if (status !== "authenticated") return <RedirectingNotice status={status} />;
@@ -268,7 +277,11 @@ export default function ThemeDrafts() {
                       <div className="flex flex-1 flex-col p-5">
                         <div className="flex items-start justify-between gap-2">
                           <p className="min-w-0 truncate font-bold text-white">{draft.name}</p>
-                          <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ?? draft.status}</Badge>
+                          {draft.deletion ? (
+                            <Badge tone={draft.deletion.status === "failed" ? "danger" : "warning"}>{draft.deletion.status === "running" ? "Deleting" : "Deletion requested"}</Badge>
+                          ) : (
+                            <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ?? draft.status}</Badge>
+                          )}
                         </div>
                         <p className="mt-1 truncate font-mono text-xs text-white/30">{draft.slug}</p>
                         <p className="mt-3 text-xs font-medium text-white/40">
@@ -280,7 +293,7 @@ export default function ThemeDrafts() {
                             <FontAwesomeIcon icon={draft.editable ? faPen : faEye} className="text-xs" />
                             {draft.editable ? "Edit" : "View"}
                           </Link>
-                          {draft.editable && (
+                          {!draft.deletion && (
                             <button
                               type="button"
                               onClick={() => setRemoving(draft)}
@@ -301,10 +314,14 @@ export default function ThemeDrafts() {
         </div>
       </div>
 
-      <ConfirmDialog open={Boolean(removing)} title="Delete this draft?" confirmLabel="Delete draft" danger busy={deleting} onConfirm={remove} onCancel={() => !deleting && setRemoving(null)}>
+      <ConfirmDialog open={Boolean(removing)} title="Delete this theme?" confirmLabel="Delete" danger busy={deleting} onConfirm={remove} onCancel={() => !deleting && setRemoving(null)}>
         <p>
-          <span className="font-bold text-white">{removing?.name}</span> will be deleted for good. This cannot be undone.
+          <span className="font-bold text-white">{removing?.name}</span> will be deleted for good. If it was never sent for review it goes right away and its slug is freed. If it is on GitHub or in the store, a theme admin removes it everywhere and you see the status here.
         </p>
+        <label className="mt-3 block">
+          <span className="mb-1 block text-xs font-bold text-white/60">Reason (optional, shown to the theme admin)</span>
+          <textarea value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} maxLength={500} rows={2} className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-purple-500/60" />
+        </label>
       </ConfirmDialog>
     </div>
   );
