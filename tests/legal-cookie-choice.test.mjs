@@ -51,8 +51,10 @@ async function analyticsLoaded(store, props) {
   return node?.type === 'analytics' || (typeof node?.type === 'function' && node.type(node.props)?.type === 'analytics');
 }
 
-test('quickshop loads analytics as before with the flag off and only after acceptance with the flag on', async () => {
-  assert.equal(await analyticsLoaded(storage(), { choice: false, version: VERSION }), true);
+test('quickshop never loads analytics without consent: nothing with the flag off, only after acceptance with the flag on', async () => {
+  assert.equal(await analyticsLoaded(storage(), { choice: false, version: VERSION }), false);
+  const earlier = storage({ 'qs-cookie-choice': JSON.stringify({ version: VERSION, analytics: true }) });
+  assert.equal(await analyticsLoaded(earlier, { choice: false, version: VERSION }), false);
   assert.equal(await analyticsLoaded(storage(), { choice: true, version: VERSION }), false);
   const rejected = storage({ 'qs-cookie-choice': JSON.stringify({ version: VERSION, analytics: false }) });
   assert.equal(await analyticsLoaded(rejected, { choice: true, version: VERSION }), false);
@@ -68,10 +70,10 @@ test('the quickshop legal content has both languages with matching sections and 
     const pl = content.legalDocument(id, 'pl');
     const en = content.legalDocument(id, 'en');
     assert.equal(pl.version, en.version);
-    assert.equal(pl.status, 'DRAFT');
+    assert.equal(pl.status, 'FINAL');
     assert.deepEqual(Array.from(pl.sections, (s) => s.id), Array.from(en.sections, (s) => s.id));
   }
   const text = JSON.stringify([content.legalText('pl'), content.legalText('en')]);
   assert.doesNotMatch(text, /\[[A-Z _]+\]|DO USTALENIA|TODO|[\u2013\u2014]/);
-  assert.match(text, /OWNER CONFIRMATION REQUIRED/);
+  assert.doesNotMatch(text, /OWNER CONFIRMATION REQUIRED/);
 });

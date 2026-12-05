@@ -88,7 +88,7 @@ export const DOCS = [
       {
         type: "steps",
         items: [
-          "Copy an API credential from your Account page.",
+          "Create an API credential on the shop's setup page (it works only for that shop) or on your Account page (it works for every shop you manage), and copy it right away.",
           "Copy the shop ID from the shop's page.",
           "Paste both into the plugin config file.",
           "Restart the server.",
@@ -97,7 +97,7 @@ export const DOCS = [
       },
       { type: "p", text: "/quickshop test asks quickshop whether your apiKey and shopId are a valid pair and replies in chat. It needs the quickshop.test permission, which operators have by default. If it fails, the three values to check are apiKey, shopId and apiBaseUrl." },
       { type: "p", text: "Your Account page and the shop's setup page also show when each key was last used, so you can confirm the plugin connected without being in game. A key that still reads \"Never used\" has never reached quickshop." },
-      { type: "note", text: "Keep your API credential secret. You can revoke and regenerate it any time from your Account page." },
+      { type: "note", text: "Keep your API credential secret. quickshop stores only a fingerprint of it, so the full key is shown once, when you create it. If you lose it, delete it on your Account page and create a new one." },
     ],
   },
   {

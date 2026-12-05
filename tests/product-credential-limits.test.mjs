@@ -111,7 +111,7 @@ test('the product form uses the same limits and messages as the server', async (
 });
 
 async function credentialRoute({ existing = 0, limited = false } = {}) {
-  const state = { count: existing, created: 0, locks: 0 };
+  const state = { count: existing, created: 0, locks: 0, rows: [] };
   const tx = {
     $queryRaw: async (strings) => {
       assert.match(strings.join('?'), /FOR UPDATE/);
@@ -126,7 +126,8 @@ async function credentialRoute({ existing = 0, limited = false } = {}) {
       create: async ({ data }) => {
         state.count++;
         state.created++;
-        return { id: `cred_${state.created}`, value: data.value, createdAt: new Date() };
+        state.rows.push(data);
+        return { id: `cred_${state.created}`, keyPrefix: data.keyPrefix, shopId: data.shopId, label: null, lastUsedAt: null, createdAt: new Date(), shop: null };
       },
     },
   };

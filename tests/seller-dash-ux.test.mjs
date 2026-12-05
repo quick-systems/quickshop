@@ -238,7 +238,7 @@ test('period changes are only shown from real previous figures', () => {
 
 test('a new credential shows the value the server stored, not a client side token', () => {
   const response = { error: false, credential: { id: 'cred_1', value: 'server-value-123', createdAt: '2026-12-05T00:00:00Z' }, credential_id: 'cred_1' };
-  same(credentials.createdCredential(response), { id: 'cred_1', value: 'server-value-123', lastUsedAt: null, createdAt: '2026-12-05T00:00:00Z' });
+  same(credentials.createdCredential(response), { id: 'cred_1', value: 'server-value-123', prefix: 'server-v', shopId: null, shopName: null, lastUsedAt: null, createdAt: '2026-12-05T00:00:00Z' });
   assert.equal(credentials.createdCredential({ credential_id: 'cred_1' }), null);
   assert.equal(credentials.createdCredential({ credential: { id: 'cred_1', value: '' } }), null);
   assert.equal(credentials.maskSecret('abcdefghijkl', 4), 'abcd••••••••');

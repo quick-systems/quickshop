@@ -114,12 +114,14 @@ test('a blocked or failed deletion never revokes the GitHub grant', async () => 
 });
 
 test('a GitHub failure never blocks the account deletion', async () => {
-  for (const github of [{ status: 500 }, { status: 401 }, { throws: true }]) {
+  for (const [github, attempts] of [[{ status: 500 }, 3], [{ status: 401 }, 1], [{ throws: true }, 3]]) {
     const run = await deletion({ connection: await row(), github });
     assert.equal(run.response.status, 200, JSON.stringify(github));
     assert.equal(run.body.deleted, true);
     assert.equal(run.body.github, 'failed');
-    assert.deepEqual(run.order, ['execute', 'github']);
+    assert.deepEqual(run.order, ['execute', ...Array(attempts).fill('github')]);
+    assert.ok(run.logs.some((line) => line.includes(`after ${attempts} attempt`)));
+    for (const line of run.logs) assert.ok(!line.includes(USER.id));
     for (const line of run.logs) assert.ok(!line.includes(TOKEN));
   }
   const unreadable = await deletion({ connection: await row({ tokenTag: Buffer.alloc(16).toString('base64') }) });
@@ -146,8 +148,8 @@ test('both apps share one byte identical revoke helper and call it after execute
   const disconnect = await readFile(new URL('../src/app/api/github/disconnect/route.js', import.meta.url), 'utf8');
   const route = await readFile(new URL('../src/app/api/account/deletion/route.js', import.meta.url), 'utf8');
   assert.match(disconnect, /await revokeGithubGrant\(row\)/);
-  assert.ok(route.indexOf('prepareGithubRevoke(prisma, user.id)') < route.indexOf('executeDeletion(user.id, VIA, discord)'));
-  assert.ok(route.indexOf('executeDeletion(user.id, VIA, discord)') < route.indexOf('finishGithubRevoke(githubRevoke)'));
+  assert.ok(route.indexOf('prepareGithubRevoke(prisma, user.id)') < route.indexOf('executeDeletion(user.id, VIA,'));
+  assert.ok(route.indexOf('executeDeletion(user.id, VIA,') < route.indexOf('finishGithubRevoke(githubRevoke)'));
   assert.ok(route.indexOf('deletionBlockers(user.id);\n  if (blockers.length)') < route.indexOf('prepareGithubRevoke(prisma, user.id)'));
   for (const file of ['github-revoke.js', 'secret-box.js']) {
     const mine = await readFile(new URL(`../src/lib/${file}`, import.meta.url), 'utf8');

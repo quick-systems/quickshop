@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import StorefrontProducts from "@/components/storefront/StorefrontProducts";
 import StorefrontNetwork from "@/components/storefront/StorefrontNetwork";
+import { avatarPath } from "@/lib/mc-avatar";
 
 const LEGAL_LINKS = [
   { href: "/terms?lang=en", label: "Terms" },
@@ -63,8 +64,10 @@ export function renderStorefront({
               {topBuyers.map((b, i) => (
                 <div key={i} className={`qs-top-card qs-rank-${i + 1}`}>
                   <span className="qs-head">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`https://mc-heads.net/avatar/${encodeURIComponent(b.nickname)}/40`} alt="" />
+                    {avatarPath(b.nickname) ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={avatarPath(b.nickname)} alt="" />
+                    ) : null}
                     <span className="qs-rank">{i + 1}</span>
                   </span>
                   <span className="qs-top-name">{b.nickname}</span>

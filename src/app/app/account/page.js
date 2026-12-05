@@ -13,7 +13,7 @@ import GithubConnectionCard from "@/components/GithubConnectionCard";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, dangerButton, iconButton, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
-import { createdCredential, maskSecret } from "@/lib/credential-view";
+import { createdCredential, keyScope, maskSecret, maskedKey } from "@/lib/credential-view";
 import { copyText } from "@/lib/clipboard";
 
 const DOT = {
@@ -25,17 +25,19 @@ const DOT = {
 
 function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
     const [shown, setShown] = useState(fresh);
+    const secret = typeof credential.value === "string" && credential.value ? credential.value : null;
     return (
         <li
             style={{ "--i": Math.min(index, 8) }}
             className={`${fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} flex flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}
         >
             <div className="min-w-0 flex-1">
-                <p className="break-all font-mono text-sm text-white" aria-label={shown ? undefined : "Hidden credential value"}>
-                    {shown ? credential.value : maskSecret(credential.value)}
+                <p className="break-all font-mono text-sm text-white" aria-label={secret && shown ? undefined : "Hidden credential value"}>
+                    {secret ? (shown ? secret : maskSecret(secret)) : maskedKey(credential.prefix)}
                 </p>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
                     <span className="font-mono text-white/30">{credential.id}</span>
+                    <span className="text-white/45">{keyScope(credential)}</span>
                     {credential.lastUsedAt ? (
                         <span className="text-white/45">Last used {timeAgo(credential.lastUsedAt)}</span>
                     ) : (
@@ -43,14 +45,19 @@ function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
                     )}
                     {fresh && <Badge tone="pro">New</Badge>}
                 </p>
+                {secret && <p className="mt-1.5 text-xs font-medium text-amber-300/80">Copy it now. The full key is shown only once.</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                <button type="button" onClick={() => setShown((value) => !value)} aria-pressed={shown} aria-label={shown ? "Hide the value" : "Show the value"} title={shown ? "Hide" : "Show"} className={iconButton}>
-                    <FontAwesomeIcon icon={shown ? faEyeSlash : faEye} />
-                </button>
-                <button type="button" onClick={() => onCopy(credential)} aria-label={`Copy credential ${credential.id}`} title="Copy" className={iconButton}>
-                    <FontAwesomeIcon icon={faCopy} />
-                </button>
+                {secret && (
+                    <>
+                        <button type="button" onClick={() => setShown((value) => !value)} aria-pressed={shown} aria-label={shown ? "Hide the value" : "Show the value"} title={shown ? "Hide" : "Show"} className={iconButton}>
+                            <FontAwesomeIcon icon={shown ? faEyeSlash : faEye} />
+                        </button>
+                        <button type="button" onClick={() => onCopy(credential)} aria-label={`Copy credential ${credential.id}`} title="Copy" className={iconButton}>
+                            <FontAwesomeIcon icon={faCopy} />
+                        </button>
+                    </>
+                )}
                 <button type="button" onClick={() => onDelete(credential)} aria-label={`Delete credential ${credential.id}`} title="Delete" className={iconDangerButton}>
                     <FontAwesomeIcon icon={faTrash} />
                 </button>
@@ -142,7 +149,7 @@ export default function Account() {
             setCredentials((prev) => [...prev, credential]);
             setFreshId(credential.id);
             const copied = await copyText(credential.value);
-            toast("Credential added", copied ? "The new key is on your clipboard. Paste it into the plugin config." : "Copy the new key from the list.", { type: "success" });
+            toast("Credential added", copied ? "The new key is on your clipboard. Paste it into the plugin config, it is shown only once." : "Copy the new key from the list now, it is shown only once.", { type: "success" });
         } catch {
             toast("Could not add a credential", "Please try again.", { type: "error" });
         }
@@ -256,7 +263,7 @@ export default function Account() {
                 <Panel
                     label="PLUGIN"
                     title="Credentials"
-                    description="API keys that connect your Minecraft server to quickshop. Treat them like passwords."
+                    description="API keys that connect your Minecraft server to quickshop. Treat them like passwords. A key is shown in full only once, when it is created."
                     className="qs-rise"
                     style={{ "--i": 1 }}
                     actions={

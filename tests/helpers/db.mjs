@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 import { isLocalDatabase } from '../../src/lib/db-config.js';
 
@@ -81,8 +81,18 @@ export async function makeShop(prisma, ownerId, data = {}) {
   return prisma.shop.create({ data: { id: uid('shop'), ownerId, name: 'Test shop', currency: 'USD', ...data } });
 }
 
-export async function makeKey(prisma, userId) {
-  return prisma.credential.create({ data: { id: uid('cred'), userId, value: randomBytes(32).toString('hex') } });
+export async function makeKey(prisma, userId, { shopId = null } = {}) {
+  const value = randomBytes(32).toString('hex');
+  const keyHash = createHash('sha256').update(value).digest('hex');
+  const row = await prisma.credential.create({ data: { id: uid('cred'), userId, shopId, keyHash, keyPrefix: value.slice(0, 8) } });
+  return { ...row, value };
+}
+
+export async function makeLegacyKey(prisma, userId) {
+  const id = uid('cred');
+  const value = randomBytes(32).toString('hex');
+  await prisma.$executeRaw`INSERT INTO "quicksystems"."credentials" ("id", "userId", "value") VALUES (${id}, ${userId}, ${value})`;
+  return { id, userId, value };
 }
 
 export async function makeOrder(prisma, shopId, data = {}) {

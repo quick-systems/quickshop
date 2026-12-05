@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, dangerButton, inputBase, pageClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, changedSettings, settingsSnapshot, validateSettings } from "@/lib/shop-settings";
 import { copyText } from "@/lib/clipboard";
+import { createdCredential, usableForShop } from "@/lib/credential-view";
 
 const STATUS_STYLE = {
     connected: { box: "border-emerald-500/30 bg-emerald-500/5", dot: "bg-emerald-400", text: "text-emerald-300" },
@@ -56,6 +57,8 @@ export default function SetupShopPage() {
     const [themeResult, setThemeResult] = useState(null);
     const [saving, setSaving] = useState(false);
     const [credentials, setCredentials] = useState(null);
+    const [shopKey, setShopKey] = useState(null);
+    const [creatingKey, setCreatingKey] = useState(false);
     const [confirm, setConfirm] = useState(null);
     const [deleting, setDeleting] = useState(false);
     const saveRef = useRef(null);
@@ -64,7 +67,7 @@ export default function SetupShopPage() {
     const changed = useMemo(() => (shop ? changedSettings(shop, draft) : []), [shop, draft]);
     const dirty = changed.length > 0;
     const guard = useUnsavedGuard(dirty && !deleting);
-    const connection = shop && credentials ? shopPluginConnection(shop.last_plugin_at, credentials.length > 0) : null;
+    const connection = shop && credentials ? shopPluginConnection(shop.last_plugin_at, usableForShop(credentials, shop.id).length > 0) : null;
 
     useEffect(() => {
         if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
@@ -192,6 +195,38 @@ export default function SetupShopPage() {
     const copyShopId = async () => {
         if (await copyText(shop.id)) toast("Copied", "Shop ID copied to your clipboard.");
         else toast("Could not copy", "Select the ID and copy it by hand.", { type: "error" });
+    };
+
+    const createShopKey = async () => {
+        if (!shop?.id || creatingKey) return;
+        setCreatingKey(true);
+        try {
+            const res = await fetch("/api/credentials", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ shop_id: shop.id }),
+            });
+            const data = await res.json();
+            if (data.error && typeof data.message === "string") {
+                toast("Could not create a key", data.message, { type: "error" });
+                return;
+            }
+            const credential = createdCredential(data);
+            if (!credential) throw new Error("create");
+            setShopKey(credential);
+            setCredentials((prev) => [...(prev ?? []), credential]);
+            const copied = await copyText(credential.value);
+            toast("Key created", copied ? "It is on your clipboard and works only for this shop. It is shown only once." : "Copy it now, it is shown only once.", { type: "success" });
+        } catch {
+            toast("Could not create a key", "Please try again.", { type: "error" });
+        } finally {
+            setCreatingKey(false);
+        }
+    };
+
+    const copyShopKey = async () => {
+        if (shopKey && (await copyText(shopKey.value))) toast("Copied", "Key copied to your clipboard.");
+        else toast("Could not copy", "Select the key and copy it by hand.", { type: "error" });
     };
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
@@ -362,13 +397,29 @@ export default function SetupShopPage() {
                             <ol className="mt-6 flex flex-col gap-4">
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">01</span>
-                                    <p className="text-sm font-medium text-white/55">
-                                        Copy an API key from{" "}
+                                    <div className="min-w-0 text-sm font-medium text-white/55">
+                                        Create a key that works only for this shop, or use a key from{" "}
                                         <Link href="/app/account" className="font-bold text-purple-400 underline-offset-4 transition-colors duration-200 hover:text-white hover:underline">
                                             your account
                                         </Link>
                                         .
-                                    </p>
+                                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                                            {shopKey ? (
+                                                <>
+                                                    <code className="break-all rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shopKey.value}</code>
+                                                    <button type="button" onClick={copyShopKey} className={smallButton}>
+                                                        <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
+                                                        Copy
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button type="button" onClick={createShopKey} disabled={creatingKey} className={smallButton}>
+                                                    {creatingKey ? "Creating..." : "Create a key for this shop"}
+                                                </button>
+                                            )}
+                                        </div>
+                                        {shopKey && <p className="mt-2 text-xs text-amber-300/80">Copy it now. The full key is shown only once.</p>}
+                                    </div>
                                 </li>
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">02</span>

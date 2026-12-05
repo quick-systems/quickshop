@@ -81,7 +81,7 @@ function CookieNotice() {
   return (
     <div className="fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 shadow-2xl">
       <p className="text-sm font-medium text-white/70">
-        We use essential cookies to keep you signed in and improve quickshop. See our{" "}
+        We only use essential cookies to keep you signed in. See our{" "}
         <Link href="/privacy" className="font-bold text-purple-500 hover:text-white">
           privacy policy
         </Link>

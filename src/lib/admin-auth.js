@@ -9,11 +9,23 @@ const TTL_MS = 8 * 60 * 60 * 1000;
 /** Admin is off unless a password is configured. */
 export const isAdminConfigured = () => Boolean(process.env.ADMIN_PASSWORD);
 
-const secret = () => process.env.ADMIN_PASSWORD ?? "";
+const password = () => process.env.ADMIN_PASSWORD ?? "";
+
+let warnedFallback = false;
+
+function signingKey() {
+  const dedicated = process.env.ADMIN_SESSION_SECRET;
+  if (dedicated) return dedicated;
+  if (!warnedFallback) {
+    warnedFallback = true;
+    console.warn("ADMIN_SESSION_SECRET is not set, so the admin cookie is signed with ADMIN_PASSWORD. Set a separate random ADMIN_SESSION_SECRET.");
+  }
+  return password();
+}
 
 /** `expiry.hmac(expiry)`. The HMAC is what makes the expiry unforgeable. */
 function sign(expiresAt) {
-  const mac = crypto.createHmac("sha256", secret()).update(String(expiresAt)).digest("hex");
+  const mac = crypto.createHmac("sha256", signingKey()).update(String(expiresAt)).digest("hex");
   return `${expiresAt}.${mac}`;
 }
 
@@ -27,7 +39,7 @@ function safeEqual(a, b) {
 export function checkPassword(input) {
   if (!isAdminConfigured()) return false;
   if (typeof input !== "string" || input.length === 0) return false;
-  return safeEqual(input, secret());
+  return safeEqual(input, password());
 }
 
 /** Verifies a cookie value: well-formed, unexpired, and signed by this secret. */
@@ -40,7 +52,7 @@ export function verifyToken(token) {
   const expiry = Number(expiresAt);
   if (!Number.isFinite(expiry) || expiry < Date.now()) return false;
 
-  const expected = crypto.createHmac("sha256", secret()).update(expiresAt).digest("hex");
+  const expected = crypto.createHmac("sha256", signingKey()).update(expiresAt).digest("hex");
   // Both are hex of the same length, so this cannot throw on length mismatch.
   if (mac.length !== expected.length) return false;
   return crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expected));

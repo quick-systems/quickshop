@@ -82,10 +82,6 @@ export default function RootLayout({ children }) {
   return (
     <SessionWrapper>
       <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-        <head>
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="true" />
-        </head>
         <body className="antialiased bg-black text-white">
           <LegalFlagProvider published={published}>
             <ToastProvider>
