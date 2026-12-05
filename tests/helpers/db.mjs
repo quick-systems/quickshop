@@ -88,10 +88,20 @@ export async function makeKey(prisma, userId, { shopId = null } = {}) {
   return { ...row, value };
 }
 
+export async function hasPlaintextKeyColumn(prisma) {
+  const rows = await prisma.$queryRaw`SELECT 1 FROM information_schema.columns WHERE table_schema = 'quicksystems' AND table_name = 'credentials' AND column_name = 'value'`;
+  return rows.length > 0;
+}
+
 export async function makeLegacyKey(prisma, userId) {
   const id = uid('cred');
   const value = randomBytes(32).toString('hex');
-  await prisma.$executeRaw`INSERT INTO "quicksystems"."credentials" ("id", "userId", "value") VALUES (${id}, ${userId}, ${value})`;
+  if (await hasPlaintextKeyColumn(prisma)) {
+    await prisma.$executeRaw`INSERT INTO "quicksystems"."credentials" ("id", "userId", "value") VALUES (${id}, ${userId}, ${value})`;
+  } else {
+    const keyHash = createHash('sha256').update(value).digest('hex');
+    await prisma.$executeRaw`INSERT INTO "quicksystems"."credentials" ("id", "userId", "keyHash", "keyPrefix") VALUES (${id}, ${userId}, ${keyHash}, ${value.slice(0, 8)})`;
+  }
   return { id, userId, value };
 }
 
