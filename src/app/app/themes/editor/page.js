@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faLock, faPaintbrush, faPaperPlane, faPen, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
+import ScrollRail from "@/components/dash/ScrollRail";
 import { PreviewImage } from "@/components/PreviewGallery";
 import { useToast } from "@/components/ToastContext";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, focusRing, inputBase, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
@@ -25,7 +26,7 @@ function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
   const cover = theme ? coverPreview(theme) : null;
   return (
     <label
-      className={`group relative flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 ${
+      className={`group relative flex w-40 shrink-0 snap-start cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 sm:w-44 ${
         checked ? "border-purple-500 bg-purple-500/10" : "border-white/10 bg-white/[0.03] hover:border-white/25"
       } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
     >
@@ -181,9 +182,9 @@ export default function ThemeDrafts() {
 
           <fieldset className="mt-5 min-w-0">
             <legend className="mb-2 text-xs font-bold text-white/60">Start from</legend>
-            <div className="grid grid-cols-2 gap-3 pb-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <ScrollRail label="Starting themes">
               {loading ? (
-                Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton aspect-[16/12] w-full rounded-xl" />)
+                Array.from({ length: 6 }).map((_, index) => <div key={index} className="skeleton aspect-[16/12] w-40 shrink-0 rounded-xl sm:w-44" />)
               ) : (
                 <>
                   <BaseOption id="" name="Blank" theme={null} checked={base === ""} onChange={setBase} hint={<span className="text-[10px] font-medium text-white/35">Defaults</span>} />
@@ -201,7 +202,7 @@ export default function ThemeDrafts() {
                   ))}
                 </>
               )}
-            </div>
+            </ScrollRail>
             {bases.some((theme) => theme.locked) && (
               <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/35">
                 <FontAwesomeIcon icon={faLock} className="text-[9px]" /> Pro themes can be used as a starting point on quickshop Pro.
