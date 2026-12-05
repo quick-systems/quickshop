@@ -12,7 +12,7 @@ export default async function DashboardLayout({ children }) {
   const { user } = await requireUser();
   const legal = user ? await reacceptanceNeeded(user.id) : [];
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="qs-ui flex h-screen w-full flex-col">
       <div className="flex min-h-0 flex-1">
         <HeaderDash />
         <div className="h-full flex-1 overflow-auto ease-in-out">

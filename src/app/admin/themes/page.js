@@ -15,6 +15,9 @@ export const metadata = {
 export default async function ThemeAdminPage() {
   const session = await getServerSession(authOptions);
   const access = await requireThemeAdmin(session, { prisma });
-  if (!access.admin) return <ThemeAdminGate status={access.status} brand="quickshop" />;
-  return <ThemeAdmin brand="quickshop" previewBase="" />;
+  return (
+    <div className="qs-ui">
+      {access.admin ? <ThemeAdmin brand="quickshop" previewBase="" /> : <ThemeAdminGate status={access.status} brand="quickshop" />}
+    </div>
+  );
 }
