@@ -224,6 +224,16 @@ the `users.accountType` column that quickshop shares with quickpay, so one Pro
 account covers both apps, as before. quickshop never grants Pro for a quickpay
 subscription; quickpay's own webhook does that.
 
+A Pro checkout first creates the user's Stripe customer (idempotently, stored
+only while the column is empty), refuses with 409 while that customer has an
+active, trialing or past_due quickshop Pro subscription, expires the user's
+other open quickshop Pro checkouts and holds a per user advisory lock, so a
+second tab or double click gets 409 instead of a second checkout. If a second
+quickshop Pro subscription still becomes active while the stored one is active,
+the webhook refunds its latest paid invoice and cancels it without proration,
+both with idempotency keys. quickpay subscriptions and checkouts on the shared
+customer are never expired, refunded or canceled by quickshop.
+
 Discord sign-in adopts an existing `users` row by its verified, unique email
 only when that row has no linked account, API key or live session and its
 stored Discord avatar, if it has one, names the same Discord id (quickpay does

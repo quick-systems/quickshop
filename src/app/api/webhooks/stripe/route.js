@@ -492,7 +492,44 @@ async function closeTombstoneSubscription(sub, userId) {
   await getStripe().subscriptions.cancel(sub.id, {}, { idempotencyKey: `quickshop-tombstone-cancel-${sub.id}` });
 }
 
-async function syncSubscription(sub, checkoutUserId) {
+async function refundLatestInvoice(sub) {
+  const invoiceId = idOf(sub.latest_invoice);
+  if (!invoiceId) return null;
+  const stripe = getStripe();
+  const payments = await stripe.invoicePayments.list({ invoice: invoiceId, status: "paid", limit: 10 });
+  let refunded = null;
+  for (const entry of payments?.data ?? []) {
+    const intent = idOf(entry?.payment?.payment_intent);
+    const charge = intent ? null : idOf(entry?.payment?.charge);
+    if ((!intent && !charge) || entry.amount_paid === 0) continue;
+    try {
+      await stripe.refunds.create(
+        { ...(intent ? { payment_intent: intent } : { charge }), reason: "duplicate", metadata: { quickshop: "duplicate_pro_subscription" } },
+        { idempotencyKey: `quickshop-duplicate-pro-refund:${intent || charge}` }
+      );
+    } catch (error) {
+      if (error?.code !== "charge_already_refunded") throw error;
+    }
+    refunded = invoiceId;
+  }
+  return refunded;
+}
+
+async function endDuplicate(sub, keptId) {
+  const refunded = await refundLatestInvoice(sub);
+  if (!TERMINAL_SUBSCRIPTION.has(sub.status)) {
+    await getStripe().subscriptions.cancel(
+      sub.id,
+      { prorate: false, invoice_now: false },
+      { idempotencyKey: `quickshop-duplicate-pro-cancel:${sub.id}` }
+    );
+  }
+  console.error(
+    `duplicate quickshop Pro subscription ${sub.id} canceled${refunded ? `, invoice ${refunded} refunded` : ", nothing to refund"}; ${keptId} stays active`
+  );
+}
+
+async function syncSubscription(sub, checkoutUserId, attempt = 0) {
   const user = await subscriptionUser(sub, checkoutUserId);
   if (!user) return;
   if (user.deletedAt) {
@@ -515,7 +552,10 @@ async function syncSubscription(sub, checkoutUserId) {
       if (error?.code === "resource_missing") return null;
       throw error;
     });
-    if (isActive(current) && isQuickshopPro(current)) return;
+    if (isActive(current) && isQuickshopPro(current)) {
+      await endDuplicate(sub, current.id);
+      return;
+    }
   }
   const written = await prisma.user.updateMany({
     where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId, deletedAt: null },
@@ -527,9 +567,8 @@ async function syncSubscription(sub, checkoutUserId) {
     },
   });
   if (written.count) return;
-  const latest = await subscriptionUser(sub, user.id);
-  if (latest?.deletedAt) await closeTombstoneSubscription(sub, latest.id);
-  else if (latest) throw new Error(`subscription ${sub.id} changed for user ${latest.id} while it was being recorded`);
+  if (attempt < 2) return syncSubscription(sub, user.id, attempt + 1);
+  throw new Error(`subscription ${sub.id} kept racing another change for user ${user.id}; Stripe will retry`);
 }
 
 async function handleSubscriptionStart(event) {
