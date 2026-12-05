@@ -13,7 +13,7 @@ const RETURN_PATHS = [/^\/app\/account$/, /^\/app\/themes\/editor\/[a-z0-9]{8,40
 const DEFAULT_RETURN = "/app/account";
 
 export function submissionsEnabled(env = process.env) {
-  return /^(1|true|yes|on)$/i.test(String(env.THEME_SUBMISSIONS_ENABLED ?? "").trim());
+  return !/^(0|false|no|off)$/i.test(String(env.THEME_SUBMISSIONS_ENABLED ?? "").trim());
 }
 
 function redirectUriOk(value) {
