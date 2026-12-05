@@ -3,6 +3,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { findAccountForUser } from "@/lib/stripe-accounts";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { logRefundFailure, refundAlreadyDone, refundFailureMessage, refundPayment } from "@/lib/refunds";
 
 export const dynamic = "force-dynamic";
 
@@ -34,14 +35,15 @@ export async function POST(request, { params }) {
   if (!seller) return fail("No connected Stripe account for this shop", 409);
 
   try {
-    await getStripe().refunds.create(
-      { payment_intent: order.paymentIntentId, refund_application_fee: true },
-      { stripeAccount: seller }
-    );
+    await refundPayment(getStripe(), {
+      paymentIntentId: order.paymentIntentId,
+      stripeAccount: seller,
+      idempotencyKey: `order-refund-${order.id}`,
+    });
   } catch (e) {
-    if (e?.code !== "charge_already_refunded") {
-      console.error("refund failed:", e);
-      return fail("Stripe could not process the refund", 502);
+    if (!refundAlreadyDone(e)) {
+      logRefundFailure(e, order.id);
+      return fail(refundFailureMessage(e), 502);
     }
   }
 
