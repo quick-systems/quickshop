@@ -62,6 +62,7 @@ export default function ThemeSubmissions() {
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(null);
+  const [requesting, setRequesting] = useState(null);
 
   useEffect(() => {
     if (status === "unauthenticated") signIn("discord", { callbackUrl: "/app/themes/submissions" });
@@ -91,6 +92,24 @@ export default function ThemeSubmissions() {
     setError(null);
     setAttempt((value) => value + 1);
   }, []);
+
+  const requestDeletion = async (item) => {
+    const reason = window.prompt(`Why should ${item.name} be deleted? (optional)`, "");
+    if (reason === null) return;
+    setRequesting(item.id);
+    try {
+      const res = await fetch(`/api/theme-submissions/${encodeURIComponent(item.id)}/deletion`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: reason.trim() || null }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) toast("Could not request deletion", data.message || "Please try again.", { type: "error" });
+      else {
+        setSubmissions((list) => list.map((row) => (row.slug === item.slug ? { ...row, deletion: data.request } : row)));
+        toast("Deletion requested", "A theme admin removes the theme from GitHub and the store.", { type: "success" });
+      }
+    } catch {
+      toast("Could not request deletion", "Please try again.", { type: "error" });
+    }
+    setRequesting(null);
+  };
 
   const refresh = async (item) => {
     setRefreshing(item.id);
@@ -184,6 +203,13 @@ export default function ThemeSubmissions() {
                     <p className="mt-2 text-xs font-medium text-white/40">Your draft is unlocked again. Fix it in the editor and submit a new version.</p>
                   </div>
                 )}
+                {item.deletion && ["pending", "running", "failed"].includes(item.deletion.status) ? (
+                  <p role="status" className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/[0.07] px-3 py-2 text-xs font-medium text-amber-200">
+                    Deletion requested. {item.deletion.status === "pending" ? "Waiting for a theme admin." : item.deletion.status === "running" ? "Removing it from GitHub and the store." : "The removal stopped and a theme admin will retry it."} The theme is hidden from the store meanwhile.
+                  </p>
+                ) : null}
+                {item.deletion?.status === "rejected" ? <p className="mt-3 text-xs font-medium text-white/50">Your deletion request was declined{item.deletion.decisionNote ? `: ${item.deletion.decisionNote}` : "."}</p> : null}
+                {item.deletion?.status === "completed" ? <p className="mt-3 text-xs font-medium text-white/50">This theme was deleted from GitHub and the store, and its slug was released.</p> : null}
                 {item.headChanged && <p className="mt-3 text-xs font-medium text-amber-300">The pull request changed after it was submitted. The reviewers check the new version again.</p>}
                 {item.warnings.length > 0 && <p className="mt-3 text-xs font-medium text-amber-300/90">Note for the reviewers: {item.warnings.join(" ")}</p>}
 
@@ -199,6 +225,11 @@ export default function ThemeSubmissions() {
                       Pull request #{item.prNumber}
                       <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-[10px]" />
                     </a>
+                  )}
+                  {["published", "merged", "publish_failed"].includes(item.status) && !(item.deletion && ["pending", "running", "failed", "completed"].includes(item.deletion.status)) && (
+                    <button type="button" onClick={() => requestDeletion(item)} disabled={requesting === item.id} className={`${smallButton} hover:border-red-500/40 hover:text-red-300`}>
+                      {requesting === item.id ? "Requesting..." : "Request deletion"}
+                    </button>
                   )}
                   {enabled && item.prNumber && (
                     <button type="button" onClick={() => refresh(item)} disabled={refreshing === item.id} className={smallButton}>

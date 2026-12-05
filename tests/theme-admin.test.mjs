@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { after, test } from 'node:test';
 
 import { jsonRequest, load, nextServer } from './helpers/load.mjs';
+import { encodePng } from '../scripts/theme-previews.mjs';
+import { buildManifest, describePng, paletteIdsOf, requiredPreviewFiles, themeSourceHash } from '../src/lib/theme-preview-manifest.js';
 import { bridge, closePrisma, dbSkip, dropUsers, makeUser, testPrisma, uid } from './helpers/db.mjs';
 
 const ADMIN = { id: 'user_admin', name: 'Admin', discordUsername: 'admin', deletedAt: null };
@@ -58,6 +60,8 @@ function memoryDb() {
     theme: [],
     themeSubmission: [],
     themeEvent: [],
+    themeDeletionRequest: [],
+    themePreviewRun: [],
     themeSlug: [{ slug: 'aurora', ownerId: null }, { slug: 'submissions', ownerId: null }],
     themeDraft: [],
     shop: [],
@@ -161,6 +165,26 @@ function memoryDb() {
   return { prisma, tables, touched };
 }
 
+const PREVIEW_PNG = encodePng(400, 300, Buffer.alloc(400 * 300 * 3, 90));
+
+function withPreviews(files) {
+  const out = { ...files };
+  for (const path of Object.keys(files)) {
+    const match = /^themes\/([a-z0-9_-]+)\/theme\.json$/.exec(path);
+    if (!match) continue;
+    const slug = match[1];
+    const themeJson = String(files[path]);
+    const css = files[`themes/${slug}/style.css`] ?? null;
+    const paletteIds = paletteIdsOf(JSON.parse(themeJson));
+    const info = describePng(PREVIEW_PNG);
+    const required = requiredPreviewFiles(paletteIds);
+    const manifest = buildManifest({ slug, paletteIds, sourceHash: themeSourceHash({ themeJson, styleCss: css === null ? null : String(css) }), generatedAt: new Date('2026-12-06T00:00:00Z'), files: new Map(required.map((spec) => [spec.file, info])) });
+    for (const spec of required) out[`themes/${slug}/previews/${spec.file}`] = PREVIEW_PNG;
+    out[`themes/${slug}/previews/manifest.json`] = JSON.stringify(manifest);
+  }
+  return out;
+}
+
 function fakeGithub() {
   const state = {
     pull: {
@@ -190,9 +214,15 @@ function fakeGithub() {
     jwts: [],
     calls: [],
   };
+  const publishMain = (files) => {
+    for (const key of Object.keys(state.files)) if (key.startsWith(`/${UPSTREAM}/${MAIN_SHA}/`)) delete state.files[key];
+    const set = state.noPreviews ? files : withPreviews(files);
+    for (const [path, content] of Object.entries(set)) state.files[`/${UPSTREAM}/${MAIN_SHA}/${path}`] = content;
+  };
   const fakeMerge = (files) => {
     state.pull = { ...state.pull, state: 'closed', merged: true, merged_at: '2026-12-02T08:00:00Z', merge_commit_sha: MERGE_SHA };
     for (const [path, content] of Object.entries(files)) state.files[`/${UPSTREAM}/${MERGE_SHA}/${path}`] = content;
+    publishMain(files);
   };
   const headFiles = () =>
     Object.fromEntries(
@@ -259,12 +289,15 @@ function fakeGithub() {
       state.pull = { ...state.pull, state: 'closed', merged: true, merged_at: '2026-12-02T08:00:00Z', merge_commit_sha: MERGE_SHA };
       for (const key of Object.keys(state.files)) if (key.startsWith(`/${UPSTREAM}/${MERGE_SHA}/`)) delete state.files[key];
       for (const [path, content] of Object.entries(files)) state.files[`/${UPSTREAM}/${MERGE_SHA}/${path}`] = content;
+      publishMain(files);
     },
+    publishMain,
     head(files) {
       for (const [path, content] of Object.entries(files)) state.files[`/${FORK}/${HEAD_SHA}/${path}`] = content;
     },
     publishMergedFiles() {
       for (const [path, content] of Object.entries(headFiles())) state.files[`/${UPSTREAM}/${MERGE_SHA}/${path}`] = content;
+      publishMain(headFiles());
     },
   };
 }
@@ -954,37 +987,42 @@ test('the only theme admin can Approve & Merge their own submission, the old sel
   assert.doesNotMatch(source, /NO_SELF_APPROVAL|selfReview/);
 });
 
-test('admins can release or transfer a claimed slug with a reason, and every change is audited', async () => {
+test('slugs cannot be freed by hand: admins only transfer them, never during an open deletion, and every change is audited', async () => {
   const t = await setup();
   t.db.tables.themeSlug.push({ slug: 'squatted', ownerId: AUTHOR.id, createdAt: new Date() });
   const listed = await json(await t.api.slugs());
   assert.ok(listed.slugs.some((item) => item.slug === 'squatted' && item.ownerId === AUTHOR.id));
   assert.ok(!listed.slugs.some((item) => item.slug === 'aurora'));
 
-  assert.equal((await t.api.slugAction('squatted', { action: 'release_slug' })).status, 400);
-  assert.equal((await t.api.slugAction('squatted', { action: 'release_slug', reason: 'Squatting a brand name' }, {})).status, 403);
-  assert.equal((await t.api.slugAction('aurora', { action: 'release_slug', reason: 'Not allowed here' })).status, 409);
+  for (const body of [{ action: 'release_slug', reason: 'Squatting a brand name' }, { action: 'free_slug', reason: 'Squatting a brand name' }]) {
+    const res = await t.api.slugAction('squatted', body);
+    assert.equal(res.status, 400);
+    assert.match((await json(res)).message, /Unknown action/);
+  }
+  assert.ok(t.db.tables.themeSlug.some((item) => item.slug === 'squatted'));
+  assert.equal((await t.api.slugAction('squatted', { action: 'transfer_slug', toUserId: STRANGER.id, reason: 'Trademark owner asked for it' }, {})).status, 403);
+  assert.equal((await t.api.slugAction('aurora', { action: 'transfer_slug', toUserId: STRANGER.id, reason: 'Not allowed here' })).status, 409);
 
   const live = t.addSubmission({ slug: 'busy-slug', status: 'in_review' });
-  assert.equal((await t.api.slugAction(live.slug, { action: 'release_slug', reason: 'Still in review' })).status, 409);
+  assert.equal((await t.api.slugAction(live.slug, { action: 'transfer_slug', toUserId: STRANGER.id, reason: 'Still in review' })).status, 409);
 
-  let res = await t.api.slugAction('squatted', { action: 'transfer_slug', toUserId: STRANGER.id, reason: 'Trademark owner asked for it' });
+  t.db.tables.themeDeletionRequest.push({ id: 'del00000001', slug: 'squatted', status: 'pending', stage: 'requested' });
+  const blocked = await t.api.slugAction('squatted', { action: 'transfer_slug', toUserId: STRANGER.id, reason: 'During a deletion' });
+  assert.equal(blocked.status, 409);
+  assert.match((await json(blocked)).message, /released automatically/);
+  t.db.tables.themeDeletionRequest.length = 0;
+
+  const res = await t.api.slugAction('squatted', { action: 'transfer_slug', toUserId: STRANGER.id, reason: 'Trademark owner asked for it' });
   assert.equal(res.status, 200);
   assert.equal(t.db.tables.themeSlug.find((item) => item.slug === 'squatted').ownerId, STRANGER.id);
   assert.equal((await t.api.slugAction('squatted', { action: 'transfer_slug', toUserId: GONE.id, reason: 'Deleted account' })).status, 404);
-
-  t.addTheme({ id: 'squatted', source: 'submission' });
-  assert.equal((await t.api.slugAction('squatted', { action: 'release_slug', reason: 'Published already' })).status, 409);
-  t.db.tables.theme.splice(t.db.tables.theme.findIndex((item) => item.id === 'squatted'), 1);
-
-  res = await t.api.slugAction('squatted', { action: 'release_slug', reason: 'Free it for the platform theme' });
-  assert.equal(res.status, 200);
-  assert.ok(!t.db.tables.themeSlug.some((item) => item.slug === 'squatted'));
   const audit = t.db.tables.adminAuditLog.filter((entry) => entry.targetType === 'theme_slug');
-  assert.deepEqual(audit.map((entry) => entry.action), ['transfer_slug', 'release_slug']);
+  assert.deepEqual(audit.map((entry) => entry.action), ['transfer_slug']);
   assert.deepEqual([audit[0].detail.from, audit[0].detail.to, audit[0].detail.reason, audit[0].detail.adminSource], [AUTHOR.id, STRANGER.id, 'Trademark owner asked for it', 'role']);
-  assert.ok(t.db.tables.themeEvent.some((event) => event.action === 'slug_released'));
+  const panel = await readFile(new URL('../src/components/admin/ThemeAdmin.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(panel, /release_slug|Release slug|Free up slug/);
 });
+
 
 after(async () => {
   if (!dbSkip) await closePrisma();
@@ -1012,7 +1050,16 @@ test('database: admin tables, constraints, defaults, seeded slug and the publish
     const id = `sub${Date.now().toString(36)}abcdef`.slice(0, 24);
     const snapshot = subs.submissionTheme(themeData('DB Theme'), { login: 'octo', submissionId: id });
     await db.themeSubmission.create({ data: { id, ownerId: author.id, slug, version: '1.2.0', status: 'in_review', snapshot, validation: { ok: true } } });
-    const lib2 = await load('lib/theme-review.js');
+    const rawMain = {};
+    const lib2 = await load('lib/theme-review.js', {
+      globals: {
+        fetch: async (url) => {
+          const u = new URL(String(url));
+          const body = rawMain[u.pathname];
+          return body === undefined ? new Response('missing', { status: 404 }) : new Response(body);
+        },
+      },
+    });
     const prisma = bridge(db);
     const actor = { id: admin.id };
     const hash = lib2.canonicalTheme(snapshot).hash;
@@ -1034,8 +1081,10 @@ test('database: admin tables, constraints, defaults, seeded slug and the publish
       base: { ref: 'main', repo: { full_name: UPSTREAM, default_branch: 'main' } },
       head: { sha: HEAD_SHA, ref: 'theme/db', repo: { full_name: FORK } },
     };
+    for (const [path, content] of Object.entries(withPreviews(files))) rawMain[`/${UPSTREAM}/${MAIN_SHA}/${path}`] = content;
     const reader = {
       getPull: async () => pull,
+      branchHead: async () => MAIN_SHA,
       readFile: async (repoName, commit, file) => files[file] ?? null,
       checkRuns: async () => [{ name: 'validate', status: 'completed', conclusion: 'success' }],
     };
@@ -1483,3 +1532,40 @@ test('a pull request merged directly on GitHub is published only after its merge
   assert.equal((await json(await open.api.submission(pending.id))).retryPublish, false);
 });
 
+
+test('a merged submission waits for its previews and is published by the pipeline when the preview pull request merges', async () => {
+  const t = await setup();
+  const { row, body } = await mergeable(t);
+  t.github.state.noPreviews = true;
+  const res = await t.api.act(row.id, body);
+  const out = await json(res);
+  assert.equal(res.status, 409);
+  assert.equal(out.code, 'previews_pending');
+  assert.equal(out.merged, true);
+  assert.match(out.message, /previews for this theme are missing/);
+  assert.equal(t.db.tables.themeSubmission[0].status, 'publish_failed');
+  assert.equal(t.db.tables.theme.length, 0);
+
+  t.github.state.noPreviews = false;
+  t.github.publishMain(Object.fromEntries(Object.entries(t.github.state.files).filter(([path]) => path.startsWith(`/${UPSTREAM}/${MERGE_SHA}/`)).map(([path, content]) => [path.slice(`/${UPSTREAM}/${MERGE_SHA}/`.length), content])));
+  t.db.tables.themePreviewRun.push({ id: 'run1', slugs: [row.slug], status: 'pr_open', prNumber: 7, branch: 'theme/night-market-1', createdAt: new Date() });
+  const pipeline = await load('app/api/themes/pipeline/route.js', {
+    env: { ...ENV, THEME_SYNC_SECRET: 'pipe-secret' },
+    mocks: { '@/lib/prisma': { prisma: t.db.prisma }, '@/lib/theme-cache': { forgetThemePages: () => {} } },
+    globals: { fetch: t.github.fetch },
+  });
+  const advance = (secret) => pipeline.POST(jsonRequest(`${ORIGIN}/api/themes/pipeline`, { body: { action: 'advance', pr: 7 }, headers: { authorization: `Bearer ${secret}` } }));
+  assert.equal((await advance('wrong')).status, 401);
+  const done = await advance('pipe-secret');
+  const result = await json(done);
+  assert.equal(done.status, 200, JSON.stringify(result));
+  assert.deepEqual(JSON.parse(JSON.stringify(result.published)), [{ submission: row.id, slug: row.slug, status: 'published' }]);
+  assert.equal(t.db.tables.themeSubmission[0].status, 'published');
+  const theme = t.db.tables.theme.find((item) => item.id === row.slug);
+  assert.equal(theme.previewStatus, 'ready');
+  assert.equal(theme.image, `https://raw.githubusercontent.com/${UPSTREAM}/${MAIN_SHA}/themes/${row.slug}/previews/cover.png`);
+  assert.equal(theme.data.previews.length, 5);
+  assert.equal(theme.data.previews.at(-1).scene, 'mobile');
+  assert.equal(t.db.tables.themePreviewRun[0].status, 'merged');
+  assert.equal(t.github.state.merges.length, 1);
+});
