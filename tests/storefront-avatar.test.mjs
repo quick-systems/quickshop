@@ -51,7 +51,8 @@ test('the avatar proxy rejects anything that is not a Java nickname without call
   assert.equal(app.calls.length, 0);
 });
 
-test('the avatar proxy only passes through small real PNG responses', async () => {
+test('the avatar proxy only passes through small real PNG responses and falls back to the default avatar', async () => {
+  const { DEFAULT_AVATAR } = await load('lib/mc-avatar.js');
   const cases = [
     () => new Response(JPEG, { headers: { 'content-type': 'image/jpeg' } }),
     () => new Response('<svg/>', { headers: { 'content-type': 'image/svg+xml' } }),
@@ -64,7 +65,7 @@ test('the avatar proxy only passes through small real PNG responses', async () =
       return new Response(big, { headers: { 'content-type': 'image/png' } });
     },
     () => new Response(null, { status: 302, headers: { location: 'https://evil.test/a.png' } }),
-    () => new Response(PNG, { status: 500, headers: { 'content-type': 'image/png' } }),
+    () => new Response(PNG, { status: 403, headers: { 'content-type': 'image/png' } }),
     () => {
       throw new Error('timeout');
     },
@@ -72,10 +73,27 @@ test('the avatar proxy only passes through small real PNG responses', async () =
   for (const [index, reply] of cases.entries()) {
     const app = await avatar(reply);
     const { res, bytes } = await app.get('Steve');
-    assert.equal(res.status, 404, `case ${index}`);
-    assert.equal(bytes.byteLength, 0, `case ${index}`);
-    assert.match(res.headers.get('cache-control'), /max-age=300/, `case ${index}`);
+    assert.equal(res.status, 200, `case ${index}`);
+    assert.equal(res.headers.get('content-type'), 'image/png', `case ${index}`);
+    assert.deepEqual(Array.from(bytes), Array.from(DEFAULT_AVATAR), `case ${index}`);
+    assert.match(res.headers.get('cache-control'), /^public, max-age=300$/, `case ${index}`);
+    assert.deepEqual(app.calls.map((c) => c.url), ['https://mc-heads.net/avatar/Steve/40', 'https://minotar.net/helm/Steve/40'], `case ${index}`);
   }
+  assert.deepEqual(Array.from(DEFAULT_AVATAR.subarray(0, 4)), [0x89, 0x50, 0x4e, 0x47]);
+});
+
+test('the avatar proxy uses minotar when mc-heads refuses the server', async () => {
+  const app = await avatar((url) =>
+    url.startsWith('https://mc-heads.net/')
+      ? new Response('blocked', { status: 403, headers: { 'content-type': 'text/html' } })
+      : new Response(PNG, { headers: { 'content-type': 'image/png' } })
+  );
+  const { res, bytes } = await app.get('Notch');
+  assert.equal(res.status, 200);
+  assert.deepEqual(Array.from(bytes), Array.from(PNG));
+  assert.match(res.headers.get('cache-control'), /^public, max-age=86400/);
+  assert.deepEqual(app.calls.map((c) => c.url), ['https://mc-heads.net/avatar/Notch/40', 'https://minotar.net/helm/Notch/40']);
+  assert.equal(app.calls[1].init.redirect, 'manual');
 });
 
 test('the storefront points top buyer avatars at the same-origin proxy and skips invalid nicknames', async () => {
