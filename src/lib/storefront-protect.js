@@ -68,23 +68,23 @@ export function storefrontPalette(theme) {
 }
 
 const text = (color, size) =>
-  `${SHOWN};color:${color}!important;-webkit-text-fill-color:currentColor!important;letter-spacing:normal!important;word-spacing:normal!important;font-size:${size}!important;line-height:1.5!important;text-indent:0!important;position:relative!important;z-index:2!important`;
+  `${SHOWN};color:${color}!important;-webkit-text-fill-color:currentColor!important;letter-spacing:normal!important;word-spacing:normal!important;font-size:${size}!important;line-height:1.5!important;text-indent:0!important;background-image:none!important;box-shadow:none!important;position:relative!important;z-index:2!important`;
 
 export function protectionCss(theme) {
   const p = storefrontPalette(theme);
   const halo = `0 0 2px ${p.bg},0 0 2px ${p.bg},0 0 1px ${p.bg}`;
   const panel = `${BOX_SHOWN};background-color:${p.card}!important;background-image:none!important;color:${p.cardText}!important;-webkit-text-fill-color:currentColor!important;letter-spacing:normal!important`;
-  const control = `${SHOWN};position:relative!important;z-index:2!important;-webkit-text-fill-color:currentColor!important;text-indent:0!important`;
+  const control = `${SHOWN};position:relative!important;z-index:2!important;-webkit-text-fill-color:currentColor!important;text-indent:0!important;box-shadow:none!important`;
   return [
     ".qs-store{visibility:visible!important;opacity:1!important;transform:none!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;mask-image:none!important;-webkit-mask-image:none!important}",
     ".qs-store>.qs-wrap{position:relative!important;z-index:0!important;isolation:isolate!important;transform:none!important;filter:none!important;opacity:1!important;visibility:visible!important}",
     `${LAYER}{display:block!important;position:relative!important;z-index:1!important;isolation:isolate!important;${SHOWN};font-family:${p.font}!important;max-width:1100px;margin:0 auto;padding:0 24px;width:100%;min-width:0;overflow:visible!important}`,
     `${LAYER}>.qs-portal{display:block!important;position:static!important;${SHOWN}}`,
-    `${LAYER}>.qs-footer{${BOX_SHOWN};opacity:1!important;transform:none!important;filter:none!important;position:static!important;z-index:auto!important;overflow:visible!important;height:auto!important}`,
+    `${LAYER}>.qs-footer{${BOX_SHOWN};box-shadow:none!important;opacity:1!important;transform:none!important;filter:none!important;position:static!important;z-index:auto!important;overflow:visible!important;height:auto!important}`,
     `.qs-store:not([data-footer="columns"])>.qs-layer>.qs-footer{display:block!important}.qs-store[data-footer="columns"]>.qs-layer>.qs-footer{display:flex!important}`,
     `${LAYER}>.qs-footer>.qs-footer-credit{display:inline!important;${text(p.footerText, "max(12px,1em)")};text-shadow:${halo}!important}`,
     `${LAYER}>.qs-footer>.qs-footer-credit>a{display:inline!important;${text(p.footerLink, "max(12px,1em)")};text-shadow:${halo}!important}`,
-    `${LAYER}>.qs-footer>.qs-footer-legal{display:flex!important;flex-wrap:wrap!important;${SHOWN};position:relative!important;z-index:2!important;height:auto!important;max-height:none!important;overflow:visible!important}`,
+    `${LAYER}>.qs-footer>.qs-footer-legal{display:flex!important;flex-wrap:wrap!important;${SHOWN};position:relative!important;z-index:3!important;background-color:${p.bg}!important;background-image:none!important;box-shadow:none!important;height:auto!important;max-height:none!important;overflow:visible!important}`,
     `${LAYER}>.qs-footer>.qs-footer-legal>.qs-footer-legal-link{display:inline!important;${text(p.footerLink, "max(12px,1em)")};text-decoration:underline!important;text-shadow:${halo}!important}`,
     `${LAYER} .qs-overlay{display:flex!important;position:fixed!important;inset:0!important;z-index:50!important;${BOX_SHOWN};opacity:1!important;transform:none!important;filter:none!important}`,
     `${LAYER} .qs-drawer-wrap{display:flex!important;position:fixed!important;inset:0!important;z-index:60!important;${BOX_SHOWN};opacity:1!important;transform:none!important;filter:none!important}`,
@@ -93,10 +93,10 @@ export function protectionCss(theme) {
     `${LAYER} .qs-modal h3,${LAYER} .qs-drawer h3{display:block!important;${SHOWN};color:${p.cardText}!important;-webkit-text-fill-color:currentColor!important}`,
     `${LAYER} .qs-modal>p:not(.qs-buyer-notice):not(.qs-err){display:block!important;${text(p.cardMuted, "13px")};background-color:${p.card}!important;text-shadow:none!important}`,
     `${LAYER} .qs-modal .qs-err{display:block!important;${text(p.danger, "13px")};background-color:${p.card}!important;text-shadow:none!important}`,
-    `${LAYER} .qs-modal .qs-buyer-notice{display:block!important;${text(p.cardMuted, "12px")};background-color:${p.card}!important;text-shadow:none!important;height:auto!important;max-height:none!important;overflow:visible!important}`,
+    `${LAYER} .qs-modal .qs-buyer-notice{display:block!important;${text(p.cardMuted, "12px")};z-index:3!important;background-color:${p.card}!important;text-shadow:none!important;height:auto!important;max-height:none!important;overflow:visible!important}`,
     `${LAYER} .qs-modal .qs-buyer-notice a{display:inline!important;${text(p.cardLink, "12px")};text-decoration:underline!important;text-shadow:none!important}`,
     `${LAYER} .qs-modal .qs-input{display:block!important;${control};color:${p.cardText}!important}`,
-    `${LAYER} .qs-modal-actions{display:flex!important;${SHOWN};position:relative!important;z-index:2!important;height:auto!important;max-height:none!important;overflow:visible!important}`,
+    `${LAYER} .qs-modal-actions{display:flex!important;${SHOWN};position:relative!important;z-index:2!important;box-shadow:none!important;height:auto!important;max-height:none!important;overflow:visible!important}`,
     `${LAYER} .qs-modal-actions>button,${LAYER} .qs-drawer>button{display:inline-block!important;${control}}`,
     `${LAYER} .qs-modal-actions>button:disabled{opacity:.5!important}`,
     `${LAYER} .qs-drawer .qs-line{display:flex!important;${BOX_SHOWN};color:${p.cardText}!important;-webkit-text-fill-color:currentColor!important;letter-spacing:normal!important}`,

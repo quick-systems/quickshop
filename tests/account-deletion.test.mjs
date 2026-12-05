@@ -48,6 +48,7 @@ async function route({
         return [{ result: executeResult }];
       }
       if (sql.includes('account_deletion_record_failure')) return [{ id: 'adel_failed' }];
+      if (sql.includes('UPDATE "quicksystems"."account_deletions"')) return [{ id: values[1] }];
       throw new Error(`unexpected sql ${sql}`);
     },
   };
@@ -94,6 +95,7 @@ function post(body, { origin = 'https://quickshop.example', cookie = '__Secure-n
 }
 
 const executed = (calls) => calls.sql.filter((entry) => entry.sql.includes('account_deletion_execute'));
+const revocations = (calls) => calls.sql.filter((entry) => entry.sql.includes('UPDATE "quicksystems"."account_deletions"'));
 
 test('cross-site deletion requests are refused before anything else runs', async () => {
   for (const options of [{ origin: 'https://evil.example' }, { origin: 'null' }, { origin: null }, { origin: null, fetchSite: 'cross-site' }]) {
@@ -166,7 +168,11 @@ test('a confirmed deletion revokes with the issuing app and runs the shared SQL 
   assert.ok(calls.fetch.every((call) => call.url === 'https://discord.com/api/oauth2/token/revoke'));
   const [call] = executed(calls);
   assert.deepEqual(call.values.slice(0, 2), [USER.id, 'quickshop']);
-  assert.deepEqual(JSON.parse(call.values[2]).results.map((result) => [result.app, result.status]), [['quickshop', 'revoked'], ['quickpay', 'revoked']]);
+  assert.equal(JSON.parse(call.values[2]).status, 'pending');
+  const [recorded] = revocations(calls);
+  assert.ok(calls.sql.indexOf(call) < calls.sql.indexOf(recorded));
+  assert.deepEqual(JSON.parse(recorded.values[0]).results.map((result) => [result.app, result.status]), [['quickshop', 'revoked'], ['quickpay', 'revoked']]);
+  assert.equal(JSON.stringify(calls.sql).includes('rt_shop'), false);
   assert.deepEqual(calls.limits.map((limit) => [limit.key, limit.opts?.failClosed]), [[`account-deletion:${USER.id}`, true]]);
   assert.deepEqual(JSON.parse(JSON.stringify(calls.stripe)), [{ accountId: 'acct_bob', params: { metadata: { quickpay_user: '', quickshop_user: '' } } }]);
 });
@@ -175,11 +181,23 @@ test('Discord being down or rejecting the token never blocks the deletion', asyn
   for (const fetchImpl of [async () => { throw new Error('ECONNRESET'); }, async () => new Response('', { status: 500 })]) {
     const { mod, calls } = await route({ fetchImpl });
     assert.equal((await mod.POST(post({ confirm: PHRASE }))).status, 200);
-    assert.equal(JSON.parse(executed(calls)[0].values[2]).results[0].status, 'failed');
+    assert.equal(JSON.parse(revocations(calls)[0].values[0]).results[0].status, 'failed');
   }
   const unconfigured = await route({ env: { NEXTAUTH_URL: ENV.NEXTAUTH_URL } });
   assert.equal((await unconfigured.mod.POST(post({ confirm: PHRASE }))).status, 200);
   assert.equal(unconfigured.calls.fetch.length, 0);
+});
+
+test('Discord tokens are revoked only after the deletion succeeded, never when it is blocked or fails', async () => {
+  const blocked = await route({ executeResult: { status: 'blocked', blockers: [{ code: 'shops' }] } });
+  assert.equal((await blocked.mod.POST(post({ confirm: PHRASE }))).status, 409);
+  assert.equal(blocked.calls.fetch.length, 0);
+  assert.equal(revocations(blocked.calls).length, 0);
+
+  const failed = await route({ executeError: new Error('could not serialize access') });
+  assert.equal((await failed.mod.POST(post({ confirm: PHRASE }))).status, 500);
+  assert.equal(failed.calls.fetch.length, 0);
+  assert.equal(failed.calls.sql.find((entry) => entry.sql.includes('account_deletion_record_failure')).values[3], 'null');
 });
 
 test('running the deletion again is a no-op success', async () => {

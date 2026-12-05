@@ -88,8 +88,9 @@ test('flag on: every route renders v2 with the version, date and a PL/EN switch'
   ]) {
     const polish = await render(route.default({ searchParams: query() }));
     assert.ok(texts(polish).includes(pl), slug);
-    assert.match(texts(polish), /Wersja\s*:\s*2026-12-01/);
-    assert.match(texts(polish), /Data\s*:\s*2026-12-01/);
+    assert.match(texts(polish), /Wersja\s*:\s*2026-12-05/);
+    assert.match(texts(polish), /Data\s*:\s*2026-12-05/);
+    assert.doesNotMatch(texts(polish), /PROJEKT: dokument nie jest jeszcze obowiązujący/);
     assert.ok(hrefs(polish).includes(`/${slug}?lang=en`), slug);
     assert.ok(hrefs(polish).includes('/cookies?lang=pl'), slug);
     const english = await render(route.default({ searchParams: query({ lang: 'en' }) }));
@@ -97,7 +98,7 @@ test('flag on: every route renders v2 with the version, date and a PL/EN switch'
     assert.ok(hrefs(english).includes(`/${slug}?lang=pl`), slug);
     const metadata = await route.generateMetadata({ searchParams: query({ lang: 'en' }) });
     assert.equal(metadata.title, `${en} • quickshop`);
-    assert.deepEqual(host(metadata.robots), { index: false, follow: false });
+    assert.equal(metadata.robots, undefined);
   }
   assert.ok(texts(await render(p.cookies.default({ searchParams: query() }))).includes('cookie-settings'));
 });
@@ -124,7 +125,20 @@ test('the footer adds the new legal links only when the flag is on', async () =>
 
 test('quickshop ignores the legal flag in production while documents are DRAFT or carry the owner marker, unless overridden', async () => {
   const errors = [];
-  const flag = await load('lib/legal-flag.js', { globals: { console: { error: (message) => errors.push(String(message)), log() {}, warn() {} } } });
+  const console = { error: (message) => errors.push(String(message)), log() {}, warn() {} };
+  const real = await load('lib/legal-flag.js', { globals: { console } });
+  assert.deepEqual(Array.from(real.legalDraftReasons()), []);
+  assert.equal(real.legalPublished({ LEGAL_V2_PUBLISHED: 'true', NODE_ENV: 'production' }), true);
+  assert.equal(real.legalPublished({ NODE_ENV: 'production' }), false);
+  assert.equal(errors.length, 0);
+  const content = await load('content/legal-v2/index.js');
+  const draft = {
+    ...content,
+    DOCUMENTS: Object.fromEntries(Object.entries(content.DOCUMENTS).map(([id, doc]) => [id, { ...doc, status: 'DRAFT' }])),
+    legalText: () => ({ privacy: { title: 'OWNER CONFIRMATION REQUIRED: address' } }),
+  };
+  const flag = await load('lib/legal-flag.js', { globals: { console }, mocks: { '@/content/legal-v2': draft } });
+  assert.equal(flag.legalDraftReasons().length, 2);
   assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: 'true', NODE_ENV: 'production' }), false);
   assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: 'true', NODE_ENV: 'production', LEGAL_V2_ALLOW_DRAFT: 'true' }), true);
   assert.equal(flag.legalPublished({ LEGAL_V2_PUBLISHED: 'true' }), true);
