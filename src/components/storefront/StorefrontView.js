@@ -23,6 +23,7 @@ export function renderStorefront({
   legal = false,
 }) {
   const { sections, catalog } = look;
+  const font = typeof look.font === "string" && /^\/fonts\/[a-z0-9-]+\.woff2$/.test(look.font) ? look.font : null;
 
   const renderSection = (section) => {
     switch (section) {
@@ -84,6 +85,7 @@ export function renderStorefront({
 
   return (
     <div className={look.className} {...look.attributes}>
+      {font && <link rel="preload" href={font} as="font" type="font/woff2" crossOrigin="anonymous" />}
       <style dangerouslySetInnerHTML={{ __html: look.css }} />
       <div className="qs-wrap">
         <header className="qs-header">

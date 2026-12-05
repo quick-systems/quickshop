@@ -10,6 +10,7 @@ import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { pendingCheckouts } from "@/lib/pending-checkouts";
 import { isOffered } from "@/lib/theme-public";
 import { cleanShopName, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
+import { hasPalette, themeFromData } from "@/lib/theme-schema";
 
 const MAX_LOGO_LENGTH = 500;
 
@@ -37,6 +38,7 @@ export async function GET(request, { params }) {
       name: true,
       logo: true,
       theme: true,
+      themePalette: true,
       currency: true,
       game: true,
       networkIp: true,
@@ -97,7 +99,7 @@ export async function PATCH(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, ownerId: true });
+  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, themePalette: true, ownerId: true });
   if (!current) return fail("Unknown shop", 404);
 
   let body;
@@ -122,13 +124,15 @@ export async function PATCH(request, { params }) {
     data.logo = logo;
     if (data.logo !== current.logo) oldLogo = current.logo;
   }
-  if (body?.theme !== undefined) {
-    if (body.theme !== null && typeof body.theme !== "string") return fail("Unknown theme", 404);
-    const themeId = body.theme?.trim() || null;
+  if (body?.theme !== undefined || body?.themePalette !== undefined) {
+    if (body.theme !== undefined && body.theme !== null && typeof body.theme !== "string") return fail("Unknown theme", 404);
+    if (body.themePalette !== undefined && body.themePalette !== null && typeof body.themePalette !== "string") return fail("Unknown palette");
+    const themeId = body.theme !== undefined ? body.theme?.trim() || null : current.theme;
     if (current.ownerId !== user.id) return fail("Only the shop owner can change the theme", 403);
 
+    let theme = null;
     if (themeId) {
-      const theme = await prisma.theme.findUnique({
+      theme = await prisma.theme.findUnique({
         where: { id: themeId },
         select: { id: true, proOnly: true, data: true, status: true, visibility: true },
       });
@@ -139,8 +143,22 @@ export async function PATCH(request, { params }) {
       }
     }
 
-    data.theme = themeId;
-    if (themeId) data.onboardingCompleted = true;
+    const definition = theme ? themeFromData(theme.data) : null;
+    let palette = null;
+    if (body.themePalette !== undefined) {
+      palette = body.themePalette?.trim() || null;
+      if (palette === "default") palette = null;
+      if (palette && (!definition || !hasPalette(definition, palette))) return fail("Unknown palette", 404);
+    } else if (themeId === current.theme || (definition && hasPalette(definition, current.themePalette))) {
+      palette = current.themePalette ?? null;
+    }
+
+    if (body.theme !== undefined) {
+      data.theme = themeId;
+      if (themeId) data.onboardingCompleted = true;
+    }
+    if (palette !== (current.themePalette ?? null)) data.themePalette = palette;
+    else if (body.theme === undefined) data.themePalette = palette;
   }
   let convertFrom = null;
   if (body?.currency !== undefined) {
@@ -160,7 +178,7 @@ export async function PATCH(request, { params }) {
   const shop = await prisma.shop.update({
     where: { id },
     data,
-    select: { id: true, name: true, logo: true, theme: true, currency: true, networkIp: true },
+    select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, networkIp: true },
   });
 
   if (oldLogo) await releaseShopUpload(oldLogo, id);

@@ -1,4 +1,4 @@
-import { SECTION_IDS } from "@/lib/theme-contract";
+import { DEFAULT_PALETTE_ID, MAX_PALETTES, SECTION_IDS } from "@/lib/theme-contract";
 
 export const HISTORY_LIMIT = 100;
 export const COALESCE_MS = 800;
@@ -24,7 +24,11 @@ export const COLOR_FIELDS = [
   { key: "success", label: "Success" },
   { key: "warning", label: "Warning" },
   { key: "danger", label: "Danger" },
+  { key: "elevated", label: "Raised surfaces", optional: true, hint: "Dialogs, cart and sticky header. Empty uses Cards." },
+  { key: "focus", label: "Focus ring", optional: true, hint: "Keyboard focus outline. Empty uses Accent highlight." },
 ];
+
+export const PALETTE_SWATCH = ["bg", "card", "fg", "accent", "accent2"];
 
 export const FONT_LABELS = {
   system: "System",
@@ -34,7 +38,26 @@ export const FONT_LABELS = {
   serif: "Serif",
   mono: "Monospace",
   geist: "Geist",
+  editorial: "Editorial serif",
+  grotesk: "Grotesk",
+  condensed: "Condensed",
+  slab: "Slab",
+  technical: "Technical mono",
+  pixel: "Pixel",
 };
+
+export const MOTION_LABELS = { none: "None", subtle: "Subtle", lively: "Lively" };
+
+export function newPalette(theme) {
+  const taken = new Set([DEFAULT_PALETTE_ID, ...(Array.isArray(theme?.palettes) ? theme.palettes.map((palette) => palette?.id) : [])]);
+  let n = (Array.isArray(theme?.palettes) ? theme.palettes.length : 0) + 2;
+  while (taken.has(`palette-${n}`) && n < MAX_PALETTES + 100) n++;
+  const scheme = theme?.tokens?.palette?.scheme === "light" ? "dark" : "light";
+  const colors = scheme === "light"
+    ? { bg: "#f7f7fa", fg: "#14141a", muted: "#5b5b66", card: "#ffffff", border: "rgba(20,20,26,.12)" }
+    : { bg: "#0b0b0f", fg: "#ffffff", muted: "#9a9aa6", card: "#15151b", border: "rgba(255,255,255,.08)" };
+  return { id: `palette-${n}`, name: `Palette ${n}`, scheme, colors };
+}
 
 export const DEVICES = [
   { key: "desktop", label: "Desktop", width: null },

@@ -19,6 +19,7 @@ export async function GET() {
       name: true,
       logo: true,
       theme: true,
+      themePalette: true,
       currency: true,
       game: true,
       ownerId: true,

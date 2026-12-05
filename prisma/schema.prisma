@@ -161,6 +161,7 @@ model Shop {
   name     String
   logo     String?
   theme    String?
+  themePalette String?
   currency Currency @default(PLN)
   game     Game     @default(MINECRAFT)
 

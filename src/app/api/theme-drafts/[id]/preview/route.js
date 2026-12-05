@@ -4,6 +4,7 @@ import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { sameOrigin } from "@/lib/same-origin";
 import { storefrontLook } from "@/lib/storefront-look";
 import { readJson, reviewTheme, validDraftId } from "@/lib/theme-drafts";
+import { applyPalette } from "@/lib/theme-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -32,5 +33,6 @@ export async function POST(request, { params }) {
       { status: review.tooLarge ? 413 : 400, headers: { "Cache-Control": "no-store" } }
     );
   }
-  return ok({ look: storefrontLook(review.theme) }, { headers: { "Cache-Control": "no-store" } });
+  const palette = typeof parsed.body.palette === "string" ? parsed.body.palette.slice(0, 24) : null;
+  return ok({ look: storefrontLook(applyPalette(review.theme, palette)) }, { headers: { "Cache-Control": "no-store" } });
 }
