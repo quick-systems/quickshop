@@ -163,3 +163,20 @@ test('every client call to a legally gated route goes through legalFetch', async
   assert.doesNotMatch(install, /method:\s*"POST"/);
   assert.match(install, /href="\/app\/new"/);
 });
+
+test('theme shadows and backgrounds cannot cover the buyer notice or the legal footer links', async () => {
+  const protect = await load('lib/storefront-protect.js');
+  const css = protect.protectionCss({ tokens: { colors: { bg: '#101010' } } });
+  const rule = (selector) => css.split('\n').find((line) => line.startsWith(selector));
+  const notice = rule('.qs-store>.qs-layer .qs-modal .qs-buyer-notice{');
+  assert.match(notice, /z-index:3!important/);
+  assert.match(notice, /box-shadow:none!important/);
+  assert.match(notice, /background-image:none!important/);
+  assert.match(rule('.qs-store>.qs-layer .qs-modal-actions{'), /box-shadow:none!important/);
+  const legal = rule('.qs-store>.qs-layer>.qs-footer>.qs-footer-legal{');
+  assert.match(legal, /z-index:3!important/);
+  assert.match(legal, /background-color:#101010!important/);
+  assert.match(legal, /box-shadow:none!important/);
+  assert.match(rule('.qs-store>.qs-layer>.qs-footer>.qs-footer-legal>.qs-footer-legal-link{'), /box-shadow:none!important/);
+  assert.match(rule('.qs-store>.qs-layer .qs-modal-actions>button,'), /box-shadow:none!important/);
+});

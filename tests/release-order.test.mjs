@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { test } from 'node:test';
 
-const NEEDED = '20261126070000_plugin_claim_token';
+const NEEDED = '20261205100000_plugin_key_hashes';
 
 test('the release checks say which quickpay migrations must be applied before this version is deployed', async () => {
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');

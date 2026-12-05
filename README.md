@@ -118,6 +118,13 @@ Migrations live in the [quickpay](https://github.com/quick-systems/quickpay)
 repo, since both apps share the `quicksystems` schema. Apply them from there
 with `node scripts/migrate.mjs`.
 
+The Prisma CLI in this repo never reads `.env.local`, `DATABASE_URL` or
+`DIRECT_URL`. `npx prisma validate` and `npx prisma generate` work offline, and
+any command that needs a database refuses to run unless
+`QUICKSHOP_PRISMA_CLI_DATABASE_URL` is set for that one command. This schema
+does not model every quickpay table, so never run `prisma db push` or
+`prisma migrate` from here.
+
 Every environment variable is documented in [`.env.example`](.env.example).
 R2 and SMTP are optional: leaving them blank disables uploads and the deletion
 confirmation email respectively.
@@ -129,14 +136,24 @@ CA. `DATABASE_SSL=disable` is the only opt-out and is meant for a trusted
 private network. Local hosts and Unix sockets connect as the URL says. The rules
 match quickpay's `src/lib/database-config.mjs`.
 
+## Monitoring
+
+`GET /api/health` answers 200 `{"status":"ok"}` when a `SELECT 1` against the
+database finishes within about 2 seconds, and 503 `{"status":"degraded"}`
+otherwise. It never returns versions, settings or error details, and it is never
+cached. Point any external HTTP uptime monitor at it (for example every minute,
+alerting on anything but 200), and use the Vercel runtime logs for errors.
+
 ## Release checks
 
 Apply the quickpay migrations first. This version reads columns and calls SQL
 functions that only exist after quickpay's migrations up to and including
-`20261126070000_plugin_claim_token` (`users.deletedAt`, `deletionRequestedAt`
+`20261205100000_plugin_key_hashes` (`users.deletedAt`, `deletionRequestedAt`
 and `stripeSubscriptionStatus`, `sessions.createdAt`, `orders.claimToken` and
 the dispute columns, `shop_invites.discordUserId`, `promo_code_reservations`,
-and the `account_deletion_*` and `account_data_export` functions). Run
+the legal, theme draft, GitHub and admin tables, `credentials.keyHash`,
+`keyPrefix` and `shopId`, and the `account_deletion_*` and
+`account_data_export` functions). Run
 `node scripts/migrate.mjs` in quickpay, confirm
 `node scripts/migrate.mjs --status` reports nothing pending, and only then
 deploy quickshop. Deployed before them, every signed-in API route, the plugin
