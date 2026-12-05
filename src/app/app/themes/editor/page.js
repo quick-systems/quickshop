@@ -15,7 +15,7 @@ import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, focusRing
 import { STATUS_LABELS } from "@/lib/submission-status";
 import { coverPreview } from "@/lib/theme-catalog";
 
-const STATUS_TONES = { draft: "free", submitted: "info", in_review: "warning", approved: "success", rejected: "danger", published: "pro", withdrawn: "muted" };
+const STATUS_TONES = { draft: "free", submitted: "info", in_review: "warning", approved: "success", merging: "success", merged: "success", merge_failed: "warning", publishing: "success", publish_failed: "success", rejected: "danger", published: "pro", withdrawn: "muted" };
 
 const updated = (value) => {
   const date = new Date(value);

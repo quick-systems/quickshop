@@ -8,8 +8,8 @@ import { reviewTheme } from "@/lib/theme-drafts";
 import { defaults, themeFromData } from "@/lib/theme-schema";
 
 export const DEFAULT_SUBMISSIONS_REPO = "quick-systems/quickshop-themes";
-export const SUBMISSION_STATUSES = ["submitted", "in_review", "approved", "rejected", "published", "withdrawn", "error"];
-export const LIVE_STATUSES = ["submitted", "in_review", "approved", "published"];
+export const SUBMISSION_STATUSES = ["submitted", "in_review", "approved", "merging", "merged", "merge_failed", "publishing", "publish_failed", "rejected", "published", "withdrawn", "error"];
+export const LIVE_STATUSES = ["submitted", "in_review", "approved", "merging", "merged", "merge_failed", "publishing", "publish_failed", "published"];
 export const PR_STATES = ["open", "closed", "merged"];
 export const RESERVED_SLUGS = ["aurora", "midnight", "sakura", "daylight", "neon", "blocky", "ink", "kingdom", "cyber", "grove", "lagoon", "nebula", "obsidian", "editor", "submissions"];
 export const STALE_LOCK_MS = 10 * 60 * 1000;
