@@ -2,15 +2,13 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, ok } from "@/lib/api";
 import { keptOrdersForOwner } from "@/lib/orders";
 
-/** How much recent history the dashboard summarises. */
 const WINDOW_DAYS = 30;
 
-/** Replaces users/stats.php. Identity comes from the session, not a query param. */
 export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
 
-  const [shops, sharedShops, orderAgg, refundAgg, recentRows] = await Promise.all([
+  const [shops, sharedShops, orderAgg, refundAgg, recentRows, earnedRows] = await Promise.all([
     prisma.shop.count({ where: { ownerId: user.id } }),
     prisma.shopMember.count({ where: { userId: user.id } }).catch(() => 0),
     prisma.order.aggregate({
@@ -34,6 +32,9 @@ export async function GET() {
         AND o."refundedAt" IS NULL
         AND o."createdAt" >= now() - ${`${WINDOW_DAYS * 2} days`}::interval
       GROUP BY 1, 2`.catch(() => []),
+    prisma.order
+      .groupBy({ by: ["currency"], where: keptOrdersForOwner(user.id), _sum: { price: true } })
+      .catch(() => []),
   ]);
 
   return ok({
@@ -45,11 +46,19 @@ export async function GET() {
       products_sold: orderAgg._count,
       orders: orderAgg._count,
       earned: Number(orderAgg._sum.price ?? 0),
+      earned_by_currency: earnedByCurrency(earnedRows),
       refunded_orders: refundAgg._count,
       refunded: Number(refundAgg._sum.price ?? 0),
     },
     last30: summarise(recentRows),
   });
+}
+
+function earnedByCurrency(rows) {
+  return (Array.isArray(rows) ? rows : [])
+    .map((row) => ({ currency: String(row.currency), amount: Math.round(Number(row._sum?.price ?? 0) * 100) / 100 }))
+    .filter((row) => row.amount > 0)
+    .sort((a, b) => b.amount - a.amount || a.currency.localeCompare(b.currency));
 }
 
 function summarise(rows) {
@@ -95,7 +104,6 @@ function summarise(rows) {
     };
   }
 
-  // One bucket per day, so the chart has a continuous axis even on quiet weeks.
   const series = dayKeys.map((day) => {
     const hit = primary.days.get(day);
     return { day, total: hit?.total ?? 0, count: hit?.count ?? 0 };
@@ -122,7 +130,6 @@ function summarise(rows) {
   };
 }
 
-/** UTC day keys, oldest first, ending today. */
 function lastDays(count) {
   const days = [];
   const today = new Date();

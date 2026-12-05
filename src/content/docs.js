@@ -108,6 +108,8 @@ export const DOCS = [
     blocks: [
       { type: "p", text: "When a player pays, quickshop records the order. The plugin claims undelivered orders for your shop, runs each product's action on the server, and marks the order delivered so it never runs twice." },
       { type: "p", text: "If your server is offline when someone buys, the order waits. It is delivered the next time the plugin polls." },
+      { type: "p", text: "Each claim carries a claim token that the plugin saves before it asks. quickshop stores the token with the delivered order, so if the answer gets lost on the way, the plugin asks again with the same token and still runs the order exactly once. Another server, or a claim without the token, is told the order was already delivered." },
+      { type: "note", text: "The plugin reads orders in pages of up to 50 and at most 512 KiB. An order too large for one page is listed without its commands and is never claimed by the plugin, so deliver it by hand. The orders behind it are delivered as usual." },
     ],
   },
   {

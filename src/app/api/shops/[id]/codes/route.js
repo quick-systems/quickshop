@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { parseNewCode } from "@/lib/promo-code-form";
 
-/** Replaces codes/get_all.php. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -27,7 +27,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Creating promo codes was missing from the PHP dashboard entirely. */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -42,13 +41,9 @@ export async function POST(request, { params }) {
     return fail("Body must be JSON");
   }
 
-  const code = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
-  if (!code) return fail("Give the code a name");
-
-  const discount = Number(body?.discount);
-  if (!Number.isInteger(discount) || discount < 1 || discount > 100) {
-    return fail("Discount must be between 1 and 100");
-  }
+  const parsed = parseNewCode(body);
+  if (parsed.error) return fail(parsed.error);
+  const { code, discount, usageLimit } = parsed;
 
   const existing = await prisma.promoCode.findFirst({ where: { shopId: id, code }, select: { id: true } });
   if (existing) return fail("That code already exists in this shop", 409);
@@ -58,9 +53,9 @@ export async function POST(request, { params }) {
       shopId: id,
       code,
       discountPercent: discount,
-      usageLimit: Number.isInteger(body?.usageLimit) ? body.usageLimit : null,
+      usageLimit,
     },
-    select: { id: true, code: true, discountPercent: true },
+    select: { id: true, code: true, discountPercent: true, usageLimit: true, usedCount: true, expiresAt: true },
   });
 
   return ok({ code: created }, { status: 201 });

@@ -15,7 +15,7 @@ export async function requireUser() {
   if (!session?.user?.id) return { error: fail("Not signed in", 401) };
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id } });
-  if (!user) return { error: fail("Not signed in", 401) };
+  if (!user || user.deletedAt) return { error: fail("Not signed in", 401) };
 
   return { user };
 }
@@ -24,10 +24,8 @@ export async function requireShop(shopId, userId, select) {
   return findManageableShop(shopId, userId, select);
 }
 
-/** Loads a shop only when the signed-in user owns it outright. */
 export async function requireOwnedShop(shopId, userId, select) {
   return findOwnedShop(shopId, userId, select);
 }
 
-/** Decimal columns come back as Prisma Decimal; the UI wants numbers. */
 export const toNumber = (value) => (value == null ? null : Number(value));

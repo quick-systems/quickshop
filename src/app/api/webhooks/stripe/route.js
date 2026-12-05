@@ -1,8 +1,35 @@
 import { prisma } from "@/lib/prisma";
-import { constructWebhookEvent, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
+import { constructWebhookEvent, getBaseUrl, getStripe, isStripeConfigured, isWebhookConfigured } from "@/lib/stripe";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { formatMoney } from "@/lib/currencies";
-import { renderReceipt } from "@/lib/email-templates";
+import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
+import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
+import { cartServerIp, heldServerIp } from "@/lib/order-routing";
+import { isQuickshopPro } from "@/lib/pro-plan";
+
+const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
+const CLOSED_DISPUTE = new Set(["won", "lost", "warning_closed"]);
+const ORDER_STATE = {
+  id: true,
+  delivered: true,
+  refundedAt: true,
+  disputeId: true,
+  disputedAt: true,
+  disputeClosedAt: true,
+};
+
+const ORDER_NOTICE = {
+  shopId: true,
+  productName: true,
+  nickname: true,
+  price: true,
+  currency: true,
+};
+
+const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
+const shortText = (value) => (typeof value === "string" && value ? value.slice(0, 64) : null);
+const disputeOutcome = (status) => (status === "won" ? "won" : status === "lost" ? "lost" : "other");
+const disputeTime = (dispute) => (Number.isFinite(dispute?.created) ? new Date(dispute.created * 1000) : new Date());
 
 export async function POST(request) {
   if (!isStripeConfigured()) return new Response("Payments are not configured", { status: 503 });
@@ -30,15 +57,32 @@ export async function POST(request) {
         else if (session.mode === "payment" && session.payment_status === "paid") await recordOrder(event);
       }
     } else if (
+      event.account && (
+        event.type === "checkout.session.expired" ||
+        event.type === "checkout.session.async_payment_failed"
+      )
+    ) {
+      await releaseCheckoutCode(event);
+    } else if (
       !event.account && (
         event.type === "customer.subscription.updated" ||
         event.type === "customer.subscription.deleted"
       )
     ) {
       await handleSubscriptionChange(event);
+    } else if (event.account && event.type === "charge.refunded") {
+      await handleRefund(event);
+    } else if (
+      event.account && (
+        event.type === "charge.dispute.created" ||
+        event.type === "charge.dispute.updated"
+      )
+    ) {
+      await handleDisputeOpen(event);
+    } else if (event.account && event.type === "charge.dispute.closed") {
+      await handleDisputeClosed(event);
     }
   } catch (error) {
-    // A 500 makes Stripe retry, which is what we want for a transient failure.
     console.error(`handling ${event.type} failed:`, error);
     return new Response("Handler failed", { status: 500 });
   }
@@ -46,7 +90,6 @@ export async function POST(request) {
   return Response.json({ received: true });
 }
 
-/** Records a storefront cart purchase so the server plugin can deliver it. */
 async function recordOrder(event) {
   const s = event.data.object;
   const meta = s.metadata ?? {};
@@ -56,12 +99,14 @@ async function recordOrder(event) {
     where: { id: meta.shop_id },
     select: { name: true, owner: { select: { stripeAccountId: true } } },
   });
-  if (!shop) return;
+  if (!shop) {
+    await shopGoneNotice(event, s, typeof s.payment_intent === "string" ? s.payment_intent : null);
+    return;
+  }
   if (event.account && shop.owner?.stripeAccountId !== event.account) return;
 
   const paymentIntentId = typeof s.payment_intent === "string" ? s.payment_intent : null;
 
-  // Stripe retries webhooks; the payment intent is the idempotency key.
   if (paymentIntentId) {
     const existing = await prisma.order.findUnique({
       where: { paymentIntentId },
@@ -87,13 +132,13 @@ async function recordOrder(event) {
   const orderItems = [];
   let firstName = null;
   let totalQty = 0;
-  let serverIp = null; // Backend server this order runs on (mode's internal address).
+  const route = cartServerIp(items.map((it) => byId.get(it.id)).filter(Boolean));
+  const serverIp = route.mixed ? heldServerIp(route.ips) : route.serverIp;
   for (const it of items) {
     const product = byId.get(it.id);
     if (!product) continue;
     const qty = Math.max(1, Number(it.q) || 1);
     if (!firstName) firstName = product.name;
-    if (!serverIp && product.category?.internalIp) serverIp = product.category.internalIp;
     totalQty += qty;
     orderItems.push({ productId: product.id, name: product.name, qty, price: Number(product.price) });
     if (product.action) {
@@ -110,27 +155,40 @@ async function recordOrder(event) {
   const zeroDecimal = currency === "JPY";
   const price = (s.amount_total ?? 0) / (zeroDecimal ? 1 : 100);
 
-  const order = await prisma.order.create({
-    data: {
-      shopId: meta.shop_id,
-      productId: single ? items[0].id : null,
-      productName,
-      actions: actions.length ? JSON.stringify(actions) : null,
-      items: orderItems.length ? orderItems : null,
-      serverIp,
-      price,
-      currency,
-      nickname: meta.nickname || null,
-      customerEmail: s.customer_details?.email ?? null,
-      paymentIntentId,
-      applicationFeeAmount: s.application_fee_amount ?? null,
-    },
+  const legacyCode = meta.code_id && meta.code_reserved !== "1" ? meta.code_id : null;
+  const reservedCode = meta.code_id && meta.code_reserved === "1" ? meta.code_id : null;
+  const order = await prisma.$transaction(async (tx) => {
+    const created = await tx.order.create({
+      data: {
+        shopId: meta.shop_id,
+        productId: single ? items[0].id : null,
+        productName,
+        actions: actions.length ? JSON.stringify(actions) : null,
+        items: orderItems.length ? orderItems : null,
+        serverIp,
+        price,
+        currency,
+        nickname: meta.nickname || null,
+        customerEmail: s.customer_details?.email ?? null,
+        paymentIntentId,
+        applicationFeeAmount: s.application_fee_amount ?? null,
+      },
+    });
+    if (reservedCode) await consumePromoReservation(s.id, tx);
+    if (legacyCode) {
+      const counted = await tx.promoCode.updateMany({
+        where: { id: legacyCode, shopId: meta.shop_id },
+        data: { usedCount: { increment: 1 } },
+      });
+      if (!counted.count) {
+        console.error(`order ${created.id} names promo code ${legacyCode}, which is not a code of shop ${meta.shop_id}; not counted`);
+      }
+    }
+    return created;
   });
 
-  if (meta.code_id) {
-    await prisma.promoCode
-      .update({ where: { id: meta.code_id }, data: { usedCount: { increment: 1 } } })
-      .catch((e) => console.error("promo code count failed:", e));
+  if (route.mixed) {
+    console.error(`order ${order.id} spans servers ${route.ips.join(", ")} and is held from plugin delivery`);
   }
 
   const buyerEmail = s.customer_details?.email ?? null;
@@ -154,49 +212,341 @@ async function recordOrder(event) {
   }
 }
 
-async function handleSubscriptionStart(event) {
+async function releaseCheckoutCode(event) {
   const s = event.data.object;
-  const userId = s.metadata?.userId || s.client_reference_id;
-  if (!userId) return;
+  const meta = s?.metadata ?? {};
+  if (s?.mode !== "payment" || s.payment_status === "paid") return;
+  if (typeof s.id !== "string" || !meta.shop_id || !meta.code_id || meta.code_reserved !== "1") return;
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      accountType: "PRO",
-      stripeCustomerId: typeof s.customer === "string" ? s.customer : undefined,
-      stripeSubscriptionId: typeof s.subscription === "string" ? s.subscription : undefined,
+  const shop = await prisma.shop.findUnique({
+    where: { id: meta.shop_id },
+    select: { owner: { select: { stripeAccountId: true } } },
+  });
+  if (!shop || shop.owner?.stripeAccountId !== event.account) return;
+
+  await releasePromoReservation(s.id);
+}
+
+const SHOP_GONE_NOTICE = {
+  "checkout.session.completed": {
+    subject: "A payment arrived for a deleted shop",
+    title: "A payment for a deleted shop",
+    lead: "A buyer paid a checkout of a shop you deleted. No order was recorded and nothing will be delivered. Refund the payment in your Stripe Dashboard.",
+  },
+  "charge.refunded": {
+    subject: "A payment of a deleted shop was refunded",
+    title: "A payment of a deleted shop was refunded",
+    lead: "A payment of a shop you deleted was refunded in Stripe. quickshop no longer has its order, so nothing changed here.",
+  },
+  "charge.dispute.created": {
+    subject: "A buyer disputed a payment of a deleted shop",
+    title: "A payment of a deleted shop is disputed",
+    lead: "The buyer opened a dispute with their bank for a payment of a shop you deleted. quickshop no longer has its order. Respond to it in your Stripe Dashboard before the deadline Stripe shows.",
+  },
+  "charge.dispute.closed": {
+    subject: "A dispute of a deleted shop was closed",
+    title: "A dispute of a deleted shop was closed",
+    lead: "Stripe closed a dispute about a payment of a shop you deleted. Check its outcome in your Stripe Dashboard.",
+  },
+};
+SHOP_GONE_NOTICE["checkout.session.async_payment_succeeded"] = SHOP_GONE_NOTICE["checkout.session.completed"];
+
+async function shopGoneNotice(event, session, paymentIntentId) {
+  const shopId = session?.metadata?.shop_id;
+  console.error(`${event.type} for checkout ${session?.id} of deleted shop ${shopId} on account ${event.account || "platform"}`);
+  const notice = SHOP_GONE_NOTICE[event.type];
+  if (!notice || !event.account || !isMailConfigured()) return;
+  const owner = await prisma.user.findFirst({
+    where: { stripeAccountId: event.account, deletedAt: null },
+    select: { email: true },
+  });
+  if (!owner?.email) return;
+  try {
+    await sendMail({
+      to: owner.email,
+      subject: notice.subject,
+      html: renderOrderAlert({
+        shopName: "quickshop",
+        title: notice.title,
+        lead: notice.lead,
+        details: [
+          ["Deleted shop", shopId],
+          ["Checkout", session?.id],
+          ["Payment", paymentIntentId],
+          ["Player", session?.metadata?.nickname],
+        ].filter(([, value]) => typeof value === "string" && value),
+        link: null,
+      }),
+    });
+  } catch (e) {
+    console.error(`deleted shop notice for checkout ${session?.id} failed:`, e);
+  }
+}
+
+async function orderNotRecordedYet(event, paymentIntentId, what) {
+  const sessions = await getStripe().checkout.sessions.list(
+    { payment_intent: paymentIntentId, limit: 1 },
+    { stripeAccount: event.account }
+  );
+  const session = sessions?.data?.[0];
+  const shopId = session?.metadata?.shop_id;
+  if (typeof shopId !== "string" || !shopId) return;
+  const shop = await prisma.shop.findUnique({
+    where: { id: shopId },
+    select: { owner: { select: { stripeAccountId: true } } },
+  });
+  if (!shop) {
+    await shopGoneNotice(event, session, paymentIntentId);
+    return;
+  }
+  const age = Date.now() - Number(event.created) * 1000;
+  if (!Number.isFinite(age) || age > REVERSAL_RETRY_MS) return;
+  if (shop.owner?.stripeAccountId === event.account) {
+    throw new Error(`no order is recorded yet for ${what} payment ${paymentIntentId}`);
+  }
+}
+
+async function connectedOrder(event, paymentIntentId, what) {
+  const order = await prisma.order.findUnique({
+    where: { paymentIntentId },
+    select: {
+      ...ORDER_STATE,
+      ...ORDER_NOTICE,
+      shop: { select: { name: true, owner: { select: { stripeAccountId: true, email: true, deletedAt: true } } } },
     },
+  });
+  if (!order) {
+    await orderNotRecordedYet(event, paymentIntentId, what);
+    return null;
+  }
+  if (!event.account || order.shop?.owner?.stripeAccountId !== event.account) return null;
+  return order;
+}
+
+async function lockedOrder(tx, orderId) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quickshop:order:${orderId}`}))`;
+  return tx.order.findUnique({ where: { id: orderId }, select: ORDER_STATE });
+}
+
+async function handleRefund(event) {
+  const charge = event.data.object;
+  if (charge?.refunded !== true) return;
+  const paymentIntentId = idOf(charge.payment_intent);
+  if (!paymentIntentId) return;
+
+  const order = await connectedOrder(event, paymentIntentId, "refunded");
+  if (!order || order.refundedAt) return;
+
+  const { count } = await prisma.order.updateMany({
+    where: { id: order.id, refundedAt: null },
+    data: { refundedAt: new Date() },
+  });
+  if (!count) return;
+  if (order.delivered) console.error(`order ${order.id} was refunded in Stripe after it was delivered`);
+  await notifySeller(order, {
+    subject: `An order of ${order.shop?.name || "your shop"} was refunded in Stripe`,
+    title: "An order was refunded in Stripe",
+    lead: order.delivered
+      ? "The payment was refunded outside quickshop after the order was delivered. The order stays delivered and is marked refunded."
+      : "The payment was refunded outside quickshop. The order is marked refunded and the plugin will not deliver it.",
   });
 }
 
+async function notifySeller(order, { subject, title, lead }) {
+  const owner = order.shop?.owner;
+  if (!owner?.email || owner.deletedAt || !isMailConfigured()) return;
+  try {
+    await sendMail({
+      to: owner.email,
+      subject,
+      html: renderOrderAlert({
+        shopName: order.shop.name || "Shop",
+        title,
+        lead,
+        details: [
+          ["Order", order.id],
+          ["Product", order.productName],
+          ["Player", order.nickname],
+          ["Total", formatMoney(Number(order.price), order.currency)],
+        ],
+        link: `${getBaseUrl()}/app/shop/${encodeURIComponent(order.shopId)}/orders/${encodeURIComponent(order.id)}`,
+      }),
+    });
+  } catch (e) {
+    console.error(`seller notice for order ${order.id} failed:`, e);
+  }
+}
+
+async function disputePaymentIntent(dispute, account) {
+  const direct = idOf(dispute.payment_intent);
+  if (direct) return direct;
+  if (dispute.charge && typeof dispute.charge === "object" && dispute.charge.payment_intent) {
+    return idOf(dispute.charge.payment_intent);
+  }
+  const chargeId = idOf(dispute.charge);
+  if (!chargeId) return null;
+  const charge = await getStripe().charges.retrieve(chargeId, {}, { stripeAccount: account });
+  return idOf(charge?.payment_intent);
+}
+
+async function disputedOrder(event) {
+  const dispute = event.data.object;
+  if (!event.account || typeof dispute?.id !== "string" || !dispute.id) return null;
+  const paymentIntentId = await disputePaymentIntent(dispute, event.account);
+  if (!paymentIntentId) return null;
+  const order = await connectedOrder(event, paymentIntentId, "disputed");
+  return order ? { order, dispute } : null;
+}
+
+async function handleDisputeOpen(event) {
+  const found = await disputedOrder(event);
+  if (!found) return;
+  const { order, dispute } = found;
+  const status = shortText(dispute.status);
+  const openedAt = disputeTime(dispute);
+
+  const opened = await prisma.$transaction(async (tx) => {
+    const current = await lockedOrder(tx, order.id);
+    if (!current) return null;
+    if (current.disputeId === dispute.id) {
+      if (!current.disputeClosedAt) await tx.order.update({ where: { id: order.id }, data: { disputeStatus: status } });
+      return null;
+    }
+    if (CLOSED_DISPUTE.has(dispute.status)) return null;
+    if (current.disputeId && current.disputedAt && current.disputedAt > openedAt) return null;
+    await tx.order.update({
+      where: { id: order.id },
+      data: { disputeId: dispute.id, disputeStatus: status, disputedAt: openedAt, disputeClosedAt: null, disputeOutcome: null },
+    });
+    if (!current.delivered && !current.refundedAt) console.error(`order ${order.id} is held while dispute ${dispute.id} is open`);
+    return current;
+  });
+  if (!opened) return;
+
+  const held = !opened.delivered && !opened.refundedAt;
+  await notifySeller(order, {
+    subject: `A buyer disputed a payment at ${order.shop?.name || "your shop"}`,
+    title: "A payment is disputed",
+    lead: held
+      ? "The buyer opened a dispute with their bank. The order is held from delivery until Stripe closes the dispute. Respond to it in your Stripe Dashboard."
+      : "The buyer opened a dispute with their bank. Respond to it in your Stripe Dashboard before the deadline Stripe shows.",
+  });
+}
+
+async function handleDisputeClosed(event) {
+  const found = await disputedOrder(event);
+  if (!found) return;
+  const { order, dispute } = found;
+  const outcome = disputeOutcome(dispute.status);
+  const openedAt = disputeTime(dispute);
+
+  const closed = await prisma.$transaction(async (tx) => {
+    const current = await lockedOrder(tx, order.id);
+    if (!current) return null;
+    const now = new Date();
+    const data = {};
+    const closing = { disputeStatus: shortText(dispute.status), disputeClosedAt: now, disputeOutcome: outcome };
+    if (current.disputeId === dispute.id) {
+      if (!current.disputeClosedAt) Object.assign(data, closing);
+    } else if (!current.disputeId || (current.disputeClosedAt && (!current.disputedAt || current.disputedAt <= openedAt))) {
+      Object.assign(data, { disputeId: dispute.id, disputedAt: openedAt, ...closing });
+    }
+    if (outcome === "lost" && !current.refundedAt) data.refundedAt = now;
+    if (!Object.keys(data).length) return null;
+    await tx.order.update({ where: { id: order.id }, data });
+    return data.disputeClosedAt ? current : null;
+  });
+  if (!closed) return;
+
+  const lead = outcome === "won"
+    ? closed.delivered || closed.refundedAt
+      ? "Stripe closed the dispute in your favour."
+      : "Stripe closed the dispute in your favour. The order is no longer held and the plugin can deliver it."
+    : outcome === "lost"
+      ? closed.delivered
+        ? "Stripe closed the dispute in the buyer's favour. The order stays delivered and is marked refunded."
+        : "Stripe closed the dispute in the buyer's favour. The order is marked refunded and will not be delivered."
+      : "Stripe closed the dispute. Check its outcome in your Stripe Dashboard.";
+  await notifySeller(order, {
+    subject: `A dispute at ${order.shop?.name || "your shop"} was closed`,
+    title: "A dispute was closed",
+    lead,
+  });
+}
+
+const TERMINAL_SUBSCRIPTION = new Set(["canceled", "incomplete_expired"]);
+
+function isActive(subscription) {
+  return subscription?.status === "active" || subscription?.status === "trialing";
+}
+
+async function subscriptionUser(sub, checkoutUserId) {
+  const userId = checkoutUserId || sub.metadata?.userId || null;
+  const where = userId ? { id: userId } : { stripeSubscriptionId: sub.id };
+  return prisma.user.findFirst({ where, select: { id: true, deletedAt: true, stripeSubscriptionId: true } });
+}
+
+async function closeTombstoneSubscription(sub, userId) {
+  console.error(`subscription ${sub.id} event for deleted account ${userId} ignored`);
+  if (TERMINAL_SUBSCRIPTION.has(sub.status) || !isQuickshopPro(sub)) return;
+  await getStripe().subscriptions.cancel(sub.id, {}, { idempotencyKey: `quickshop-tombstone-cancel-${sub.id}` });
+}
+
+async function syncSubscription(sub, checkoutUserId) {
+  const user = await subscriptionUser(sub, checkoutUserId);
+  if (!user) return;
+  if (user.deletedAt) {
+    await closeTombstoneSubscription(sub, user.id);
+    return;
+  }
+
+  if (!isActive(sub)) {
+    const { count } = await prisma.user.updateMany({
+      where: { id: user.id, stripeSubscriptionId: sub.id, deletedAt: null },
+      data: { accountType: "BASIC", stripeSubscriptionStatus: shortText(sub.status) },
+    });
+    if (count) await clearProThemesFor(user.id);
+    return;
+  }
+  if (!isQuickshopPro(sub)) return;
+
+  if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id) {
+    const current = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId).catch((error) => {
+      if (error?.code === "resource_missing") return null;
+      throw error;
+    });
+    if (isActive(current) && isQuickshopPro(current)) return;
+  }
+  const written = await prisma.user.updateMany({
+    where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId, deletedAt: null },
+    data: {
+      accountType: "PRO",
+      stripeSubscriptionId: sub.id,
+      stripeSubscriptionStatus: shortText(sub.status),
+      stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
+    },
+  });
+  if (written.count) return;
+  const latest = await subscriptionUser(sub, user.id);
+  if (latest?.deletedAt) await closeTombstoneSubscription(sub, latest.id);
+  else if (latest) throw new Error(`subscription ${sub.id} changed for user ${latest.id} while it was being recorded`);
+}
+
+async function handleSubscriptionStart(event) {
+  const s = event.data.object;
+  const userId = s.metadata?.userId || s.client_reference_id;
+  if (!userId || typeof s.subscription !== "string") return;
+
+  const subscription = await getStripe().subscriptions.retrieve(s.subscription);
+  if (!isActive(subscription) || !isQuickshopPro(subscription)) return;
+  await syncSubscription(subscription, userId);
+}
+
 async function handleSubscriptionChange(event) {
-  const sub = event.data.object;
-  const active = sub.status === "active" || sub.status === "trialing";
-
-  // Resolve the user so we can also touch their shops on downgrade.
-  let userId = sub.metadata?.userId || null;
-  if (!userId) {
-    const u = await prisma.user.findFirst({ where: { stripeSubscriptionId: sub.id }, select: { id: true } });
-    userId = u?.id ?? null;
-  }
-  if (!userId) return;
-
-  if (event.type === "customer.subscription.deleted" || !active) {
-    await prisma.user.update({
-      where: { id: userId },
-      data: { accountType: "BASIC", stripeSubscriptionId: null },
-    });
-    await clearProThemesFor(userId);
-  } else {
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        accountType: "PRO",
-        stripeSubscriptionId: sub.id,
-        stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
-      },
-    });
-  }
+  const snapshot = event.data.object;
+  if (typeof snapshot?.id !== "string") return;
+  const sub = await getStripe().subscriptions.retrieve(snapshot.id);
+  await syncSubscription(sub);
 }
 
 async function clearProThemesFor(userId) {
@@ -206,6 +556,6 @@ async function clearProThemesFor(userId) {
 
   await prisma.shop.updateMany({
     where: { ownerId: userId, theme: { in: proIds } },
-    data: { theme: null, onboardingCompleted: false },
+    data: { theme: null },
   });
 }

@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { checkProductAction, checkProductIcon, checkProductName, checkProductPrice } from "@/lib/product-input";
+import { rateLimit, tooMany } from "@/lib/ratelimit";
 
-/** Replaces products/get_all.php. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -25,7 +26,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Replaces products/add.php. */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -40,13 +40,18 @@ export async function POST(request, { params }) {
     return fail("Body must be JSON");
   }
 
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!name) return fail("Give the product a name");
+  const limit = await rateLimit(`product-write:${user.id}`, 120, 600);
+  if (!limit.ok) return tooMany(limit.retryAfter);
 
-  const price = Number(body?.price);
-  if (!Number.isFinite(price) || price <= 0) return fail("Enter a price above zero");
+  const name = checkProductName(body?.name);
+  if (name.error) return fail(name.error);
+  const price = checkProductPrice(body?.price);
+  if (price.error) return fail(price.error);
+  const icon = checkProductIcon(body?.icon);
+  if (icon.error) return fail(icon.error);
+  const action = checkProductAction(body?.action);
+  if (action.error) return fail(action.error);
 
-  // Category must belong to this shop, if given.
   let categoryId = null;
   if (typeof body?.categoryId === "string" && body.categoryId) {
     const cat = await prisma.category.findFirst({
@@ -59,10 +64,10 @@ export async function POST(request, { params }) {
   const product = await prisma.product.create({
     data: {
       shopId: id,
-      name,
-      icon: body?.icon?.trim() || null,
-      action: body?.action?.trim() || null,
-      price,
+      name: name.value,
+      icon: icon.value,
+      action: action.value,
+      price: price.value,
       categoryId,
     },
     select: { id: true, name: true, icon: true, action: true, price: true, categoryId: true },

@@ -4,13 +4,23 @@ import "@/app/scroll-animations.css";
 import Link from "next/link";
 
 import HeaderDash from "@/components/HeaderDash";
+import LegalReacceptBanner from "@/components/legal/LegalReacceptBanner";
+import { requireUser } from "@/lib/api";
+import { reacceptanceNeeded } from "@/lib/legal";
 
-export default function DashboardLayout({ children }) {
+export default async function DashboardLayout({ children }) {
+  const { user } = await requireUser();
+  const legal = user ? await reacceptanceNeeded(user.id) : [];
   return (
     <div className="flex h-screen w-full flex-col">
       <div className="flex min-h-0 flex-1">
         <HeaderDash />
         <div className="h-full flex-1 overflow-auto ease-in-out">
+          {legal.length > 0 && (
+            <div className="px-4 pt-4 sm:px-6">
+              <LegalReacceptBanner documents={legal} />
+            </div>
+          )}
           {children}
         </div>
       </div>

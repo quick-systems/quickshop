@@ -1,11 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatMoney } from "@/lib/currencies";
 
-export default function StorefrontProducts({ shopId, products, categories = [], currency, initiallyPaid = false }) {
+export default function StorefrontProducts({
+  shopId,
+  products,
+  categories = [],
+  currency,
+  initiallyPaid = false,
+  showCategories = true,
+  navigation = "cards",
+  showPriceBadge = false,
+  preview = false,
+  legal = false,
+}) {
   const hasCategories = categories.length > 0;
-  // null = show the mode picker first; "all" or a categoryId = show that list.
   const [mode, setMode] = useState(null);
   const [cart, setCart] = useState({}); // { [productId]: qty }
   const [drawer, setDrawer] = useState(false);
@@ -22,11 +33,17 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
   const [vBusy, setVBusy] = useState(false);
   const [vErr, setVErr] = useState(null);
   const [vDone, setVDone] = useState(null);
+  const [layer, setLayer] = useState(null);
+  const anchor = useRef(null);
 
   const redeem = async () => {
     if (vBusy) return;
     if (!vNick.trim() || !vCode.trim()) {
       setVErr("Enter your username and voucher code.");
+      return;
+    }
+    if (preview) {
+      setVErr("Vouchers are disabled in the theme preview.");
       return;
     }
     setVBusy(true);
@@ -51,12 +68,15 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
 
   const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
 
-  // How many products sit in each mode, for the picker cards.
   const counts = useMemo(() => {
     const m = {};
     for (const p of products) if (p.categoryId) m[p.categoryId] = (m[p.categoryId] || 0) + 1;
     return m;
   }, [products]);
+
+  useEffect(() => {
+    setLayer(anchor.current?.closest(".qs-store")?.querySelector(":scope > .qs-layer > .qs-portal") ?? null);
+  }, []);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("paid") === "1") {
@@ -91,6 +111,10 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
       setError("Enter your in-game username.");
       return;
     }
+    if (preview) {
+      setError("Checkout is disabled in the theme preview.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const items = Object.entries(cart).map(([product_id, quantity]) => ({ product_id, quantity }));
@@ -121,6 +145,7 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
         ) : (
           <span className="qs-ph">&#9670;</span>
         )}
+        {showPriceBadge && <span className="qs-price-badge">{p.priceLabel}</span>}
       </div>
       <div className="qs-card-body">
         <p className="qs-card-name">{p.name}</p>
@@ -151,53 +176,40 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
 
   const activeMode = hasCategories ? categories.find((c) => c.id === mode) : null;
   const modesWithItems = categories.filter((c) => (counts[c.id] || 0) > 0);
-  const showPicker = modesWithItems.length > 0;
+  const showPicker = showCategories && modesWithItems.length > 0;
+  const useTabs = navigation === "tabs" || navigation === "pills" || navigation === "sidebar";
+  const tab = mode ?? "all";
 
-  return (
-    <>
-      {paid && <div className="qs-banner">Checkout complete. Your items will be delivered in-game after payment is confirmed.</div>}
-
-      <div className="qs-redeem">
-        <button onClick={() => { setRedeemOpen(true); setVDone(null); setVErr(null); }}>Redeem a voucher</button>
-      </div>
-
-      {!showPicker ? (
-        // No modes hold products - straight to every product.
-        grid(products)
-      ) : mode === null ? (
-        // Pick a mode first (only modes that actually have items).
-        <div className="qs-modes">
-          {modesWithItems.map((c) => (
-            <button key={c.id} className="qs-mode-card" onClick={() => setMode(c.id)}>
-              <span className="qs-mode-icon">
-                {c.icon && /^https?:\/\//.test(c.icon) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.icon} alt="" />
-                ) : (
-                  <span className="qs-ph">&#9670;</span>
-                )}
-              </span>
-              <span className="qs-mode-name">{c.name}</span>
-              <span className="qs-mode-count">{counts[c.id] || 0} items</span>
-            </button>
-          ))}
-          <button className="qs-mode-card" onClick={() => setMode("all")}>
-            <span className="qs-mode-icon"><span className="qs-ph">&#9733;</span></span>
-            <span className="qs-mode-name">All items</span>
-            <span className="qs-mode-count">{products.length} items</span>
+  const tabs = (
+    <div className="qs-catalog">
+      <div
+        className={`qs-tabs${navigation === "sidebar" ? " qs-sidebar" : ""}`}
+        role="tablist"
+        aria-orientation={navigation === "sidebar" ? "vertical" : "horizontal"}
+      >
+        <button role="tab" aria-selected={tab === "all"} className={`qs-tab${tab === "all" ? " active" : ""}`} onClick={() => setMode("all")}>
+          All items
+        </button>
+        {modesWithItems.map((c) => (
+          <button
+            key={c.id}
+            role="tab"
+            aria-selected={tab === c.id}
+            className={`qs-tab${tab === c.id ? " active" : ""}`}
+            onClick={() => setMode(c.id)}
+          >
+            {c.name}
           </button>
-        </div>
-      ) : (
-        // Inside a mode - back button + its products.
-        <>
-          <div className="qs-modebar">
-            <button className="qs-back" onClick={() => setMode(null)}>&larr; All modes</button>
-            <span className="qs-modebar-name">{mode === "all" ? "All items" : activeMode?.name}</span>
-          </div>
-          {grid(mode === "all" ? products : products.filter((p) => p.categoryId === mode))}
-        </>
-      )}
+        ))}
+      </div>
+      <div className="qs-catalog-main">
+        {grid(tab === "all" ? products : products.filter((p) => p.categoryId === tab))}
+      </div>
+    </div>
+  );
 
+  const platform = (
+    <>
       {count > 0 && !drawer && !checkout && (
         <button className="qs-fab" onClick={() => setDrawer(true)}>
           <span className="qs-fab-badge">{count}</span>
@@ -257,7 +269,7 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="In-game username"
-              maxLength={32}
+              maxLength={16}
               autoFocus
             />
             <input
@@ -267,6 +279,7 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
               placeholder="Promo code (optional)"
             />
             {error && <p className="qs-err">{error}</p>}
+            {legal && <BuyerNotice />}
             <div className="qs-modal-actions">
               <button className="qs-btn" onClick={pay} disabled={busy}>
                 {busy ? "One sec..." : "Continue to payment"}
@@ -304,7 +317,7 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
                   value={vNick}
                   onChange={(e) => setVNick(e.target.value)}
                   placeholder="In-game username"
-                  maxLength={32}
+                  maxLength={16}
                 />
                 {vErr && <p className="qs-err">{vErr}</p>}
                 <div className="qs-modal-actions">
@@ -319,5 +332,70 @@ export default function StorefrontProducts({ shopId, products, categories = [], 
         </div>
       )}
     </>
+  );
+
+  return (
+    <>
+      {paid && <div className="qs-banner qs-notice">Checkout complete. Your items will be delivered in-game after payment is confirmed.</div>}
+
+      <div className="qs-redeem" ref={anchor}>
+        <button onClick={() => { setRedeemOpen(true); setVDone(null); setVErr(null); }}>Redeem a voucher</button>
+      </div>
+
+      {!showPicker ? (
+        grid(products)
+      ) : useTabs ? (
+        tabs
+      ) : mode === null ? (
+        <div className="qs-modes">
+          {modesWithItems.map((c) => (
+            <button key={c.id} className="qs-mode-card" onClick={() => setMode(c.id)}>
+              <span className="qs-mode-icon">
+                {c.icon && /^https?:\/\//.test(c.icon) ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.icon} alt="" />
+                ) : (
+                  <span className="qs-ph">&#9670;</span>
+                )}
+              </span>
+              <span className="qs-mode-name">{c.name}</span>
+              <span className="qs-mode-count">{counts[c.id] || 0} items</span>
+            </button>
+          ))}
+          <button className="qs-mode-card" onClick={() => setMode("all")}>
+            <span className="qs-mode-icon"><span className="qs-ph">&#9733;</span></span>
+            <span className="qs-mode-name">All items</span>
+            <span className="qs-mode-count">{products.length} items</span>
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="qs-modebar">
+            <button className="qs-back" onClick={() => setMode(null)}>&larr; All modes</button>
+            <span className="qs-modebar-name">{mode === "all" ? "All items" : activeMode?.name}</span>
+          </div>
+          {grid(mode === "all" ? products : products.filter((p) => p.categoryId === mode))}
+        </>
+      )}
+
+      {layer && createPortal(platform, layer)}
+    </>
+  );
+}
+
+export function BuyerNotice() {
+  return (
+    <p className="qs-buyer-notice">
+      You are buying from the shop owner, who is the seller and is responsible for this purchase and its delivery. quickshop runs
+      the checkout. See the{" "}
+      <a href="/terms?lang=en" target="_blank" rel="noopener noreferrer">
+        terms
+      </a>{" "}
+      and the{" "}
+      <a href="/privacy?lang=en" target="_blank" rel="noopener noreferrer">
+        privacy policy
+      </a>
+      .
+    </p>
   );
 }

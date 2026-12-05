@@ -4,10 +4,11 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getOrCreateAccount } from "@/lib/stripe-accounts";
+import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 
 export async function POST() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
+  if (!session?.user?.id || !session.user.email) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
@@ -18,9 +19,13 @@ export async function POST() {
     );
   }
 
+  const gate = await legalGate(session.user.id, SELLER_DOCUMENTS);
+  if (gate) return gate;
+
   try {
     const stripe = getStripe();
     const accountId = await getOrCreateAccount({
+      userId: session.user.id,
       email: session.user.email,
       name: session.user.name,
     });

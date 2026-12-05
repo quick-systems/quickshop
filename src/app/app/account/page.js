@@ -1,97 +1,121 @@
 "use client";
 
-import { faCircleQuestion, faGem, faCopy, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faGem, faCopy, faPlus, faTrash, faEye, faEyeSlash, faKey, faFileExport, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { signIn, useSession } from "next-auth/react";
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
-import { generateRandomToken } from "@/lib/utils";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import GithubConnectionCard from "@/components/GithubConnectionCard";
+import { Skeleton } from "@/components/Skeleton";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, dangerButton, iconButton, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
+import { createdCredential, maskSecret } from "@/lib/credential-view";
+import { copyText } from "@/lib/clipboard";
+
+const DOT = {
+    connected: "bg-emerald-400",
+    stale: "bg-amber-400",
+    never: "bg-white/25",
+    "no-key": "bg-white/25",
+};
+
+function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
+    const [shown, setShown] = useState(fresh);
+    return (
+        <li
+            style={{ "--i": Math.min(index, 8) }}
+            className={`${fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} flex flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}
+        >
+            <div className="min-w-0 flex-1">
+                <p className="break-all font-mono text-sm text-white" aria-label={shown ? undefined : "Hidden credential value"}>
+                    {shown ? credential.value : maskSecret(credential.value)}
+                </p>
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
+                    <span className="font-mono text-white/30">{credential.id}</span>
+                    {credential.lastUsedAt ? (
+                        <span className="text-white/45">Last used {timeAgo(credential.lastUsedAt)}</span>
+                    ) : (
+                        <span className="text-amber-300/80">Never used</span>
+                    )}
+                    {fresh && <Badge tone="pro">New</Badge>}
+                </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => setShown((value) => !value)} aria-pressed={shown} aria-label={shown ? "Hide the value" : "Show the value"} title={shown ? "Hide" : "Show"} className={iconButton}>
+                    <FontAwesomeIcon icon={shown ? faEyeSlash : faEye} />
+                </button>
+                <button type="button" onClick={() => onCopy(credential)} aria-label={`Copy credential ${credential.id}`} title="Copy" className={iconButton}>
+                    <FontAwesomeIcon icon={faCopy} />
+                </button>
+                <button type="button" onClick={() => onDelete(credential)} aria-label={`Delete credential ${credential.id}`} title="Delete" className={iconDangerButton}>
+                    <FontAwesomeIcon icon={faTrash} />
+                </button>
+            </div>
+        </li>
+    );
+}
 
 export default function Account() {
     const router = useRouter();
     const { data: session, status } = useSession();
-    const [elapsedTime, setElapsedTime] = useState(0);
-    const { showPopup } = usePopup();
     const { toast } = useToast();
 
-    useEffect(() => {
-        if (status === "authenticated") return;
-        if (status === "loading") return;
-
-        const interval = setInterval(() => {
-            setElapsedTime((prev) => {
-                if (prev >= 1000) {
-                    signIn("discord", { callbackUrl: window.location.href });
-                    clearInterval(interval);
-                }
-                return prev + 500;
-            });
-        }, 500);
-
-        return () => clearInterval(interval);
-    }, [status]);
-
-    const [stats, setStats] = useState([]);
-    const [accountType, setAccountType] = useState("");
-    const [userId, setUserId] = useState("");
+    const [profile, setProfile] = useState(null);
+    const [profileFailed, setProfileFailed] = useState(false);
     const [credentials, setCredentials] = useState([]);
-    const [loadingCredentials, setLoadingCredentials] = useState(true);
+    const [credentialsState, setCredentialsState] = useState("loading");
+    const [freshId, setFreshId] = useState(null);
+    const [adding, setAdding] = useState(false);
     const [requesting, setRequesting] = useState(false);
     const [planNotice, setPlanNotice] = useState(null);
-
-    const connection = pluginConnection(credentials);
-
-    const fetchUserData = useCallback(() => {
-        if(status !== "authenticated" || !session?.user?.email) return;
-
-        fetch("/api/account/stats")
-            .then(res => res.json())
-            .then(data => {
-                if (!data.error && data.account_type && data.user_id && data.stats) {
-                    setStats(data.stats);
-                    setAccountType(data.account_type);
-                    setUserId(data.user_id);
-                } else {
-                    router.replace("/app");
-                }
-            })
-            .catch(() => router.replace("/app"));
-
-        fetch("/api/credentials")
-            .then(res => res.json())
-            .then(data => {
-                if(!data.error && data.credentials && Array.isArray(data.credentials)) {
-                    setCredentials(data.credentials);
-                }
-                setLoadingCredentials(false);
-            })
-            .catch(() => setLoadingCredentials(false));
-
-        fetch("/api/subscription/status")
-            .then(res => res.json())
-            .then(data => {
-                if (!data.error && data.cancelAt) {
-                    setPlanNotice(`Your Pro plan is set to cancel - it stays active until ${new Date(data.cancelAt).toLocaleDateString()}.`);
-                }
-            })
-            .catch(() => {});
-    }, [status, session?.user?.email, router]);
+    const [confirm, setConfirm] = useState(null);
+    const [confirmBusy, setConfirmBusy] = useState(false);
 
     useEffect(() => {
-        if(status === "authenticated") fetchUserData();
-    }, [status, fetchUserData]);
+        if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
+    }, [status]);
 
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        const timer = setTimeout(() => setMounted(true), 60);
-        return () => clearTimeout(timer);
+    const loadProfile = useCallback(() => {
+        setProfileFailed(false);
+        return fetch("/api/account/stats", { cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.error || !data.account_type || !data.user_id) throw new Error("stats");
+                setProfile({ accountType: data.account_type, userId: data.user_id, shops: data.stats?.shops ?? 0 });
+            })
+            .catch(() => setProfileFailed(true));
     }, []);
+
+    const loadCredentials = useCallback(() => {
+        setCredentialsState("loading");
+        return fetch("/api/credentials", { cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.error || !Array.isArray(data.credentials)) throw new Error("credentials");
+                setCredentials(data.credentials);
+                setCredentialsState("ready");
+            })
+            .catch(() => setCredentialsState("error"));
+    }, []);
+
+    useEffect(() => {
+        if (status !== "authenticated" || !session?.user?.email) return;
+        const timer = setTimeout(() => {
+            loadProfile();
+            loadCredentials();
+            fetch("/api/subscription/status")
+                .then((res) => res.json())
+                .then((data) => {
+                    if (!data.error && data.cancelAt) setPlanNotice(new Date(data.cancelAt).toLocaleDateString());
+                })
+                .catch(() => {});
+        }, 0);
+        return () => clearTimeout(timer);
+    }, [status, session?.user?.email, loadProfile, loadCredentials]);
 
     useEffect(() => {
         const url = new URL(window.location.href);
@@ -102,50 +126,55 @@ export default function Account() {
         }
     }, [toast]);
 
-    const addCredential = () => {
-        if(!session?.user?.email) return;
-        const value = generateRandomToken(64);
-
-        fetch("/api/credentials", { method: "POST" })
-            .then(res => res.json())
-            .then(data => {
-                if(!data.error) {
-                    const newCredential = { id: data.credential_id, value };
-                    setCredentials(prev => [...prev, newCredential]);
-                    toast("Credential added", "Click it to copy the value.", { type: "success" });
-                } else {
-                    showPopup('Error', 'Couldn\'t add credential');
-                }
-            })
-            .catch(() => showPopup('Error', 'Couldn\'t add credential'));
+    const addCredential = async () => {
+        if (adding) return;
+        setAdding(true);
+        try {
+            const res = await fetch("/api/credentials", { method: "POST" });
+            const data = await res.json();
+            const credential = createdCredential(data);
+            if (data.error && typeof data.message === "string") {
+                toast("Could not add a credential", data.message, { type: "error" });
+                setAdding(false);
+                return;
+            }
+            if (!credential) throw new Error("create");
+            setCredentials((prev) => [...prev, credential]);
+            setFreshId(credential.id);
+            const copied = await copyText(credential.value);
+            toast("Credential added", copied ? "The new key is on your clipboard. Paste it into the plugin config." : "Copy the new key from the list.", { type: "success" });
+        } catch {
+            toast("Could not add a credential", "Please try again.", { type: "error" });
+        }
+        setAdding(false);
     };
 
-    const deleteCredential = (id) => {
-        const doDelete = () => {
-            fetch(`/api/credentials/${encodeURIComponent(id)}`, { method: "DELETE" })
-                .then(res => res.json())
-                .then(data => {
-                    if(!data.error) {
-                        setCredentials(prev => prev.filter(c => c.id !== id));
-                        toast("Credential deleted", "That credential can no longer be used.");
-                    } else {
-                        toast("Couldn't delete credential", "", { type: "error" });
-                    }
-                })
-                .catch(() => toast("Couldn't delete credential", "", { type: "error" }));
-        };
+    const copyCredential = async (credential) => {
+        const copied = await copyText(credential.value);
+        if (copied) toast("Copied", "Credential copied to your clipboard.");
+        else toast("Could not copy", "Show the value and copy it by hand.", { type: "error" });
+    };
 
-        // Explicit choice: the buttons say exactly what each does.
-        showPopup(
-            "Delete this credential?",
-            "Any server still using it will stop working. This cannot be undone.",
-            null,
-            null,
-            doDelete,
-            "Delete credential",
-            "Keep it",
-            true
-        );
+    const runConfirm = async () => {
+        if (!confirm || confirmBusy) return;
+        if (confirm.kind === "delete-account") {
+            setConfirm(null);
+            router.push("/app/account/delete");
+            return;
+        }
+        const credential = confirm.credential;
+        setConfirmBusy(true);
+        try {
+            const res = await fetch(`/api/credentials/${encodeURIComponent(credential.id)}`, { method: "DELETE" });
+            const data = await res.json();
+            if (data.error) throw new Error("delete");
+            setCredentials((prev) => prev.filter((item) => item.id !== credential.id));
+            toast("Credential deleted", "That key can no longer be used.");
+            setConfirm(null);
+        } catch {
+            toast("Could not delete the credential", "Please try again.", { type: "error" });
+        }
+        setConfirmBusy(false);
     };
 
     const requestData = async () => {
@@ -155,232 +184,191 @@ export default function Account() {
             const res = await fetch("/api/account/export", { method: "POST" });
             const data = await res.json();
             if (data.error) {
-                toast("Couldn't send export", data.message || "Please try again.", { type: "error" });
+                toast("Could not send the export", data.message || "Please try again.", { type: "error" });
             } else {
                 toast("Check your inbox", "Your data export is on its way.", { type: "success" });
             }
         } catch {
-            toast("Couldn't send export", "Please try again.", { type: "error" });
+            toast("Could not send the export", "Please try again.", { type: "error" });
         }
         setRequesting(false);
     };
 
-    const showDelPopup = () => {
-        showPopup(
-            'Delete your account?',
-            'This deletes both your <b>quickpay</b> and <b>quickshop</b> accounts, with every shop, product and order. This <b>cannot</b> be undone.',
-            null,
-            null,
-            () => { router.push('/app/account/delete'); },
-            'Delete account',
-            'Keep my account',
-            true
-        );
-    };
+    if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-    const isPro = accountType === "premium";
+    const isPro = profile?.accountType === "premium";
+    const connection = pluginConnection(credentials);
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto flex w-full max-w-4xl flex-col gap-4 transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                    <div className="flex items-start justify-between gap-6">
-                        <div>
-                            <p className="font-mono text-xs tracking-[0.3em] text-purple-500">ACCOUNT</p>
-                            <h1 className="mt-3 text-3xl font-black text-white">
-                                {session?.user?.name || "Your account"}
-                            </h1>
-                            <p className="mt-2 font-mono text-sm text-white/40">Ref. {userId || "-"}</p>
-                        </div>
-                        {session?.user?.image && (
-                            <Image
-                                src={session.user.image}
-                                className="rounded-full border border-white/10"
-                                alt="your avatar"
-                                width={72}
-                                height={72}
-                            />
-                        )}
-                    </div>
-
-                    <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-white/5 pt-6">
-                        <div
-                            className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-bold ${
-                                isPro
-                                    ? "border-purple-500/40 text-purple-500"
-                                    : "border-white/10 text-white/40"
-                            }`}
-                        >
-                            <FontAwesomeIcon icon={faGem} className="text-xs" />
-                            {isPro ? "Pro" : "Basic"}
-                        </div>
-                        <Link
-                            href="/app/account/change-plan"
-                            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                        >
-                            {isPro ? "Cancel plan" : "Upgrade to Pro"}
-                        </Link>
-                    </div>
-
-                    {planNotice && (
-                        <p className="mt-4 rounded-xl border border-purple-500/30 bg-purple/10 px-4 py-3 text-sm font-medium text-purple-300">
-                            {planNotice}
-                        </p>
+        <main className={pageClass}>
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+                <div className="flex items-start justify-between gap-4">
+                    <PageHeader
+                        eyebrow="ACCOUNT"
+                        title={session?.user?.name || "Your account"}
+                        description={
+                            profile ? (
+                                <span className="font-mono text-xs text-white/35">Ref. {profile.userId}</span>
+                            ) : profileFailed ? null : (
+                                <Skeleton className="h-3 w-40" />
+                            )
+                        }
+                    />
+                    {session?.user?.image && (
+                        <Image src={session.user.image} className="qs-fade h-14 w-14 shrink-0 rounded-full border border-white/10 sm:h-[72px] sm:w-[72px]" alt="" width={72} height={72} />
                     )}
                 </div>
 
-                <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <h2 className="text-xl font-bold text-white">Credentials</h2>
-                            <p className="mt-1 text-sm font-medium text-white/40">
-                                Use these keys to connect your server with quickshop.
-                            </p>
-                        </div>
-                        {!loadingCredentials && (
-                            <p
-                                className={`order-last w-full text-sm font-medium ${
-                                    connection.state === "connected"
-                                        ? "text-green-400"
-                                        : connection.state === "stale"
-                                        ? "text-amber-400"
-                                        : "text-white/40"
-                                }`}
-                            >
-                                <span
-                                    className={`mr-2 inline-block h-2 w-2 rounded-full align-middle ${
-                                        connection.state === "connected"
-                                            ? "bg-green-500"
-                                            : connection.state === "stale"
-                                            ? "bg-amber-500"
-                                            : "bg-white/25"
-                                    }`}
-                                />
-                                {connection.title}
-                                <span className="ml-2 text-white/30">{connection.detail}</span>
+                {profileFailed ? (
+                    <ErrorState title="Your plan could not be loaded" text="Check your connection and try again." onRetry={loadProfile} />
+                ) : (
+                    <Panel
+                        label="PLAN"
+                        className="qs-rise mt-4"
+                        actions={
+                            profile && (
+                                <Link href="/app/account/change-plan" className={isPro ? secondaryButton : primaryButton}>
+                                    {isPro ? "Manage plan" : "Upgrade to Pro"}
+                                    <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
+                                </Link>
+                            )
+                        }
+                    >
+                        {profile ? (
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                                <span className="flex items-center gap-2 text-xl font-bold text-white">
+                                    <FontAwesomeIcon icon={faGem} className={`text-sm ${isPro ? "text-purple-400" : "text-white/30"}`} aria-hidden="true" />
+                                    {isPro ? "Pro" : "Basic"}
+                                </span>
+                                <Badge tone={isPro ? "pro" : "free"}>{isPro ? "No platform fee" : "Free plan"}</Badge>
+                            </div>
+                        ) : (
+                            <Skeleton className="mt-3 h-6 w-32" />
+                        )}
+                        {planNotice && (
+                            <p className="qs-fade mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
+                                Your Pro plan is set to cancel. It stays active until {planNotice}.
                             </p>
                         )}
-                        <button
-                            onClick={addCredential}
-                            className="cursor-pointer rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-                        >
-                            <FontAwesomeIcon icon={faPlus} className="mr-2 text-xs" /> Add new
+                    </Panel>
+                )}
+
+                <Panel
+                    label="PLUGIN"
+                    title="Credentials"
+                    description="API keys that connect your Minecraft server to quickshop. Treat them like passwords."
+                    className="qs-rise"
+                    style={{ "--i": 1 }}
+                    actions={
+                        <button type="button" onClick={addCredential} disabled={adding || credentialsState !== "ready"} className={primaryButton}>
+                            {adding ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
+                            {adding ? "Creating..." : "New credential"}
                         </button>
-                    </div>
+                    }
+                >
+                    {credentialsState === "ready" && credentials.length > 0 && (
+                        <p className="mt-5 flex flex-wrap items-center gap-2 text-sm font-medium" aria-live="polite">
+                            <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[connection.state] ?? DOT.never}`} aria-hidden="true" />
+                            <span className={connection.state === "connected" ? "text-emerald-300" : connection.state === "stale" ? "text-amber-300" : "text-white/60"}>
+                                {connection.title}
+                            </span>
+                            {connection.detail && <span className="text-white/35">{connection.detail}</span>}
+                        </p>
+                    )}
 
-                    <div className="mt-6 grid max-h-96 gap-2 overflow-y-auto">
-                        {loadingCredentials && (
-                            <>
-                                <div className="skeleton h-16 w-full rounded-xl" />
-                                <div className="skeleton h-16 w-full rounded-xl" />
-                            </>
+                    <div className="mt-5">
+                        {credentialsState === "loading" ? (
+                            <div className="grid gap-2" aria-hidden="true">
+                                <Skeleton className="h-[74px] w-full rounded-xl" />
+                                <Skeleton className="h-[74px] w-full rounded-xl" />
+                            </div>
+                        ) : credentialsState === "error" ? (
+                            <ErrorState title="Credentials could not be loaded" text="Check your connection and try again." onRetry={loadCredentials} />
+                        ) : credentials.length === 0 ? (
+                            <EmptyState
+                                icon={faKey}
+                                title="No credentials yet"
+                                text="Create one and paste it into the plugin config on your server, together with your shop ID."
+                            />
+                        ) : (
+                            <ul className="grid gap-2">
+                                {credentials.map((credential, index) => (
+                                    <CredentialRow
+                                        key={credential.id}
+                                        index={index}
+                                        credential={credential}
+                                        fresh={credential.id === freshId}
+                                        onCopy={copyCredential}
+                                        onDelete={(item) => setConfirm({ kind: "delete-credential", credential: item })}
+                                    />
+                                ))}
+                            </ul>
                         )}
-                        {!loadingCredentials && credentials.length === 0 && (
-                            <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/30">
-                                You have no credentials yet.
-                            </p>
-                        )}
-                        {credentials.map((credential) => {
-                            const visiblePart = credential.value.slice(0, 10);
-                            const hiddenPart = "•".repeat(Math.max(0, credential.value.length - 10));
-
-                            const copyValue = () => {
-                                navigator.clipboard.writeText(credential.value);
-                                toast("Copied", "Credential copied to your clipboard.");
-                            };
-
-                            return (
-                                <div
-                                    key={credential.id}
-                                    className="group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40"
-                                >
-                                    <button
-                                        onClick={copyValue}
-                                        className="flex min-w-0 cursor-pointer flex-col items-start text-left"
-                                    >
-                                        <span className="max-w-full truncate font-mono text-sm text-white">
-                                            <span className="group-hover:hidden">{visiblePart}{hiddenPart}</span>
-                                            <span className="hidden group-hover:inline">{credential.value}</span>
-                                        </span>
-                                        <span className="mt-1 font-mono text-xs text-white/30">
-                                            {credential.id}
-                                            <span className="ml-2 text-white/20 transition-colors duration-200 group-hover:text-purple-500">
-                                                <FontAwesomeIcon icon={faCopy} className="mr-1" />click to copy
-                                            </span>
-                                        </span>
-                                        {/* Whether this key has ever authenticated. A seller who has
-                                            just pasted it into a config file has no other way to tell. */}
-                                        <span className="mt-1 text-xs font-medium">
-                                            {credential.lastUsedAt ? (
-                                                <span className="text-white/40">
-                                                    Last used {timeAgo(credential.lastUsedAt)}
-                                                </span>
-                                            ) : (
-                                                <span className="text-amber-400/80">Never used</span>
-                                            )}
-                                        </span>
-                                    </button>
-                                    <button
-                                        onClick={() => deleteCredential(credential.id)}
-                                        aria-label="Delete credential"
-                                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500"
-                                    >
-                                        <FontAwesomeIcon icon={faTrash} />
-                                    </button>
-                                </div>
-                            );
-                        })}
                     </div>
+                </Panel>
+
+                <div className="qs-rise" style={{ "--i": 2 }}>
+                    <GithubConnectionCard />
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                    <div className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                        <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                            Request your data
-                            <span className="group relative inline-flex">
-                                <FontAwesomeIcon
-                                    icon={faCircleQuestion}
-                                    className="text-sm text-white/30 transition-colors duration-200 group-hover:text-white/70"
-                                />
-                                <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-60 -translate-x-1/2 translate-y-1 rounded-lg border border-white/10 bg-[#141416] px-3 py-2 text-left text-xs font-medium leading-relaxed text-white/70 opacity-0 shadow-xl transition-colors duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-                                    We prepare a file with everything quickshop stores about you: your account, shops, products and orders.
-                                </span>
-                            </span>
-                        </h2>
-                        <p className="mt-2 text-sm font-medium text-white/40">
-                            Export everything quickshop stores about your account.
-                        </p>
-                        <div className="mt-auto pt-8">
-                            <button
-                                onClick={requestData}
-                                disabled={requesting}
-                                className="w-full cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                            >
+                    <Panel
+                        label="PRIVACY"
+                        title="Request your data"
+                        description="We email you a file with everything stored about your account on quickshop and quickpay: shops, products, orders, servers, websites, sales and purchases."
+                        className="qs-rise flex flex-col"
+                        style={{ "--i": 3 }}
+                    >
+                        <div className="mt-auto pt-6">
+                            <button type="button" onClick={requestData} disabled={requesting} className={`${secondaryButton} w-full`}>
+                                {requesting ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faFileExport} className="text-xs" aria-hidden="true" />}
                                 {requesting ? "Sending..." : "Email me my data"}
                             </button>
                         </div>
-                    </div>
+                    </Panel>
 
-                    <div className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                        <h2 className="text-lg font-bold text-white">Delete account</h2>
-                        <p className="mt-2 text-sm font-medium text-white/40">
-                            Removes your quickpay and quickshop accounts permanently.
-                        </p>
-                        <div className="mt-auto pt-8">
-                            <button
-                                onClick={showDelPopup}
-                                className="w-full cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-400 transition-colors duration-200 hover:border-red-500/60 hover:text-red-300"
-                            >
-                                Delete
+                    <Panel
+                        tone="danger"
+                        label="DANGER ZONE"
+                        title="Delete account"
+                        description="Closes your quickpay and quickshop accounts for good. Your shops must be deleted first."
+                        className="qs-rise flex flex-col"
+                        style={{ "--i": 4 }}
+                    >
+                        <div className="mt-auto pt-6">
+                            <button type="button" onClick={() => setConfirm({ kind: "delete-account" })} className={`${dangerButton} w-full`}>
+                                <FontAwesomeIcon icon={faTrash} className="text-xs" aria-hidden="true" />
+                                Delete account
                             </button>
                         </div>
-                    </div>
+                    </Panel>
                 </div>
             </div>
-        </div>
+
+            <ConfirmDialog
+                open={confirm?.kind === "delete-credential"}
+                title="Delete this credential?"
+                confirmLabel="Delete credential"
+                cancelLabel="Keep it"
+                danger
+                busy={confirmBusy}
+                onConfirm={runConfirm}
+                onCancel={() => setConfirm(null)}
+            >
+                <span className="font-mono text-white">{confirm?.credential?.id}</span> stops working right away. Any server still using it can no longer deliver orders. This cannot be undone.
+            </ConfirmDialog>
+
+            <ConfirmDialog
+                open={confirm?.kind === "delete-account"}
+                title="Delete your account?"
+                confirmLabel="Continue"
+                cancelLabel="Keep my account"
+                danger
+                onConfirm={runConfirm}
+                onCancel={() => setConfirm(null)}
+            >
+                This closes both your <b className="text-white">quickpay</b> and <b className="text-white">quickshop</b> accounts. Your shops must be deleted first, and order and sales records are kept without your name or email. The next page lists what is removed and asks you to confirm once more.
+            </ConfirmDialog>
+        </main>
     );
 }

@@ -1,9 +1,15 @@
 import LegalPage from "@/components/LegalPage";
+import { PublishedLegalPage, publishedLegalMetadata } from "@/components/legal/legal-pages";
 import { terms } from "@/content/legal";
+import { legalPublished } from "@/lib/legal-flag";
 
-export const metadata = { title: "Terms of service • quickshop" };
+export async function generateMetadata({ searchParams }) {
+  if (legalPublished()) return publishedLegalMetadata("terms", searchParams);
+  return { title: "Terms of service • quickshop" };
+}
 
-export default function TermsPage() {
+export default function TermsPage({ searchParams }) {
+  if (legalPublished()) return <PublishedLegalPage id="terms" searchParams={searchParams} />;
   return (
     <LegalPage
       eyebrow="TERMS OF SERVICE"

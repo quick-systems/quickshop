@@ -1,5 +1,5 @@
 import { checkPassword, isAdminConfigured, sessionCookie, COOKIE_NAME } from "@/lib/admin-auth";
-import { rateLimit, getClientIp, tooMany } from "@/lib/ratelimit";
+import { rateLimit, getClientKey, tooMany } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +8,7 @@ export async function POST(request) {
     return Response.json({ error: true, message: "Not found" }, { status: 404 });
   }
 
-  const limit = await rateLimit(`admin-login:${getClientIp(request)}`, 5, 60);
+  const limit = await rateLimit(`admin-login:${getClientKey(request)}`, 5, 60, { failClosed: true });
   if (!limit.ok) return tooMany(limit.retryAfter);
 
   let body;
@@ -19,7 +19,6 @@ export async function POST(request) {
   }
 
   if (!checkPassword(body?.password)) {
-    // Deliberately vague, and identical whether or not a password was supplied.
     return Response.json({ error: true, message: "Incorrect password" }, { status: 401 });
   }
 
@@ -41,7 +40,6 @@ export async function POST(request) {
   return response;
 }
 
-/** Sign out: clear the cookie. */
 export async function DELETE() {
   const response = Response.json({ error: false });
   response.headers.append(
