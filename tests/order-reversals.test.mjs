@@ -21,6 +21,10 @@ function stripeFixture() {
     sessionsFor: new Map(),
     chargeIntents: new Map(),
     refundError: null,
+    chargeFee: null,
+    paymentIntents: {
+      retrieve: async (id) => ({ id, latest_charge: { id: `ch_${id}`, application_fee: fakeStripe.chargeFee ? "fee_1" : null, application_fee_amount: fakeStripe.chargeFee } }),
+    },
     checkout: {
       sessions: {
         list: async (params, options) => {
@@ -269,6 +273,27 @@ test('concurrent dispute events for one order leave one consistent state', { ski
   assert.ok(after.disputeClosedAt);
   assert.equal(after.disputeOutcome, 'lost');
   assert.ok(after.refundedAt);
+});
+
+test('the in-app refund sends refund_application_fee only for payments that carried a platform fee', { skip: dbSkip }, async () => {
+  const pro = await paidOrder({ price: 10 });
+  fakeStripe.chargeFee = null;
+  const proRes = await routes.refund.POST(jsonRequest(`http://localhost/api/orders/${pro.id}/refund`, { body: {} }), { params: Promise.resolve({ id: pro.id }) });
+  assert.equal(proRes.status, 200);
+  const proCall = fakeStripe.calls.refunds.at(-1);
+  assert.deepEqual(JSON.parse(JSON.stringify(proCall.params)), { payment_intent: pro.paymentIntentId });
+  assert.equal(proCall.options.idempotencyKey, `order-refund-${pro.id}`);
+  assert.ok((await row(pro.id)).refundedAt);
+
+  const free = await paidOrder({ price: 10 });
+  fakeStripe.chargeFee = 50;
+  try {
+    const freeRes = await routes.refund.POST(jsonRequest(`http://localhost/api/orders/${free.id}/refund`, { body: {} }), { params: Promise.resolve({ id: free.id }) });
+    assert.equal(freeRes.status, 200);
+    assert.deepEqual(JSON.parse(JSON.stringify(fakeStripe.calls.refunds.at(-1).params)), { payment_intent: free.paymentIntentId, refund_application_fee: true });
+  } finally {
+    fakeStripe.chargeFee = null;
+  }
 });
 
 test('the in-app refund records a charge Stripe already refunded instead of failing', { skip: dbSkip }, async () => {
