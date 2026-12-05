@@ -10,7 +10,7 @@ import { useToast } from "@/components/ToastContext";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, pageClass, panelClass, primaryButton, smallButton } from "@/components/dash/ui";
 import { PR_STATE_LABELS, STATUS_LABELS, statusHint, submissionTimeline } from "@/lib/submission-status";
 
-const STATUS_TONES = { submitted: "info", in_review: "warning", approved: "success", rejected: "danger", published: "pro", withdrawn: "muted", error: "danger" };
+const STATUS_TONES = { submitted: "info", in_review: "warning", approved: "success", merging: "success", merged: "success", merge_failed: "warning", publishing: "success", publish_failed: "success", rejected: "danger", published: "pro", withdrawn: "muted", error: "danger" };
 
 const when = (value) => {
   const date = new Date(value);

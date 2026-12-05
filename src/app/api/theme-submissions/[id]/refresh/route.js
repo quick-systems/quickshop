@@ -19,7 +19,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const OPEN_STATUSES = ["submitted", "in_review"];
+const OPEN_STATUSES = ["submitted", "in_review", "merge_failed"];
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 

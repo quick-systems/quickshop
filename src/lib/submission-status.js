@@ -3,6 +3,11 @@ export const STATUS_LABELS = {
   submitted: "Submitted",
   in_review: "In review",
   approved: "Approved",
+  merging: "Merging",
+  merged: "Merged",
+  merge_failed: "In review",
+  publishing: "Publishing",
+  publish_failed: "Merged",
   rejected: "Rejected",
   published: "Published",
   withdrawn: "Withdrawn",
@@ -14,6 +19,11 @@ export const STATUS_STYLES = {
   submitted: "border-sky-500/30 text-sky-400",
   in_review: "border-amber-500/30 text-amber-400",
   approved: "border-emerald-500/30 text-emerald-400",
+  merging: "border-emerald-500/30 text-emerald-400",
+  merged: "border-emerald-500/30 text-emerald-400",
+  merge_failed: "border-amber-500/30 text-amber-400",
+  publishing: "border-emerald-500/30 text-emerald-400",
+  publish_failed: "border-emerald-500/30 text-emerald-400",
   rejected: "border-red-500/30 text-red-400",
   published: "border-purple-500/40 text-purple-400",
   withdrawn: "border-white/10 text-white/30",
@@ -29,6 +39,8 @@ export const TIMELINE_STEPS = Object.freeze([
   { key: "published", label: "Published" },
 ]);
 
+const TIMELINE_STEP_OF = { merge_failed: "in_review", merging: "approved", merged: "approved", publishing: "approved", publish_failed: "approved" };
+
 const ENDINGS = {
   rejected: { label: "Changes requested", state: "failed" },
   withdrawn: { label: "Withdrawn", state: "stopped" },
@@ -39,6 +51,11 @@ const STATUS_HINTS = {
   submitted: "Waiting for a reviewer to pick it up.",
   in_review: "A reviewer is checking the theme.",
   approved: "Approved. It goes live once the pull request is merged and published.",
+  merging: "Approved. The pull request is being merged.",
+  merged: "Approved and merged. It goes live in a moment.",
+  merge_failed: "A reviewer is checking the theme.",
+  publishing: "Approved and merged. It is being published.",
+  publish_failed: "Approved and merged. It goes live in a moment.",
   published: "Live in the theme store.",
   rejected: "The reviewer asked for changes. Your draft is editable again.",
   withdrawn: "This submission was withdrawn and will not be reviewed.",
@@ -60,7 +77,7 @@ export function submissionTimeline(item) {
       { key: status, label: ending.label, state: ending.state, at: updated },
     ];
   }
-  const reached = Math.max(0, TIMELINE_STEPS.findIndex((step) => step.key === status));
+  const reached = Math.max(0, TIMELINE_STEPS.findIndex((step) => step.key === (TIMELINE_STEP_OF[status] ?? status)));
   return TIMELINE_STEPS.map((step, index) => {
     let state = "upcoming";
     if (index < reached || (index === reached && status === "published")) state = "done";
