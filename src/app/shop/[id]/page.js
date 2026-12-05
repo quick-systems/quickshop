@@ -42,6 +42,7 @@ export default async function Storefront({ params, searchParams }) {
       logo: true,
       currency: true,
       theme: true,
+      themePalette: true,
       networkIp: true,
       motd: true,
       onboardingCompleted: true,
@@ -64,7 +65,7 @@ export default async function Storefront({ params, searchParams }) {
   const themeRow = shop.theme
     ? await prisma.theme.findUnique({ where: { id: shop.theme }, select: { data: true, proOnly: true } })
     : null;
-  const { theme } = resolveStoreTheme(themeRow, shop.owner?.accountType ?? "BASIC");
+  const { theme } = resolveStoreTheme(themeRow, shop.owner?.accountType ?? "BASIC", shop.themePalette);
 
   const topRows = await prisma.$queryRaw`
     SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total

@@ -87,7 +87,7 @@ async function sync({ env = {}, files, commitStatus, stored = [], dirs, claimed 
   const prisma = {
     theme: {
       findMany: async ({ where }) => {
-        if (where.id.in) return stored.filter((theme) => where.id.in.includes(theme.id)).map(({ id, source, data, premiumManaged, status }) => ({ id, source, data, premiumManaged, status }));
+        if (where.id.in) return stored.filter((theme) => where.id.in.includes(theme.id)).map(({ id, source, data, premiumManaged, status, proOnly }) => ({ id, source, data, premiumManaged, status, proOnly }));
         return stored.filter((theme) => theme.source === where.source && !where.id.notIn.includes(theme.id)).map(({ id, data, status }) => ({ id, data: data ?? {}, status }));
       },
       upsert: async (args) => { writes.push(args); },
@@ -151,17 +151,30 @@ test('a failed commit lookup syncs nothing', async () => {
   assert.equal(app.deletes.length, 0);
 });
 
-test('a repo theme whose id matches an internal theme never overwrites or deletes it', async () => {
+test('a repo theme replaces an internal theme with the same id and never downgrades it from Pro', async () => {
   const raw = `https://raw.githubusercontent.com/quick-systems/quickshop-themes/${SHA}`;
   const both = { ...files(), [`${raw}/themes/evil/style.css`]: '.qs-store{--qs-bg:#000}' };
-  const app = await sync({ files: both, stored: [{ id: 'clean', source: 'internal' }, { id: 'evil', source: 'github' }] });
+  const app = await sync({ files: both, stored: [{ id: 'clean', source: 'internal', proOnly: true, status: 'published' }, { id: 'evil', source: 'github' }] });
   const result = await app.mod.syncThemes();
-  assert.deepEqual([...result.collided], ['clean']);
-  assert.deepEqual([...result.synced], ['evil']);
-  assert.deepEqual(app.writes.map((w) => w.where.id), ['evil']);
-  assert.ok(!app.net.calls.some((url) => url.includes('/themes/clean/')));
+  assert.deepEqual([...result.collided], []);
+  assert.deepEqual([...result.synced].sort(), ['clean', 'evil']);
+  assert.deepEqual([...result.replaced], ['clean']);
+  const clean = app.writes.find((w) => w.where.id === 'clean');
+  assert.equal(clean.update.source, 'github');
+  assert.equal(clean.update.proOnly, true);
+  assert.equal(clean.create.proOnly, false);
+  assert.equal(app.writes.find((w) => w.where.id === 'evil').update.proOnly, false);
   assert.equal(app.deletes.length, 0);
   assert.equal(app.updates.length, 0);
+
+  const managed = await sync({ files: files(), stored: [{ id: 'clean', source: 'internal', proOnly: false, premiumManaged: true }] });
+  await managed.mod.syncThemes();
+  assert.equal('proOnly' in managed.writes.find((w) => w.where.id === 'clean').update, false);
+
+  const kept = await sync({ files: files(), stored: [{ id: 'nebula', source: 'internal', proOnly: true }, { id: 'obsidian', source: 'internal', proOnly: true }] });
+  const third = await kept.mod.syncThemes();
+  assert.deepEqual([...third.retired], []);
+  assert.equal(kept.updates.length, 0);
 
   const legacy = await sync({ files: files(), stored: [{ id: 'clean', source: null }] });
   const second = await legacy.mod.syncThemes();

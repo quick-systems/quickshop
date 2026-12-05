@@ -12,7 +12,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import PreviewGallery, { PreviewImage } from "@/components/PreviewGallery";
 import { useToast } from "@/components/ToastContext";
 import { Badge, EmptyState, ErrorState, RedirectingNotice, focusRing, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
-import { sceneUnion } from "@/lib/gallery";
+import { galleryPalettes, knownPalette, livePreviewPath, paletteCover, sceneUnion } from "@/lib/gallery";
 import { legalFetch } from "@/lib/legal-client";
 import { galleryScenes, inUseCounts, installState, sceneFor, sortShopsForInstall, themeBadges, themeTags } from "@/lib/theme-catalog";
 
@@ -45,8 +45,10 @@ function DetailSkeleton() {
   );
 }
 
-function ShopRow({ shop, theme, currentName, onInstall, busy }) {
+function ShopRow({ shop, theme, currentName, onInstall, busy, palette, paletteName, onApplyPalette }) {
   const state = installState(shop, theme);
+  const shopPalette = shop.themePalette ?? "default";
+  const canApply = state.action === "installed" && shop.owned !== false && !theme.locked && galleryPalettes(theme).length > 1 && knownPalette(theme, shopPalette) !== palette;
   const muted = state.action === "owner-only" || state.action === "unavailable";
   return (
     <li className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors duration-200 sm:p-4 ${state.action === "installed" ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-white/10 bg-white/[0.03]"} ${muted ? "opacity-70" : ""}`}>
@@ -61,7 +63,11 @@ function ShopRow({ shop, theme, currentName, onInstall, busy }) {
       <div className="min-w-[9rem] flex-1">
         <p className="truncate font-bold text-white">{shop.name}</p>
         <p className="truncate text-xs font-medium text-white/40">
-          {state.action === "installed" ? "Uses this theme now" : currentName ? `Current theme: ${currentName}` : "Default quickshop look"}
+          {state.action === "installed"
+            ? `Uses this theme now${galleryPalettes(theme).length > 1 ? `, ${galleryPalettes(theme).find((item) => item.id === knownPalette(theme, shopPalette))?.name ?? "default"} palette` : ""}`
+            : currentName
+              ? `Current theme: ${currentName}`
+              : "Default quickshop look"}
         </p>
         {state.hint && (state.action === "owner-only" || state.action === "unavailable") && <p className="mt-1 text-[11px] font-medium text-white/35">{state.hint}</p>}
       </div>
@@ -73,6 +79,16 @@ function ShopRow({ shop, theme, currentName, onInstall, busy }) {
             </>
           ) : (
             "Install"
+          )}
+        </button>
+      ) : canApply ? (
+        <button type="button" onClick={() => onApplyPalette(shop)} disabled={Boolean(busy)} className={`${secondaryButton} min-h-11 shrink-0 px-3 sm:px-4`} aria-label={`Use the ${paletteName} palette on ${shop.name}`}>
+          {busy === shop.id ? (
+            <>
+              <span className="loader-sm" /> Saving
+            </>
+          ) : (
+            `Use ${paletteName}`
           )}
         </button>
       ) : state.action === "installed" ? (
@@ -182,6 +198,7 @@ export default function ThemeInstallPage() {
   const [index, setIndex] = useState(0);
   const [target, setTarget] = useState(null);
   const [installing, setInstalling] = useState(null);
+  const [palette, setPalette] = useState("default");
 
   useEffect(() => {
     if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
@@ -224,6 +241,34 @@ export default function ThemeInstallPage() {
   const orderedShops = useMemo(() => (theme ? sortShopsForInstall(shops, theme) : []), [shops, theme]);
   const others = useMemo(() => catalog.filter((item) => item.id !== theme?.id && galleryScenes(item).length > 0), [catalog, theme]);
   const ownsShop = shops.some((shop) => shop.owned !== false);
+  const palettes = useMemo(() => galleryPalettes(theme), [theme]);
+  const activePalette = theme ? knownPalette(theme, palette) : "default";
+  const activeName = palettes.find((item) => item.id === activePalette)?.name ?? "Default";
+  const cover = useMemo(() => (theme ? paletteCover(theme, activePalette) : null), [theme, activePalette]);
+  const liveHref = theme?.listed ? livePreviewPath(theme.id, activePalette) : null;
+  const paletteBody = palettes.length > 1 ? { themePalette: activePalette === "default" ? null : activePalette } : {};
+
+  const applyPalette = async (shop) => {
+    if (!theme?.id || installing) return;
+    setInstalling(shop.id);
+    try {
+      const res = await legalFetch(`/api/shops/${encodeURIComponent(shop.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ themePalette: activePalette === "default" ? null : activePalette }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && !data.error) {
+        setShops((list) => list.map((item) => (item.id === shop.id ? { ...item, themePalette: data.shop?.themePalette ?? null } : item)));
+        toast("Palette updated", `${shop.name} now uses the ${activeName} palette.`, { type: "success" });
+      } else {
+        toast("Could not change the palette", data.message || "Please try again.", { type: "error" });
+      }
+    } catch {
+      toast("Could not change the palette", "Please try again.", { type: "error" });
+    }
+    setInstalling(null);
+  };
 
   const install = async () => {
     const shop = target;
@@ -233,12 +278,12 @@ export default function ThemeInstallPage() {
       const res = await legalFetch(`/api/shops/${encodeURIComponent(shop.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: theme.id }),
+        body: JSON.stringify({ theme: theme.id, ...paletteBody }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && !data.error) {
         setTarget(null);
-        setShops((list) => list.map((item) => (item.id === shop.id ? { ...item, theme: theme.id } : item)));
+        setShops((list) => list.map((item) => (item.id === shop.id ? { ...item, theme: theme.id, themePalette: data.shop?.themePalette ?? null } : item)));
         toast("Theme installed", `${theme.name} is now the theme for ${shop.name}.`, { type: "success" });
         router.push(`/app/shop/${shop.id}`);
         return;
@@ -305,7 +350,17 @@ export default function ThemeInstallPage() {
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-5">
             <div className="qs-rise min-w-0 lg:col-span-3" style={{ "--i": 1 }}>
-              <PreviewGallery scenes={scenes} name={theme.name} index={index} onIndexChange={setIndex} />
+              <PreviewGallery
+                scenes={scenes}
+                name={theme.name}
+                index={index}
+                onIndexChange={setIndex}
+                palettes={palettes}
+                palette={activePalette}
+                onPaletteChange={setPalette}
+                paletteCover={cover}
+                liveHref={liveHref}
+              />
               {others.length > 0 && scenes.length > 0 && <Compare theme={theme} others={others} />}
             </div>
 
@@ -377,7 +432,17 @@ export default function ThemeInstallPage() {
                   <>
                     <ul className="mt-4 flex flex-col gap-2">
                       {orderedShops.map((shop) => (
-                        <ShopRow key={shop.id} shop={shop} theme={theme} currentName={shop.theme ? names.get(shop.theme) ?? shop.theme : null} onInstall={setTarget} busy={installing} />
+                        <ShopRow
+                          key={shop.id}
+                          shop={shop}
+                          theme={theme}
+                          currentName={shop.theme ? names.get(shop.theme) ?? shop.theme : null}
+                          onInstall={setTarget}
+                          busy={installing}
+                          palette={activePalette}
+                          paletteName={activeName}
+                          onApplyPalette={applyPalette}
+                        />
                       ))}
                     </ul>
                     {!ownsShop && <p className="mt-3 text-xs font-medium text-white/40">You are a team member on these shops. Ask the owner to install the theme.</p>}
@@ -397,7 +462,10 @@ export default function ThemeInstallPage() {
         onConfirm={install}
         onCancel={() => !installing && setTarget(null)}
       >
-        <p>Your storefront switches to {theme?.name} as soon as you confirm. Products, orders and settings stay the same.</p>
+        <p>
+          Your storefront switches to {theme?.name}
+          {palettes.length > 1 ? ` with the ${activeName} palette` : ""} as soon as you confirm. Products, orders and settings stay the same.
+        </p>
         {currentTarget && <p className="mt-2">Current theme: <span className="font-bold text-white">{currentTarget}</span>.{targetRetired ? " It is retired, so you cannot switch back to it later." : " You can switch back at any time."}</p>}
       </ConfirmDialog>
     </div>

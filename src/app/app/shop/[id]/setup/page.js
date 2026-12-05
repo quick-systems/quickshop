@@ -12,7 +12,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faStore, faPalette, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import CurrencySelect from "@/components/CurrencySelect";
 import LogoUpload from "@/components/LogoUpload";
+import PaletteSwatches from "@/components/PaletteSwatches";
 import { PreviewImage } from "@/components/PreviewGallery";
+import { galleryPalettes, knownPalette, paletteCover } from "@/lib/gallery";
+import { legalFetch } from "@/lib/legal-client";
 import { Skeleton } from "@/components/Skeleton";
 import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, dangerButton, inputBase, pageClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, changedSettings, settingsSnapshot, validateSettings } from "@/lib/shop-settings";
@@ -61,6 +64,7 @@ export default function SetupShopPage() {
     const [creatingKey, setCreatingKey] = useState(false);
     const [confirm, setConfirm] = useState(null);
     const [deleting, setDeleting] = useState(false);
+    const [paletteSaving, setPaletteSaving] = useState(false);
     const saveRef = useRef(null);
 
     const themeMeta = themeResult?.id === shop?.theme ? themeResult : null;
@@ -115,6 +119,30 @@ export default function SetupShopPage() {
             .catch(() => {});
         return () => { active = false; };
     }, [shop?.theme]);
+
+    const changePalette = useCallback(async (next) => {
+        if (!shop || paletteSaving) return;
+        const value = next === "default" ? null : next;
+        if ((shop.themePalette ?? null) === value) return;
+        const previous = shop.themePalette ?? null;
+        setPaletteSaving(true);
+        setShop((current) => ({ ...current, themePalette: value }));
+        try {
+            const res = await legalFetch(`/api/shops/${encodeURIComponent(shop.id)}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ themePalette: value }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.error) throw new Error(data.message || "palette");
+            setShop((current) => ({ ...current, themePalette: data.shop?.themePalette ?? null }));
+            toast("Palette updated", "Your storefront uses the new colors now.", { type: "success" });
+        } catch (error) {
+            setShop((current) => ({ ...current, themePalette: previous }));
+            toast("Could not change the palette", error?.message && error.message !== "palette" ? error.message : "Please try again.", { type: "error" });
+        }
+        setPaletteSaving(false);
+    }, [shop, paletteSaving, toast]);
 
     const update = (key) => (value) => {
         setDraft((prev) => ({ ...prev, [key]: value }));
@@ -364,7 +392,7 @@ export default function SetupShopPage() {
                                     <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/10 sm:w-44">
                                         {themeMeta ? (
                                             <PreviewImage
-                                                item={themeMeta.previews?.[0] ?? (themeMeta.image ? { url: themeMeta.image, width: 1440, height: 900 } : null)}
+                                                item={paletteCover(themeMeta, knownPalette(themeMeta, shop.themePalette)) ?? themeMeta.previews?.[0] ?? (themeMeta.image ? { url: themeMeta.image, width: 1440, height: 900 } : null)}
                                                 alt={`${themeMeta.name} preview`}
                                                 sizes="176px"
                                             />
@@ -376,6 +404,14 @@ export default function SetupShopPage() {
                                         <p className="truncate text-base font-bold text-white">{themeMeta?.name || shop.theme}</p>
                                         {themeMeta?.author && <p className="mt-1 truncate text-sm font-medium text-white/40">by {themeMeta.author}</p>}
                                         <p className="mt-1 font-mono text-xs text-white/25">{shop.theme}</p>
+                                        {themeMeta && galleryPalettes(themeMeta).length > 1 && shop.owned !== false && !themeMeta.locked && (
+                                            <PaletteSwatches
+                                                palettes={galleryPalettes(themeMeta)}
+                                                value={knownPalette(themeMeta, shop.themePalette)}
+                                                onChange={changePalette}
+                                                className={`mt-3 ${paletteSaving ? "pointer-events-none opacity-60" : ""}`}
+                                            />
+                                        )}
                                     </div>
                                     <Link href="/app/themes" className={`${secondaryButton} self-start sm:self-center`}>
                                         <FontAwesomeIcon icon={faPalette} className="text-xs" aria-hidden="true" />

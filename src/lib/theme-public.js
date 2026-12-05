@@ -1,4 +1,5 @@
-import { publicPreviews } from "@/lib/theme-previews";
+import { publicPaletteCovers, publicPreviews } from "@/lib/theme-previews";
+import { paletteSummary } from "@/lib/theme-schema";
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -20,6 +21,12 @@ export function canUseFullTheme(row, accountType) {
   return !row.proOnly || accountType === "PRO";
 }
 
+export function themePaletteList(data) {
+  const definition = isPlain(data) && isPlain(data.definition) ? data.definition : null;
+  if (!definition || !Array.isArray(definition.palettes)) return paletteSummary(definition ?? {}).slice(0, 1);
+  return paletteSummary(definition);
+}
+
 export function publicTheme(row, accountType) {
   const data = isPlain(row.data) ? row.data : {};
   const meta = {
@@ -29,14 +36,18 @@ export function publicTheme(row, accountType) {
     tags: Array.isArray(data.tags) ? data.tags.filter((tag) => typeof tag === "string").slice(0, 8) : [],
   };
   const full = canUseFullTheme(row, accountType);
+  const palettes = themePaletteList(data);
   return {
     id: row.id,
     name: row.name,
     author: row.author ?? meta.author,
     image: row.image ?? null,
     previews: publicPreviews(data.previews),
+    palettes,
+    paletteCovers: publicPaletteCovers(data.paletteCovers, palettes.map((palette) => palette.id)),
     proOnly: Boolean(row.proOnly),
     retired: isRetired(row),
+    listed: isListed(row),
     locked: !full,
     data: full ? { ...data, ...meta } : meta,
   };

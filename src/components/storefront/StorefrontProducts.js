@@ -34,7 +34,27 @@ export default function StorefrontProducts({
   const [vErr, setVErr] = useState(null);
   const [vDone, setVDone] = useState(null);
   const [layer, setLayer] = useState(null);
+  const [closing, setClosing] = useState(null);
   const anchor = useRef(null);
+  const closeTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
+  const close = (name, setter) => {
+    clearTimeout(closeTimer.current);
+    const root = anchor.current?.closest(".qs-store");
+    const still = root?.getAttribute("data-motion") === "none" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (still) {
+      setClosing(null);
+      setter(false);
+      return;
+    }
+    setClosing(name);
+    closeTimer.current = setTimeout(() => {
+      setClosing(null);
+      setter(false);
+    }, 200);
+  };
 
   const redeem = async () => {
     if (vBusy) return;
@@ -218,7 +238,7 @@ export default function StorefrontProducts({
       )}
 
       {drawer && (
-        <div className="qs-drawer-wrap" onClick={() => setDrawer(false)}>
+        <div className="qs-drawer-wrap" data-closing={closing === "drawer" ? "" : undefined} onClick={() => close("drawer", setDrawer)}>
           <div className="qs-drawer" onClick={(e) => e.stopPropagation()}>
             <h3>Your cart</h3>
             {Object.entries(cart).map(([id, q]) => {
@@ -252,7 +272,7 @@ export default function StorefrontProducts({
             >
               Checkout
             </button>
-            <button className="qs-btn-ghost" style={{ marginTop: 8, width: "100%" }} onClick={() => setDrawer(false)}>
+            <button className="qs-btn-ghost" style={{ marginTop: 8, width: "100%" }} onClick={() => close("drawer", setDrawer)}>
               Keep shopping
             </button>
           </div>
@@ -260,7 +280,7 @@ export default function StorefrontProducts({
       )}
 
       {checkout && (
-        <div className="qs-overlay" onClick={() => setCheckout(false)}>
+        <div className="qs-overlay" data-closing={closing === "checkout" ? "" : undefined} onClick={() => close("checkout", setCheckout)}>
           <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
             <h3>Almost there</h3>
             <p>{formatMoney(total, currency)} - enter your username so we can deliver in-game.</p>
@@ -284,21 +304,21 @@ export default function StorefrontProducts({
               <button className="qs-btn" onClick={pay} disabled={busy}>
                 {busy ? "One sec..." : "Continue to payment"}
               </button>
-              <button className="qs-btn-ghost" onClick={() => setCheckout(false)}>Back</button>
+              <button className="qs-btn-ghost" onClick={() => close("checkout", setCheckout)}>Back</button>
             </div>
           </div>
         </div>
       )}
 
       {redeemOpen && (
-        <div className="qs-overlay" onClick={() => setRedeemOpen(false)}>
+        <div className="qs-overlay" data-closing={closing === "redeem" ? "" : undefined} onClick={() => close("redeem", setRedeemOpen)}>
           <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
             {vDone ? (
               <>
                 <h3>Redeemed!</h3>
                 <p>{vDone} is on its way in-game. Hop on and enjoy.</p>
                 <div className="qs-modal-actions">
-                  <button className="qs-btn" onClick={() => setRedeemOpen(false)}>Done</button>
+                  <button className="qs-btn" onClick={() => close("redeem", setRedeemOpen)}>Done</button>
                 </div>
               </>
             ) : (
@@ -324,7 +344,7 @@ export default function StorefrontProducts({
                   <button className="qs-btn" onClick={redeem} disabled={vBusy}>
                     {vBusy ? "One sec..." : "Redeem"}
                   </button>
-                  <button className="qs-btn-ghost" onClick={() => setRedeemOpen(false)}>Cancel</button>
+                  <button className="qs-btn-ghost" onClick={() => close("redeem", setRedeemOpen)}>Cancel</button>
                 </div>
               </>
             )}

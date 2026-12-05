@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { legacyThemeCss } from "@/lib/theme-css";
-import { checkPreviewPng, MAX_PREVIEW_PNG_BYTES, previewFilesFromTree, sceneForFile } from "@/lib/theme-previews";
+import { checkPreviewPng, MAX_PREVIEW_PNG_BYTES, PALETTE_FOLDER, paletteFilesFromTree, previewFilesFromTree, sceneForFile } from "@/lib/theme-previews";
 import { convertV1, formatThemeErrors, storedThemeData, THEME_SCHEMA_VERSION, validateTheme } from "@/lib/theme-schema";
 
 const REPO = "quick-systems/quickshop-themes";
@@ -180,6 +180,33 @@ async function readPreviews(raw, id, tree) {
   return { previews: results.map((result) => result.preview), problem: null };
 }
 
+async function readPaletteCover(raw, id, entry) {
+  const path = `previews/${PALETTE_FOLDER}/${entry.file}`;
+  const url = `${raw}/themes/${id}/${path}`;
+  let res;
+  try {
+    res = await fetch(url, { redirect: "manual", next: { revalidate: 0 } });
+  } catch {
+    return { problem: `${path} could not be fetched` };
+  }
+  if (res.status !== 200) return { problem: `${path} could not be fetched (${res.status})` };
+  const bytes = await readCapped(res, MAX_PREVIEW_PNG_BYTES);
+  if (!bytes) return { problem: `${path} is larger than 1 MB` };
+  const checked = checkPreviewPng(bytes, path);
+  if (!checked.ok) return { problem: checked.problem };
+  return { cover: { palette: entry.palette, file: entry.file, url, width: checked.size.width, height: checked.size.height } };
+}
+
+async function readPaletteCovers(raw, id, tree, theme) {
+  const ids = Array.isArray(theme.palettes) ? theme.palettes.map((palette) => palette.id) : [];
+  const listed = paletteFilesFromTree(tree, id, ids);
+  const results = await Promise.all(listed.files.map((entry) => readPaletteCover(raw, id, entry)));
+  return {
+    covers: results.filter((result) => result.cover).map((result) => result.cover),
+    problems: [...listed.problems, ...results.filter((result) => result.problem).map((result) => result.problem)],
+  };
+}
+
 async function loadDefinition(id, meta, cssRes) {
   let fromFile = null;
   if (cssRes.ok) {
@@ -266,11 +293,11 @@ export async function syncThemes() {
   const existing = dirs.length
     ? await prisma.theme.findMany({
         where: { id: { in: dirs.map((dir) => dir.name) } },
-        select: { id: true, source: true, data: true, premiumManaged: true, status: true },
+        select: { id: true, source: true, data: true, premiumManaged: true, status: true, proOnly: true },
       })
     : [];
   const known = new Map(existing.map((theme) => [theme.id, theme]));
-  const foreign = new Set(existing.filter((theme) => theme.source !== "github").map((theme) => theme.id));
+  const foreign = new Set(existing.filter((theme) => theme.source !== "github" && theme.source !== "internal").map((theme) => theme.id));
   const claimed = dirs.length
     ? await prisma.themeSlug.findMany({
         where: { slug: { in: dirs.map((dir) => dir.name) }, ownerId: { not: null } },
@@ -286,6 +313,8 @@ export async function syncThemes() {
   const rejected = [];
   const collided = [];
   const awaitingReview = [];
+  const replaced = [];
+  const palettes = {};
   const problems = {};
   for (const dir of dirs) {
     const id = dir.name;
@@ -331,20 +360,21 @@ export async function syncThemes() {
 
       const shots = await readPreviews(raw, id, listing.tree);
       const preview = shots.previews.length ? { url: shots.previews[0].url, problem: null } : await readPreview(raw, id);
-      const previewProblems = [shots.problem, preview.problem].filter(Boolean);
+      const theme = loaded.theme;
+      const covers = await readPaletteCovers(raw, id, listing.tree, theme);
+      const previewProblems = [shots.problem, preview.problem, ...covers.problems].filter(Boolean);
       if (previewProblems.length) {
         console.error(`theme ${id} preview ignored: ${previewProblems.join("; ")}`);
         problems[id] = previewProblems;
       }
 
-      const theme = loaded.theme;
       const previous = known.get(id);
       const fields = withAdminMeta(
         {
           name: theme.meta.name || id,
           author: theme.meta.author ?? null,
           image: preview.url,
-          data: storedThemeData(theme, { commit, previews: shots.previews }),
+          data: storedThemeData(theme, { commit, previews: shots.previews, paletteCovers: covers.covers }),
           source: "github",
           syncedAt: new Date(),
           version: theme.meta.version ?? null,
@@ -352,11 +382,16 @@ export async function syncThemes() {
         previous
       );
       const premium = PRO_THEME_IDS.has(id);
-      const update = previous?.premiumManaged ? { ...fields } : { ...fields, proOnly: premium };
+      const update = previous?.premiumManaged ? { ...fields } : { ...fields, proOnly: premium || previous?.proOnly === true };
       if (previous?.status === "retired") update.status = "published";
 
       await prisma.theme.upsert({ where: { id }, update, create: { id, ...fields, proOnly: premium } });
       results.push(id);
+      if (previous?.source === "internal") replaced.push(id);
+      palettes[id] = {
+        ids: ["default", ...(Array.isArray(theme.palettes) ? theme.palettes.map((palette) => palette.id) : [])],
+        covers: covers.covers.map((cover) => cover.palette),
+      };
     } catch (error) {
       console.error(`theme ${id} failed to sync:`, error.message);
     }
@@ -364,5 +399,5 @@ export async function syncThemes() {
 
   const retired = await retireMissing([...results, ...rejected, ...awaitingReview]);
 
-  return { synced: results, rejected, collided, awaitingReview, retired, problems, commit };
+  return { synced: results, rejected, collided, awaitingReview, replaced, retired, palettes, problems, commit };
 }

@@ -23,7 +23,7 @@ const serverConsent = () => false;
 
 export default function CookieConsent({ choice = false, version = null }) {
   const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/shop/theme-preview/")) return null;
   return choice ? <CookieChoice version={version} /> : <CookieNotice />;
 }
 

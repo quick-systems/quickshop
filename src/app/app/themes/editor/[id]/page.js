@@ -21,6 +21,7 @@ import {
   faPaperPlane,
   faRotateLeft,
   faRotateRight,
+  faSwatchbook,
   faTableCellsLarge,
   faTabletScreenButton,
   faTag,
@@ -33,16 +34,18 @@ import { useToast } from "@/components/ToastContext";
 import { EmptyState, ErrorState, secondaryButton } from "@/components/dash/ui";
 import { ColorField, Group, Range, Segmented, Select, TextField, Toggle } from "@/components/theme-editor/Controls";
 import CssEditor from "@/components/theme-editor/CssEditor";
+import Palettes from "@/components/theme-editor/Palettes";
 import SectionOrder from "@/components/theme-editor/SectionOrder";
 import SubmitDialog from "@/components/theme-editor/SubmitDialog";
 import { contrastWarnings } from "@/lib/color-contrast";
 import { GITHUB_RESULTS, PR_STATE_LABELS } from "@/lib/submission-status";
 import { ENUMS, FONT_STACKS } from "@/lib/theme-contract";
-import { defaultTheme, themeFromData } from "@/lib/theme-schema";
+import { defaultTheme, themeFromData, themePalettes } from "@/lib/theme-schema";
 import {
   COLOR_FIELDS,
   DEVICES,
   FONT_LABELS,
+  MOTION_LABELS,
   createHistory,
   errorsByPath,
   getIn,
@@ -78,7 +81,7 @@ const SHORTCUTS = [
   ["Ctrl or Cmd + Y", "Redo"],
 ];
 
-const GROUP_KEYS = ["details", "colors", "typography", "layout", "components", "responsive", "css"];
+const GROUP_KEYS = ["details", "colors", "palettes", "typography", "layout", "components", "responsive", "css"];
 
 function EditorSkeleton() {
   return (
@@ -121,7 +124,7 @@ const options = (values, labels = {}) => values.map((value) => ({ value, label: 
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
-const INLINE_PATH = /^(meta\.(name|description|version|tags)|tokens\.colors\.|tokens\.typography\.baseSize$|layout\.sections)/;
+const INLINE_PATH = /^(meta\.(name|description|version|tags)|tokens\.colors\.|tokens\.palette\.|palettes(\[\d+\](\.(name|id|scheme|colors\.[a-zA-Z0-9]+))?)?$|tokens\.typography\.baseSize$|layout\.sections)/;
 
 export default function ThemeEditor() {
   const { id } = useParams();
@@ -152,6 +155,7 @@ export default function ThemeEditor() {
   const [leaveBusy, setLeaveBusy] = useState(false);
   const [previewReady, setPreviewReady] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [previewPalette, setPreviewPalette] = useState("default");
 
   const frame = useRef(null);
   const savedJson = useRef("");
@@ -160,6 +164,7 @@ export default function ThemeEditor() {
   const pending = useRef(false);
   const lastTheme = useRef(null);
   const saveRef = useRef(null);
+  const paletteRef = useRef("default");
 
   const theme = history?.present ?? null;
   const editable = Boolean(draft?.editable);
@@ -234,8 +239,14 @@ export default function ThemeEditor() {
   const sendPreview = useCallback((value) => {
     const target = frame.current?.contentWindow;
     if (!target || !value) return;
-    target.postMessage({ type: "qs-theme-preview", theme: value }, window.location.origin);
+    target.postMessage({ type: "qs-theme-preview", theme: value, palette: paletteRef.current }, window.location.origin);
   }, []);
+
+  useEffect(() => {
+    if (paletteRef.current === previewPalette) return;
+    paletteRef.current = previewPalette;
+    sendPreview(latest.current);
+  }, [previewPalette, sendPreview]);
 
   useEffect(() => {
     const onMessage = (event) => {
@@ -486,6 +497,7 @@ export default function ThemeEditor() {
     return {
       details: count("meta"),
       colors: count("tokens.colors"),
+      palettes: count("palettes") + count("tokens.palette"),
       typography: count("tokens.typography"),
       layout: count("layout"),
       components: count("components") + count("tokens.radius") + count("tokens.shadow") + count("tokens.spacing") + count("tokens.motion"),
@@ -768,10 +780,12 @@ export default function ThemeEditor() {
                 <ColorField
                   key={field.key}
                   label={field.label}
-                  value={t.tokens.colors[field.key]}
+                  value={t.tokens.colors[field.key] ?? (field.optional ? "" : undefined)}
+                  placeholder={field.optional ? themePalettes(t)[0].colors[field.key] : undefined}
+                  hint={field.hint}
                   disabled={disabled}
                   error={fieldErrors[`tokens.colors.${field.key}`]}
-                  onChange={(value) => change(["tokens", "colors", field.key], value)}
+                  onChange={(value) => change(["tokens", "colors", field.key], field.optional ? value || undefined : value)}
                 />
               ))}
             </div>
@@ -790,6 +804,10 @@ export default function ThemeEditor() {
                 </ul>
               </div>
             )}
+          </Group>
+
+          <Group id="palettes" title="Palettes" icon={faSwatchbook} open={open.palettes} onToggle={() => toggleGroup("palettes")} badge={badge("palettes")}>
+            <Palettes theme={t} disabled={disabled} errors={fieldErrors} previewPalette={previewPalette} onPreview={setPreviewPalette} onChange={change} />
           </Group>
 
           <Group id="typography" title="Typography" icon={faFont} open={open.typography} onToggle={() => toggleGroup("typography")} badge={badge("typography")}>
@@ -815,6 +833,14 @@ export default function ThemeEditor() {
                 ))}
               </div>
             </div>
+            <Select
+              label="Heading font"
+              value={t.tokens.typography.headingFamily ?? ""}
+              options={[{ value: "", label: "Same as the body font" }, ...Object.keys(FONT_STACKS).map((family) => ({ value: family, label: FONT_LABELS[family] ?? family }))]}
+              disabled={disabled}
+              error={fieldErrors["tokens.typography.headingFamily"]}
+              onChange={(value) => change(["tokens", "typography", "headingFamily"], value || undefined)}
+            />
             <Range label="Base size" value={t.tokens.typography.baseSize} min={12} max={20} unit="px" disabled={disabled} error={fieldErrors["tokens.typography.baseSize"]} onChange={(value) => change(["tokens", "typography", "baseSize"], value)} />
             <Segmented label="Heading weight" value={t.tokens.typography.headingWeight} options={[400, 500, 600, 700, 800, 900]} disabled={disabled} onChange={(value) => change(["tokens", "typography", "headingWeight"], value)} />
             <Range
@@ -833,6 +859,13 @@ export default function ThemeEditor() {
             <Segmented label="Header" value={t.layout.header.style} options={ENUMS.headerStyle} disabled={disabled} onChange={(value) => change(["layout", "header", "style"], value)} />
             <Toggle label="Sticky header" hint="Keeps the header visible while scrolling" checked={t.layout.header.sticky} disabled={disabled} onChange={(value) => change(["layout", "header", "sticky"], value)} />
             <Segmented label="Hero" value={t.layout.hero.style} options={ENUMS.heroStyle} disabled={disabled} onChange={(value) => change(["layout", "hero", "style"], value)} />
+            <Segmented
+              label="Product layout"
+              value={t.layout.products.layout ?? "grid"}
+              options={options(ENUMS.productsLayout, { grid: "Grid", list: "List", feature: "Featured first" })}
+              disabled={disabled}
+              onChange={(value) => change(["layout", "products", "layout"], value === "grid" && t.layout.products.layout === undefined ? undefined : value)}
+            />
             <Segmented label="Product columns" value={t.layout.products.columns} options={[2, 3, 4]} disabled={disabled} onChange={(value) => change(["layout", "products", "columns"], value)} />
             <Range label="Grid gap" value={t.layout.products.gap} min={8} max={32} unit="px" disabled={disabled} onChange={(value) => change(["layout", "products", "gap"], value)} />
             <Segmented label="Card style" value={t.layout.products.cardStyle} options={ENUMS.cardStyle} disabled={disabled} onChange={(value) => change(["layout", "products", "cardStyle"], value)} />
@@ -861,6 +894,13 @@ export default function ThemeEditor() {
             <Range label="Button corners" value={t.tokens.radius.button} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "button"], value)} />
             <Range label="Input corners" value={t.tokens.radius.input} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "input"], value)} />
             <Segmented label="Spacing" value={t.tokens.spacing.scale} options={ENUMS.spacing} disabled={disabled} onChange={(value) => change(["tokens", "spacing", "scale"], value)} />
+            <Segmented
+              label="Motion"
+              value={t.tokens.motion.level ?? "subtle"}
+              options={options(ENUMS.motionLevel, MOTION_LABELS)}
+              disabled={disabled}
+              onChange={(value) => change(["tokens", "motion", "level"], value === "subtle" && t.tokens.motion.level === undefined ? undefined : value)}
+            />
             <Toggle label="Entrance animation" checked={t.tokens.motion.entrance} disabled={disabled} onChange={(value) => change(["tokens", "motion", "entrance"], value)} />
           </Group>
 
@@ -874,7 +914,7 @@ export default function ThemeEditor() {
             <Select
               label="Mobile header"
               value={t.responsive.mobile.headerStyle}
-              options={options(["inherit", ...ENUMS.headerStyle], { inherit: "Same as desktop", classic: "Classic", centered: "Centered", minimal: "Minimal" })}
+              options={options(["inherit", ...ENUMS.headerStyle], { inherit: "Same as desktop", classic: "Classic", centered: "Centered", minimal: "Minimal", bar: "Bar" })}
               disabled={disabled}
               onChange={(value) => change(["responsive", "mobile", "headerStyle"], value)}
             />

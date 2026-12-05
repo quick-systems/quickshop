@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faImages, faLock } from "@fortawesome/free-solid-svg-icons";
 
 import { Badge } from "@/components/dash/ui";
+import PaletteSwatches from "@/components/PaletteSwatches";
 import { PreviewImage } from "@/components/PreviewGallery";
 import { coverPreview, galleryScenes, themeBadges, themeTags } from "@/lib/theme-catalog";
 
@@ -57,7 +58,10 @@ export default function ThemeCard({ theme, inUse = 0, index = 0 }) {
           <p className="truncate font-bold text-white">{theme.name}</p>
           {theme.data?.version && <span className="shrink-0 font-mono text-[10px] text-white/30">v{theme.data.version}</span>}
         </div>
-        <p className="mt-0.5 truncate font-mono text-xs text-white/35">{author}</p>
+        <div className="mt-0.5 flex items-center justify-between gap-2">
+          <p className="min-w-0 truncate font-mono text-xs text-white/35">{author}</p>
+          <PaletteSwatches palettes={theme.palettes} className="shrink-0" />
+        </div>
         <p className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm font-medium text-white/50">{theme.data?.description || "No description yet."}</p>
         {tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">

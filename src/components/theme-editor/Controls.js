@@ -184,10 +184,10 @@ export function TextField({ label, value, onChange, onBlur, disabled, error, hin
   );
 }
 
-export function ColorField({ label, value, onChange, disabled, error }) {
+export function ColorField({ label, value, onChange, disabled, error, placeholder, hint }) {
   const id = useId();
   const [draft, setDraft] = useState(null);
-  const hex = toHex6(value) ?? "#000000";
+  const hex = toHex6(value || placeholder) ?? "#000000";
   const shown = draft ?? value ?? "";
   return (
     <div>
@@ -195,7 +195,7 @@ export function ColorField({ label, value, onChange, disabled, error }) {
         {label}
       </label>
       <div className="flex items-center gap-2">
-        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15" style={{ background: value }}>
+        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-white/15" style={{ background: value || placeholder }}>
           <input
             type="color"
             aria-label={`${label} picker`}
@@ -212,6 +212,7 @@ export function ColorField({ label, value, onChange, disabled, error }) {
           id={id}
           value={shown}
           maxLength={64}
+          placeholder={placeholder}
           disabled={disabled}
           spellCheck={false}
           aria-invalid={Boolean(error)}
@@ -223,6 +224,7 @@ export function ColorField({ label, value, onChange, disabled, error }) {
           className={`${inputClass} font-mono`}
         />
       </div>
+      {hint && !error && <p className="mt-1.5 text-[11px] font-medium text-white/30">{hint}</p>}
       <FieldError message={error} />
     </div>
   );

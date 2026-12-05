@@ -1,11 +1,11 @@
-import { defaultTheme, themeFromData } from "@/lib/theme-schema";
+import { applyPalette, defaultTheme, themeFromData } from "@/lib/theme-schema";
 
 const HERO_SECTIONS = new Set(["info", "network"]);
 
-export function resolveStoreTheme(row, ownerPlan) {
+export function resolveStoreTheme(row, ownerPlan, palette = null) {
   if (!row) return { theme: defaultTheme(), applied: false, reason: "none" };
   if (row.proOnly && ownerPlan !== "PRO") return { theme: defaultTheme(), applied: false, reason: "pro" };
-  return { theme: themeFromData(row.data), applied: true, reason: null };
+  return { theme: applyPalette(themeFromData(row.data), palette), applied: true, reason: null };
 }
 
 export function storefrontSections(theme) {
