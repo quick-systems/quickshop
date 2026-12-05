@@ -188,4 +188,7 @@ export const MOTD_CSS = `
 @media (prefers-reduced-motion:reduce){.qs-store.qs-anim .qs-motd{animation:none}}
 `;
 
-export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${VARIANT_CSS}\n`;
+const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion:reduce){.qs-store .qs-card,.qs-store .qs-card-media img,.qs-store .qs-mode-card,.qs-store .qs-top-card,.qs-store .qs-fab{transition:none!important}.qs-store .qs-card:hover,.qs-store .qs-card:hover .qs-card-media img,.qs-store .qs-mode-card:hover,.qs-store .qs-top-card:hover,.qs-store .qs-fab:hover{transform:none!important}}
+`;
+
+export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${VARIANT_CSS}${REDUCED_MOTION_CSS}\n`;
