@@ -25,7 +25,7 @@ function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
   const cover = theme ? coverPreview(theme) : null;
   return (
     <label
-      className={`group relative flex w-40 shrink-0 cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 sm:w-44 ${
+      className={`group relative flex w-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 ${
         checked ? "border-purple-500 bg-purple-500/10" : "border-white/10 bg-white/[0.03] hover:border-white/25"
       } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
     >
@@ -179,11 +179,11 @@ export default function ThemeDrafts() {
             </div>
           </div>
 
-          <fieldset className="mt-5">
+          <fieldset className="mt-5 min-w-0">
             <legend className="mb-2 text-xs font-bold text-white/60">Start from</legend>
-            <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+            <div className="grid grid-cols-2 gap-3 pb-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {loading ? (
-                Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton aspect-[16/12] w-40 shrink-0 rounded-xl sm:w-44" />)
+                Array.from({ length: 5 }).map((_, index) => <div key={index} className="skeleton aspect-[16/12] w-full rounded-xl" />)
               ) : (
                 <>
                   <BaseOption id="" name="Blank" theme={null} checked={base === ""} onChange={setBase} hint={<span className="text-[10px] font-medium text-white/35">Defaults</span>} />
