@@ -5,6 +5,7 @@ import ThemePreviewFrame from "@/components/storefront/ThemePreviewFrame";
 import { storefrontLook } from "@/lib/storefront-look";
 import { captureThemesDir, loadCaptureTheme, STILL_CSS, stillFlag, validCaptureSlug } from "@/lib/theme-capture";
 import { previewSample } from "@/lib/theme-preview";
+import { applyPalette, hasPalette } from "@/lib/theme-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +32,19 @@ export default async function ThemeCapture({ params, searchParams }) {
     );
   }
 
+  const palette = typeof query?.palette === "string" ? query.palette : null;
+  if (palette && palette !== "default" && !hasPalette(loaded.theme, palette)) {
+    return (
+      <main data-capture-error={slug} style={{ padding: 24, fontFamily: "monospace" }}>
+        <p>palette {palette.slice(0, 24)} is not defined in theme.json</p>
+      </main>
+    );
+  }
+
   return (
     <LegalFlagProvider published>
       {stillFlag(query?.still) && <style>{STILL_CSS}</style>}
-      <ThemePreviewFrame draftId={null} initialLook={storefrontLook(loaded.theme)} sample={previewSample()} />
+      <ThemePreviewFrame draftId={null} initialLook={storefrontLook(applyPalette(loaded.theme, palette))} sample={previewSample()} />
     </LegalFlagProvider>
   );
 }

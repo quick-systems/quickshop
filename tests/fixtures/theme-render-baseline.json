@@ -1,0 +1,1389 @@
+{
+ "note": "Rendered with quickshop before theme palettes existed. Inputs are frozen copies so later theme edits do not change this check.",
+ "cases": {
+  "repo:aurora": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Aurora",
+     "author": "xKotelek",
+     "version": "2.1.0",
+     "description": "Teal aurora ribbons over dark slate with glass cards.",
+     "tags": [
+      "dark",
+      "teal",
+      "glass"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#070f0d",
+      "fg": "#e8fff8",
+      "muted": "#7fa79b",
+      "card": "#0e1a17",
+      "border": "rgba(45,212,191,.16)",
+      "accent": "#0d9488",
+      "accent2": "#2dd4bf",
+      "accentFg": "#04110d"
+     },
+     "radius": {
+      "card": 18,
+      "button": 12,
+      "input": 12
+     },
+     "shadow": {
+      "card": "none",
+      "button": "glow"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "centered",
+      "sticky": false
+     },
+     "hero": {
+      "style": "gradient"
+     },
+     "products": {
+      "columns": 4,
+      "gap": 18,
+      "cardStyle": "glass"
+     },
+     "navigation": {
+      "style": "cards"
+     },
+     "footer": {
+      "style": "simple"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ]
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "pill"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": false
+     },
+     "badge": {
+      "style": "soft"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": "auto",
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": "/* Aurora, a free quickshop theme. The variables repeat theme.json tokens for older loaders. */\n.qs-store{--qs-bg:#070f0d;--qs-fg:#e8fff8;--qs-muted:#7fa79b;--qs-card:#0e1a17;--qs-border:rgba(45,212,191,.16);--qs-accent:#0d9488;--qs-accent-2:#2dd4bf;--qs-accent-fg:#04110d;--qs-radius:18px}\n\n/* Signature: twin aurora ribbons behind the hero and a teal title. */\n.qs-store{background:radial-gradient(760px 360px at 12% -120px,rgba(13,148,136,.34),transparent 62%),radial-gradient(760px 360px at 88% -80px,rgba(45,212,191,.24),transparent 62%),#070f0d}\n.qs-store[data-hero=\"gradient\"] .qs-title{background:linear-gradient(92deg,#2dd4bf,#e8fff8 62%);-webkit-background-clip:text;background-clip:text;color:transparent}\n.qs-store .qs-mode-card:hover{box-shadow:0 16px 50px rgba(13,148,136,.32)}\n"
+  },
+  "repo:blocky": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Blocky",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Pixel survival look: grass topped dirt blocks, hard shadows and square buttons.",
+     "tags": [
+      "dark",
+      "pixel",
+      "retro",
+      "minecraft"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#1b1610",
+      "fg": "#fbf3df",
+      "muted": "#cbb994",
+      "card": "#2a2118",
+      "border": "#4a3a28",
+      "accent": "#5fa83a",
+      "accent2": "#9be15d",
+      "accentFg": "#0c1a05",
+      "success": "#7bd23f",
+      "warning": "#f2c14e",
+      "danger": "#ff6b5b"
+     },
+     "typography": {
+      "family": "mono",
+      "baseSize": 15,
+      "headingWeight": 800,
+      "letterSpacing": 0.02
+     },
+     "radius": {
+      "card": 0,
+      "button": 0,
+      "input": 0
+     },
+     "shadow": {
+      "card": "none",
+      "button": "none"
+     },
+     "spacing": {
+      "scale": "compact"
+     },
+     "motion": {
+      "entrance": false
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "classic",
+      "sticky": false
+     },
+     "hero": {
+      "style": "banner"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 14,
+      "cardStyle": "solid"
+     },
+     "navigation": {
+      "style": "sidebar"
+     },
+     "footer": {
+      "style": "columns"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "inline"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "square"
+     },
+     "input": {
+      "style": "filled"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": true
+     },
+     "badge": {
+      "style": "solid"
+     },
+     "notice": {
+      "variant": "solid"
+     }
+    },
+    "responsive": {
+     "breakpoint": 768,
+     "mobile": {
+      "columns": 2,
+      "headerStyle": "centered"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#1b1610;--qs-fg:#fbf3df;--qs-muted:#cbb994;--qs-card:#2a2118;--qs-border:#4a3a28;--qs-accent:#5fa83a;--qs-accent-2:#9be15d;--qs-accent-fg:#0c1a05;--qs-radius:0px}\n\n.qs-store{background-color:#1b1610;background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 48px),repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 48px)}\n.qs-store[data-hero=\"banner\"] .qs-header{border:3px solid #000;border-radius:0;background-color:#6b4a2b;background-image:linear-gradient(180deg,#72c043 0,#72c043 16px,#4f9a2d 16px,#4f9a2d 24px,transparent 24px),repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 8px,transparent 8px 24px),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 8px,transparent 8px 16px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.3),6px 6px 0 #000}\n.qs-store[data-hero=\"banner\"] .qs-header{margin-bottom:22px}\n.qs-store[data-hero=\"banner\"] .qs-title{color:#fbf3df;text-transform:uppercase;text-shadow:4px 4px 0 #000}\n.qs-store[data-hero=\"banner\"] .qs-sub{color:#f3e2bd;text-shadow:2px 2px 0 #000}\n.qs-store .qs-logo{border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #000;image-rendering:pixelated}\n.qs-store .qs-players,.qs-store .qs-ip,.qs-store .qs-ip-tag,.qs-store .qs-redeem button,.qs-store .qs-back,.qs-store .qs-qty,.qs-store .qs-tab,.qs-store .qs-motd-link,.qs-store .qs-motd-highlight,.qs-store .qs-mode-icon{border-radius:0}\n.qs-store .qs-players,.qs-store .qs-ip{border:2px solid #000;background:#2a2118;box-shadow:3px 3px 0 #000}\n.qs-store .qs-card{border:3px solid #000;box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.06),5px 5px 0 #000}\n.qs-store .qs-card:hover{transform:translate(-2px,-2px);border-color:#000;box-shadow:inset -4px -4px 0 rgba(0,0,0,.35),inset 4px 4px 0 rgba(255,255,255,.06),8px 8px 0 #000}\n.qs-store .qs-card-media{border-bottom:3px solid #000;background-color:#6b4a2b;background-image:linear-gradient(180deg,#72c043 0,#72c043 14px,#4f9a2d 14px,#4f9a2d 22px,transparent 22px),repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 10px,transparent 10px 30px),repeating-linear-gradient(0deg,rgba(255,255,255,.06) 0 10px,transparent 10px 20px)}\n.qs-store .qs-card-media .qs-ph{color:#fbf3df;text-shadow:3px 3px 0 #000}\n.qs-store .qs-price-badge{border-radius:0;border:2px solid #000;box-shadow:3px 3px 0 #000}\n.qs-store .qs-card-name,.qs-store .qs-mode-name,.qs-store .qs-top h2,.qs-store .qs-modal h3,.qs-store .qs-drawer h3{text-transform:uppercase}\n.qs-store .qs-btn{border:3px solid #000;text-transform:uppercase;letter-spacing:.04em;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3),inset 3px 3px 0 rgba(255,255,255,.28),3px 3px 0 #000}\n.qs-store .qs-btn::after{display:none}\n.qs-store .qs-btn:active{transform:translate(2px,2px)}\n.qs-store .qs-btn-ghost{border:3px solid #000;border-radius:0;background:#3a2e21}\n.qs-store .qs-tab{border:2px solid #000;background:#2a2118;color:#e6d6b0}\n.qs-store[data-nav=\"sidebar\"] .qs-tab{border-radius:0}\n.qs-store .qs-tab.active{background:#5fa83a;color:#0c1a05;border-color:#000;box-shadow:inset -3px -3px 0 rgba(0,0,0,.3),inset 3px 3px 0 rgba(255,255,255,.28)}\n.qs-store .qs-motd{border:3px solid #000;border-radius:0;box-shadow:5px 5px 0 #000}\n.qs-store .qs-motd-notice{border-radius:0;border-left:4px solid #9be15d}\n.qs-store .qs-motd-link{border:2px solid #000;background:#3a2e21}\n.qs-store .qs-top-card{border:3px solid #000;border-radius:0;box-shadow:4px 4px 0 #000}\n.qs-store .qs-head img{border-radius:0;border:2px solid #000;image-rendering:pixelated}\n.qs-store .qs-rank{border-radius:0}\n.qs-store .qs-input{border:3px solid #000;background:#15110c}\n.qs-store .qs-modal{border:3px solid #000;border-radius:0;box-shadow:8px 8px 0 #000}\n.qs-store .qs-drawer{border-left:3px solid #000}\n.qs-store .qs-fab{border:3px solid #000;border-radius:0;box-shadow:5px 5px 0 #000}\n.qs-store .qs-fab-badge{border-radius:0}\n"
+  },
+  "repo:cyber": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Cyberline",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Sci fi terminal with cyan scanlines, a radar split hero and sharp corners.",
+     "tags": [
+      "dark",
+      "sci-fi",
+      "cyber",
+      "cyan"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#03090d",
+      "fg": "#d9fbff",
+      "muted": "#7fa6ad",
+      "card": "#071419",
+      "border": "rgba(0,229,255,.22)",
+      "accent": "#00e5ff",
+      "accent2": "#f4ff52",
+      "accentFg": "#001419",
+      "success": "#3dff9e",
+      "warning": "#ffb547",
+      "danger": "#ff5470"
+     },
+     "typography": {
+      "family": "mono",
+      "baseSize": 15,
+      "headingWeight": 700,
+      "letterSpacing": 0.06
+     },
+     "radius": {
+      "card": 2,
+      "button": 2,
+      "input": 2
+     },
+     "shadow": {
+      "card": "none",
+      "button": "none"
+     },
+     "spacing": {
+      "scale": "compact"
+     },
+     "motion": {
+      "entrance": false
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "classic",
+      "sticky": false
+     },
+     "hero": {
+      "style": "split"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 12,
+      "cardStyle": "flat"
+     },
+     "navigation": {
+      "style": "tabs"
+     },
+     "footer": {
+      "style": "columns"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "full"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "ghost",
+      "shape": "square"
+     },
+     "input": {
+      "style": "outline"
+     },
+     "productCard": {
+      "variant": "compact",
+      "showPriceBadge": false
+     },
+     "badge": {
+      "style": "outline"
+     },
+     "notice": {
+      "variant": "outline"
+     }
+    },
+    "responsive": {
+     "breakpoint": 900,
+     "mobile": {
+      "columns": 1,
+      "headerStyle": "centered"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#03090d;--qs-fg:#d9fbff;--qs-muted:#7fa6ad;--qs-card:#071419;--qs-border:rgba(0,229,255,.22);--qs-accent:#00e5ff;--qs-accent-2:#f4ff52;--qs-accent-fg:#001419;--qs-radius:2px}\n\n.qs-store{background-color:#03090d;background-image:radial-gradient(900px 420px at 85% -120px,rgba(0,229,255,.16),transparent 70%),linear-gradient(rgba(0,229,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.05) 1px,transparent 1px);background-size:100% 100%,40px 40px,40px 40px}\n.qs-store .qs-title{text-transform:uppercase;text-shadow:0 0 18px rgba(0,229,255,.45)}\n.qs-store .qs-sub{text-transform:uppercase;letter-spacing:.14em;font-size:13px}\n.qs-store .qs-logo{border-radius:2px;border-color:#00e5ff;box-shadow:0 0 0 1px rgba(0,229,255,.3),0 0 30px rgba(0,229,255,.35)}\n.qs-store[data-hero=\"split\"] .qs-hero-art{border-color:rgba(0,229,255,.5);background-color:#041015;background-image:repeating-linear-gradient(0deg,rgba(0,229,255,.10) 0 1px,transparent 1px 6px),repeating-radial-gradient(circle at 50% 55%,rgba(0,229,255,.38) 0 1px,transparent 1.5px 26px),linear-gradient(90deg,transparent calc(50% - 1px),rgba(0,229,255,.35) 50%,transparent calc(50% + 1px)),linear-gradient(0deg,transparent calc(55% - 1px),rgba(0,229,255,.35) 55%,transparent calc(55% + 1px)),radial-gradient(10px 10px at 68% 34%,#f4ff52,transparent),radial-gradient(40% 50% at 50% 55%,rgba(0,229,255,.22),transparent 70%);box-shadow:0 0 0 1px rgba(0,229,255,.12),0 0 70px rgba(0,229,255,.16)}\n.qs-store .qs-players,.qs-store .qs-ip,.qs-store .qs-ip-tag,.qs-store .qs-redeem button,.qs-store .qs-back,.qs-store .qs-qty,.qs-store .qs-motd-link,.qs-store .qs-motd-highlight,.qs-store .qs-tab,.qs-store .qs-top-card{border-radius:2px}\n.qs-store[data-cards=\"flat\"] .qs-card{border-left:2px solid #00e5ff;background:linear-gradient(180deg,#0a1b22,#071419)}\n.qs-store[data-cards=\"flat\"] .qs-card:hover{transform:none;background:#0b2029;box-shadow:inset 0 0 0 1px rgba(0,229,255,.55),0 0 30px rgba(0,229,255,.18)}\n.qs-store .qs-card-media{background-image:repeating-linear-gradient(0deg,rgba(0,229,255,.09) 0 1px,transparent 1px 5px),linear-gradient(160deg,#0b3340,#071419)}\n.qs-store .qs-card-media .qs-ph{color:#00e5ff;text-shadow:0 0 12px rgba(0,229,255,.8)}\n.qs-store .qs-card-name,.qs-store .qs-tab,.qs-store .qs-btn,.qs-store .qs-top h2,.qs-store .qs-modal h3,.qs-store .qs-drawer h3,.qs-store .qs-motd-title{text-transform:uppercase;letter-spacing:.08em}\n.qs-store[data-button=\"ghost\"] .qs-btn{border:1px solid rgba(0,229,255,.6);color:#00e5ff;font-size:13px}\n.qs-store[data-button=\"ghost\"] .qs-btn:hover{background:#00e5ff;color:#001419}\n.qs-store .qs-btn::after{background:linear-gradient(100deg,transparent,rgba(0,229,255,.35),transparent)}\n.qs-store .qs-btn-ghost{border-radius:2px}\n.qs-store .qs-tab.active{box-shadow:0 0 18px rgba(0,229,255,.45)}\n.qs-store .qs-motd{border-radius:2px;border-left:3px solid #f4ff52}\n.qs-store .qs-motd-notice{border-radius:2px;border-left-color:#00e5ff}\n.qs-store .qs-modal{border-radius:2px;border-color:rgba(0,229,255,.5);box-shadow:0 0 60px rgba(0,229,255,.18)}\n.qs-store .qs-drawer{border-left-color:#00e5ff}\n.qs-store .qs-fab{border-radius:2px;box-shadow:0 0 30px rgba(0,229,255,.45)}\n.qs-store .qs-fab-badge{border-radius:2px}\n"
+  },
+  "repo:daylight": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Daylight",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Crisp light storefront with a sticky top bar, live server stats and calm blue accents.",
+     "tags": [
+      "light",
+      "clean",
+      "blue"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#f6f7fb",
+      "fg": "#0f172a",
+      "muted": "#526075",
+      "card": "#ffffff",
+      "border": "rgba(15,23,42,.10)",
+      "accent": "#2563eb",
+      "accent2": "#1d4ed8",
+      "accentFg": "#ffffff",
+      "success": "#15803d",
+      "warning": "#b45309",
+      "danger": "#dc2626"
+     },
+     "typography": {
+      "family": "geist",
+      "baseSize": 16,
+      "headingWeight": 800,
+      "letterSpacing": -0.03
+     },
+     "radius": {
+      "card": 16,
+      "button": 10,
+      "input": 10
+     },
+     "shadow": {
+      "card": "sm",
+      "button": "sm"
+     },
+     "spacing": {
+      "scale": "normal"
+     },
+     "motion": {
+      "entrance": false
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "classic",
+      "sticky": true
+     },
+     "hero": {
+      "style": "minimal"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 20,
+      "cardStyle": "solid"
+     },
+     "navigation": {
+      "style": "tabs"
+     },
+     "footer": {
+      "style": "columns"
+     },
+     "sections": [
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "inline"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "rounded"
+     },
+     "input": {
+      "style": "outline"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": false
+     },
+     "badge": {
+      "style": "soft"
+     },
+     "notice": {
+      "variant": "soft"
+     }
+    },
+    "responsive": {
+     "breakpoint": 768,
+     "mobile": {
+      "columns": 1,
+      "headerStyle": "centered"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#f6f7fb;--qs-fg:#0f172a;--qs-muted:#526075;--qs-card:#ffffff;--qs-border:rgba(15,23,42,.10);--qs-accent:#2563eb;--qs-accent-2:#1d4ed8;--qs-accent-fg:#ffffff;--qs-radius:16px}\n\n.qs-store{background:linear-gradient(180deg,#e8eeff 0,#f6f7fb 460px)}\n.qs-store .qs-logo{box-shadow:0 10px 30px rgba(37,99,235,.18)}\n.qs-store .qs-title{color:#0b1220}\n.qs-store[data-sticky=\"true\"] .qs-header{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding-left:calc(50vw - 50%);padding-right:calc(50vw - 50%);background:rgba(255,255,255,.86);border-bottom:1px solid rgba(15,23,42,.08);box-shadow:0 8px 24px rgba(15,23,42,.05)}\n.qs-store[data-sticky=\"true\"] .qs-title{margin:0;font-size:22px}\n.qs-store .qs-section-motd{padding-top:28px}\n@media (max-width:768px){.qs-store[data-sticky=\"true\"] .qs-header{position:static;padding-top:28px;padding-bottom:24px}.qs-store[data-sticky=\"true\"] .qs-title{font-size:30px;margin-top:14px}}\n@media (min-width:769px){.qs-store[data-header=\"classic\"] .qs-brand{grid-template-columns:auto minmax(0,1fr) auto}.qs-store[data-header=\"classic\"] .qs-net{grid-column:3;grid-row:1;margin:0}}\n.qs-store .qs-players,.qs-store .qs-ip{background:#ffffff}\n.qs-store .qs-card:hover{border-color:rgba(37,99,235,.35);box-shadow:0 16px 40px rgba(15,23,42,.12)}\n.qs-store .qs-card-media{background:linear-gradient(160deg,#e3ebff,#f8fafc)}\n.qs-store .qs-card-media .qs-ph{color:#8fb0f5}\n.qs-store .qs-tab{font-weight:700}\n.qs-store .qs-input{background:#ffffff}\n.qs-store .qs-banner{background:#eef3ff}\n.qs-store .qs-motd{box-shadow:0 1px 2px rgba(15,23,42,.06)}\n.qs-store .qs-motd-notice{background:#f1f5ff}\n.qs-store .qs-top-card:hover{box-shadow:0 12px 30px rgba(15,23,42,.10)}\n.qs-store .qs-fab{box-shadow:0 14px 34px rgba(37,99,235,.35)}\n.qs-store .qs-fab-badge{background:rgba(255,255,255,.22)}\n.qs-store .qs-overlay{background:rgba(15,23,42,.42)}\n.qs-store .qs-drawer-wrap{background:rgba(15,23,42,.32)}\n.qs-store .qs-modal{box-shadow:0 30px 80px rgba(15,23,42,.25)}\n"
+  },
+  "repo:grove": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Grove",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Fresh forest green on warm cream with rounded cards and a leafy banner hero.",
+     "tags": [
+      "light",
+      "nature",
+      "green",
+      "soft"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#f5f1e6",
+      "fg": "#1e2b1d",
+      "muted": "#566352",
+      "card": "#fffdf7",
+      "border": "rgba(30,43,29,.12)",
+      "accent": "#2f6b3a",
+      "accent2": "#a14d22",
+      "accentFg": "#ffffff",
+      "success": "#2f6b3a",
+      "warning": "#9a5b00",
+      "danger": "#b42318"
+     },
+     "typography": {
+      "family": "humanist",
+      "baseSize": 16,
+      "headingWeight": 700,
+      "letterSpacing": -0.01
+     },
+     "radius": {
+      "card": 24,
+      "button": 14,
+      "input": 14
+     },
+     "shadow": {
+      "card": "md",
+      "button": "none"
+     },
+     "spacing": {
+      "scale": "relaxed"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "centered",
+      "sticky": false
+     },
+     "hero": {
+      "style": "banner"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 22,
+      "cardStyle": "solid"
+     },
+     "navigation": {
+      "style": "pills"
+     },
+     "footer": {
+      "style": "simple"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "inline"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "pill"
+     },
+     "input": {
+      "style": "filled"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": false
+     },
+     "badge": {
+      "style": "soft"
+     },
+     "notice": {
+      "variant": "soft"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": 1,
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#f5f1e6;--qs-fg:#1e2b1d;--qs-muted:#566352;--qs-card:#fffdf7;--qs-border:rgba(30,43,29,.12);--qs-accent:#2f6b3a;--qs-accent-2:#a14d22;--qs-accent-fg:#ffffff;--qs-radius:24px}\n\n.qs-store{background:radial-gradient(800px 420px at 0 0,rgba(47,107,58,.12),transparent 70%),radial-gradient(800px 420px at 100% 0,rgba(161,77,34,.08),transparent 70%),#f5f1e6}\n.qs-store[data-hero=\"banner\"] .qs-header{background:radial-gradient(55% 120% at 88% -10%,rgba(255,255,255,.20),transparent 60%),radial-gradient(45% 100% at 6% 115%,rgba(163,190,92,.55),transparent 70%),radial-gradient(30% 70% at 70% 120%,rgba(120,160,70,.45),transparent 70%),linear-gradient(135deg,#2f6b3a,#1d4a27);box-shadow:0 26px 60px rgba(31,79,42,.25)}\n.qs-store[data-hero=\"banner\"] .qs-sub{color:#e4efd9}\n.qs-store[data-hero=\"banner\"] .qs-header{margin-bottom:20px}\n.qs-store .qs-logo{border-color:rgba(255,255,255,.4);box-shadow:0 0 0 6px rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.2)}\n.qs-store .qs-players,.qs-store .qs-ip{background:#fffdf7}\n.qs-store .qs-card{border-color:transparent}\n.qs-store .qs-card:hover{box-shadow:0 22px 44px rgba(30,43,29,.16)}\n.qs-store .qs-card-media{background:radial-gradient(circle at 28% 30%,rgba(163,190,92,.6),transparent 55%),radial-gradient(circle at 80% 85%,rgba(161,77,34,.22),transparent 50%),linear-gradient(160deg,#e2ead2,#f3efe2)}\n.qs-store .qs-card-media .qs-ph{color:#2f6b3a}\n.qs-store .qs-tab{background:#fffdf7;font-weight:700}\n.qs-store .qs-tab.active{background:#2f6b3a;color:#ffffff}\n.qs-store .qs-input{background:#f0ece0}\n.qs-store .qs-motd{border-color:rgba(47,107,58,.22)}\n.qs-store .qs-motd-notice{background:#eef3e6;border-left-color:#2f6b3a}\n.qs-store .qs-banner{background:#e9f0e1}\n.qs-store .qs-top-card:hover{box-shadow:0 14px 30px rgba(30,43,29,.14)}\n.qs-store .qs-overlay{background:rgba(30,43,29,.45)}\n.qs-store .qs-drawer-wrap{background:rgba(30,43,29,.35)}\n.qs-store .qs-modal{box-shadow:0 30px 80px rgba(30,43,29,.3)}\n.qs-store .qs-fab{box-shadow:0 14px 34px rgba(47,107,58,.38)}\n"
+  },
+  "repo:ink": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Ink",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Minimal monochrome on paper white: thin outlines, underlined fields and no images.",
+     "tags": [
+      "light",
+      "minimal",
+      "monochrome"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#ffffff",
+      "fg": "#0a0a0a",
+      "muted": "#595959",
+      "card": "#ffffff",
+      "border": "#d9d9d9",
+      "accent": "#0a0a0a",
+      "accent2": "#0a0a0a",
+      "accentFg": "#ffffff",
+      "success": "#166534",
+      "warning": "#92400e",
+      "danger": "#b91c1c"
+     },
+     "typography": {
+      "family": "system",
+      "baseSize": 16,
+      "headingWeight": 600,
+      "letterSpacing": -0.04
+     },
+     "radius": {
+      "card": 0,
+      "button": 0,
+      "input": 0
+     },
+     "shadow": {
+      "card": "none",
+      "button": "none"
+     },
+     "spacing": {
+      "scale": "relaxed"
+     },
+     "motion": {
+      "entrance": false
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "minimal",
+      "sticky": false
+     },
+     "hero": {
+      "style": "minimal"
+     },
+     "products": {
+      "columns": 4,
+      "gap": 12,
+      "cardStyle": "outline"
+     },
+     "navigation": {
+      "style": "tabs"
+     },
+     "footer": {
+      "style": "minimal"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "inline"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "outline",
+      "shape": "square"
+     },
+     "input": {
+      "style": "underline"
+     },
+     "productCard": {
+      "variant": "minimal",
+      "showPriceBadge": false
+     },
+     "badge": {
+      "style": "outline"
+     },
+     "notice": {
+      "variant": "outline"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": 1,
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#ffffff;--qs-fg:#0a0a0a;--qs-muted:#595959;--qs-card:#ffffff;--qs-border:#d9d9d9;--qs-accent:#0a0a0a;--qs-accent-2:#0a0a0a;--qs-accent-fg:#ffffff;--qs-radius:0px}\n\n.qs-store .qs-header{text-align:left;border-bottom:1px solid #0a0a0a;padding-bottom:28px}\n.qs-store .qs-net{justify-content:flex-start}\n.qs-store .qs-logo{border-radius:0;box-shadow:none;filter:grayscale(1)}\n.qs-store .qs-title{font-size:clamp(34px,6vw,56px)}\n.qs-store .qs-players,.qs-store .qs-ip,.qs-store .qs-ip-tag,.qs-store .qs-redeem button,.qs-store .qs-back,.qs-store .qs-qty,.qs-store .qs-motd-link,.qs-store .qs-motd-highlight,.qs-store .qs-top-card,.qs-store .qs-tab{border-radius:0}\n.qs-store .qs-players,.qs-store .qs-ip{background:#ffffff}\n.qs-store .qs-live-dot{background:#0a0a0a;box-shadow:none}\n.qs-store .qs-card{padding-top:8px}\n.qs-store .qs-card:hover{transform:none;border-color:#0a0a0a;box-shadow:6px 6px 0 #0a0a0a}\n.qs-store .qs-card-name{font-weight:600;font-size:16px}\n.qs-store .qs-card-price{color:#0a0a0a;font-weight:500;font-size:15px}\n.qs-store .qs-btn{font-weight:600;letter-spacing:.02em}\n.qs-store .qs-btn::after{display:none}\n.qs-store .qs-btn-ghost{border-radius:0;border-color:#0a0a0a}\n.qs-store .qs-tab{font-weight:600}\n.qs-store .qs-motd{border-radius:0;border-color:#0a0a0a;background:#ffffff}\n.qs-store .qs-motd-title{font-weight:600}\n.qs-store .qs-motd-notice{border-radius:0;border-left-color:#0a0a0a;background:#f4f4f4}\n.qs-store .qs-top-card:hover{transform:none;border-color:#0a0a0a;box-shadow:4px 4px 0 #0a0a0a}\n.qs-store .qs-head img{border-radius:0;filter:grayscale(1)}\n.qs-store .qs-rank,.qs-store .qs-rank-1 .qs-rank,.qs-store .qs-rank-2 .qs-rank,.qs-store .qs-rank-3 .qs-rank{background:#0a0a0a;color:#ffffff;border-radius:0}\n.qs-store .qs-overlay{background:rgba(255,255,255,.78)}\n.qs-store .qs-drawer-wrap{background:rgba(255,255,255,.72)}\n.qs-store .qs-modal{border-radius:0;border-color:#0a0a0a;box-shadow:10px 10px 0 #0a0a0a}\n.qs-store .qs-drawer{border-left-color:#0a0a0a}\n.qs-store .qs-banner{border-radius:0;border-color:#0a0a0a;background:#ffffff}\n.qs-store .qs-fab{border-radius:0;box-shadow:none}\n.qs-store .qs-fab-badge{border-radius:0}\n"
+  },
+  "repo:kingdom": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Kingdom",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Warm medieval hall: parchment text, gilded frames and a serif crest.",
+     "tags": [
+      "dark",
+      "fantasy",
+      "medieval",
+      "gold"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#17100a",
+      "fg": "#f5e6c8",
+      "muted": "#c4ab82",
+      "card": "#22170e",
+      "border": "rgba(214,170,92,.30)",
+      "accent": "#c8962e",
+      "accent2": "#e9c46a",
+      "accentFg": "#1a1006",
+      "success": "#8fcf6b",
+      "warning": "#f0b44c",
+      "danger": "#ff7b6b"
+     },
+     "typography": {
+      "family": "serif",
+      "baseSize": 17,
+      "headingWeight": 700,
+      "letterSpacing": 0.01
+     },
+     "radius": {
+      "card": 6,
+      "button": 4,
+      "input": 4
+     },
+     "shadow": {
+      "card": "md",
+      "button": "sm"
+     },
+     "spacing": {
+      "scale": "relaxed"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "centered",
+      "sticky": false
+     },
+     "hero": {
+      "style": "gradient"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 22,
+      "cardStyle": "solid"
+     },
+     "navigation": {
+      "style": "cards"
+     },
+     "footer": {
+      "style": "simple"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "categories",
+      "products",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "inline"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "rounded"
+     },
+     "input": {
+      "style": "outline"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": false
+     },
+     "badge": {
+      "style": "soft"
+     },
+     "notice": {
+      "variant": "outline"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": "auto",
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#17100a;--qs-fg:#f5e6c8;--qs-muted:#c4ab82;--qs-card:#22170e;--qs-border:rgba(214,170,92,.30);--qs-accent:#c8962e;--qs-accent-2:#e9c46a;--qs-accent-fg:#1a1006;--qs-radius:6px}\n\n.qs-store{background:radial-gradient(1000px 480px at 50% -200px,rgba(200,150,46,.24),transparent 70%),radial-gradient(900px 500px at 50% 120%,rgba(140,48,24,.22),transparent 65%),#17100a}\n.qs-store[data-hero=\"gradient\"] .qs-header::before{background:radial-gradient(50% 100% at 50% 0,rgba(233,196,106,.30),transparent 72%)}\n.qs-store[data-hero=\"gradient\"] .qs-title{background:linear-gradient(180deg,#fff1c9 10%,#e9c46a 55%,#b9862a 95%);-webkit-background-clip:text;background-clip:text;color:transparent}\n.qs-store .qs-sub{font-style:italic}\n.qs-store .qs-header{position:relative}\n.qs-store .qs-header::after{content:\"\";position:absolute;left:50%;bottom:2px;width:280px;height:12px;transform:translateX(-50%);background:radial-gradient(circle at 50% 50%,#e9c46a 0 4px,transparent 4.5px),linear-gradient(90deg,transparent,#c8962e 40%,transparent 46%,transparent 54%,#c8962e 60%,transparent);background-size:100% 100%,100% 1px;background-position:center,center;background-repeat:no-repeat}\n.qs-store .qs-logo{border-radius:50%;border-color:#c8962e;box-shadow:0 0 0 4px #17100a,0 0 0 6px #c8962e,0 18px 50px rgba(200,150,46,.35)}\n.qs-store .qs-card,.qs-store .qs-mode-card,.qs-store .qs-top-card{box-shadow:inset 0 0 0 4px #22170e,inset 0 0 0 5px rgba(233,196,106,.28),0 12px 30px rgba(0,0,0,.45)}\n.qs-store .qs-card:hover,.qs-store .qs-mode-card:hover,.qs-store .qs-top-card:hover{border-color:#e9c46a;box-shadow:inset 0 0 0 4px #22170e,inset 0 0 0 5px rgba(233,196,106,.55),0 18px 44px rgba(200,150,46,.25)}\n.qs-store .qs-card-media{background:radial-gradient(circle at 50% 45%,rgba(233,196,106,.28),transparent 58%),linear-gradient(160deg,#33220f,#1c130a)}\n.qs-store .qs-card-media .qs-ph,.qs-store .qs-mode-icon .qs-ph{color:#e9c46a}\n.qs-store .qs-mode-icon{border-radius:50%;border:1px solid rgba(233,196,106,.45)}\n.qs-store .qs-card-name,.qs-store .qs-mode-name,.qs-store .qs-top h2,.qs-store .qs-motd-title{letter-spacing:.02em}\n.qs-store .qs-btn{background:linear-gradient(180deg,#e2b452,#b9862a);border:1px solid #7a5418;text-transform:uppercase;letter-spacing:.1em;font-size:13px}\n.qs-store .qs-btn-ghost{border-color:rgba(233,196,106,.45)}\n.qs-store .qs-ip-tag{background:#c8962e;color:#1a1006}\n.qs-store .qs-motd{border-color:rgba(233,196,106,.45);box-shadow:inset 0 0 0 4px #22170e,inset 0 0 0 5px rgba(233,196,106,.25)}\n.qs-store .qs-motd-title{font-style:italic}\n.qs-store .qs-motd-notice{border-left-color:#c8962e;background:rgba(200,150,46,.10)}\n.qs-store .qs-modal{border-color:rgba(233,196,106,.5);box-shadow:inset 0 0 0 4px #22170e,inset 0 0 0 5px rgba(233,196,106,.3),0 30px 80px rgba(0,0,0,.6)}\n.qs-store .qs-fab{background:linear-gradient(180deg,#e2b452,#b9862a)}\n"
+  },
+  "repo:lagoon": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Lagoon",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Deep ocean blues with glassy cards, a wave lit hero and big two column tiles.",
+     "tags": [
+      "dark",
+      "ocean",
+      "blue",
+      "glass"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#03162a",
+      "fg": "#e8f7ff",
+      "muted": "#8fb4c9",
+      "card": "#082640",
+      "border": "rgba(103,232,249,.18)",
+      "accent": "#22d3ee",
+      "accent2": "#67e8f9",
+      "accentFg": "#032031",
+      "success": "#34d399",
+      "warning": "#fbbf24",
+      "danger": "#fb7185"
+     },
+     "typography": {
+      "family": "rounded",
+      "baseSize": 16,
+      "headingWeight": 800,
+      "letterSpacing": -0.02
+     },
+     "radius": {
+      "card": 22,
+      "button": 16,
+      "input": 16
+     },
+     "shadow": {
+      "card": "lg",
+      "button": "glow"
+     },
+     "spacing": {
+      "scale": "normal"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "minimal",
+      "sticky": false
+     },
+     "hero": {
+      "style": "gradient"
+     },
+     "products": {
+      "columns": 2,
+      "gap": 24,
+      "cardStyle": "glass"
+     },
+     "navigation": {
+      "style": "sidebar"
+     },
+     "footer": {
+      "style": "columns"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "inline"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "pill"
+     },
+     "input": {
+      "style": "filled"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": true
+     },
+     "badge": {
+      "style": "soft"
+     },
+     "notice": {
+      "variant": "soft"
+     }
+    },
+    "responsive": {
+     "breakpoint": 768,
+     "mobile": {
+      "columns": 1,
+      "headerStyle": "centered"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#03162a;--qs-fg:#e8f7ff;--qs-muted:#8fb4c9;--qs-card:#082640;--qs-border:rgba(103,232,249,.18);--qs-accent:#22d3ee;--qs-accent-2:#67e8f9;--qs-accent-fg:#032031;--qs-radius:22px}\n\n.qs-store{background:radial-gradient(1200px 520px at 50% -200px,rgba(34,211,238,.30),transparent 70%),radial-gradient(900px 600px at 0 100%,rgba(14,116,144,.25),transparent 70%),linear-gradient(180deg,#03162a,#021120)}\n.qs-store[data-hero=\"gradient\"] .qs-title{background:linear-gradient(90deg,#e8f7ff,#67e8f9 55%,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}\n.qs-store .qs-header{position:relative;padding-bottom:44px}\n.qs-store .qs-header::after{content:\"\";position:absolute;left:0;right:0;bottom:6px;height:16px;background-image:radial-gradient(circle at 20px -6px,transparent 16px,rgba(103,232,249,.45) 17px,transparent 19px);background-size:40px 16px;background-repeat:repeat-x;opacity:.7;pointer-events:none}\n.qs-store .qs-logo{border-color:rgba(103,232,249,.4);box-shadow:0 0 0 6px rgba(34,211,238,.12),0 18px 50px rgba(34,211,238,.3)}\n.qs-store .qs-card{border-color:rgba(103,232,249,.18)}\n.qs-store .qs-card:hover{border-color:rgba(103,232,249,.55);box-shadow:0 24px 60px rgba(8,145,178,.35)}\n.qs-store .qs-card-media{background:radial-gradient(120% 80% at 50% 125%,rgba(34,211,238,.5),transparent 60%),radial-gradient(30% 40% at 78% 28%,rgba(255,255,255,.14),transparent 70%),linear-gradient(180deg,#0b3557,#082640)}\n.qs-store .qs-card-media{aspect-ratio:2/1}\n.qs-store .qs-card-media .qs-ph{color:#a5f3fc}\n.qs-store .qs-tab.active{box-shadow:0 10px 26px rgba(34,211,238,.35)}\n.qs-store .qs-motd{background:rgba(8,38,64,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}\n.qs-store .qs-motd-notice{border-left-color:#22d3ee}\n.qs-store .qs-top-card{background:rgba(8,38,64,.7)}\n.qs-store .qs-modal{border-color:rgba(103,232,249,.3);box-shadow:0 30px 80px rgba(2,17,32,.7)}\n.qs-store .qs-fab{box-shadow:0 14px 40px rgba(34,211,238,.45)}\n"
+  },
+  "repo:midnight": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Midnight",
+     "author": "xKotelek",
+     "version": "2.1.0",
+     "description": "Deep indigo night with a starfield hero and soft blue glow.",
+     "tags": [
+      "dark",
+      "blue",
+      "stars"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#0a0e1a",
+      "fg": "#eaf0ff",
+      "muted": "#8792ad",
+      "card": "#111726",
+      "border": "rgba(120,150,255,.14)",
+      "accent": "#3b5bdb",
+      "accent2": "#748ffc",
+      "accentFg": "#ffffff"
+     },
+     "radius": {
+      "card": 14,
+      "button": 12,
+      "input": 12
+     },
+     "shadow": {
+      "card": "none",
+      "button": "glow"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "centered",
+      "sticky": false
+     },
+     "hero": {
+      "style": "gradient"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 18,
+      "cardStyle": "solid"
+     },
+     "navigation": {
+      "style": "pills"
+     },
+     "footer": {
+      "style": "columns"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ]
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "rounded"
+     },
+     "productCard": {
+      "variant": "compact",
+      "showPriceBadge": false
+     },
+     "input": {
+      "style": "outline"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": "auto",
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": "/* Midnight, a free quickshop theme. The variables repeat theme.json tokens for older loaders. */\n.qs-store{--qs-bg:#0a0e1a;--qs-fg:#eaf0ff;--qs-muted:#8792ad;--qs-card:#111726;--qs-border:rgba(120,150,255,.14);--qs-accent:#3b5bdb;--qs-accent-2:#748ffc;--qs-accent-fg:#ffffff;--qs-radius:14px}\n\n/* Signature: a deep space wash and a faint star grid behind the hero. */\n.qs-store{background:radial-gradient(1100px 460px at 50% -160px,rgba(59,91,219,.30),transparent 70%),#0a0e1a}\n.qs-store .qs-header::after{content:\"\";position:absolute;inset:-40px 0 auto;height:360px;background-image:radial-gradient(rgba(148,170,255,.30) 1px,transparent 1.4px);background-size:24px 24px;-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent);opacity:.35;pointer-events:none;z-index:0}\n.qs-store .qs-card:hover{box-shadow:0 16px 46px rgba(59,91,219,.28)}\n"
+  },
+  "repo:neon": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Neon Arcade",
+     "author": "xKotelek",
+     "version": "1.0.0",
+     "description": "Dark arcade floor with hot pink and cyan neon, outlined cards and price tags.",
+     "tags": [
+      "dark",
+      "neon",
+      "gaming"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#07060d",
+      "fg": "#f7f3ff",
+      "muted": "#a7a0c8",
+      "card": "#110e1d",
+      "border": "rgba(255,61,206,.28)",
+      "accent": "#ff3dce",
+      "accent2": "#2ee6ff",
+      "accentFg": "#16001a",
+      "success": "#3dffa2",
+      "warning": "#ffd23d",
+      "danger": "#ff5c7a"
+     },
+     "typography": {
+      "family": "geometric",
+      "baseSize": 16,
+      "headingWeight": 900,
+      "letterSpacing": 0.02
+     },
+     "radius": {
+      "card": 10,
+      "button": 40,
+      "input": 10
+     },
+     "shadow": {
+      "card": "none",
+      "button": "glow"
+     },
+     "spacing": {
+      "scale": "compact"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "centered",
+      "sticky": false
+     },
+     "hero": {
+      "style": "gradient"
+     },
+     "products": {
+      "columns": 4,
+      "gap": 16,
+      "cardStyle": "outline"
+     },
+     "navigation": {
+      "style": "pills"
+     },
+     "footer": {
+      "style": "minimal"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "categories",
+      "products",
+      "topBuyers"
+     ],
+     "banners": {
+      "style": "full"
+     }
+    },
+    "components": {
+     "button": {
+      "variant": "outline",
+      "shape": "pill"
+     },
+     "input": {
+      "style": "outline"
+     },
+     "productCard": {
+      "variant": "compact",
+      "showPriceBadge": true
+     },
+     "badge": {
+      "style": "outline"
+     },
+     "notice": {
+      "variant": "solid"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": 2,
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": ".qs-store{--qs-bg:#07060d;--qs-fg:#f7f3ff;--qs-muted:#a7a0c8;--qs-card:#110e1d;--qs-border:rgba(255,61,206,.28);--qs-accent:#ff3dce;--qs-accent-2:#2ee6ff;--qs-accent-fg:#16001a;--qs-radius:10px}\n\n.qs-store{background:radial-gradient(900px 420px at 12% -140px,rgba(255,61,206,.24),transparent 65%),radial-gradient(900px 420px at 88% -140px,rgba(46,230,255,.18),transparent 65%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),#07060d}\n.qs-store[data-hero=\"gradient\"] .qs-title{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff5fd;text-transform:uppercase;letter-spacing:.06em;text-shadow:0 0 10px rgba(255,61,206,.9),0 0 34px rgba(255,61,206,.55)}\n.qs-store .qs-sub{text-transform:uppercase;letter-spacing:.14em;font-size:13px}\n.qs-store .qs-logo{border-color:#ff3dce;box-shadow:0 0 0 2px rgba(255,61,206,.5),0 0 34px rgba(255,61,206,.55)}\n.qs-store .qs-ip{border-color:rgba(46,230,255,.45)}\n.qs-store .qs-card{border-color:rgba(255,61,206,.38)}\n.qs-store .qs-card:hover{border-color:#2ee6ff;box-shadow:0 0 0 1px #2ee6ff,0 0 28px rgba(46,230,255,.45)}\n.qs-store .qs-card-media{background:radial-gradient(70% 90% at 50% 110%,rgba(255,61,206,.35),transparent 70%),repeating-linear-gradient(90deg,rgba(46,230,255,.10) 0 1px,transparent 1px 22px),#0c0a16}\n.qs-store .qs-card-media .qs-ph{color:#2ee6ff;text-shadow:0 0 14px rgba(46,230,255,.8)}\n.qs-store .qs-card-name,.qs-store .qs-top h2,.qs-store .qs-modal h3,.qs-store .qs-drawer h3{text-transform:uppercase;letter-spacing:.05em}\n.qs-store .qs-price-badge{box-shadow:0 0 14px rgba(46,230,255,.45)}\n.qs-store[data-button=\"outline\"] .qs-btn{text-transform:uppercase;letter-spacing:.08em;box-shadow:0 0 14px rgba(46,230,255,.30),inset 0 0 12px rgba(46,230,255,.12)}\n.qs-store[data-button=\"outline\"] .qs-btn:hover{box-shadow:0 0 24px rgba(255,61,206,.6)}\n.qs-store .qs-tab.active{box-shadow:0 0 20px rgba(255,61,206,.6)}\n.qs-store .qs-motd{border-color:rgba(46,230,255,.40);box-shadow:0 0 36px rgba(46,230,255,.10)}\n.qs-store .qs-motd-title{text-transform:uppercase;letter-spacing:.04em}\n.qs-store .qs-top-card{border-color:rgba(46,230,255,.25)}\n.qs-store .qs-modal{box-shadow:0 0 0 1px rgba(255,61,206,.45),0 0 60px rgba(255,61,206,.25)}\n.qs-store .qs-fab{box-shadow:0 0 30px rgba(255,61,206,.6)}\n"
+  },
+  "repo:sakura": {
+   "kind": "repo",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Sakura",
+     "author": "xKotelek",
+     "version": "2.1.0",
+     "description": "Soft near-black with a warm rose dawn and petal accents.",
+     "tags": [
+      "dark",
+      "pink",
+      "soft"
+     ]
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#120a0e",
+      "fg": "#ffeef4",
+      "muted": "#b58a99",
+      "card": "#1c1016",
+      "border": "rgba(244,114,182,.16)",
+      "accent": "#db2777",
+      "accent2": "#f472b6",
+      "accentFg": "#ffffff"
+     },
+     "radius": {
+      "card": 20,
+      "button": 12,
+      "input": 12
+     },
+     "shadow": {
+      "card": "md",
+      "button": "none"
+     },
+     "motion": {
+      "entrance": true
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "centered",
+      "sticky": false
+     },
+     "hero": {
+      "style": "minimal"
+     },
+     "products": {
+      "columns": 3,
+      "gap": 18,
+      "cardStyle": "flat"
+     },
+     "navigation": {
+      "style": "tabs"
+     },
+     "footer": {
+      "style": "simple"
+     },
+     "sections": [
+      "info",
+      "network",
+      "motd",
+      "products",
+      "categories",
+      "topBuyers"
+     ]
+    },
+    "components": {
+     "button": {
+      "variant": "solid",
+      "shape": "pill"
+     },
+     "productCard": {
+      "variant": "classic",
+      "showPriceBadge": false
+     },
+     "input": {
+      "style": "underline"
+     },
+     "notice": {
+      "variant": "outline"
+     }
+    },
+    "responsive": {
+     "breakpoint": 640,
+     "mobile": {
+      "columns": "auto",
+      "headerStyle": "inherit"
+     }
+    }
+   },
+   "style": "/* Sakura, a free quickshop theme. The variables repeat theme.json tokens for older loaders. */\n.qs-store{--qs-bg:#120a0e;--qs-fg:#ffeef4;--qs-muted:#b58a99;--qs-card:#1c1016;--qs-border:rgba(244,114,182,.16);--qs-accent:#db2777;--qs-accent-2:#f472b6;--qs-accent-fg:#ffffff;--qs-radius:20px}\n\n/* Signature: a soft rose dawn at the top and a petal underline beneath the title. */\n.qs-store{background:linear-gradient(180deg,rgba(219,39,119,.12),transparent 340px),#120a0e}\n.qs-store .qs-header{position:relative}\n.qs-store .qs-header::after{content:\"\";position:absolute;left:50%;bottom:6px;width:72px;height:3px;transform:translateX(-50%);border-radius:3px;background:linear-gradient(90deg,transparent,#f472b6,transparent)}\n.qs-store .qs-title{background:linear-gradient(180deg,#ffeef4,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}\n"
+  },
+  "v1:nebula-like": {
+   "kind": "data",
+   "data": {
+    "name": "Nebula",
+    "author": "quickshop",
+    "version": "1.0.0",
+    "css": ".qs-store{--qs-bg:#07051a;--qs-card:#120d2e;--qs-accent:#7c3aed;--qs-accent-2:#c084fc}\n.qs-card{border-color:rgba(192,132,252,.25)}\n.qs-title{letter-spacing:-.04em}",
+    "config": {
+     "hero": "gradient",
+     "columns": 3,
+     "cardStyle": "glass",
+     "glow": true,
+     "animate": true
+    }
+   }
+  },
+  "v1:obsidian-like": {
+   "kind": "data",
+   "data": {
+    "name": "Obsidian",
+    "author": "quickshop",
+    "css": ".qs-store{--qs-bg:#050505;--qs-card:#101010;--qs-accent:#e5e5e5;--qs-accent-fg:#000}\n.qs-btn{text-transform:uppercase}",
+    "config": {
+     "hero": "minimal",
+     "columns": 4,
+     "cardStyle": "solid",
+     "glow": false,
+     "animate": false
+    }
+   }
+  },
+  "v1:colors-only": {
+   "kind": "data",
+   "data": {
+    "name": "Legacy colors",
+    "colors": {
+     "root": {
+      "bg": "#101820"
+     },
+     "product": {
+      "bg": "#18222c",
+      "btn:primary": "#ff7a00",
+      "btn:secondary": "#ffb366"
+     }
+    }
+   }
+  },
+  "none": {
+   "kind": "none"
+  },
+  "pro-locked": {
+   "kind": "data",
+   "proOnly": true,
+   "data": {
+    "schemaVersion": 2,
+    "definition": {
+     "schemaVersion": 2,
+     "meta": {
+      "name": "P"
+     }
+    }
+   }
+  },
+  "draft:full": {
+   "kind": "draft",
+   "theme": {
+    "schemaVersion": 2,
+    "meta": {
+     "name": "Draft"
+    },
+    "tokens": {
+     "colors": {
+      "bg": "#fafafa",
+      "fg": "#111"
+     },
+     "typography": {
+      "family": "serif"
+     }
+    },
+    "layout": {
+     "header": {
+      "style": "classic",
+      "sticky": true
+     },
+     "hero": {
+      "style": "split"
+     }
+    },
+    "responsive": {
+     "breakpoint": 768,
+     "mobile": {
+      "columns": 1,
+      "headerStyle": "minimal"
+     }
+    },
+    "customCss": ".qs-store{--qs-card:#fff}\n.qs-store .qs-card:hover{border-color:#111}"
+   }
+  }
+ },
+ "expected": {
+  "repo:aurora": {
+   "tokensCss": "c11c5d250066de03c83b794f334fedbfc5132a3a9bbde7480b69b9a46588e51f",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "3605dd6c480706070c2d1fff815f5abb9b98005f4a72931fbe3b9230270936f7",
+   "protectionCss": "6905fb7d3db3ea81f299263cc25dbd13914d1cf339517220bc0a244fbc6f9f11",
+   "root": "92ddf301cbf90562add220525e1ec1632f43edff0f6fd996f1e17ec121510811"
+  },
+  "repo:blocky": {
+   "tokensCss": "d44e659ea1cde98395bb0028afe5e7afcbd1084b95a642f52922a232043715d4",
+   "responsiveCss": "3a98407c765456423eb35b1bb700613dfef4cc225bccc7e91f45c7b6231b89a7",
+   "themeCss": "25dafb40d12500c2d16f84dd9bb4f088db4942c4aee7e46cca8d9dbe4febca7f",
+   "protectionCss": "c0285568fe722069cab3d56d453d7bcdf515250e1ba351016530c3559e4e3399",
+   "root": "4de78f676ec2d14617cc0851247a3ed183ba85962053d087351ee643dbf4345c"
+  },
+  "repo:cyber": {
+   "tokensCss": "a3c412dcffcb683a0795561bbcac45551080cd6b98b73f6b6bad28d9685178bb",
+   "responsiveCss": "564beefdd725faa76cdd593ce3f320c8ad08a70bb176705e837f9e602c7c68e0",
+   "themeCss": "92e8b6b2365ec6f3b7be2c11beec4f70d4b6acf5bea92d537069d375a4e5ec0a",
+   "protectionCss": "015d10928b9bfbef7abb1b7ddf1f4cdc37ab5b9cfe879cb54c24a968ca3fffcf",
+   "root": "cbfc9fdf245cd8c3163f0d74249e6d275ab0d5a9d7911cd16f36a5412d0d6bf6"
+  },
+  "repo:daylight": {
+   "tokensCss": "7bd4635aad6b56bf9a39be1a889df30c88e7f90c456368456b39d8b6154783a6",
+   "responsiveCss": "7e48b9eec8bbcbb66fa90e9d054c28cb36758fcbe31225b342719ed1c69d48fd",
+   "themeCss": "b21f20cb5e1c91006bc58a97d407d808e70c3fd4db4f518aaca1057ce54cc37a",
+   "protectionCss": "0c092385774d591b18565cd6b95550d6973bfedb24172ef5f1bf25339f8f046d",
+   "root": "7493f64355bf64095d82e4aed3eb9bffd132326744e7fef597deb77d8badc242"
+  },
+  "repo:grove": {
+   "tokensCss": "f69fcb2dbe66363d809093f71bcb8334cdc6cfe66104f3eab8dd23496591b813",
+   "responsiveCss": "3be0ae4d27c34c376a74670d6db88c2255653bc8290a4b5a313d6f9270b62eb2",
+   "themeCss": "f879fefbcfacb3726ee1973ee879b1819181d12aec30daa10381c8a81b0080b4",
+   "protectionCss": "ef653acda1831fdaf82773796dacc91b469598d8f1936b38701fa816c4428ce6",
+   "root": "e240ed539ecba35061c17b488ed1b45496fff15941495163a0e58e9acea53426"
+  },
+  "repo:ink": {
+   "tokensCss": "85bd16b4cbdd3518d7ea5fe5fc189ad6384483b88f368d04cf0f292ba2bdd721",
+   "responsiveCss": "3be0ae4d27c34c376a74670d6db88c2255653bc8290a4b5a313d6f9270b62eb2",
+   "themeCss": "866522714ecdf5a927833db9396f9150922ac8d042df0d35375a1ee99624d6b8",
+   "protectionCss": "4411fcd62c70bf26ff73e75bcd168739cb359273437bbd561b08bc381227df69",
+   "root": "8f02c7e94f34dae38b9a795c196c07d61fb728ffb48c82e74acf4884e203dcd2"
+  },
+  "repo:kingdom": {
+   "tokensCss": "f383649ec4a8a683496c8c5702f51e6552c89f733cf8521dd54ea3bc5c4d6bbe",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "3f7ed5c77a60d5bb7da5308047ac469cea6fc7ede6c7c5d1fb49a1155d799461",
+   "protectionCss": "3356259d36f92ef675fb2bc380b3022b96156f044d51e7ed63164e66f30ed50b",
+   "root": "40a2446a77ec99b074b7dd184a5bb7d75ec17fa6ac3834dd3334d341189c0909"
+  },
+  "repo:lagoon": {
+   "tokensCss": "bde6f0bd71c516ef8a87ef1a98f03f77cb34b52ed65dbaa3378979d682fba441",
+   "responsiveCss": "7e48b9eec8bbcbb66fa90e9d054c28cb36758fcbe31225b342719ed1c69d48fd",
+   "themeCss": "fdd1b899529b9968558fa5bc4cfaf6fe7fee5403c71bca85cd8a8ff59ec010ee",
+   "protectionCss": "f47a89a1d47c9580c9ba6f897607c8fce2056a869a0ea9727db60658ee162b8b",
+   "root": "dc1cce4212220f2254c06d01d661230a08667fa916f8ac6e6f102fd78b33176b"
+  },
+  "repo:midnight": {
+   "tokensCss": "6f1a1cc0ec483986d0ea1f706ea678d05d1a238762dbded9c8b329c5e302fe5d",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "ba3bf5d92f66ed77bc092014c9b82d7ae7522b30c42a20564155ade519596c29",
+   "protectionCss": "c13284803ff2e947c7706bafd7d2ef8be2a79970d69cd4a37a834ffcf5b0c1be",
+   "root": "f6bd39b3ec3e4cd294aa345e3ace3dd9102a0c5b83c9c94cb5fa7f3a33ae7ef9"
+  },
+  "repo:neon": {
+   "tokensCss": "7067cbbda507ad3af2181798e416ad2b862cf49eb38bc2a6498e6086daa2b3b0",
+   "responsiveCss": "34cd793d9a7cf52d068f986f68ae1126026468740f8896c34bebb886ba494074",
+   "themeCss": "fd472c5370eec826f6ac32efa765dc705af903bb897fefc55c30cd39948ac678",
+   "protectionCss": "406a86a1ca510c9038a21492d442b08d509e3b9ccb3f01cc7a17eaba7055b9e5",
+   "root": "920caad3977bba58584ae9ec6249b6ebd66b54190bd8329a8ead69595f395a4d"
+  },
+  "repo:sakura": {
+   "tokensCss": "1e886f7e261226f1af13873aa615b79f6159888b667fc025e81f5cdd1752c04e",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "417aa96f0fc23ce15964997a4f3baea027c7da3cbd6a2a098f15bc8792024e77",
+   "protectionCss": "414ece7a0f0130c8ec58144e8e01cce287e7af328686f48755746c7ae395d50e",
+   "root": "e81bd8bab98d1f7b62bddfa046bbc31a248f0c956760e1b9a2faa59e0e6e1897"
+  },
+  "v1:nebula-like": {
+   "tokensCss": "7f5ff6c9067ab1f17a297c9933cd1aa41b7202dcf97a2f9f42615ced43578065",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "7e6ec405e41348b9a7dc97113300bfccb08a276247a5f496a7bf7fce3c9499d7",
+   "protectionCss": "7538af77cf78b1fa1eb5653c165c4cf8c449bed744a3693c342b548224bebedc",
+   "root": "00d0d4af33c4e8d8ef47178dec06e5b001b79aeda11bbbf81a642eae500b6956"
+  },
+  "v1:obsidian-like": {
+   "tokensCss": "7f5ff6c9067ab1f17a297c9933cd1aa41b7202dcf97a2f9f42615ced43578065",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "a5e6bc814a195c8241c706aec41575a349b0b033334db08bc445ecba09b47658",
+   "protectionCss": "983f34817a81204aa90007610c4dfe02ddf532a93cfab81c48444e6c15c65dde",
+   "root": "809d17721b5f6f283c552c4cb8ad733948fe3d0c6d28e9af047363d2d37365e8"
+  },
+  "v1:colors-only": {
+   "tokensCss": "98da79f55fc8f08960b895291e36217e4da7fe7b29e584681492e63cd2bd3618",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "478cc260cb4909fefa5e11e920f2db835fd2a759ebbdc06e14763a35b2def339",
+   "protectionCss": "a5b9812f606f609dd9204a164665f29c02ada4f4426d34ee1802b57040584f4e",
+   "root": "e7d3072de2c0f7175be2b6de60c2938ee0538ad54e7dbb9198edfdb330c0ee28"
+  },
+  "none": {
+   "tokensCss": "7f5ff6c9067ab1f17a297c9933cd1aa41b7202dcf97a2f9f42615ced43578065",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "85e67a019d50404aa78f491690a5a6c37fd3d5380be683e8dd7d84a17849805e",
+   "protectionCss": "cef60b3a263ddaf8888b595d8f67edaf6b51eda790838d8e89d2879e38698dae",
+   "root": "e7d3072de2c0f7175be2b6de60c2938ee0538ad54e7dbb9198edfdb330c0ee28"
+  },
+  "pro-locked": {
+   "tokensCss": "7f5ff6c9067ab1f17a297c9933cd1aa41b7202dcf97a2f9f42615ced43578065",
+   "responsiveCss": "4cd303ff6bbd1e98114e021b6783bebaefa15ac877afd3020ee286e517142466",
+   "themeCss": "85e67a019d50404aa78f491690a5a6c37fd3d5380be683e8dd7d84a17849805e",
+   "protectionCss": "cef60b3a263ddaf8888b595d8f67edaf6b51eda790838d8e89d2879e38698dae",
+   "root": "e7d3072de2c0f7175be2b6de60c2938ee0538ad54e7dbb9198edfdb330c0ee28"
+  },
+  "draft:full": {
+   "tokensCss": "920a1f947a362ba29d60e1902192d8d1467bafeba8ce43fbfdbdf81610d1493d",
+   "responsiveCss": "4c8a0cb3f81a287fac2fffa955b2d8cf044cdc8840bccc18ba6cd4313b3bc77f",
+   "themeCss": "943aab9134cd3e73b7f45c10298ace817ae78f35112594ccb3e21a214954ee2d",
+   "protectionCss": "a60da103fa159f15877e39e0a16f3edf5cdac6706bda39b5ff6a46384bbfa957",
+   "root": "8e3abd8ec46fb755647ed6826dabdee6a88ec225f490079bf6e8693b6055b3cc"
+  }
+ }
+}

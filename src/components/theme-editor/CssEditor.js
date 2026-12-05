@@ -179,6 +179,11 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
                   <span className="text-purple-400">[{name}]</span> {values.map(String).join(" | ")}
                 </li>
               ))}
+              {Object.keys(DOM_CONTRACT.dataAttributePatterns).map((name) => (
+                <li key={name}>
+                  <span className="text-purple-400">[{name}]</span> a palette id of this theme, or default
+                </li>
+              ))}
             </ul>
           </div>
           <p className="text-[11px] font-medium text-white/30">

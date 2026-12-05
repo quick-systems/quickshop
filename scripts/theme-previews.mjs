@@ -3,24 +3,27 @@ import { isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
-import { MAX_PREVIEW_PNG_BYTES, PREVIEW_SCENES, previewFileName } from "../src/lib/theme-previews.js";
+import { MAX_PREVIEW_PNG_BYTES, PALETTE_FOLDER, PREVIEW_SCENES, paletteCoverFile, previewFileName } from "../src/lib/theme-previews.js";
 
 export const FIXED_TIME = "2026-06-01T12:00:00.000Z";
 export const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 export const CAPTURE_PATH = "/shop/theme-preview/capture";
 export const TOP_BUYER_HOST = "mc-heads.net";
+export const PALETTE_RE = /^[a-z0-9][a-z0-9-]{0,23}$/;
 
-const USAGE = `Usage: node scripts/theme-previews.mjs --base <url> --themes <dir> [--only a,b] [--scenes 1,2,3,4,5] [--cover] [--playwright <module>]
+const USAGE = `Usage: node scripts/theme-previews.mjs --base <url> --themes <dir> [--only a,b] [--scenes 1,2,3,4,5] [--no-scenes] [--palettes] [--cover] [--playwright <module>]
 
   --base        base URL of a local quickshop started with next dev and THEME_PREVIEW_DIR set to the same themes folder
   --themes      the themes folder, for example ../quickshop-themes/themes
   --only        comma separated theme slugs (default: every theme folder)
   --scenes      scene numbers to capture (default: all ${PREVIEW_SCENES.length})
+  --no-scenes   skip the scene screenshots (use with --palettes)
+  --palettes    also capture previews/${PALETTE_FOLDER}/<palette id>.png, the hero scene in every palette of theme.json
   --cover       also write preview.svg from the theme tokens
   --playwright  path or name of the Playwright module (default: PLAYWRIGHT_MODULE, then playwright, then playwright-core)`;
 
 export function parseArgs(argv) {
-  const options = { base: null, themes: null, only: [], scenes: PREVIEW_SCENES.map((_, index) => index + 1), cover: false, playwright: null, help: false };
+  const options = { base: null, themes: null, only: [], scenes: PREVIEW_SCENES.map((_, index) => index + 1), noScenes: false, palettes: false, cover: false, playwright: null, help: false };
   const args = [...argv];
   const value = (flag) => {
     const next = args.shift();
@@ -35,6 +38,8 @@ export function parseArgs(argv) {
     else if (flag === "--only") options.only = value(flag).split(",").map((slug) => slug.trim()).filter(Boolean);
     else if (flag === "--scenes") options.scenes = value(flag).split(",").map((n) => Number(n.trim()));
     else if (flag === "--cover") options.cover = true;
+    else if (flag === "--palettes") options.palettes = true;
+    else if (flag === "--no-scenes") options.noScenes = true;
     else if (flag === "--playwright") options.playwright = value(flag);
     else throw new Error(`unknown option ${flag}`);
   }
@@ -50,15 +55,30 @@ export function parseArgs(argv) {
   if (!scenes.length || scenes.some((n) => !Number.isInteger(n) || n < 1 || n > PREVIEW_SCENES.length)) {
     throw new Error(`--scenes takes numbers from 1 to ${PREVIEW_SCENES.length}`);
   }
-  options.scenes = scenes.sort((a, b) => a - b);
+  options.scenes = options.noScenes ? [] : scenes.sort((a, b) => a - b);
+  if (!options.scenes.length && !options.palettes && !options.cover) throw new Error("--no-scenes needs --palettes or --cover");
   return options;
 }
 
-export function captureUrl(base, slug) {
+export function captureUrl(base, slug, palette = null) {
   if (!SLUG_RE.test(slug)) throw new Error(`invalid theme slug ${slug}`);
   const url = new URL(`${CAPTURE_PATH}/${slug}`, base);
   url.searchParams.set("still", "1");
+  if (palette !== null) {
+    if (!PALETTE_RE.test(palette) || palette === "default") throw new Error(`invalid palette id ${palette}`);
+    url.searchParams.set("palette", palette);
+  }
   return url.href;
+}
+
+export function paletteOutputFile(themesDir, slug, palette) {
+  if (!SLUG_RE.test(slug)) throw new Error(`invalid theme slug ${slug}`);
+  return join(themesDir, slug, "previews", PALETTE_FOLDER, paletteCoverFile(palette));
+}
+
+export function palettePlan(definition) {
+  const list = Array.isArray(definition?.palettes) ? definition.palettes : [];
+  return list.map((palette) => palette?.id).filter((id) => typeof id === "string" && PALETTE_RE.test(id) && id !== "default");
 }
 
 export function outputFile(themesDir, slug, sceneNumber) {
@@ -335,7 +355,7 @@ const SCENE_STEPS = {
   },
 };
 
-async function capture(browser, options, slug, scene) {
+async function capture(browser, options, slug, scene, palette = null) {
   const context = await browser.newContext({
     viewport: scene.viewport,
     deviceScaleFactor: scene.scale,
@@ -366,7 +386,7 @@ async function capture(browser, options, slug, scene) {
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(FIXED_TIME));
   try {
-    await prepare(page, captureUrl(options.base, slug));
+    await prepare(page, captureUrl(options.base, slug, palette));
     await SCENE_STEPS[scene.id](page);
     await page.waitForTimeout(150);
     await hideChrome(page);
@@ -400,6 +420,17 @@ export async function main(argv = process.argv.slice(2)) {
           await mkdir(join(themesDir, slug, "previews"), { recursive: true });
           await writeFile(file, png);
           console.log(`${slug} ${scene.file} ${scene.id} ${Math.round(png.length / 1024)} KB`);
+        }
+        if (options.palettes) {
+          const definition = JSON.parse(await readFile(join(themesDir, slug, "theme.json"), "utf8"));
+          const hero = scenePlan([1])[0];
+          for (const palette of palettePlan(definition)) {
+            const png = await optimise(sharp, await capture(browser, options, slug, hero, palette));
+            if (png.length > MAX_PREVIEW_PNG_BYTES) throw new Error(`${PALETTE_FOLDER}/${palette}.png is ${png.length} bytes, over the 1 MB limit`);
+            await mkdir(join(themesDir, slug, "previews", PALETTE_FOLDER), { recursive: true });
+            await writeFile(paletteOutputFile(themesDir, slug, palette), png);
+            console.log(`${slug} ${PALETTE_FOLDER}/${palette}.png ${Math.round(png.length / 1024)} KB`);
+          }
         }
         if (options.cover) {
           const definition = JSON.parse(await readFile(join(themesDir, slug, "theme.json"), "utf8"));

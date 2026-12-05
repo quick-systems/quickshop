@@ -2,8 +2,8 @@ import { contrastRatio, parseColor } from "@/lib/color-contrast";
 import { FONT_STACKS } from "@/lib/theme-contract";
 import { checkCustomCss } from "@/lib/theme-css";
 
-const DEFAULT_COLORS = { bg: "#0b0b0f", fg: "#ffffff", muted: "#9a9aa6", card: "#15151b", accent2: "#a855f7", danger: "#f87171" };
-const ROOT_VARS = { "--qs-bg": "bg", "--qs-fg": "fg", "--qs-muted": "muted", "--qs-card": "card", "--qs-accent-2": "accent2", "--qs-danger": "danger" };
+const DEFAULT_COLORS = { bg: "#0b0b0f", fg: "#ffffff", muted: "#9a9aa6", card: "#15151b", accent2: "#a855f7", danger: "#f87171", elevated: null };
+const ROOT_VARS = { "--qs-bg": "bg", "--qs-fg": "fg", "--qs-muted": "muted", "--qs-card": "card", "--qs-accent-2": "accent2", "--qs-danger": "danger", "--qs-elevated": "elevated" };
 const BASE_FONT = "ui-sans-serif,system-ui,-apple-system,sans-serif";
 const LAYER = ".qs-store>.qs-layer";
 const SHOWN = "visibility:visible!important;opacity:1!important;pointer-events:auto!important;transform:none!important;filter:none!important;mask-image:none!important;-webkit-mask-image:none!important;mix-blend-mode:normal!important";
@@ -50,9 +50,10 @@ export function storefrontPalette(theme) {
   for (const [key, value] of Object.entries(theme?.tokens?.colors ?? {})) {
     if (Object.hasOwn(colors, key) && typeof value === "string" && parseColor(value)) colors[key] = value;
   }
-  Object.assign(colors, rootColors(theme?.customCss));
+  const palette = theme?.activePalette?.id;
+  if (!palette || palette === "default") Object.assign(colors, rootColors(theme?.customCss));
   const bg = opaque(colors.bg, "#000000") ?? DEFAULT_COLORS.bg;
-  const card = opaque(colors.card, bg) ?? DEFAULT_COLORS.card;
+  const card = opaque(colors.elevated ?? colors.card, bg) ?? opaque(colors.card, bg) ?? DEFAULT_COLORS.card;
   const family = theme?.tokens?.typography?.family;
   return {
     bg,

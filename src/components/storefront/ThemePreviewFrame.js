@@ -34,7 +34,7 @@ export default function ThemePreviewFrame({ draftId, initialLook, sample }) {
         const res = await fetch(`/api/theme-drafts/${encodeURIComponent(draftId)}/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ theme: message.theme }),
+          body: JSON.stringify({ theme: message.theme, palette: typeof message.palette === "string" ? message.palette : null }),
           signal: controller.current.signal,
         });
         const data = await res.json().catch(() => ({}));
