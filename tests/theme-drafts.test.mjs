@@ -69,13 +69,19 @@ function memoryDb({ themes = THEMES } = {}) {
       return { count: hit.length };
     },
   };
+  const slugs = [];
+  const events = [];
   const prisma = {
     themeDraft,
     theme: { findUnique: async ({ where }) => themes[where.id] ?? null },
+    themeSubmission: { findMany: async () => [], findFirst: async () => null, updateMany: async () => ({ count: 0 }) },
+    themeDeletionRequest: { findFirst: async () => null, findMany: async () => [] },
+    themeSlug: { deleteMany: async ({ where }) => ({ count: slugs.filter((row) => row.slug === where.slug && row.ownerId === where.ownerId).length }) },
+    themeEvent: { create: async ({ data }) => events.push(data) },
     $queryRaw: async () => [],
   };
   prisma.$transaction = async (fn) => fn(prisma);
-  return { prisma, rows, writes };
+  return { prisma, rows, writes, events };
 }
 
 async function routes({ db = memoryDb(), limited = () => false } = {}) {
@@ -283,13 +289,16 @@ test('only draft and rejected drafts can be changed or deleted', async () => {
   for (const status of ['submitted', 'in_review', 'approved', 'published', 'withdrawn']) {
     db.rows[0].status = status;
     assert.equal((await api.patch(draft.id, { theme: theme.defaultTheme() })).status, 409, status);
-    assert.equal((await api.remove(draft.id)).status, 409, status);
     const read = await json(await api.get(draft.id));
     assert.equal(read.draft.editable, false);
   }
   db.rows[0].status = 'rejected';
   assert.equal((await api.patch(draft.id, { slug: 'locked-2' })).status, 200);
-  assert.equal((await api.remove(draft.id)).status, 200);
+  db.rows[0].status = 'submitted';
+  const removed = await api.remove(draft.id);
+  assert.equal(removed.status, 200);
+  assert.equal((await json(removed)).outcome, 'deleted');
+  assert.equal(db.rows.length, 0);
 });
 
 test('writes, validation and previews are rate limited per user', async () => {

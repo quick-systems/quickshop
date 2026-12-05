@@ -5,6 +5,7 @@ import { sameOrigin } from "@/lib/same-origin";
 import { createGithub } from "@/lib/github";
 import { connectionToken, markRevoked } from "@/lib/github-connection";
 import { hasScope, oauthConfig, submissionsEnabled } from "@/lib/github-oauth";
+import { activeDeletion } from "@/lib/theme-deletion";
 import { DRAFT_SELECT, checkSlug, isEditable, validDraftId } from "@/lib/theme-drafts";
 import { validateTheme } from "@/lib/theme-schema";
 import {
@@ -66,6 +67,7 @@ export async function POST(request, { params }) {
     ? await prisma.themeDraft.findFirst({ where: { id, ownerId: user.id }, select: DRAFT_SELECT })
     : null;
   if (!draft) return fail("Draft not found", 404);
+  if (await activeDeletion(prisma, draft.slug)) return fail("Deletion was requested for this theme, so it cannot be submitted", 409);
 
   const limit = await rateLimit(`theme-submit:${user.id}`, 5, 3600);
   if (!limit.ok) return tooMany(limit.retryAfter);

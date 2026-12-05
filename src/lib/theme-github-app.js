@@ -207,6 +207,70 @@ export function githubWriter({ config, repo, fetchImpl, apiBase = API, timeoutMs
       const data = await api("GET", `/commits/${shaOf(sha)}/check-runs?check_name=${encodeURIComponent(REQUIRED_CHECK)}&filter=latest&per_page=50`);
       return Array.isArray(data?.check_runs) ? data.check_runs : [];
     },
+    async tree(sha, { recursive = true } = {}) {
+      const data = await api("GET", `/git/trees/${shaOf(sha)}${recursive ? "?recursive=1" : ""}`);
+      return { sha: SHA.test(String(data?.sha)) ? data.sha : null, tree: Array.isArray(data?.tree) ? data.tree : [], truncated: data?.truncated === true };
+    },
+    async createTree(baseTree, entries) {
+      const data = await api("POST", "/git/trees", { base_tree: shaOf(baseTree), tree: entries });
+      return shaOf(data?.sha);
+    },
+    async createCommit(message, tree, parents) {
+      const data = await api("POST", "/git/commits", { message: String(message).slice(0, 500), tree: shaOf(tree), parents: parents.map(shaOf) });
+      return shaOf(data?.sha);
+    },
+    async createBranch(branch, sha) {
+      if (!BRANCH.test(String(branch)) || String(branch).includes("..")) throw new GithubWriteError("Invalid branch name", "invalid");
+      await api("POST", "/git/refs", { ref: `refs/heads/${branch}`, sha: shaOf(sha) });
+      return branch;
+    },
+    async moveBranch(branch, sha) {
+      if (!BRANCH.test(String(branch)) || String(branch).includes("..")) throw new GithubWriteError("Invalid branch name", "invalid");
+      await api("PATCH", `/git/refs/heads/${branch.split("/").map(encodeURIComponent).join("/")}`, { sha: shaOf(sha), force: true });
+      return branch;
+    },
+    async deleteBranch(branch) {
+      if (!BRANCH.test(String(branch)) || String(branch).includes("..")) throw new GithubWriteError("Invalid branch name", "invalid");
+      try {
+        await api("DELETE", `/git/refs/heads/${branch.split("/").map(encodeURIComponent).join("/")}`);
+      } catch (error) {
+        if (error.code !== "not_found" && error.code !== "unprocessable") throw error;
+      }
+    },
+    async branchSha(branch) {
+      if (!BRANCH.test(String(branch)) || String(branch).includes("..")) throw new GithubWriteError("Invalid branch name", "invalid");
+      try {
+        const data = await api("GET", `/git/ref/heads/${branch.split("/").map(encodeURIComponent).join("/")}`);
+        return SHA.test(String(data?.object?.sha)) ? data.object.sha : null;
+      } catch (error) {
+        if (error.code === "not_found") return null;
+        throw error;
+      }
+    },
+    async openPulls(branch) {
+      const owner = repo.split("/")[0];
+      const data = await api("GET", `/pulls?state=open&head=${encodeURIComponent(`${owner}:${branch}`)}&per_page=10`);
+      return Array.isArray(data) ? data : [];
+    },
+    async createPull({ title, head, body }) {
+      const base = await api("GET", "");
+      return api("POST", "/pulls", { title: String(title).slice(0, 200), head, base: base?.default_branch || "main", body: String(body ?? "").slice(0, 4000), maintainer_can_modify: false });
+    },
+    async closePull(number) {
+      return api("PATCH", `/pulls/${pullNumber(number)}`, { state: "closed" });
+    },
+    async compareFiles(base, head) {
+      const data = await api("GET", `/compare/${shaOf(base)}...${shaOf(head)}`);
+      const files = Array.isArray(data?.files) ? data.files.map((file) => ({ filename: String(file?.filename ?? ""), status: String(file?.status ?? ""), previous: file?.previous_filename ? String(file.previous_filename) : null })) : [];
+      return { files, behindBy: Number(data?.behind_by), aheadBy: Number(data?.ahead_by), truncated: Number(data?.files?.length) >= 300 };
+    },
+    async updateBranch(number, expectedHeadSha) {
+      return api("PUT", `/pulls/${pullNumber(number)}/update-branch`, { expected_head_sha: shaOf(expectedHeadSha) });
+    },
+    async dispatch(eventType, payload) {
+      if (!/^[a-z][a-z0-9-]{1,63}$/.test(String(eventType))) throw new GithubWriteError("Invalid dispatch event", "invalid");
+      await api("POST", "/dispatches", { event_type: eventType, client_payload: payload ?? {} });
+    },
     async approve(number, sha, body) {
       return api("POST", `/pulls/${pullNumber(number)}/reviews`, { commit_id: shaOf(sha), event: "APPROVE", body: String(body).slice(0, 500) });
     },

@@ -678,6 +678,25 @@ function SubmissionDetail({ id, look, previewBase, onChanged, onClose }) {
 function ThemeRow({ theme, look, onChanged, onError, onConfirm }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [previewNote, setPreviewNote] = useState("");
+  async function previewAction(action) {
+    setBusy(true);
+    setPreviewNote("");
+    try {
+      const data = await call(`/api/admin/themes/${encodeURIComponent(theme.id)}/previews`, { action });
+      setPreviewNote(
+        action === "validate"
+          ? `Checked on GitHub: ${PREVIEW_LABELS[data.preview.status] ?? data.preview.status}${data.preview.problems?.length ? `. ${data.preview.problems[0].message}` : ""}`
+          : "The preview workflow was started. New previews arrive as a pull request that merges by itself after validate."
+      );
+      onChanged();
+    } catch (err) {
+      setPreviewNote(err.message);
+    }
+    setBusy(false);
+  }
+  const [removal, setRemoval] = useState({ reason: "", confirm: "", busy: false, error: "" });
   const [history, setHistory] = useState(null);
   const [gallery, setGallery] = useState(false);
   const [meta, setMeta] = useState({ name: theme.name, description: theme.description, tags: theme.tags.join(", ") });
@@ -740,6 +759,12 @@ function ThemeRow({ theme, look, onChanged, onError, onConfirm }) {
               <p className="font-semibold text-white">{theme.name}</p>
               <p className="font-mono text-[11px] text-white/30">{theme.id}</p>
               {theme.tags.length ? <p className="mt-1 truncate text-[10px] text-white/30">{theme.tags.map((tag) => `#${tag}`).join(" ")}</p> : null}
+              <p className={`mt-1 text-[10px] font-semibold ${PREVIEW_TONES[theme.preview?.status] ?? "text-white/35"}`}>
+                Previews {PREVIEW_LABELS[theme.preview?.status] ?? "not checked"}
+                {theme.preview?.generatedAt ? `, made ${when(theme.preview.generatedAt)}` : ""}
+              </p>
+              {theme.preview?.error ? <p className="mt-0.5 max-w-[16rem] text-[10px] text-[#ff8a8c]">{theme.preview.error}</p> : null}
+              {previewNote ? <p className="mt-0.5 max-w-[16rem] text-[10px] text-white/50" role="status">{previewNote}</p> : null}
             </div>
           </div>
         </td>
@@ -796,6 +821,15 @@ function ThemeRow({ theme, look, onChanged, onError, onConfirm }) {
             <button aria-expanded={Boolean(history)} onClick={toggleHistory} className={`${button} ${look.hover} ${look.focus}`}>
               History
             </button>
+            <button disabled={busy} onClick={() => previewAction("validate")} className={`${button} ${look.hover} ${look.focus}`}>
+              Validate assets
+            </button>
+            <button disabled={busy} onClick={() => previewAction("regenerate")} className={`${button} ${look.hover} ${look.focus}`}>
+              Regenerate preview
+            </button>
+            <button disabled={busy} aria-expanded={removing} onClick={() => setRemoving(!removing)} className={`${button} hover:border-[#ed4245]/40 hover:text-[#ff8a8c] ${look.focus}`}>
+              Delete
+            </button>
           </div>
         </td>
       </tr>
@@ -805,6 +839,43 @@ function ThemeRow({ theme, look, onChanged, onError, onConfirm }) {
             <div className="max-w-xl rounded-xl border border-white/10 p-4">
               <PreviewGallery scenes={scenes} name={theme.name} accent={look.gallery} />
             </div>
+          </td>
+        </tr>
+      ) : null}
+      {removing ? (
+        <tr>
+          <td colSpan={9} className="px-4 pb-4">
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                setRemoval((state) => ({ ...state, busy: true, error: "" }));
+                try {
+                  await call(`/api/admin/themes/${encodeURIComponent(theme.id)}/delete`, { reason: removal.reason, confirm: removal.confirm });
+                  setRemoving(false);
+                  setRemoval({ reason: "", confirm: "", busy: false, error: "" });
+                  onChanged();
+                } catch (err) {
+                  setRemoval((state) => ({ ...state, busy: false, error: err.message }));
+                }
+              }}
+              className="flex flex-col gap-3 rounded-xl border border-[#ed4245]/25 bg-[#ed4245]/[0.04] p-4"
+            >
+              <p className="text-sm font-semibold text-white">Delete {theme.name} everywhere</p>
+              <p className="text-xs text-white/55">
+                Opens a pull request that removes themes/{theme.id}/ (screenshots, palette previews and manifest included), merges it after validate passes, removes the theme from the store{theme.shops ? `, switches ${theme.shops} shop${theme.shops === 1 ? "" : "s"} to the default theme` : ""} and releases the slug. Follow it in Deletion requests.
+              </p>
+              <input aria-label="Reason" value={removal.reason} onChange={(event) => setRemoval({ ...removal, reason: event.target.value })} maxLength={500} placeholder="Reason (kept in the audit log)" className={field} />
+              <input aria-label={`Type ${theme.id} to confirm`} value={removal.confirm} onChange={(event) => setRemoval({ ...removal, confirm: event.target.value })} placeholder={`Type ${theme.id} to confirm`} className={`${field} font-mono`} />
+              {removal.error ? <p role="alert" className="text-xs font-medium text-[#ff8a8c]">{removal.error}</p> : null}
+              <div className="flex gap-2">
+                <button type="submit" disabled={removal.busy || removal.confirm !== theme.id || removal.reason.trim().length < 3} className={`${button} hover:border-[#ed4245]/40 ${look.focus}`}>
+                  {removal.busy ? "Starting..." : "Delete theme"}
+                </button>
+                <button type="button" onClick={() => setRemoving(false)} className={`${button} ${look.hover} ${look.focus}`}>
+                  Cancel
+                </button>
+              </div>
+            </form>
           </td>
         </tr>
       ) : null}
@@ -860,11 +931,182 @@ function ThemeRow({ theme, look, onChanged, onError, onConfirm }) {
   );
 }
 
+const PREVIEW_LABELS = { ready: "ready", stale: "out of date", incomplete: "incomplete", invalid: "broken", missing: "missing", legacy: "without manifest" };
+const PREVIEW_TONES = { ready: "text-emerald-400", stale: "text-amber-400", incomplete: "text-[#ff8a8c]", invalid: "text-[#ff8a8c]", missing: "text-[#ff8a8c]", legacy: "text-white/45" };
+
+function PreviewRuns({ runs }) {
+  if (!runs?.length) return null;
+  return (
+    <div className="mt-8">
+      <p className="font-mono text-[10px] tracking-[0.24em] text-white/30">PREVIEW WORKFLOW</p>
+      <ul className="mt-3 flex flex-col gap-1.5 text-xs text-white/55">
+        {runs.map((run) => (
+          <li key={run.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/10 px-3 py-2">
+            <span className="whitespace-nowrap text-white/35">{when(run.createdAt)}</span>
+            <span className={run.status === "failed" ? "font-semibold text-[#ff8a8c]" : run.status === "merged" ? "font-semibold text-emerald-400" : "font-semibold text-white/70"}>{run.status.replace("_", " ")}</span>
+            <span className="font-mono">{run.slugs?.length ? run.slugs.join(", ") : "no changes"}</span>
+            {run.prUrl ? (
+              <a href={run.prUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+                PR #{run.prNumber}
+              </a>
+            ) : null}
+            {run.runUrl ? (
+              <a href={run.runUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+                workflow log
+              </a>
+            ) : null}
+            {run.error ? <span className="basis-full text-[#ff8a8c]">{run.error}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const DELETION_LABELS = { pending: "Waiting for a decision", running: "Deleting", failed: "Failed", rejected: "Rejected", completed: "Deleted" };
+const STAGE_LABELS = { requested: "Not started on GitHub", pr_open: "Deletion pull request open", merged: "Merged, checking the repository", verified: "Removed from GitHub, cleaning up", done: "Done" };
+
+function DeletionRequests({ look, onChanged }) {
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [notes, setNotes] = useState({});
+  const [open, setOpen] = useState(null);
+
+  const load = useCallback(() => {
+    return call("/api/admin/theme-deletions")
+      .then((data) => {
+        setRows(data.requests ?? []);
+        setError("");
+      })
+      .catch((err) => setError(err.message));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const running = (rows ?? []).some((row) => row.status === "running");
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setInterval(load, 6000);
+    return () => clearInterval(timer);
+  }, [running, load]);
+
+  const act = async (row, action) => {
+    setBusy(`${row.id}:${action}`);
+    setError("");
+    try {
+      await call(`/api/admin/theme-deletions/${encodeURIComponent(row.id)}`, { action, note: notes[row.id] ?? "" });
+      onChanged?.();
+    } catch (err) {
+      setError(err.message);
+    }
+    await load();
+    setBusy("");
+  };
+
+  return (
+    <div className="mt-6">
+      {error ? (
+        <p role="alert" className="mb-3 rounded-lg border border-[#ed4245]/30 bg-[#ed4245]/10 px-3 py-2 text-sm font-medium text-[#ff8a8c]">
+          {error}
+        </p>
+      ) : null}
+      {rows === null && !error ? <TableSkeleton rows={3} /> : null}
+      {rows?.length === 0 ? <Empty text="No deletion requests. Authors request one by deleting a theme that is on GitHub or in the store." /> : null}
+      <ul className="flex flex-col gap-3">
+        {(rows ?? []).map((row) => {
+          const pending = row.status === "pending";
+          const retry = row.status === "failed" || row.status === "running";
+          return (
+            <li key={row.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-white">
+                    {row.theme?.name ?? row.slug} <span className="font-mono text-xs font-medium text-white/40">{row.slug}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-white/45">
+                    {row.author ? `Requested by ${row.author.discordUsername || row.author.name || row.author.id}` : "Requested by a theme admin"} on {when(row.createdAt)}
+                    {row.theme ? `, theme ${row.theme.status}${row.theme.visibility !== "public" ? ` (${row.theme.visibility})` : ""}` : ", not in the store"}
+                    {row.shops ? `, used by ${row.shops} shop${row.shops === 1 ? "" : "s"} (they switch to the default theme)` : ""}
+                  </p>
+                </div>
+                <Badge status={row.status === "completed" ? "published" : row.status === "failed" ? "error" : row.status === "rejected" ? "rejected" : "in_review"} label={DELETION_LABELS[row.status]} />
+              </div>
+              <p className="mt-2 text-xs text-white/55">
+                {STAGE_LABELS[row.stage] ?? row.stage}
+                {row.prUrl ? (
+                  <>
+                    {" · "}
+                    <a href={row.prUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+                      Pull request #{row.prNumber}
+                    </a>
+                  </>
+                ) : null}
+                {row.mergeCommitSha ? ` · merge ${row.mergeCommitSha.slice(0, 7)}` : ""}
+                {row.attempts ? ` · ${row.attempts} failed attempt${row.attempts === 1 ? "" : "s"}` : ""}
+              </p>
+              {row.reason ? <p className="mt-2 whitespace-pre-line text-xs text-white/70">Reason: {row.reason}</p> : null}
+              {row.decisionNote ? <p className="mt-1 whitespace-pre-line text-xs text-white/50">Admin note: {row.decisionNote}</p> : null}
+              {row.error ? <p className="mt-2 text-xs font-medium text-[#ff8a8c]">{row.error}</p> : null}
+              {pending || retry ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {pending ? (
+                    <input
+                      aria-label={`Note for ${row.slug}`}
+                      value={notes[row.id] ?? ""}
+                      onChange={(event) => setNotes({ ...notes, [row.id]: event.target.value })}
+                      maxLength={500}
+                      placeholder="Note (required to reject)"
+                      className={`${field} max-w-xs`}
+                    />
+                  ) : null}
+                  {pending ? (
+                    <button disabled={Boolean(busy)} onClick={() => act(row, "approve")} className={`${button} ${look.hover} ${look.focus}`}>
+                      {busy === `${row.id}:approve` ? "Starting..." : "Approve deletion"}
+                    </button>
+                  ) : null}
+                  {pending ? (
+                    <button disabled={Boolean(busy) || (notes[row.id] ?? "").trim().length < 1} onClick={() => act(row, "reject")} className={`${button} hover:border-[#ed4245]/40 ${look.focus}`}>
+                      {busy === `${row.id}:reject` ? "Rejecting..." : "Reject"}
+                    </button>
+                  ) : null}
+                  {retry ? (
+                    <button disabled={Boolean(busy)} onClick={() => act(row, "retry")} className={`${button} ${look.hover} ${look.focus}`}>
+                      {busy === `${row.id}:retry` ? "Working..." : row.status === "failed" ? "Retry deletion" : "Continue now"}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              <button type="button" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)} className="mt-3 text-xs font-semibold text-white/40 underline-offset-2 hover:text-white hover:underline">
+                {open === row.id ? "Hide history" : "History"}
+              </button>
+              {open === row.id ? (
+                <ol className="mt-2 flex flex-col gap-1 border-l border-white/10 pl-3 text-xs text-white/50">
+                  {row.history.length ? row.history.map((item, index) => (
+                    <li key={`${item.action}-${index}`}>
+                      {when(item.at)} · {item.action.replace(/_/g, " ")} ({item.actorKind}){item.code ? ` · ${item.code}` : ""}
+                    </li>
+                  )) : <li>No steps yet.</li>}
+                </ol>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-4 text-xs text-white/35">
+        Approving opens a pull request that removes the theme folder, waits for GitHub Actions validate, merges it, checks the repository, removes the theme from the store and releases the slug. Nothing is marked deleted before every step succeeded; a failed step keeps the slug reserved and can be retried.
+      </p>
+    </div>
+  );
+}
+
 function SlugClaims({ look }) {
   const [slugs, setSlugs] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-  const [form, setForm] = useState({ slug: "", action: "release_slug", toUserId: "", reason: "" });
+  const [form, setForm] = useState({ slug: "", action: "transfer_slug", toUserId: "", reason: "" });
 
   useEffect(() => {
     let alive = true;
@@ -886,7 +1128,7 @@ function SlugClaims({ look }) {
       if (form.action === "transfer_slug") body.toUserId = form.toUserId.trim();
       const data = await call(`/api/admin/theme-slugs/${encodeURIComponent(form.slug)}`, body);
       setSlugs(data.slugs ?? []);
-      setForm({ slug: "", action: "release_slug", toUserId: "", reason: "" });
+      setForm({ slug: "", action: "transfer_slug", toUserId: "", reason: "" });
     } catch (err) {
       setError(err.message);
     }
@@ -905,22 +1147,14 @@ function SlugClaims({ look }) {
             </option>
           ))}
         </select>
-        <select aria-label="Action" value={form.action} onChange={(event) => setForm({ ...form, action: event.target.value })} className={select}>
-          <option value="release_slug">Release</option>
-          <option value="transfer_slug">Transfer</option>
-        </select>
-        {form.action === "transfer_slug" ? (
-          <input aria-label="New owner user id" value={form.toUserId} onChange={(event) => setForm({ ...form, toUserId: event.target.value })} placeholder="New owner user id" maxLength={64} className={field} />
-        ) : (
-          <span />
-        )}
+        <input aria-label="New owner user id" value={form.toUserId} onChange={(event) => setForm({ ...form, toUserId: event.target.value })} placeholder="New owner user id" maxLength={64} className={`${field} md:col-span-2`} />
         <input aria-label="Reason" value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="Reason (kept in the audit log)" maxLength={1000} className={field} />
         <button type="submit" disabled={Boolean(busy) || !form.slug || form.reason.trim().length < 3} className={`${button} ${look.hover} ${look.focus} md:col-span-4 md:justify-self-start`}>
-          {busy ? "Working..." : form.action === "release_slug" ? "Release slug" : "Transfer slug"}
+          {busy ? "Working..." : "Transfer slug"}
         </button>
       </form>
       <p className="mt-3 text-xs text-white/40">
-        A slug with an open, in review or approved submission cannot be changed. A slug used by a published theme can only be transferred. Every change is written to the audit log.
+        Slugs are released automatically: when an author deletes a draft that never reached GitHub, and when an approved deletion has removed the theme from GitHub, the store and the database. A slug with an open submission or deletion cannot be transferred. Every change is written to the audit log.
       </p>
       {slugs === null && !error ? <TableSkeleton rows={3} /> : null}
       {slugs?.length === 0 ? <Empty text="No slugs are claimed by theme authors yet." /> : null}
@@ -1066,6 +1300,7 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
         {[
           ["submissions", "Submissions", openCount ? `${openCount} open` : `${submissions.length}`],
           ["themes", "Themes", `${themes.length}`],
+          ["deletions", "Deletion requests", ""],
           ["slugs", "Slugs", ""],
         ].map(([key, label, count]) => (
           <button
@@ -1263,10 +1498,12 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
             </table>
           </div>
           <Pager view={themeView} onPage={(page) => setThemeFilter((current) => ({ ...current, page }))} look={look} noun="Theme" />
+          <PreviewRuns runs={data.previewRuns} />
         </>
       ) : null}
 
       {data && tab === "slugs" ? <SlugClaims look={look} /> : null}
+      {data && tab === "deletions" ? <DeletionRequests look={look} onChanged={load} /> : null}
 
       <p className="mt-10 text-xs font-medium text-white/25">
         Hidden and withdrawn themes keep working for shops that already use them; they are only removed from the catalogue. Premium is enforced on the server when a theme is chosen and when a storefront renders.

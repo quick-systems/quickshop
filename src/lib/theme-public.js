@@ -3,7 +3,16 @@ import { paletteSummary } from "@/lib/theme-schema";
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-export const THEME_ROW_SELECT = { id: true, name: true, author: true, image: true, data: true, proOnly: true, status: true, visibility: true };
+export const THEME_ROW_SELECT = { id: true, name: true, author: true, image: true, data: true, proOnly: true, status: true, visibility: true, previewStatus: true };
+
+const LISTABLE_PREVIEWS = new Set(["ready", "stale", "legacy"]);
+
+export function hasPreviews(row) {
+  if (!row) return false;
+  if (row.previewStatus === undefined || row.previewStatus === null) return true;
+  if (LISTABLE_PREVIEWS.has(row.previewStatus)) return true;
+  return isPlain(row.data) && Array.isArray(row.data.previews) && row.data.previews.length > 0;
+}
 
 export function isRetired(row) {
   return row?.status === "retired" || (isPlain(row?.data) && row.data.retired === true);
@@ -14,7 +23,7 @@ export function isOffered(row) {
 }
 
 export function isListed(row) {
-  return isOffered(row) && (row.visibility ?? "public") === "public";
+  return isOffered(row) && (row.visibility ?? "public") === "public" && hasPreviews(row);
 }
 
 export function canUseFullTheme(row, accountType) {

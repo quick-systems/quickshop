@@ -1,9 +1,22 @@
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { deflateSync } from "node:zlib";
 
 import { MAX_PREVIEW_PNG_BYTES, PALETTE_FOLDER, PREVIEW_SCENES, paletteCoverFile, previewFileName } from "../src/lib/theme-previews.js";
+import {
+  COVER_FILE,
+  COVER_SCENE,
+  MANIFEST_FILE,
+  buildManifest,
+  checkManifest,
+  describePng,
+  paletteIdsOf,
+  parseManifest,
+  requiredPreviewFiles,
+  themeSourceHash,
+} from "../src/lib/theme-preview-manifest.js";
 
 export const FIXED_TIME = "2026-06-01T12:00:00.000Z";
 export const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -20,10 +33,15 @@ const USAGE = `Usage: node scripts/theme-previews.mjs --base <url> --themes <dir
   --no-scenes   skip the scene screenshots (use with --palettes)
   --palettes    also capture previews/${PALETTE_FOLDER}/<palette id>.png, the hero scene in every palette of theme.json
   --cover       also write preview.svg from the theme tokens
-  --playwright  path or name of the Playwright module (default: PLAYWRIGHT_MODULE, then playwright, then playwright-core)`;
+  --playwright  path or name of the Playwright module (default: PLAYWRIGHT_MODULE, then playwright, then playwright-core)
+  --pipeline    full set for the preview pipeline: cover.png, every scene, every palette and previews/manifest.json,
+                only for themes whose previews are missing, incomplete, invalid or made for older sources
+  --force       with --pipeline, regenerate even when the previews are up to date
+  --report      with --pipeline, write a JSON report of what changed to this file
+  --renderer    with --pipeline, a label for the renderer recorded in the manifest (for example quickshop@<commit>)`;
 
 export function parseArgs(argv) {
-  const options = { base: null, themes: null, only: [], scenes: PREVIEW_SCENES.map((_, index) => index + 1), noScenes: false, palettes: false, cover: false, playwright: null, help: false };
+  const options = { base: null, themes: null, only: [], scenes: PREVIEW_SCENES.map((_, index) => index + 1), noScenes: false, palettes: false, cover: false, playwright: null, help: false, pipeline: false, force: false, report: null, renderer: null };
   const args = [...argv];
   const value = (flag) => {
     const next = args.shift();
@@ -41,6 +59,10 @@ export function parseArgs(argv) {
     else if (flag === "--palettes") options.palettes = true;
     else if (flag === "--no-scenes") options.noScenes = true;
     else if (flag === "--playwright") options.playwright = value(flag);
+    else if (flag === "--pipeline") options.pipeline = true;
+    else if (flag === "--force") options.force = true;
+    else if (flag === "--report") options.report = value(flag);
+    else if (flag === "--renderer") options.renderer = value(flag);
     else throw new Error(`unknown option ${flag}`);
   }
   if (options.help) return options;
@@ -56,6 +78,8 @@ export function parseArgs(argv) {
     throw new Error(`--scenes takes numbers from 1 to ${PREVIEW_SCENES.length}`);
   }
   options.scenes = options.noScenes ? [] : scenes.sort((a, b) => a - b);
+  if (options.pipeline && (options.noScenes || options.scenes.length !== PREVIEW_SCENES.length)) throw new Error("--pipeline always renders every scene");
+  if (options.force && !options.pipeline) throw new Error("--force needs --pipeline");
   if (!options.scenes.length && !options.palettes && !options.cover) throw new Error("--no-scenes needs --palettes or --cover");
   return options;
 }
@@ -353,7 +377,86 @@ const SCENE_STEPS = {
   mobile: async (page) => {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   },
+  cover: async (page) => {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  },
 };
+
+async function readOptional(path) {
+  try {
+    return await readFile(path);
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+export async function diskPreviewState(themesDir, slug) {
+  const dir = join(themesDir, slug);
+  const themeJson = await readFile(join(dir, "theme.json"), "utf8");
+  const css = await readOptional(join(dir, "style.css"));
+  const definition = JSON.parse(themeJson);
+  const paletteIds = paletteIdsOf(definition);
+  const sourceHash = themeSourceHash({ themeJson, styleCss: css ? css.toString("utf8") : null });
+  const manifestBytes = await readOptional(join(dir, "previews", MANIFEST_FILE));
+  const manifest = manifestBytes ? parseManifest(manifestBytes.toString("utf8")) : null;
+  const files = new Map();
+  for (const spec of requiredPreviewFiles(paletteIds)) {
+    const bytes = await readOptional(join(dir, "previews", spec.file));
+    files.set(spec.file, bytes ? describePng(new Uint8Array(bytes)) : null);
+  }
+  const hasLegacyPreviews = Boolean(await readOptional(join(dir, "previews", "01.png")));
+  const check = checkManifest(manifestBytes && !manifest ? { invalid: true } : manifest, { slug, sourceHash, paletteIds, files, hasLegacyPreviews });
+  return { definition, paletteIds, sourceHash, status: check.status, problems: check.problems };
+}
+
+async function renderPipeline(browser, options, themesDir, slug, sharp) {
+  const before = await diskPreviewState(themesDir, slug);
+  if (!options.force && before.status === "ready") return { slug, status: "ready", changed: false, sourceHash: before.sourceHash };
+  const staging = await mkdtemp(join(tmpdir(), `qs-previews-${slug}-`));
+  try {
+    const files = new Map();
+    const shots = [{ file: COVER_FILE, scene: COVER_SCENE, palette: null }];
+    scenePlan().forEach((scene) => shots.push({ file: scene.file, scene, palette: null }));
+    const hero = scenePlan([1])[0];
+    for (const id of before.paletteIds) shots.push({ file: `${PALETTE_FOLDER}/${id}.png`, scene: hero, palette: id });
+    await mkdir(join(staging, PALETTE_FOLDER), { recursive: true });
+    for (const shot of shots) {
+      const png = await optimise(sharp, await capture(browser, options, slug, shot.scene, shot.palette));
+      const info = describePng(new Uint8Array(png));
+      if (info.problem) throw new Error(`${shot.file} ${info.problem}`);
+      files.set(shot.file, info);
+      await writeFile(join(staging, shot.file), png);
+      console.log(`${slug} ${shot.file} ${Math.round(png.length / 1024)} KB`);
+    }
+    const manifest = buildManifest({
+      slug,
+      version: before.definition?.meta?.version ?? null,
+      paletteIds: before.paletteIds,
+      sourceHash: before.sourceHash,
+      generatedAt: new Date(),
+      renderer: options.renderer,
+      files,
+    });
+    const verdict = checkManifest(manifest, { slug, sourceHash: before.sourceHash, paletteIds: before.paletteIds, files });
+    if (verdict.status !== "ready") throw new Error(`generated previews failed the check: ${verdict.problems.map((problem) => problem.message).join("; ")}`);
+    const target = join(themesDir, slug, "previews");
+    await mkdir(target, { recursive: true });
+    for (const name of await readdir(target).catch(() => [])) {
+      if (/^0[1-9]\.png$/.test(name) || name === COVER_FILE || name === MANIFEST_FILE) await rm(join(target, name), { force: true });
+    }
+    await rm(join(target, PALETTE_FOLDER), { recursive: true, force: true });
+    await mkdir(join(target, PALETTE_FOLDER), { recursive: true });
+    for (const shot of shots) await writeFile(join(target, shot.file), await readFile(join(staging, shot.file)));
+    if (!before.paletteIds.length) await rm(join(target, PALETTE_FOLDER), { recursive: true, force: true });
+    await writeFile(join(target, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+    const after = await diskPreviewState(themesDir, slug);
+    if (after.status !== "ready") throw new Error(`written previews failed the check: ${after.problems.map((problem) => problem.message).join("; ")}`);
+    return { slug, status: "ready", changed: true, previous: before.status, sourceHash: before.sourceHash, files: shots.length };
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+}
 
 async function capture(browser, options, slug, scene, palette = null) {
   const context = await browser.newContext({
@@ -365,6 +468,7 @@ async function capture(browser, options, slug, scene, palette = null) {
     timezoneId: "UTC",
     isMobile: scene.id === "mobile",
     hasTouch: scene.id === "mobile",
+    serviceWorkers: "block",
   });
   const base = new URL(options.base);
   await context.route("**/*", async (route) => {
@@ -407,8 +511,30 @@ export async function main(argv = process.argv.slice(2)) {
   const chromium = await loadChromium(options.playwright);
   const sharp = await loadSharp();
   const slugs = await themeSlugs(themesDir, options.only);
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
   const failures = [];
+  if (options.pipeline) {
+    const report = { generatedAt: new Date().toISOString(), renderer: options.renderer, themes: [] };
+    try {
+      for (const slug of slugs) {
+        try {
+          report.themes.push(await renderPipeline(browser, options, themesDir, slug, sharp));
+        } catch (error) {
+          failures.push(slug);
+          report.themes.push({ slug, status: "failed", changed: false, error: String(error.message).slice(0, 500) });
+          console.error(`${slug}: ${error.message}`);
+        }
+      }
+    } finally {
+      await browser.close();
+    }
+    if (options.report) await writeFile(resolve(options.report), `${JSON.stringify(report, null, 2)}\n`);
+    if (failures.length) {
+      process.exitCode = 1;
+      console.error(`failed: ${failures.join(", ")}`);
+    }
+    return report;
+  }
   try {
     for (const slug of slugs) {
       try {

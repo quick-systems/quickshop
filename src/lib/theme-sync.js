@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { legacyThemeCss } from "@/lib/theme-css";
+import { inspectPreviews, previewColumns, rawFetcher } from "@/lib/theme-preview-pipeline";
 import { checkPreviewPng, MAX_PREVIEW_PNG_BYTES, PALETTE_FOLDER, paletteFilesFromTree, previewFilesFromTree, sceneForFile } from "@/lib/theme-previews";
 import { convertV1, formatThemeErrors, storedThemeData, THEME_SCHEMA_VERSION, validateTheme } from "@/lib/theme-schema";
 
@@ -369,11 +370,22 @@ export async function syncThemes() {
       }
 
       const previous = known.get(id);
+      let inspected = null;
+      try {
+        inspected = await inspectPreviews(rawFetcher({ repo: REPO, commit }), id);
+      } catch (error) {
+        console.error(`theme ${id} previews could not be inspected: ${error.message}`);
+      }
+      const columns = inspected ? previewColumns(inspected) : {};
+      if (inspected && !inspected.ready && inspected.status !== "legacy") {
+        problems[id] = [...(problems[id] ?? []), ...inspected.problems.slice(0, 5).map((problem) => problem.message)];
+      }
       const fields = withAdminMeta(
         {
           name: theme.meta.name || id,
           author: theme.meta.author ?? null,
-          image: preview.url,
+          image: inspected?.ready ? inspected.cover : preview.url,
+          ...columns,
           data: storedThemeData(theme, { commit, previews: shots.previews, paletteCovers: covers.covers }),
           source: "github",
           syncedAt: new Date(),

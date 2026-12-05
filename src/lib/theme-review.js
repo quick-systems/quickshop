@@ -4,6 +4,7 @@ import { writeAudit } from "@/lib/theme-admin";
 import { checkCustomCss } from "@/lib/theme-css";
 import { publicPreviews } from "@/lib/theme-previews";
 import { REQUIRED_CHECK } from "@/lib/theme-github-app";
+import { inspectAtMain, previewColumns } from "@/lib/theme-preview-pipeline";
 import { formatThemeErrors, storedThemeData, themeFromData, validateTheme } from "@/lib/theme-schema";
 
 export const DEFAULT_THEMES_REPO = "quick-systems/quickshop-themes";
@@ -66,6 +67,11 @@ export const ADMIN_THEME_SELECT = {
   premiumManaged: true,
   createdAt: true,
   updatedAt: true,
+  previewStatus: true,
+  previewSourceHash: true,
+  previewGeneratedAt: true,
+  previewCheckedAt: true,
+  previewError: true,
 };
 
 export const ADMIN_SUBMISSION_SELECT = {
@@ -271,6 +277,14 @@ export function githubReader({ token = null, fetchImpl, apiBase = "https://api.g
         if (batch.length < 100) return { files, complete: true };
       }
       return { files, complete: false };
+    },
+
+    async branchHead(repo, branch = "main") {
+      const path = repoPath(repo);
+      if (!/^[A-Za-z0-9._/-]{1,200}$/.test(String(branch)) || String(branch).includes("..")) throw readerError("Invalid branch", "invalid");
+      const data = await getJson(`${apiBase}/repos/${path}/branches/${encodeURIComponent(branch)}`);
+      if (!SHA.test(String(data?.commit?.sha))) throw readerError("GitHub returned an unreadable branch", "upstream");
+      return data.commit.sha;
     },
 
     async checkRuns(repo, sha) {
@@ -623,6 +637,13 @@ export function adminTheme(row, shops = 0) {
     publishMode: row.publishMode ?? null,
     publishedAt: row.publishedAt ?? null,
     shops,
+    preview: {
+      status: row.previewStatus ?? null,
+      generatedAt: row.previewGeneratedAt ?? null,
+      checkedAt: row.previewCheckedAt ?? null,
+      error: row.previewError ?? null,
+      cover: typeof row.image === "string" && row.image.startsWith("https://raw.githubusercontent.com/") && row.image.endsWith("/previews/cover.png") ? row.image : null,
+    },
   };
 }
 
@@ -652,7 +673,10 @@ export async function adminOverview(prisma) {
     prisma.themeSubmission.findMany({ orderBy: { createdAt: "desc" }, take: 200, select: ADMIN_SUBMISSION_SELECT }),
   ]);
   const counts = new Map(usage.map((entry) => [entry.theme, Number(entry._count?._all ?? 0)]));
-  return { themes: themes.map((row) => adminTheme(row, counts.get(row.id) ?? 0)), submissions: submissions.map(adminSubmission) };
+  const runs = prisma.themePreviewRun
+    ? await prisma.themePreviewRun.findMany({ orderBy: { createdAt: "desc" }, take: 20, select: { id: true, slugs: true, status: true, trigger: true, prNumber: true, prUrl: true, error: true, runUrl: true, createdAt: true, updatedAt: true } })
+    : [];
+  return { themes: themes.map((row) => adminTheme(row, counts.get(row.id) ?? 0)), submissions: submissions.map(adminSubmission), previewRuns: runs };
 }
 
 function previousDefinition(row) {
@@ -923,6 +947,7 @@ async function approveAndMerge({ prisma, admin, app, row, input, reader, writer,
     if (["merged", "publishing", "publish_failed", "published"].includes(row.status)) return refuse(409, "already_merged", "This submission is already merged. It is never merged twice.");
     return refuse(409, "status", `A submission that is ${row.status.replace("_", " ")} cannot be approved`);
   }
+  if (await activeDeletionFor(prisma, row.slug)) return refuse(409, "deletion_pending", "Deletion was requested for this theme. Decide the deletion request first.");
   if (row.prState === "merged") return refuse(409, "already_merged", "The pull request is already merged on GitHub. Use Publish merged theme; it checks the merged files first.");
   const current = canonicalTheme(row.snapshot);
   if (!current.ok) return refuse(422, "invalid_snapshot", "The snapshot no longer passes validation");
@@ -1032,7 +1057,16 @@ async function approveAndMerge({ prisma, admin, app, row, input, reader, writer,
   return publishSubmission({ prisma, admin, app, row: fresh, reader, repo, now, afterMerge: true });
 }
 
+async function activeDeletionFor(prisma, slug) {
+  if (!prisma.themeDeletionRequest) return null;
+  return prisma.themeDeletionRequest.findFirst({ where: { slug, status: { in: ["pending", "running", "failed"] } }, select: { id: true } });
+}
+
 async function publishSubmission({ prisma, admin, app, row, reader, repo, now, afterMerge = false }) {
+  if (await activeDeletionFor(prisma, row.slug)) {
+    await audit(prisma, admin, app, { action: "submission_publish_refused", targetType: "theme_submission", targetId: row.id, detail: { problems: ["deletion_pending"], at: now.toISOString() } });
+    return failure(409, "Deletion was requested for this theme. Decide the deletion request first.", { code: "deletion_pending" });
+  }
   const where = claimWhere(row, PUBLISH_FROM, "publishing", now);
   if (!where) {
     await audit(prisma, admin, app, { action: "submission_publish_refused", targetType: "theme_submission", targetId: row.id, detail: { problems: ["status"], status: row.status, at: now.toISOString() } });
@@ -1099,12 +1133,26 @@ async function publishSubmission({ prisma, admin, app, row, reader, repo, now, a
     const first = ready.problems[0];
     return stop(first.code === "invalid" ? 422 : 409, first.code, first.message, { extra: { problems: ready.problems.map(({ code, message }) => ({ code, message })) } });
   }
+  let previews;
+  try {
+    previews = await inspectAtMain({ reader, repo, slug: row.slug });
+  } catch (error) {
+    return stop(502, "previews_unreadable", `The theme previews could not be read from GitHub (${String(error?.message ?? "error").slice(0, 120)}). Retry publish.`);
+  }
+  if (!previews.ready) {
+    return stop(
+      409,
+      "previews_pending",
+      `The previews for this theme are ${previews.status}: ${previews.problems[0]?.message ?? "not ready"}. The preview workflow renders them after the merge and publishing continues by itself when they are ready.`
+    );
+  }
   const theme = ready.theme;
-  const extra = { submissionId: row.id, publishMode: ready.mode, snapshotHash: ready.hash, commit: state.mergeCommitSha };
+  const extra = { submissionId: row.id, publishMode: ready.mode, snapshotHash: ready.hash, commit: state.mergeCommitSha, previews: previews.previews, paletteCovers: previews.paletteCovers };
   const fields = {
     name: theme.meta.name || row.slug,
     author: theme.meta.author ?? null,
-    image: null,
+    image: previews.cover,
+    ...previewColumns(previews, now),
     data: storedThemeData(theme, extra),
     source: "submission",
     status: "published",
@@ -1191,6 +1239,7 @@ function metadataUpdate(row, meta) {
 export async function runThemeAction({ prisma, admin, app, id, input }) {
   const row = await prisma.theme.findUnique({ where: { id }, select: ADMIN_THEME_SELECT });
   if (!row) return failure(404, "Theme not found");
+  if (await activeDeletionFor(prisma, id)) return failure(409, "A deletion is open for this theme. Decide it in Deletion requests first.");
   const status = themeStatus(row);
   const rule = THEME_TRANSITIONS[input.action];
   let detail;
@@ -1232,7 +1281,7 @@ export async function runThemeAction({ prisma, admin, app, id, input }) {
   return { ok: true, status: 200, ...detailView };
 }
 
-export const SLUG_ACTIONS = ["release_slug", "transfer_slug"];
+export const SLUG_ACTIONS = ["transfer_slug"];
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const USER_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SLUG_BLOCKING = ["submitted", "in_review", "approved", "merging", "merged", "merge_failed", "publishing", "publish_failed"];
@@ -1275,27 +1324,20 @@ export async function runSlugAction({ prisma, admin, app, slug, input }) {
   if (!validSlug(slug)) return failure(404, "Slug not found");
   const claim = await prisma.themeSlug.findUnique({ where: { slug }, select: { slug: true, ownerId: true } });
   if (!claim) return failure(404, "Slug not found");
-  if (!claim.ownerId) return failure(409, "Reserved platform slugs cannot be released or transferred");
+  if (!claim.ownerId) return failure(409, "Reserved platform slugs cannot be transferred");
   const live = await prisma.themeSubmission.findFirst({ where: { slug, status: { in: SLUG_BLOCKING } }, select: { id: true, status: true } });
   if (live) return failure(409, `Submission ${live.id} for this slug is ${live.status.replace("_", " ")}. Reject it first.`);
-  let target = null;
-  if (input.action === "release_slug") {
-    const theme = await prisma.theme.findUnique({ where: { id: slug }, select: { id: true } });
-    if (theme) return failure(409, "A theme is published under this slug. Transfer the slug instead of releasing it.");
-  } else {
-    if (input.toUserId === claim.ownerId) return failure(409, "The slug already belongs to this user");
-    target = await prisma.user.findUnique({ where: { id: input.toUserId }, select: { id: true, deletedAt: true } });
-    if (!target || target.deletedAt) return failure(404, "The new owner was not found");
-  }
-  const detail = { slug, from: claim.ownerId, to: target?.id ?? null, reason: input.reason };
+  const deletion = await prisma.themeDeletionRequest.findFirst({ where: { slug, status: { in: ["pending", "running", "failed"] } }, select: { id: true } });
+  if (deletion) return failure(409, "A deletion is open for this slug. It is released automatically when the deletion completes.");
+  if (input.toUserId === claim.ownerId) return failure(409, "The slug already belongs to this user");
+  const target = await prisma.user.findUnique({ where: { id: input.toUserId }, select: { id: true, deletedAt: true } });
+  if (!target || target.deletedAt) return failure(404, "The new owner was not found");
+  const detail = { slug, from: claim.ownerId, to: target.id, reason: input.reason };
   const conflict = await commit(prisma, async (tx) => {
-    const moved =
-      input.action === "release_slug"
-        ? await tx.themeSlug.deleteMany({ where: { slug, ownerId: claim.ownerId } })
-        : await tx.themeSlug.updateMany({ where: { slug, ownerId: claim.ownerId }, data: { ownerId: target.id } });
+    const moved = await tx.themeSlug.updateMany({ where: { slug, ownerId: claim.ownerId }, data: { ownerId: target.id } });
     if (!moved.count) throw new ReviewConflict("The slug changed in the meantime. Reload and try again.");
     await tx.themeEvent.create({
-      data: { submissionId: null, draftId: null, themeId: null, actorId: admin.id, actorKind: "admin", action: input.action === "release_slug" ? "slug_released" : "slug_transferred", detail },
+      data: { submissionId: null, draftId: null, themeId: null, actorId: admin.id, actorKind: "admin", action: "slug_transferred", detail },
     });
     await audit(tx, admin, app, { action: input.action, targetType: "theme_slug", targetId: slug, detail });
   });

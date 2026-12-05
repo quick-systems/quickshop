@@ -12,6 +12,8 @@ import {
   reviewTheme,
   validDraftId,
 } from "@/lib/theme-drafts";
+import { activeDeletion, cleanReason, deleteOwnTheme } from "@/lib/theme-deletion";
+import { appWriter } from "@/lib/theme-app-writer";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ export async function PATCH(request, { params }) {
   const draft = await ownDraft(id, user.id);
   if (!draft) return fail("Draft not found", 404);
   if (!isEditable(draft)) return fail(LOCKED, 409);
+  if (await activeDeletion(prisma, draft.slug)) return fail("Deletion was requested for this theme, so it cannot be changed", 409);
 
   const limit = await rateLimit(`theme-drafts:write:${user.id}`, 120, 60);
   if (!limit.ok) return tooMany(limit.retryAfter);
@@ -98,14 +101,19 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   const draft = await ownDraft(id, user.id);
   if (!draft) return fail("Draft not found", 404);
-  if (!isEditable(draft)) return fail(LOCKED, 409);
 
   const limit = await rateLimit(`theme-drafts:write:${user.id}`, 120, 60);
   if (!limit.ok) return tooMany(limit.retryAfter);
 
-  const removed = await prisma.themeDraft.deleteMany({
-    where: { id: draft.id, ownerId: user.id, status: { in: EDITABLE_STATUSES } },
-  });
-  if (!removed.count) return fail(LOCKED, 409);
-  return ok({ deleted: true });
+  let reason = null;
+  if (Number(request.headers.get("content-length")) > 0) {
+    const parsed = await readJson(request, 4096);
+    if (parsed.status) return fail(parsed.message, parsed.status);
+    reason = cleanReason(parsed.body?.reason);
+    if (reason === undefined) return fail("The reason can be at most 500 characters", 400);
+  }
+
+  const result = await deleteOwnTheme({ prisma, user, slug: draft.slug, draft, reason, writer: appWriter() });
+  if (!result.ok) return Response.json({ error: true, message: result.message, code: result.code ?? null }, { status: result.status });
+  return ok({ deleted: result.outcome === "deleted", outcome: result.outcome, request: result.request ?? null, closedPulls: result.closedPulls ?? [], slugReleased: result.slugReleased ?? false }, { status: result.status });
 }

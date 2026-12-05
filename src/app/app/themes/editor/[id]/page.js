@@ -156,6 +156,8 @@ export default function ThemeEditor() {
   const [previewReady, setPreviewReady] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [previewPalette, setPreviewPalette] = useState("default");
+  const [previewSync, setPreviewSync] = useState("loading");
+  const [previewKey, setPreviewKey] = useState(0);
 
   const frame = useRef(null);
   const savedJson = useRef("");
@@ -240,6 +242,7 @@ export default function ThemeEditor() {
     const target = frame.current?.contentWindow;
     if (!target || !value) return;
     target.postMessage({ type: "qs-theme-preview", theme: value, palette: paletteRef.current }, window.location.origin);
+    setPreviewSync("updating");
   }, []);
 
   useEffect(() => {
@@ -256,7 +259,10 @@ export default function ThemeEditor() {
         setPreviewReady(true);
         sendPreview(latest.current);
       }
-      if (message?.type === "qs-theme-preview-status") setPreviewNote(message.ok ? null : "Preview shows the last valid version");
+      if (message?.type === "qs-theme-preview-status") {
+        setPreviewNote(message.ok ? null : "Preview shows the last valid version");
+        setPreviewSync(message.ok ? "current" : "invalid");
+      }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -944,9 +950,43 @@ export default function ThemeEditor() {
                 </button>
               ))}
             </div>
-            <p className="truncate text-[11px] font-medium text-white/30" aria-live="polite">
-              {previewNote ?? "Sample shop data, checkout disabled"}
-            </p>
+            <div className="flex min-w-0 items-center gap-2">
+              {Array.isArray(t.palettes) && t.palettes.length ? (
+                <select
+                  aria-label="Preview palette"
+                  value={previewPalette}
+                  onChange={(event) => setPreviewPalette(event.target.value)}
+                  className="h-8 max-w-[10rem] rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-semibold text-white/80 outline-none focus:border-purple-500/60"
+                >
+                  <option value="default">{t.tokens?.palette?.name || "Default palette"}</option>
+                  {t.palettes.map((palette) => (
+                    <option key={palette.id} value={palette.id}>
+                      {palette.name || palette.id}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <span
+                className={`flex items-center gap-1.5 truncate text-[11px] font-semibold ${previewSync === "current" ? "text-emerald-400/90" : previewSync === "invalid" ? "text-amber-400" : "text-white/40"}`}
+                aria-live="polite"
+                title="Draft preview only. Official store screenshots are rendered after the theme is merged and published."
+              >
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${previewSync === "current" ? "bg-emerald-400" : previewSync === "invalid" ? "bg-amber-400" : "animate-pulse bg-white/40 motion-reduce:animate-none"}`} aria-hidden="true" />
+                {previewSync === "current" ? "Preview matches your draft" : previewSync === "invalid" ? (previewNote ?? "Preview shows the last valid version") : previewSync === "loading" ? "Loading preview..." : "Updating preview..."}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewReady(false);
+                  setPreviewSync("loading");
+                  setPreviewKey((value) => value + 1);
+                }}
+                className="flex h-8 shrink-0 cursor-pointer items-center rounded-lg px-2.5 text-[11px] font-bold text-white/50 transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-500"
+                title="Reload the preview"
+              >
+                Refresh
+              </button>
+            </div>
           </div>
           <div className="relative flex min-h-0 flex-1 justify-center overflow-auto bg-[radial-gradient(circle_at_top,rgba(97,26,168,0.12),transparent_60%)] p-3">
             {!previewReady && (
@@ -963,6 +1003,7 @@ export default function ThemeEditor() {
               </div>
             )}
             <iframe
+              key={previewKey}
               ref={frame}
               title="Storefront preview"
               src={`/shop/theme-preview/${encodeURIComponent(id)}`}

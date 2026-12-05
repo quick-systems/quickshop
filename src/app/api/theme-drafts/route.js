@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { DELETION_SELECT, publicDeletion } from "@/lib/theme-deletion";
 import { requireUser, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { sameOrigin } from "@/lib/same-origin";
@@ -33,7 +34,11 @@ export async function GET() {
     orderBy: { updatedAt: "desc" },
     select: DRAFT_SUMMARY_SELECT,
   });
-  return ok({ drafts: rows.map(draftSummary), limit: DRAFT_LIMITS.perUser });
+  const deletions = rows.length
+    ? await prisma.themeDeletionRequest.findMany({ where: { requesterId: user.id, slug: { in: rows.map((row) => row.slug) }, status: { in: ["pending", "running", "failed"] } }, select: DELETION_SELECT })
+    : [];
+  const bySlug = new Map(deletions.map((row) => [row.slug, publicDeletion(row)]));
+  return ok({ drafts: rows.map((row) => ({ ...draftSummary(row), deletion: bySlug.get(row.slug) ?? null })), limit: DRAFT_LIMITS.perUser });
 }
 
 export async function POST(request) {
