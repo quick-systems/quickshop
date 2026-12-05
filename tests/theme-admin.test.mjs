@@ -24,7 +24,7 @@ const APP_KEYS = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const APP_ENV = {
   THEME_GITHUB_APP_ID: '42',
   THEME_GITHUB_APP_INSTALLATION_ID: '123',
-  THEME_GITHUB_APP_PRIVATE_KEY: APP_KEYS.privateKey.export({ type: 'pkcs1', format: 'pem' }).replace(/\n/g, '\\n'),
+  THEME_GITHUB_APP_PRIVATE_KEY: Buffer.from(APP_KEYS.privateKey.export({ type: 'pkcs1', format: 'pem' })).toString('base64'),
 };
 const ENV = { ADMIN_THEME_USER_IDS: `${ENV_ADMIN.id},${DISCORD_ID}`, ADMIN_PASSWORD: 'stats-password', ...APP_ENV };
 
@@ -586,7 +586,7 @@ test('publish needs a verified merge of exactly the approved snapshot and there 
   const published = t.db.tables.themeEvent.find((event) => event.action === 'published');
   assert.deepEqual([published.actorKind, published.actorId, published.themeId], ['admin', ADMIN.id, row.slug]);
   const audit = t.db.tables.adminAuditLog.filter((entry) => entry.action === 'submission_publish');
-  assert.deepEqual(audit.map((entry) => entry.detail.result), ['failed', 'failed', 'failed', 'published']);
+  assert.deepEqual(audit.map((entry) => entry.detail.result), ['failed', 'failed', 'failed', 'failed', 'published']);
   assert.equal(audit.at(-1).detail.mode, 'merged');
   assert.equal(t.github.state.merges.length, 0);
 });
@@ -1020,7 +1020,7 @@ test('database: admin tables, constraints, defaults, seeded slug and the publish
     for (const status of ['merging', 'merged', 'merge_failed', 'publishing', 'publish_failed', 'in_review']) {
       await db.themeSubmission.update({ where: { id }, data: { status } });
     }
-    const notMerged = await lib2.runSubmissionAction({ prisma, admin: actor, app: 'quickshop', id, input: { action: 'publish' }, reader: {}, repo: UPSTREAM });
+    const notMerged = await lib2.runSubmissionAction({ prisma, admin: actor, app: 'quickshop', id, input: { action: 'publish' }, reader: { getPull: async () => ({ state: 'open', merged: false, head: { sha: HEAD_SHA } }) }, repo: UPSTREAM });
     assert.equal(notMerged.status, 409);
 
     const files = subs.themeFiles(snapshot, slug);
@@ -1081,7 +1081,7 @@ test('database: admin tables, constraints, defaults, seeded slug and the publish
     assert.equal(withdrawn.status, 200);
     assert.equal((await db.themeSubmission.findUnique({ where: { id } })).status, 'withdrawn');
     const audit = await db.adminAuditLog.findMany({ where: { actorId: admin.id }, orderBy: { createdAt: 'asc' } });
-    assert.deepEqual(audit.map((entry) => entry.action).sort(), ['submission_approve_merge', 'submission_approve_merge_refused', 'submission_approve_merge_refused', 'submission_publish', 'submission_publish_refused', 'theme_withdraw'].sort());
+    assert.deepEqual(audit.map((entry) => entry.action).sort(), ['submission_approve_merge', 'submission_approve_merge_refused', 'submission_approve_merge_refused', 'submission_publish', 'submission_publish', 'theme_withdraw'].sort());
     assert.ok(audit.every((entry) => Object.hasOwn(entry.detail, 'adminSource')));
     const events = await db.themeEvent.findMany({ where: { actorId: admin.id } });
     assert.ok(events.every((event) => event.actorKind === 'admin'));
@@ -1116,7 +1116,7 @@ test('Approve & Merge approves, squash merges the reviewed commit, verifies the 
   const t = await setup();
   const { row, hash, body } = await mergeable(t);
   const detail = await json(await t.api.submission(row.id));
-  assert.deepEqual(detail.approveMerge, { available: true, configured: true, headSha: HEAD_SHA, snapshotHash: hash, checks: 'success' });
+  assert.deepEqual(detail.approveMerge, { available: true, configured: true, configProblems: [], headSha: HEAD_SHA, snapshotHash: hash, checks: 'success' });
 
   const res = await t.api.act(row.id, body);
   const out = await json(res);
@@ -1357,17 +1357,129 @@ test('without the GitHub App, or with an app lacking access or permissions, noth
   }
 });
 
-test('the GitHub App helper refuses bad config and never returns or logs the private key', async () => {
+test('the GitHub App private key is accepted only as single line Base64 of a PEM file', async () => {
   const app = await load('lib/theme-github-app.js');
-  assert.equal(app.githubAppConfig({}), null);
-  assert.equal(app.githubAppConfig({ ...APP_ENV, THEME_GITHUB_APP_ID: 'abc' }), null);
-  assert.equal(app.githubAppConfig({ ...APP_ENV, THEME_GITHUB_APP_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\nxx\n-----END PRIVATE KEY-----' }), null);
-  const base64 = Buffer.from(APP_KEYS.privateKey.export({ type: 'pkcs1', format: 'pem' })).toString('base64');
-  const config = app.githubAppConfig({ ...APP_ENV, THEME_GITHUB_APP_PRIVATE_KEY: base64 });
+  const pem = APP_KEYS.privateKey.export({ type: 'pkcs1', format: 'pem' });
+  const pkcs8 = APP_KEYS.privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const b64 = (text) => Buffer.from(text).toString('base64');
+  const codes = (env) => JSON.parse(JSON.stringify(app.githubAppConfigCheck({ ...APP_ENV, ...env }).problems.map((problem) => problem.code)));
+
+  assert.deepEqual(codes({}), []);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(pkcs8) }), []);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: `  ${b64(pem)}\n\n` }), []);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(pem).replace(/=+$/, '') }), []);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(pem.replace(/\n/g, '\r\n')) }), []);
+
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: '' }), ['key_missing']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: '   \n' }), ['key_missing']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: undefined }), ['key_missing']);
+  for (const bad of ['not base64!', 'abc*def', `${b64(pem).slice(0, 40)} ${b64(pem).slice(40)}`, `${b64(pem).slice(0, 40)}\n${b64(pem).slice(40)}`, 'A', 'QQ=a', pem, pem.replace(/\n/g, '\\n')]) {
+    assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: bad }), ['key_not_base64'], bad.slice(0, 20));
+  }
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64('hello world, not a key') }), ['key_not_pem']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(Buffer.from([0xff, 0xfe, 0x00, 0x01])) }), ['key_not_pem']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(pem.replace('-----END RSA PRIVATE KEY-----', '-----END PRIVATE KEY-----')) }), ['key_not_pem']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(pem.replace('RSA PRIVATE KEY', 'ENCRYPTED PRIVATE KEY').replace('RSA PRIVATE KEY', 'ENCRYPTED PRIVATE KEY')) }), ['key_not_pem']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64('-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n') }), ['key_invalid']);
+  const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+  assert.deepEqual(codes({ THEME_GITHUB_APP_PRIVATE_KEY: b64(ec) }), ['key_invalid']);
+
+  assert.deepEqual(codes({ THEME_GITHUB_APP_ID: '' }), ['app_id_missing']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_ID: 'quickshop-theme-merge' }), ['app_id_invalid']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_INSTALLATION_ID: '' }), ['installation_missing']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_INSTALLATION_ID: '12a' }), ['installation_invalid']);
+  assert.deepEqual(codes({ THEME_GITHUB_APP_ID: '', THEME_GITHUB_APP_INSTALLATION_ID: '', THEME_GITHUB_APP_PRIVATE_KEY: '' }), ['app_id_missing', 'installation_missing', 'key_missing']);
+  assert.equal(app.githubAppConfig({ ...APP_ENV, THEME_GITHUB_APP_PRIVATE_KEY: 'x' }), null);
+
+  const failing = app.githubAppConfigCheck({ ...APP_ENV, THEME_GITHUB_APP_PRIVATE_KEY: b64('-----BEGIN RSA PRIVATE KEY-----\nAAAA\n-----END RSA PRIVATE KEY-----\n') });
+  assert.ok(!JSON.stringify(failing).includes('AAAA'));
+  assert.ok(failing.problems.every((problem) => !problem.message.includes('BEGIN')));
+
+  const config = app.githubAppConfig(APP_ENV);
   assert.equal(config.appId, '42');
+  assert.equal(config.installationId, '123');
   const jwt = app.appJwt(config, Date.UTC(2026, 11, 6));
   const [header, payload, signature] = jwt.split('.');
   assert.equal(createVerify('RSA-SHA256').update(`${header}.${payload}`).verify(APP_KEYS.publicKey, Buffer.from(signature, 'base64url')), true);
   assert.deepEqual(JSON.parse(Buffer.from(header, 'base64url')), { alg: 'RS256', typ: 'JWT' });
+  const claims = JSON.parse(Buffer.from(payload, 'base64url'));
+  assert.equal(claims.iss, '42');
+  assert.ok(claims.exp - claims.iat <= 600);
   assert.throws(() => app.githubWriter({ config, repo: '../etc' }));
 });
+
+test('the GitHub App status check authenticates the app, reaches only the themes repository and never returns secrets', async () => {
+  const t = await setup();
+  const route = await load('app/api/admin/theme-app/route.js', {
+    env: { ...ENV },
+    mocks: {
+      'next-auth': { getServerSession: async () => ({ user: { id: ADMIN.id } }) },
+      '@/lib/auth': { authOptions: {} },
+      '@/lib/prisma': { prisma: t.db.prisma },
+      '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }) },
+    },
+    globals: { fetch: async (url, init = {}) => {
+      const u = new URL(url);
+      if (u.pathname === `/repos/${UPSTREAM}`) {
+        assert.equal(init.headers.Authorization, `Bearer ${APP_TOKEN}`);
+        return Response.json({ full_name: UPSTREAM });
+      }
+      return t.github.fetch(url, init);
+    } },
+  });
+  const res = await route.GET(jsonRequest(`${ORIGIN}/api/admin/theme-app`, { method: 'GET' }));
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.deepEqual(body.app, { ok: true, repo: UPSTREAM, config: { ok: true, problems: [] }, access: { ok: true, repository: UPSTREAM, code: null, message: null } });
+  assert.equal(t.github.state.jwts[0].valid, true);
+  const text = JSON.stringify(body);
+  assert.ok(!text.includes(APP_TOKEN) && !text.includes('PRIVATE') && !text.includes(APP_ENV.THEME_GITHUB_APP_PRIVATE_KEY.slice(0, 30)));
+
+  t.github.state.tokenStatus = 404;
+  const denied = await (await route.GET(jsonRequest(`${ORIGIN}/api/admin/theme-app`, { method: 'GET' }))).json();
+  assert.deepEqual([denied.app.ok, denied.app.access.code], [false, 'app_access']);
+
+  const broken = await load('app/api/admin/theme-app/route.js', {
+    env: { ...ENV, THEME_GITHUB_APP_PRIVATE_KEY: 'bm90IGEga2V5' },
+    mocks: {
+      'next-auth': { getServerSession: async () => ({ user: { id: STRANGER.id } }) },
+      '@/lib/auth': { authOptions: {} },
+      '@/lib/prisma': { prisma: t.db.prisma },
+      '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }) },
+    },
+    globals: { fetch: t.github.fetch },
+  });
+  assert.equal((await broken.GET(jsonRequest(`${ORIGIN}/api/admin/theme-app`, { method: 'GET' }))).status, 403);
+  const server = await load('lib/theme-admin-server.js', { env: { ...ENV, THEME_GITHUB_APP_PRIVATE_KEY: 'bm90IGEga2V5' }, mocks: { 'next-auth': { getServerSession: async () => null }, '@/lib/auth': { authOptions: {} }, '@/lib/prisma': { prisma: t.db.prisma }, '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }) } } });
+  const status = await server.themeAppStatus();
+  assert.deepEqual(JSON.parse(JSON.stringify(status.config.problems.map((problem) => problem.code))), ['key_not_pem']);
+  assert.equal(status.access, null);
+});
+
+test('a pull request merged directly on GitHub is published only after its merged files are verified, never merged again', async () => {
+  const t = await setup();
+  const row = t.addSubmission({ status: 'in_review', draftId: 'draft000001' });
+  t.db.tables.themeDraft.push({ id: 'draft000001', ownerId: AUTHOR.id, status: 'in_review' });
+  t.github.merge(subs.themeFiles(row.snapshot, row.slug));
+  assert.equal((await t.api.act(row.id, { action: 'refresh' })).status, 200);
+  const detail = await json(await t.api.submission(row.id));
+  assert.equal(detail.approveMerge.available, false);
+  assert.equal(detail.retryPublish, true);
+  const merge = await t.api.act(row.id, { action: 'approve_merge', headSha: HEAD_SHA, snapshotHash: review.canonicalTheme(row.snapshot).hash });
+  assert.equal((await json(merge)).code, 'already_merged');
+  assert.equal(t.db.tables.themeSubmission[0].status, 'in_review');
+  const res = await t.api.act(row.id, { action: 'publish' });
+  assert.equal(res.status, 200, JSON.stringify(await res.clone().json()));
+  assert.equal(t.db.tables.themeSubmission[0].status, 'published');
+  assert.equal(t.db.tables.theme[0].data.commit, MERGE_SHA);
+  assert.equal(t.github.state.merges.length, 0);
+  assert.equal(t.github.state.calls.filter((call) => call.method !== 'GET').length, 0);
+
+  const open = await setup();
+  const pending = open.addSubmission({ status: 'in_review' });
+  const refused = await open.api.act(pending.id, { action: 'publish' });
+  assert.equal(refused.status, 409);
+  assert.equal(open.db.tables.themeSubmission[0].status, 'in_review');
+  assert.equal((await json(await open.api.submission(pending.id))).retryPublish, false);
+});
+
