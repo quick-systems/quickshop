@@ -4,7 +4,7 @@ import { shopAccessWhere } from "@/lib/shop-access";
 export async function authPluginShop(request, shopId) {
   const key = request.headers.get("x-api-key");
   if (!key) return { error: { message: "Missing API key", status: 401 } };
-  if (!shopId) return { error: { message: "Missing shop_id", status: 400 } };
+  if (typeof shopId !== "string" || !shopId) return { error: { message: "Missing shop_id", status: 400 } };
 
   const credential = await prisma.credential.findUnique({
     where: { value: key },

@@ -3,15 +3,22 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getBaseUrl } from "@/lib/stripe";
 
-/** How long an invitation stays open. */
+const DISCORD_ME_URL = "https://discord.com/api/v10/users/@me";
+
 export const INVITE_TTL_DAYS = 7;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-// Discord's current rules: 2-32 chars, lowercase letters, digits, _ and .
 const USERNAME_RE = /^[a-z0-9._]{2,32}$/;
 
 export function looksLikeEmail(value) {
   return EMAIL_RE.test(String(value ?? "").trim());
+}
+
+export function uniqueDiscordUsername(profile) {
+  if (typeof profile?.username !== "string" || !profile.username) return null;
+  const discriminator = profile.discriminator;
+  if (discriminator != null && String(discriminator) !== "0") return null;
+  return profile.username.toLowerCase();
 }
 
 export function normalizeDiscordUsername(value) {
@@ -19,7 +26,6 @@ export function normalizeDiscordUsername(value) {
   return USERNAME_RE.test(raw) ? raw : null;
 }
 
-/** Turns what the owner typed into the pair of columns an invite stores. */
 export function parseInviteIdentifier(value) {
   const typed = String(value ?? "").trim();
   if (!typed) return { error: "Enter an email address or a Discord username" };
@@ -36,7 +42,6 @@ export function parseInviteIdentifier(value) {
   return { email: null, discordUsername: username };
 }
 
-/** The account an invite points at, if it exists yet. */
 export function findInvitedUser({ email, discordUsername }) {
   if (email) {
     return prisma.user.findFirst({
@@ -44,24 +49,69 @@ export function findInvitedUser({ email, discordUsername }) {
       select: { id: true, name: true, email: true, image: true },
     });
   }
-  return prisma.user.findFirst({
-    where: { discordUsername },
-    select: { id: true, name: true, email: true, image: true },
-  });
+  return prisma.user
+    .findMany({
+      where: { discordUsername },
+      select: { id: true, name: true, email: true, image: true },
+      take: 2,
+    })
+    .then((matches) => (matches.length === 1 ? matches[0] : null));
 }
 
-/** Whether a signed-in account is the person an invite was addressed to. */
-export function inviteIsFor(invite, user) {
+export async function discordAccountId(userId) {
+  if (!userId) return null;
+  const account = await prisma.account.findFirst({
+    where: { userId, provider: "discord" },
+    select: { providerAccountId: true },
+  });
+  return account?.providerAccountId ?? null;
+}
+
+export async function soleUsernameHolder(discordUsername, userId) {
+  if (!discordUsername || !userId) return false;
+  const others = await prisma.user.findMany({
+    where: { discordUsername, id: { not: userId } },
+    select: { id: true },
+    take: 1,
+  });
+  return others.length === 0;
+}
+
+export async function currentDiscordIdentity(userId) {
+  const account = await prisma.account.findFirst({
+    where: { userId, provider: "discord" },
+    select: { providerAccountId: true, access_token: true },
+  });
+  if (!account?.access_token) return null;
+
+  try {
+    const res = await fetch(DISCORD_ME_URL, {
+      headers: { Authorization: `Bearer ${account.access_token}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const me = await res.json();
+    if (String(me?.id ?? "") !== account.providerAccountId) return null;
+    const username = uniqueDiscordUsername(me);
+    if (!username) return null;
+    return { id: account.providerAccountId, username };
+  } catch {
+    return null;
+  }
+}
+
+export function inviteIsFor(invite, user, discordIdentity = null) {
   if (invite.email) {
     return String(user.email ?? "").toLowerCase() === invite.email.toLowerCase();
   }
   if (invite.discordUsername) {
-    return Boolean(user.discordUsername) && user.discordUsername === invite.discordUsername;
+    if (!discordIdentity?.username || discordIdentity.username !== invite.discordUsername) return false;
+    return !invite.discordUserId || discordIdentity.id === invite.discordUserId;
   }
   return false;
 }
 
-/** Unguessable, single use, and the whole of an invite link's authority. */
 export function newInviteToken() {
   return randomBytes(32).toString("hex");
 }
@@ -70,7 +120,6 @@ export function inviteLink(token) {
   return `${getBaseUrl()}/app/invite/${token}`;
 }
 
-/** What the owner typed, for showing an invite back to them. */
 export function inviteLabel(invite) {
   return invite.email || (invite.discordUsername ? `@${invite.discordUsername}` : "someone");
 }

@@ -25,8 +25,8 @@ export const terms = [
   { tag: "item", text: "The Service Provider may suspend access for a User who breaks these rules, and will say why when doing so." },
 
   { tag: "heading", text: "5. Accounts and termination" },
-  { tag: "item", text: "The User may delete their account at any time from the dashboard. Deletion removes their shops, products, orders and credentials from the Service." },
-  { tag: "item", text: "quickshop and quickpay are one account. Deleting it from either dashboard deletes both: the User's shops, products and orders on quickshop, and their websites, checkout buttons and sales history on quickpay." },
+  { tag: "item", text: "The User may delete their account from the dashboard once they own no shop, receive no Discord server payouts, have no active Pro subscription and have no open dispute or pending payout. Deletion erases their sign-in links, sessions, credentials, shop memberships and profile data from the Service. A shop can be deleted once none of its orders has an open dispute and every paid order is delivered or refunded; deleting a shop permanently deletes its orders, products, promo codes and uploaded images." },
+  { tag: "item", text: "quickshop and quickpay are one account. Deleting it from either dashboard closes both. quickpay sales, refunds, disputes and payout records are kept without the User's name or email, linked to an anonymous account number, for as long as accounting, tax and chargeback rules require. quickshop orders are deleted together with their shop, so the User should request the account data export, which includes the orders, before deleting a shop; Stripe keeps its own record of every payment." },
   { tag: "item", text: "Deleting a quickshop account does not close the User's Stripe account, and does not erase records Stripe is required to keep." },
 
   { tag: "heading", text: "6. Governing law" },
@@ -54,8 +54,8 @@ export const privacy = [
   { tag: "item", text: "Your data is not sold, and is not shared for advertising." },
 
   { tag: "heading", text: "5. How long it is kept" },
-  { tag: "item", text: "Account and shop data is kept while your account exists. Deleting your account removes it, along with your shops, products, orders and credentials." },
-  { tag: "item", text: "quickshop and quickpay share one account, so deleting it from either dashboard erases your data on both, including your quickpay websites, checkout buttons and sales history." },
+  { tag: "item", text: "Account and shop data is kept while your account exists. Deleting your account erases your sign-in links, sessions, credentials, shop memberships and profile data. Shops must be deleted before the account." },
+  { tag: "item", text: "quickshop and quickpay share one account, so deleting it from either dashboard closes both. quickpay financial records (sales, refunds, disputes, payouts) are kept without your name or email, linked to an anonymous account number. quickshop orders are deleted together with their shop, which has to be deleted before the account; Stripe keeps its own record of every payment." },
   { tag: "item", text: "Records that Stripe or tax law require to be retained are kept for the period those rules require, even after account deletion." },
 
   { tag: "heading", text: "6. Your rights" },

@@ -10,7 +10,7 @@ import '@fortawesome/fontawesome-svg-core/styles.css';
 config.autoAddCss = false;
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup } from "@fortawesome/free-solid-svg-icons";
+import { faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
 const MAIN_LINKS = [
@@ -28,6 +28,7 @@ const SHOP_LINKS = [
   { key: "setup", suffix: "/setup", icon: faGear, label: "Settings" },
   { key: "vouchers", suffix: "/vouchers", icon: faTicket, label: "Vouchers" },
   { key: "codes", suffix: "/codes", icon: faTag, label: "Promo codes" },
+  { key: "motd", suffix: "/motd", icon: faBullhorn, label: "MOTD" },
 ];
 
 export default function HeaderWrapper() {

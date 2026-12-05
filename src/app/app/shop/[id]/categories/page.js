@@ -23,14 +23,12 @@ export default function Categories() {
   const [loadedId, setLoadedId] = useState(null);
   const loading = loadedId !== id;
 
-  // New-mode form.
   const [name, setName] = useState("");
   const [icon, setIcon] = useState("");
   const [internalIp, setInternalIp] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // Inline editing.
   const [editingId, setEditingId] = useState(null);
   const [eName, setEName] = useState("");
   const [eIcon, setEIcon] = useState("");
@@ -173,7 +171,7 @@ export default function Categories() {
         <form onSubmit={create} className="mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
           <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">NEW MODE</p>
           <div className="mt-4">
-            <LogoUpload value={icon} onChange={setIcon} kind="modes" onError={(m) => setError(m)} />
+            <LogoUpload value={icon} onChange={setIcon} kind="modes" shopId={id} onError={(m) => setError(m)} />
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <input
@@ -224,7 +222,7 @@ export default function Categories() {
               <div key={c.id} className="rounded-xl border border-white/10 bg-[#0d0d0f] p-4">
                 {editingId === c.id ? (
                   <div>
-                    <LogoUpload value={eIcon} onChange={setEIcon} kind="modes" onError={(m) => toast("Upload failed", m, { type: "error" })} />
+                    <LogoUpload value={eIcon} onChange={setEIcon} kind="modes" shopId={id} onError={(m) => toast("Upload failed", m, { type: "error" })} />
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <input value={eName} onChange={(e) => setEName(e.target.value)} placeholder="Mode name" className={inputClass} />
                       <input value={eIp} onChange={(e) => setEIp(e.target.value)} placeholder="Internal address" className={inputClass} />

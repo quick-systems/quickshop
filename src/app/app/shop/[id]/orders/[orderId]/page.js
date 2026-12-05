@@ -157,9 +157,27 @@ export default function OrderDetailPage() {
                             }`}
                         >
                             <FontAwesomeIcon icon={delivered ? faCheck : faXmark} className="text-xs" />
-                            {delivered ? "Delivered" : "Not delivered"}
+                            {delivered ? "Delivered" : order.held ? "Held: disputed" : "Not delivered"}
                         </div>
                     </div>
+
+                    {order.dispute && (
+                        <div className={`rounded-2xl border bg-[#0d0d0f] p-8 ${order.dispute === "open" ? "border-amber-400/30" : "border-white/10"}`}>
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/70">DISPUTE</p>
+                            <p className="mt-4 text-sm font-medium text-white/50">
+                                {order.dispute === "open"
+                                    ? `The buyer disputed this payment${order.disputed_at ? ` on ${formatUnixTimestamp(order.disputed_at)}` : ""}.${order.held ? " The plugin will not deliver the order until Stripe closes the dispute." : ""} Respond to it in your Stripe Dashboard.`
+                                    : order.dispute === "won"
+                                    ? `Stripe closed the dispute in your favour${order.dispute_closed_at ? ` on ${formatUnixTimestamp(order.dispute_closed_at)}` : ""}.`
+                                    : order.dispute === "lost"
+                                    ? `Stripe closed the dispute in the buyer's favour${order.dispute_closed_at ? ` on ${formatUnixTimestamp(order.dispute_closed_at)}` : ""}, so the order counts as refunded.`
+                                    : `Stripe closed the dispute${order.dispute_closed_at ? ` on ${formatUnixTimestamp(order.dispute_closed_at)}` : ""}.`}
+                            </p>
+                            {order.dispute_status && (
+                                <p className="mt-2 font-mono text-xs text-white/30">Stripe status: {order.dispute_status}</p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
                         <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">

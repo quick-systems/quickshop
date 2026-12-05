@@ -1,21 +1,48 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
 import Stripe from 'stripe';
+
+import { bridge, closePrisma, dbSkip, dropUsers, makeUser, testPrisma } from './helpers/db.mjs';
 
 const platformSecret = 'whsec_platform_fixture';
 const connectSecret = 'whsec_connect_fixture';
 const stripe = new Stripe('sk_test_fixture');
 
-async function handler({ failOrder = false } = {}) {
+function proSubscription(overrides = {}) {
+  return { id: 'sub_fixture', status: 'active', customer: 'cus_fixture', metadata: { userId: 'user_fixture' }, items: { data: [{ price: { id: 'price_fixture', lookup_key: 'quickshop_pro_monthly' } }] }, ...overrides };
+}
+
+const CODE_SHOPS = new Map([['promo_fixture', 'shop_fixture'], ['promo_other_shop', 'shop_other']]);
+
+const RANK = { id: 'product_fixture', name: 'Rank', price: 10, action: 'rank {nickname}', category: { internalIp: 'survival' } };
+
+async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [] } = {}) {
   const orders = [];
+  const shopUpdates = [];
   const users = [];
   const mails = [];
+  const retrieved = [];
+  const canceled = [];
   let codeUses = 0;
-  const prisma = {
-    shop: { findUnique: async () => ({ name: 'Fixture shop', owner: { stripeAccountId: 'acct_fixture' } }) },
-    product: { findMany: async () => [{ id: 'product_fixture', name: 'Rank', price: 10, action: 'rank {nickname}', category: { internalIp: 'survival' } }] },
+  class FixtureStripe extends Stripe {
+    constructor(...args) {
+      super(...args);
+      this.subscriptions = {
+        retrieve: async (id) => { retrieved.push(id); return typeof subscription === 'function' ? subscription(id) : subscription; },
+        cancel: async (id, params, options) => { canceled.push({ id, params, options }); return { id, status: 'canceled' }; },
+      };
+    }
+  }
+  const account = { id: 'user_fixture', accountType: 'PRO', stripeSubscriptionId: storedSubscriptionId, stripeSubscriptionStatus: null, deletedAt };
+  const matches = (where) => Object.entries(where).every(([key, value]) => account[key] === value);
+  const prisma = db ?? {
+    shop: {
+      findUnique: async () => ({ name: 'Fixture shop', owner: { stripeAccountId: 'acct_fixture' } }),
+      updateMany: async (args) => { shopUpdates.push(args); return { count: 1 }; },
+    },
+    product: { findMany: async () => products },
     order: {
       findUnique: async ({ where }) => orders.find((order) => order.paymentIntentId === where.paymentIntentId),
       create: async ({ data }) => {
@@ -25,9 +52,26 @@ async function handler({ failOrder = false } = {}) {
         return order;
       },
     },
-    promoCode: { update: async () => { codeUses++; } },
-    user: { update: async (args) => { users.push(args); } },
-    theme: { findMany: async () => [] },
+    promoCode: {
+      updateMany: async ({ where }) => {
+        if (CODE_SHOPS.get(where.id) !== where.shopId) return { count: 0 };
+        codeUses++;
+        return { count: 1 };
+      },
+    },
+    user: {
+      update: async (args) => { users.push(args); },
+      updateMany: async (args) => {
+        if (beforeWrite) await beforeWrite(account);
+        if (!matches(args.where)) return { count: 0 };
+        users.push(args);
+        for (const [key, value] of Object.entries(args.data)) if (value !== undefined) account[key] = value;
+        return { count: 1 };
+      },
+      findFirst: async ({ where }) => (matches(where) ? { ...account } : null),
+    },
+    theme: { findMany: async () => proThemes },
+    $transaction: async (fn) => fn(prisma),
   };
   const context = createContext({
     Response,
@@ -35,19 +79,20 @@ async function handler({ failOrder = false } = {}) {
     process: { env: { STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: platformSecret, STRIPE_WEBHOOK_SECRET_CONNECT: connectSecret } },
   });
   const mocks = {
-    stripe: { default: Stripe },
+    stripe: { default: FixtureStripe },
     '@/lib/config': { PLATFORM_FEE_PERCENT: 5 },
     '@/lib/prisma': { prisma },
     '@/lib/mail': { isMailConfigured: () => true, sendMail: async (mail) => { mails.push(mail); } },
     '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}` },
-    '@/lib/email-templates': { renderReceipt: () => 'Receipt' },
+    '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: (alert) => JSON.stringify(alert) },
+    '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
   };
   const cache = new Map();
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (specifier === '@/lib/stripe') {
-      linkedModule = new SourceTextModule(await readFile(new URL('../src/lib/stripe.js', import.meta.url), 'utf8'), { context });
+    if (specifier === '@/lib/stripe' || specifier === '@/lib/order-routing' || specifier === '@/lib/pro-plan') {
+      linkedModule = new SourceTextModule(await readFile(new URL(`../src/lib/${specifier.slice(6)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
     } else {
@@ -64,7 +109,7 @@ async function handler({ failOrder = false } = {}) {
   await route.link(link);
   await route.evaluate();
   return {
-    orders, users, mails,
+    orders, users, mails, retrieved, canceled, account, shopUpdates,
     get codeUses() { return codeUses; },
     async send(event, secret = connectSecret) {
       const payload = JSON.stringify(event);
@@ -164,4 +209,209 @@ test('connected-account subscriptions cannot grant platform Pro access', async (
   await app.send(checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' } }));
   await app.send({ type: 'customer.subscription.updated', account: 'acct_fixture', data: { object: { id: 'sub_fixture', status: 'active', metadata: { userId: 'user_fixture' } } } });
   assert.equal(app.users.length, 0);
+});
+
+function platformEvent(type, object) {
+  return { type, data: { object } };
+}
+
+test('a stale active subscription update after cancellation does not restore Pro', async () => {
+  const app = await handler({ subscription: proSubscription({ status: 'canceled' }) });
+  await app.send(platformEvent('customer.subscription.updated', proSubscription({ status: 'active' })), platformSecret);
+  assert.deepEqual(app.retrieved, ['sub_fixture']);
+  assert.equal(app.users.length, 1);
+  assert.equal(app.users[0].data.accountType, 'BASIC');
+  assert.ok(!app.users.some((u) => u.data.accountType === 'PRO'));
+});
+
+test('a stale checkout.session.completed after cancellation does not restore Pro', async () => {
+  const app = await handler({ subscription: proSubscription({ status: 'canceled' }) });
+  const event = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, subscription: 'sub_fixture', customer: 'cus_fixture' });
+  delete event.account;
+  assert.equal((await app.send(event, platformSecret)).status, 200);
+  assert.deepEqual(app.retrieved, ['sub_fixture']);
+  assert.equal(app.users.length, 0);
+});
+
+test('an old deletion event cannot downgrade a seller who now pays for a different subscription', async () => {
+  const app = await handler({ subscription: proSubscription({ id: 'sub_old', status: 'canceled' }), storedSubscriptionId: 'sub_new' });
+  await app.send(platformEvent('customer.subscription.deleted', proSubscription({ id: 'sub_old', status: 'canceled' })), platformSecret);
+  assert.equal(app.users.length, 0);
+});
+
+test('a stale deletion event cannot downgrade a subscription that is active again', async () => {
+  const app = await handler();
+  await app.send(platformEvent('customer.subscription.deleted', proSubscription({ status: 'canceled' })), platformSecret);
+  assert.equal(app.users.length, 1);
+  assert.equal(app.users[0].data.accountType, 'PRO');
+});
+
+test('a subscription for another product never grants quickshop Pro', async () => {
+  const other = proSubscription({ items: { data: [{ price: { id: 'price_other', lookup_key: 'quickpay_pro_monthly' } }] } });
+  const app = await handler({ subscription: other });
+  await app.send(platformEvent('customer.subscription.updated', other), platformSecret);
+  const event = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, subscription: 'sub_fixture', customer: 'cus_fixture' });
+  delete event.account;
+  await app.send(event, platformSecret);
+  assert.equal(app.users.length, 0);
+});
+
+test('a Stripe outage while re-reading the subscription returns 500 so Stripe retries', async () => {
+  const app = await handler({ subscription: () => { throw new Error('Stripe unavailable'); } });
+  const res = await app.send(platformEvent('customer.subscription.updated', proSubscription()), platformSecret);
+  assert.equal(res.status, 500);
+  assert.equal(app.users.length, 0);
+});
+
+test('a paid cart spanning two servers is recorded but held from every plugin instead of routed to the first', async () => {
+  const lobby = { id: 'product_lobby', name: 'Lobby VIP', price: 2, action: 'lp user {player} parent add lobbyvip', category: { internalIp: 'lobby' } };
+  const tag = { id: 'product_tag', name: 'Tag', price: 2, action: null, category: { internalIp: 'survival' } };
+  const app = await handler({ products: [tag, lobby] });
+  const items = JSON.stringify([{ id: 'product_tag', q: 1 }, { id: 'product_lobby', q: 1 }]);
+  assert.equal((await app.send(checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items } }))).status, 200);
+  assert.equal(app.orders.length, 1);
+  assert.notEqual(app.orders[0].serverIp, 'survival');
+  assert.notEqual(app.orders[0].serverIp, 'lobby');
+  assert.equal(app.orders[0].serverIp, 'lobby + survival');
+  assert.equal(JSON.parse(app.orders[0].actions).length, 1);
+});
+
+test('a paid cart on one server, with or without unrouted products, keeps that server', async () => {
+  const free = { id: 'product_free', name: 'Cape', price: 1, action: 'cape {player}', category: null };
+  const app = await handler({ products: [free, RANK] });
+  const items = JSON.stringify([{ id: 'product_free', q: 2 }, { id: 'product_fixture', q: 1 }]);
+  await app.send(checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items } }));
+  assert.equal(app.orders[0].serverIp, 'survival');
+  assert.equal(JSON.parse(app.orders[0].actions).length, 3);
+});
+
+test('a legacy code_id naming another shop\'s promo code is never counted', async () => {
+  const app = await handler();
+  const event = checkout({ payment_intent: 'pi_forged', metadata: { shop_id: 'shop_fixture', nickname: 'Player', code_id: 'promo_other_shop', items: '[{"id":"product_fixture","q":1}]' } });
+  assert.equal((await app.send(event)).status, 200);
+  assert.equal(app.orders.length, 1);
+  assert.equal(app.codeUses, 0);
+});
+
+test('a past_due Pro subscription keeps its id and records the status instead of clearing them', async () => {
+  const app = await handler({ subscription: proSubscription({ status: 'past_due' }) });
+  assert.equal((await app.send(platformEvent('customer.subscription.updated', proSubscription({ status: 'past_due' })), platformSecret)).status, 200);
+  assert.equal(app.users.length, 1);
+  assert.equal(app.users[0].data.accountType, 'BASIC');
+  assert.equal('stripeSubscriptionId' in app.users[0].data, false);
+  assert.equal(app.users[0].where.deletedAt, null);
+  assert.equal(app.account.stripeSubscriptionId, 'sub_fixture');
+  assert.equal(app.account.stripeSubscriptionStatus, 'past_due');
+});
+
+test('a recovered subscription never sets a deleted account to Pro and is canceled in Stripe', async () => {
+  const app = await handler({ deletedAt: new Date('2026-11-01T00:00:00Z'), storedSubscriptionId: 'sub_fixture' });
+  app.account.accountType = 'BASIC';
+  assert.equal((await app.send(platformEvent('customer.subscription.updated', proSubscription({ status: 'active' })), platformSecret)).status, 200);
+  assert.equal(app.users.length, 0);
+  assert.equal(app.account.accountType, 'BASIC');
+  assert.deepEqual(app.canceled.map((c) => c.id), ['sub_fixture']);
+  assert.match(app.canceled[0].options.idempotencyKey, /sub_fixture/);
+});
+
+test('a subscription checkout for a deleted account grants nothing and cancels the subscription', async () => {
+  const app = await handler({ deletedAt: new Date('2026-11-01T00:00:00Z'), storedSubscriptionId: null });
+  app.account.accountType = 'BASIC';
+  const event = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, subscription: 'sub_fixture', customer: 'cus_fixture' });
+  delete event.account;
+  assert.equal((await app.send(event, platformSecret)).status, 200);
+  assert.equal(app.users.length, 0);
+  assert.equal(app.account.accountType, 'BASIC');
+  assert.deepEqual(app.canceled.map((c) => c.id), ['sub_fixture']);
+});
+
+test('a deletion that lands between the read and the Pro write is not overwritten', async () => {
+  const app = await handler({ beforeWrite: (row) => { row.deletedAt = new Date(); } });
+  app.account.accountType = 'BASIC';
+  assert.equal((await app.send(platformEvent('customer.subscription.updated', proSubscription({ status: 'active' })), platformSecret)).status, 200);
+  assert.equal(app.users.length, 0);
+  assert.equal(app.account.accountType, 'BASIC');
+  assert.deepEqual(app.canceled.map((c) => c.id), ['sub_fixture']);
+});
+
+test('events for a deleted account with an ended or foreign subscription cancel nothing', async () => {
+  const ended = await handler({ deletedAt: new Date(), subscription: proSubscription({ status: 'canceled' }) });
+  await ended.send(platformEvent('customer.subscription.deleted', proSubscription({ status: 'canceled' })), platformSecret);
+  assert.equal(ended.users.length, 0);
+  assert.equal(ended.canceled.length, 0);
+  const other = proSubscription({ items: { data: [{ price: { id: 'price_other', lookup_key: 'quickpay_pro_monthly' } }] } });
+  const foreign = await handler({ deletedAt: new Date(), subscription: other });
+  await foreign.send(platformEvent('customer.subscription.updated', other), platformSecret);
+  assert.equal(foreign.users.length, 0);
+  assert.equal(foreign.canceled.length, 0);
+});
+
+test('a new active subscription does not replace a different one that is still active', async () => {
+  const app = await handler({
+    storedSubscriptionId: 'sub_current',
+    subscription: (id) => proSubscription({ id, status: 'active' }),
+  });
+  await app.send(platformEvent('customer.subscription.updated', proSubscription({ id: 'sub_second' })), platformSecret);
+  assert.equal(app.users.length, 0);
+  assert.equal(app.account.stripeSubscriptionId, 'sub_current');
+});
+
+const pgUsers = [];
+after(async () => {
+  if (dbSkip) return;
+  const prisma = await testPrisma();
+  await dropUsers(prisma, pgUsers);
+  await closePrisma();
+});
+
+async function blockerCodes(prisma, userId) {
+  const [{ blockers }] = await prisma.$queryRaw`SELECT "quicksystems"."account_deletion_blockers"(${userId}) AS "blockers"`;
+  return blockers.map((b) => b.code);
+}
+
+test('a past_due quickshop Pro subscription keeps the shared deletion blocker until it ends', { skip: dbSkip }, async () => {
+  const prisma = await testPrisma();
+  const user = await makeUser(prisma, { accountType: 'PRO', stripeSubscriptionId: 'sub_pg_due', stripeSubscriptionStatus: 'active' });
+  pgUsers.push(user.id);
+  let status = 'past_due';
+  const app = await handler({ db: bridge(prisma), subscription: (id) => proSubscription({ id, status, metadata: { userId: user.id } }) });
+  await app.send(platformEvent('customer.subscription.updated', proSubscription({ id: 'sub_pg_due', status: 'past_due', metadata: { userId: user.id } })), platformSecret);
+  let row = await prisma.user.findUnique({ where: { id: user.id } });
+  assert.equal(row.accountType, 'BASIC');
+  assert.equal(row.stripeSubscriptionId, 'sub_pg_due');
+  assert.equal(row.stripeSubscriptionStatus, 'past_due');
+  assert.ok((await blockerCodes(prisma, user.id)).includes('pro_subscription'));
+  const [{ result }] = await prisma.$queryRaw`SELECT "quicksystems"."account_deletion_execute"(${user.id}, 'quickshop', NULL::jsonb) AS "result"`;
+  assert.equal(result.status, 'blocked');
+  assert.equal((await prisma.user.findUnique({ where: { id: user.id } })).deletedAt, null);
+
+  status = 'canceled';
+  await app.send(platformEvent('customer.subscription.deleted', proSubscription({ id: 'sub_pg_due', status: 'canceled', metadata: { userId: user.id } })), platformSecret);
+  row = await prisma.user.findUnique({ where: { id: user.id } });
+  assert.equal(row.stripeSubscriptionStatus, 'canceled');
+  assert.equal((await blockerCodes(prisma, user.id)).includes('pro_subscription'), false);
+});
+
+test('a recovered subscription leaves a tombstoned row untouched in the database', { skip: dbSkip }, async () => {
+  const prisma = await testPrisma();
+  const deletedAt = new Date('2026-11-01T00:00:00Z');
+  const user = await makeUser(prisma, { accountType: 'BASIC', stripeSubscriptionId: 'sub_pg_tomb', stripeSubscriptionStatus: 'past_due', deletedAt });
+  pgUsers.push(user.id);
+  const app = await handler({ db: bridge(prisma), subscription: (id) => proSubscription({ id, status: 'active', metadata: { userId: user.id } }) });
+  assert.equal((await app.send(platformEvent('customer.subscription.updated', proSubscription({ id: 'sub_pg_tomb', metadata: { userId: user.id } })), platformSecret)).status, 200);
+  const row = await prisma.user.findUnique({ where: { id: user.id } });
+  assert.equal(row.accountType, 'BASIC');
+  assert.equal(row.stripeSubscriptionStatus, 'past_due');
+  assert.equal(row.deletedAt.toISOString(), deletedAt.toISOString());
+  assert.deepEqual(app.canceled.map((c) => c.id), ['sub_pg_tomb']);
+});
+
+test('a downgrade switches Pro themes back to the default theme and keeps the shop online', async () => {
+  const app = await handler({ subscription: proSubscription({ status: 'canceled' }), proThemes: [{ id: 'neon' }] });
+  assert.equal((await app.send(platformEvent('customer.subscription.deleted', proSubscription({ status: 'canceled' })), platformSecret)).status, 200);
+  assert.equal(app.users[0].data.accountType, 'BASIC');
+  assert.equal(app.shopUpdates.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].where)), { ownerId: 'user_fixture', theme: { in: ['neon'] } });
+  assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].data)), { theme: null });
+  assert.ok(!('onboardingCompleted' in app.shopUpdates[0].data));
 });

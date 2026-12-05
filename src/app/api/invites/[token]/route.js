@@ -3,7 +3,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { renderInviteAccepted } from "@/lib/email-templates";
 import { getBaseUrl } from "@/lib/stripe";
-import { inviteIsFor, inviteLabel } from "@/lib/shop-invites";
+import { currentDiscordIdentity, inviteIsFor, inviteLabel, soleUsernameHolder } from "@/lib/shop-invites";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,7 @@ function loadInvite(token) {
       shopId: true,
       email: true,
       discordUsername: true,
+      discordUserId: true,
       acceptedAt: true,
       expiresAt: true,
       invitedById: true,
@@ -44,7 +45,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Accepts an invitation, as the account it was addressed to. */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -56,8 +56,10 @@ export async function POST(request, { params }) {
     return fail("This invitation is no longer valid", 404);
   }
 
-  if (!inviteIsFor(invite, user)) {
-    if (invite.discordUsername && !user.discordUsername) {
+  const discordIdentity = invite.discordUsername ? await currentDiscordIdentity(user.id) : null;
+
+  if (!inviteIsFor(invite, user, discordIdentity)) {
+    if (invite.discordUsername && !discordIdentity) {
       return fail(
         "Sign out and sign in with Discord again, so we can match your username to this invitation",
         409
@@ -68,6 +70,13 @@ export async function POST(request, { params }) {
         ? `This invitation was sent to ${invite.email}. Sign in with that account to accept it.`
         : `This invitation was sent to @${invite.discordUsername}.`,
       403
+    );
+  }
+
+  if (invite.discordUsername && !(await soleUsernameHolder(invite.discordUsername, user.id))) {
+    return fail(
+      "More than one account matches this Discord username. Ask the owner to invite you by email instead.",
+      409
     );
   }
 
@@ -90,7 +99,7 @@ export async function POST(request, { params }) {
       acceptedAt: null,
       OR: [
         { email: { equals: user.email, mode: "insensitive" } },
-        ...(user.discordUsername ? [{ discordUsername: user.discordUsername }] : []),
+        ...(discordIdentity ? [{ discordUsername: discordIdentity.username }] : []),
       ],
     },
   });

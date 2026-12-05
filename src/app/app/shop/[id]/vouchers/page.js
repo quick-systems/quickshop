@@ -1,236 +1,278 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
-import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
-import { escapeHtml } from "@/lib/utils";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { RowSkeleton } from "@/components/Skeleton";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton } from "@/components/dash/ui";
+import { copyText } from "@/lib/clipboard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faCopy, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faTrash, faTicket, faBox, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
+
+const MAX_VOUCHERS = 50;
+
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "open", label: "Not redeemed" },
+  { key: "redeemed", label: "Redeemed" },
+];
 
 export default function Vouchers() {
   const { data: session, status } = useSession();
   const { id } = useParams();
-  const { showPopup } = usePopup();
   const { toast } = useToast();
 
-  const [mounted, setMounted] = useState(false);
   const [products, setProducts] = useState([]);
   const [vouchers, setVouchers] = useState([]);
-  const [loadedId, setLoadedId] = useState(null);
-  const loading = loadedId !== id;
-
+  const [loadState, setLoadState] = useState("loading");
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [freshCodes, setFreshCodes] = useState([]);
+  const [confirm, setConfirm] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
   }, [status]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 60);
-    return () => clearTimeout(timer);
-  }, []);
+  const load = useCallback(() => {
+    return Promise.all([
+      fetch(`/api/shops/${id}/products`, { cache: "no-store" }).then((r) => r.json()),
+      fetch(`/api/shops/${id}/vouchers`, { cache: "no-store" }).then((r) => r.json()),
+    ])
+      .then(([p, v]) => {
+        if (p.error || v.error || !Array.isArray(p.products) || !Array.isArray(v.vouchers)) throw new Error("vouchers");
+        setProducts(p.products);
+        setProductId((current) => (p.products.some((item) => item.id === current) ? current : p.products[0]?.id || ""));
+        setVouchers(v.vouchers);
+        setLoadState("ready");
+      })
+      .catch(() => setLoadState("error"));
+  }, [id]);
 
   useEffect(() => {
     if (status !== "authenticated" || !session?.user?.email) return;
-    let active = true;
-    Promise.all([
-      fetch(`/api/shops/${id}/products`).then((r) => r.json()).catch(() => ({})),
-      fetch(`/api/shops/${id}/vouchers`).then((r) => r.json()).catch(() => ({})),
-    ]).then(([p, v]) => {
-      if (!active) return;
-      const products = !p.error && Array.isArray(p.products) ? p.products : [];
-      setProducts(products);
-      setProductId(products[0]?.id || "");
-      setVouchers(!v.error && Array.isArray(v.vouchers) ? v.vouchers : []);
-      setLoadedId(id);
-    });
-    return () => { active = false; };
-  }, [status, session?.user?.email, id]);
+    const timer = setTimeout(load, 0);
+    return () => clearTimeout(timer);
+  }, [status, session?.user?.email, load]);
 
   const create = async (event) => {
     event.preventDefault();
     if (busy) return;
+    const count = Number(quantity);
+    if (!productId) {
+      setError("Pick a product first.");
+      return;
+    }
+    if (!Number.isInteger(count) || count < 1 || count > MAX_VOUCHERS) {
+      setError(`Generate between 1 and ${MAX_VOUCHERS} vouchers at a time.`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const res = await fetch(`/api/shops/${id}/vouchers`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, quantity: Number(quantity) }),
+        body: JSON.stringify({ productId, quantity: count }),
       });
       const data = await res.json();
       if (data.error) {
-        setError(data.message);
+        setError(data.message || "Vouchers could not be generated.");
       } else {
-        // Re-fetch so the list shows the new codes with product names.
-        const v = await fetch(`/api/shops/${id}/vouchers`).then((r) => r.json());
-        if (!v.error) setVouchers(v.vouchers);
+        setFreshCodes(Array.isArray(data.codes) ? data.codes : []);
+        const v = await fetch(`/api/shops/${id}/vouchers`, { cache: "no-store" }).then((r) => r.json()).catch(() => ({ error: true }));
+        if (!v.error && Array.isArray(v.vouchers)) setVouchers(v.vouchers);
+        setFilter("all");
         toast("Vouchers generated", `${data.created} new voucher${data.created === 1 ? "" : "s"} ready.`, { type: "success" });
       }
     } catch {
-      setError("Could not generate vouchers.");
+      setError("Vouchers could not be generated. Please try again.");
     }
     setBusy(false);
   };
 
-  const copy = (code) => {
-    navigator.clipboard.writeText(code);
-    toast("Copied", "Voucher code copied to your clipboard.");
+  const copy = async (value, label = "Voucher code") => {
+    if (await copyText(value)) toast("Copied", `${label} copied to your clipboard.`);
+    else toast("Could not copy", "Your browser blocked the clipboard.", { type: "error" });
   };
 
-  const remove = (voucherId, code) => {
-    const doDelete = async () => {
-      try {
-        const res = await fetch(`/api/vouchers/${voucherId}`, { method: "DELETE" });
-        const data = await res.json().catch(() => ({}));
-        if (data.error) toast("Couldn't delete voucher", "", { type: "error" });
-        else {
-          setVouchers((prev) => prev.filter((v) => v.id !== voucherId));
-          toast("Voucher deleted", `${code} can no longer be redeemed.`);
-        }
-      } catch {
-        toast("Couldn't delete voucher", "", { type: "error" });
-      }
-    };
-
-    showPopup(
-      "Delete this voucher?",
-      `<b>${escapeHtml(code)}</b> will no longer be redeemable. This cannot be undone.`,
-      null,
-      null,
-      doDelete,
-      "Delete voucher",
-      "Keep it",
-      true
-    );
+  const remove = async () => {
+    if (!confirm || deleting) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/vouchers/${confirm.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({ error: true }));
+      if (!res.ok || data.error) throw new Error(data.message || "");
+      setVouchers((prev) => prev.filter((item) => item.id !== confirm.id));
+      toast("Voucher deleted", `${confirm.code} can no longer be redeemed.`);
+      setConfirm(null);
+    } catch (failure) {
+      toast("Could not delete the voucher", failure?.message || "Please try again.", { type: "error" });
+    }
+    setDeleting(false);
   };
 
-  if (status === "loading" || !session?.user?.email) {
-    return (
-      <div className="flex h-screen items-center justify-center md:pl-72">
-        <div className="loader"></div>
-      </div>
-    );
-  }
+  if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-  const inputClass =
-    "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/40";
+  const redeemedCount = vouchers.filter((item) => item.redeemed).length;
+  const visible = vouchers.filter((item) => (filter === "open" ? !item.redeemed : filter === "redeemed" ? item.redeemed : true));
+  const fresh = new Set(freshCodes);
 
   return (
-    <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-      <div
-        className={`mx-auto w-full max-w-3xl transition-[opacity,transform] duration-500 ${
-          mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-        }`}
-      >
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs tracking-[0.3em] text-purple-500">VOUCHERS</p>
-            <h1 className="mt-3 text-3xl font-black text-white">One-time product codes</h1>
+    <main className={pageClass}>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+        <PageHeader
+          back={{ href: `/app/shop/${id}`, label: "Shop" }}
+          eyebrow="VOUCHERS"
+          title="One time product codes"
+          description="Each voucher is a single code that grants one product when a player redeems it in game. Good for giveaways and rewards."
+        />
+
+        {loadState === "loading" ? (
+          <div className="mt-4 grid gap-2" role="status" aria-label="Loading vouchers">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
           </div>
-          <Link
-            href={`/app/shop/${id}`}
-            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-          >
-            <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-          </Link>
-        </div>
-
-        <p className="mt-3 text-sm font-medium text-white/40">
-          Each voucher is a single code that grants one product when a player redeems it in-game.
-        </p>
-
-        {!loading && products.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
-            <p className="text-sm font-medium text-white/40">Add a product first, then you can generate vouchers for it.</p>
-            <Link
-              href={`/app/shop/${id}/products/new`}
-              className="mt-6 inline-flex rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-            >
-              Add a product
-            </Link>
+        ) : loadState === "error" ? (
+          <div className="mt-4">
+            <ErrorState title="Vouchers could not be loaded" text="Check your connection and try again." onRetry={() => { setLoadState("loading"); load(); }} />
+          </div>
+        ) : products.length === 0 ? (
+          <div className="mt-4">
+            <EmptyState
+              icon={faBox}
+              title="Add a product first"
+              text="Vouchers grant a product, so your shop needs at least one."
+              action={<Link href={`/app/shop/${id}/products/new`} className={primaryButton}>Add a product</Link>}
+            />
           </div>
         ) : (
-          <form onSubmit={create} className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <select
-              value={productId}
-              onChange={(e) => setProductId(e.target.value)}
-              className={`${inputClass} sm:flex-1`}
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-            <input
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              inputMode="numeric"
-              placeholder="How many"
-              className={`${inputClass} sm:w-32`}
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="shrink-0 cursor-pointer rounded-xl bg-purple px-5 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Generate
-            </button>
-          </form>
-        )}
+          <>
+            <Panel title="Generate vouchers" className="qs-rise mt-4">
+              <form onSubmit={create} noValidate className="mt-5 grid grid-cols-[1fr_6rem] gap-3 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
+                <label className="col-span-2 sm:col-span-1">
+                  <span className="text-xs font-bold text-white/60">Product</span>
+                  <select value={productId} onChange={(e) => setProductId(e.target.value)} className={`mt-1.5 ${inputBase} py-2.5`}>
+                    {products.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className="text-xs font-bold text-white/60">How many</span>
+                  <input
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+                    inputMode="numeric"
+                    aria-describedby="voucher-max"
+                    className={`mt-1.5 ${inputBase} py-2.5`}
+                  />
+                </label>
+                <button type="submit" disabled={busy} className={`${primaryButton} py-2.5`}>
+                  {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faWandMagicSparkles} className="text-xs" aria-hidden="true" />}
+                  Generate
+                </button>
+              </form>
+              <p id="voucher-max" className="mt-2 text-xs font-medium text-white/30">Up to {MAX_VOUCHERS} at a time.</p>
+              {error && (
+                <p role="alert" className="qs-fade mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+                  {error}
+                </p>
+              )}
+              {freshCodes.length > 1 && (
+                <button type="button" onClick={() => copy(freshCodes.join("\n"), `${freshCodes.length} new codes`)} className={`mt-4 inline-flex items-center gap-2 rounded text-xs font-bold text-purple-300 hover:text-white ${focusRing}`}>
+                  <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
+                  Copy all {freshCodes.length} new codes
+                </button>
+              )}
+            </Panel>
 
-        {error && (
-          <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
-            {error}
-          </p>
-        )}
+            {vouchers.length === 0 ? (
+              <EmptyState icon={faTicket} title="No vouchers yet" text="Generate a batch above. Each code works once." />
+            ) : (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div role="group" aria-label="Filter vouchers" className="flex flex-wrap gap-1.5">
+                    {FILTERS.map((option) => {
+                      const count = option.key === "all" ? vouchers.length : option.key === "redeemed" ? redeemedCount : vouchers.length - redeemedCount;
+                      return (
+                        <button
+                          key={option.key}
+                          type="button"
+                          aria-pressed={filter === option.key}
+                          onClick={() => setFilter(option.key)}
+                          className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors duration-200 ${focusRing} ${
+                            filter === option.key ? "border-purple-500/50 bg-purple/15 text-white" : "border-white/10 text-white/50 hover:text-white"
+                          }`}
+                        >
+                          {option.label} <span className="tabular-nums text-white/40">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-        <div className="mt-6 grid gap-2">
-          {loading && (<><RowSkeleton /><RowSkeleton /><RowSkeleton /></>)}
-          {!loading && vouchers.length === 0 && products.length > 0 && (
-            <p className="rounded-xl border border-dashed border-white/10 px-4 py-12 text-center text-sm font-medium text-white/30">
-              No vouchers yet.
-            </p>
-          )}
-          {!loading && vouchers.map((v) => (
-            <div
-              key={v.id}
-              className={`group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 ${
-                v.redeemed ? "opacity-60" : ""
-              }`}
-            >
-              <button onClick={() => copy(v.code)} className="min-w-0 cursor-pointer text-left">
-                <span className="flex items-center gap-2 truncate font-mono text-sm font-bold text-white">
-                  {v.code}
-                  {v.redeemed && (
-                    <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-bold text-white/40">
-                      REDEEMED
-                    </span>
-                  )}
-                </span>
-                <span className="mt-1 block truncate text-xs font-medium text-white/25">
-                  <FontAwesomeIcon icon={faCopy} className="mr-1" />
-                  {v.product}
-                  {v.redeemed && v.redeemed_by ? ` • by ${v.redeemed_by}` : ""}
-                </span>
-              </button>
-              <button
-                onClick={() => remove(v.id, v.code)}
-                aria-label="Delete voucher"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500"
-              >
-                <FontAwesomeIcon icon={faTrash} />
-              </button>
-            </div>
-          ))}
-        </div>
+                {visible.length === 0 ? (
+                  <EmptyState icon={faTicket} title="Nothing in this filter" text="Try another filter." />
+                ) : (
+                  <ul className="grid gap-2">
+                    {visible.map((v, index) => (
+                      <li
+                        key={v.id}
+                        style={{ "--i": Math.min(index, 10) }}
+                        className={`${fresh.has(v.code) ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} flex items-center justify-between gap-3 rounded-xl border bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40`}
+                      >
+                        <div className="min-w-0">
+                          <p className="flex flex-wrap items-center gap-2">
+                            <span className={`truncate font-mono text-sm font-bold ${v.redeemed ? "text-white/45 line-through decoration-white/20" : "text-white"}`}>{v.code}</span>
+                            {v.redeemed ? <Badge tone="muted">Redeemed</Badge> : <Badge tone="success">Ready</Badge>}
+                            {fresh.has(v.code) && <Badge tone="pro">New</Badge>}
+                          </p>
+                          <p className="mt-1 truncate text-xs font-medium text-white/35">
+                            {v.product}
+                            {v.redeemed && v.redeemed_by ? ` · by ${v.redeemed_by}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {!v.redeemed && (
+                            <button type="button" onClick={() => copy(v.code)} aria-label={`Copy ${v.code}`} title="Copy" className={iconButton}>
+                              <FontAwesomeIcon icon={faCopy} />
+                            </button>
+                          )}
+                          <button type="button" onClick={() => setConfirm(v)} aria-label={`Delete ${v.code}`} title="Delete" className={iconDangerButton}>
+                            <FontAwesomeIcon icon={faTrash} />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </>
+        )}
       </div>
-    </div>
+
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        title="Delete this voucher?"
+        confirmLabel="Delete voucher"
+        cancelLabel="Keep it"
+        danger
+        busy={deleting}
+        onConfirm={remove}
+        onCancel={() => setConfirm(null)}
+      >
+        <span className="font-mono font-bold text-white">{confirm?.code}</span> {confirm?.redeemed ? "is removed from this list. The player keeps what they redeemed." : "can no longer be redeemed. This cannot be undone."}
+      </ConfirmDialog>
+    </main>
   );
 }

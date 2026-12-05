@@ -1,8 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { disputeState, heldByDispute } from "@/lib/orders";
 
-/** Replaces orders/get_all.php, scoped to the shops the caller manages. */
 export async function GET(request) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -24,6 +24,11 @@ export async function GET(request) {
       currency: true,
       delivered: true,
       refundedAt: true,
+      disputeId: true,
+      disputeStatus: true,
+      disputedAt: true,
+      disputeClosedAt: true,
+      disputeOutcome: true,
       createdAt: true,
       shop: { select: { name: true } },
     },
@@ -40,6 +45,8 @@ export async function GET(request) {
       currency: order.currency,
       delivered: order.delivered ? "1" : "0",
       refunded: Boolean(order.refundedAt),
+      dispute: disputeState(order),
+      held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),
     })),
   });

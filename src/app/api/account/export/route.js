@@ -1,8 +1,9 @@
 import nodemailer from "nodemailer";
 
-import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { escapeHtml } from "@/lib/utils";
+import { exportAccountData } from "@/lib/account-deletion";
 
 const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = Number(process.env.SMTP_PORT ?? 465);
@@ -19,31 +20,24 @@ export async function POST() {
   }
   if (!user.email) return fail("Your account has no email to send to", 400);
 
-  const [shops, credentials, withdrawals] = await Promise.all([
-    prisma.shop.findMany({
-      where: { ownerId: user.id },
-      include: {
-        products: true,
-        orders: true,
-        promoCodes: true,
-        vouchers: true,
-        categories: true,
-      },
-    }),
-    prisma.credential.findMany({
-      where: { userId: user.id },
-      // Deliberately not selecting `value` - the secret is never exported.
-      select: { id: true, label: true, createdAt: true, lastUsedAt: true },
-    }),
-    prisma.withdrawal.findMany({ where: { userId: user.id } }),
-  ]);
+  const limit = await rateLimit(`account-export:${user.id}`, 2, 3600, { failClosed: true });
+  if (!limit.ok) return tooMany(limit.retryAfter);
+  const overall = await rateLimit("account-export", 200, 3600, { failClosed: true });
+  if (!overall.ok) return tooMany(overall.retryAfter);
+
+  const exported = await exportAccountData(user.id);
+  if (!exported) return fail("Not signed in", 401);
+
+  const shops = Array.isArray(exported.shops) ? exported.shops : [];
+  const credentials = Array.isArray(exported.credentials) ? exported.credentials : [];
+  const withdrawals = Array.isArray(exported.withdrawals) ? exported.withdrawals : [];
 
   const totals = shops.reduce(
     (acc, s) => {
-      acc.products += s.products.length;
-      acc.orders += s.orders.length;
-      acc.promoCodes += s.promoCodes.length;
-      acc.vouchers += s.vouchers.length;
+      acc.products += s.products?.length ?? 0;
+      acc.orders += s.orders?.length ?? 0;
+      acc.promoCodes += s.promoCodes?.length ?? 0;
+      acc.vouchers += s.vouchers?.length ?? 0;
       return acc;
     },
     { products: 0, orders: 0, promoCodes: 0, vouchers: 0 }
@@ -51,14 +45,11 @@ export async function POST() {
 
   const data = {
     exportedAt: new Date().toISOString(),
+    scope: "quickshop and quickpay share one account, so this file covers both.",
+    ...exported,
     account: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
+      ...exported.account,
       plan: user.accountType === "PRO" ? "Pro" : "Basic",
-      createdAt: user.createdAt,
-      stripeCustomerId: user.stripeCustomerId ?? null,
-      stripeSubscriptionId: user.stripeSubscriptionId ?? null,
     },
     totals: { shops: shops.length, ...totals, withdrawals: withdrawals.length },
     shops,
@@ -140,7 +131,7 @@ function renderEmail(data) {
         <p style="margin:24px 0 8px;font-size:11px;letter-spacing:2px;color:#8a8a90;">PAYOUTS (${data.totals.withdrawals})</p>
         <p style="margin:0;font-size:13px;color:#8a8a90;">${data.totals.withdrawals} withdrawal(s) on record.</p>
 
-        <p style="margin:24px 0 0;font-size:12px;color:#5a5a60;">The complete machine-readable copy - every shop, product, order (with items and buyer nickname), promo code, voucher, category and payout - is attached as quickshop-data.json.</p>
+        <p style="margin:24px 0 0;font-size:12px;color:#5a5a60;">The complete machine-readable copy - every shop, product, order (with items and buyer nickname), promo code, voucher, category and payout, plus your quickpay servers, websites, sales and purchases - is attached as quickshop-data.json.</p>
       </div>
     </div>
   </div>`;

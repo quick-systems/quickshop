@@ -1,12 +1,30 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, requireOwnedShop, ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
-import { deleteFromR2 } from "@/lib/r2";
+import { deleteShopUpload, deleteShopUploads } from "@/lib/r2";
+import { releaseShopUpload } from "@/lib/uploads";
 import { convertRate } from "@/lib/fx";
-import { keptOrdersForShop } from "@/lib/orders";
+import { NOT_REFUNDED, keptOrdersForShop } from "@/lib/orders";
 import { shopAccessWhere, shopOwnerPlan } from "@/lib/shop-access";
+import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { pendingCheckouts } from "@/lib/pending-checkouts";
+import { isOffered } from "@/lib/theme-public";
+import { cleanShopName, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
 
-/** Replaces shops/get.php. */
+const MAX_LOGO_LENGTH = 500;
+
+function isLogoUrl(value) {
+  if (value.length > MAX_LOGO_LENGTH) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+const OPEN_ORDER_DAYS = 120;
+
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -74,13 +92,12 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Replaces shops/update.php. */
 export async function PATCH(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
-  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true });
+  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, ownerId: true });
   if (!current) return fail("Unknown shop", 404);
 
   let body;
@@ -94,31 +111,35 @@ export async function PATCH(request, { params }) {
   let oldLogo = null;
 
   if (typeof body?.name === "string") {
-    const name = body.name.trim();
-    if (!name) return fail("Give the shop a name");
-    data.name = name;
+    const cleaned = cleanShopName(body.name);
+    if (cleaned.error) return fail(cleaned.error);
+    data.name = cleaned.name;
   }
   if (body?.logo !== undefined) {
-    data.logo = body.logo?.trim() || null;
-    // Remember the previous logo so we can free the storage after saving.
+    if (body.logo !== null && typeof body.logo !== "string") return fail("Logo must be an image URL");
+    const logo = body.logo?.trim() || null;
+    if (logo && logo !== current.logo && !isLogoUrl(logo)) return fail("Logo must be an https image URL");
+    data.logo = logo;
     if (data.logo !== current.logo) oldLogo = current.logo;
   }
   if (body?.theme !== undefined) {
+    if (body.theme !== null && typeof body.theme !== "string") return fail("Unknown theme", 404);
     const themeId = body.theme?.trim() || null;
+    if (current.ownerId !== user.id) return fail("Only the shop owner can change the theme", 403);
 
     if (themeId) {
       const theme = await prisma.theme.findUnique({
         where: { id: themeId },
-        select: { id: true, proOnly: true },
+        select: { id: true, proOnly: true, data: true, status: true, visibility: true },
       });
       if (!theme) return fail("Unknown theme", 404);
+      if (!isOffered(theme) && current.theme !== themeId) return fail("Unknown theme", 404);
       if (theme.proOnly && (await shopOwnerPlan(id)) !== "PRO") {
         return fail("This theme is available on the Pro plan", 403);
       }
     }
 
     data.theme = themeId;
-    // Choosing a theme is the last step of setup.
     if (themeId) data.onboardingCompleted = true;
   }
   let convertFrom = null;
@@ -126,12 +147,11 @@ export async function PATCH(request, { params }) {
     const currency = String(body.currency).toUpperCase();
     if (!isCurrency(currency)) return fail("Unsupported currency");
     data.currency = currency;
-    // Remember the old currency so product prices can be converted after saving.
     if (currency !== current.currency) convertFrom = current.currency;
   }
   if (body?.networkIp !== undefined) {
     const networkIp = String(body.networkIp || "").trim();
-    if (networkIp.length > 100) return fail("Network address is too long");
+    if (networkIp.length > MAX_NETWORK_ADDRESS) return fail("Network address is too long");
     data.networkIp = networkIp || null;
   }
 
@@ -143,7 +163,7 @@ export async function PATCH(request, { params }) {
     select: { id: true, name: true, logo: true, theme: true, currency: true, networkIp: true },
   });
 
-  if (oldLogo) deleteFromR2(oldLogo);
+  if (oldLogo) await releaseShopUpload(oldLogo, id);
 
   let converted = 0;
   if (convertFrom) {
@@ -165,7 +185,6 @@ export async function PATCH(request, { params }) {
   return ok({ shop, converted });
 }
 
-/** Replaces shops/delete.php. Owner only - a member manages a shop, not its fate. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -174,10 +193,35 @@ export async function DELETE(request, { params }) {
   const shop = await requireOwnedShop(id, user.id, { id: true, logo: true });
   if (!shop) return fail("Unknown shop", 404);
 
-  await prisma.shop.delete({ where: { id } });
+  if (user.stripeAccountId && isStripeConfigured()) {
+    let pending = 0;
+    try {
+      pending = await pendingCheckouts(getStripe(), user.stripeAccountId, id);
+    } catch (checkError) {
+      console.error(`open checkout check for shop ${id} failed:`, checkError?.message || checkError);
+      return fail("Could not check this shop's checkouts with Stripe. Try again in a few minutes.", 503);
+    }
+    if (pending) {
+      return fail(`${pending} checkout(s) of this shop are still open or waiting for a delayed payment. Wait until they are paid or expire before deleting the shop.`, 409);
+    }
+  }
 
-  // The shop's logo is now orphaned - clean it up.
-  if (shop.logo) deleteFromR2(shop.logo);
+  const openSince = new Date(Date.now() - OPEN_ORDER_DAYS * 24 * 60 * 60 * 1000);
+  const blocked = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "quicksystems"."shops" WHERE "id" = ${id} FOR UPDATE`;
+    const [disputed, undelivered] = await Promise.all([
+      tx.order.count({ where: { shopId: id, disputeId: { not: null }, disputeClosedAt: null } }),
+      tx.order.count({ where: { shopId: id, delivered: false, createdAt: { gte: openSince }, ...NOT_REFUNDED } }),
+    ]);
+    if (disputed) return `${disputed} order(s) have an open Stripe dispute. Wait until Stripe closes it before deleting the shop.`;
+    if (undelivered) return `${undelivered} paid order(s) are not delivered yet. Deliver or refund them before deleting the shop.`;
+    await tx.shop.delete({ where: { id } });
+    return null;
+  });
+  if (blocked) return fail(blocked, 409);
+
+  if (shop.logo) await deleteShopUpload(shop.logo, id);
+  await deleteShopUploads(id);
 
   return ok({ deleted: true });
 }

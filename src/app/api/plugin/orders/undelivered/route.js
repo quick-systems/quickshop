@@ -3,9 +3,28 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authPluginShop } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
+import { NOT_HELD, NOT_REFUNDED } from "@/lib/orders";
+import { ROUTABLE } from "@/lib/order-routing";
+import { buildPage, pageLimit } from "@/lib/plugin-orders";
 
-// Server plugins poll this; never cache it.
 export const dynamic = "force-dynamic";
+
+const CURSOR_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+function encodeCursor(order) {
+  return Buffer.from(`${order.createdAt.getTime()}.${order.id}`).toString("base64url");
+}
+
+function decodeCursor(value) {
+  if (typeof value !== "string" || !value || value.length > 200) return null;
+  const raw = Buffer.from(value, "base64url").toString("utf8");
+  const dot = raw.indexOf(".");
+  if (dot < 1) return null;
+  const ms = raw.slice(0, dot);
+  const id = raw.slice(dot + 1);
+  if (!/^\d{1,15}$/.test(ms) || !CURSOR_ID.test(id)) return null;
+  return { createdAt: new Date(Number(ms)), id };
+}
 
 export async function GET(request) {
   const shopId = request.nextUrl.searchParams.get("shop_id");
@@ -15,27 +34,43 @@ export async function GET(request) {
     return NextResponse.json({ error: true, message: auth.error.message }, { status: auth.error.status });
   }
 
-  const rl = await rateLimit(`plugin:undelivered:${shopId}`, 180, 60);
+  const rl = await rateLimit(`plugin:undelivered:${auth.shop.id}`, 180, 60);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
-  const where = { shopId, delivered: false };
-  if (ip) where.OR = [{ serverIp: ip }, { serverIp: null }];
+  const rawCursor = request.nextUrl.searchParams.get("cursor");
+  const cursor = rawCursor ? decodeCursor(rawCursor) : null;
+  if (rawCursor && !cursor) {
+    return NextResponse.json({ error: true, message: "Invalid cursor" }, { status: 400 });
+  }
 
-  const orders = await prisma.order.findMany({
+  const where = { shopId: auth.shop.id, delivered: false, ...NOT_REFUNDED };
+  const and = [ROUTABLE, NOT_HELD];
+  if (ip) and.push({ OR: [{ serverIp: ip }, { serverIp: null }] });
+  if (cursor) {
+    and.push({
+      OR: [
+        { createdAt: { gt: cursor.createdAt } },
+        { createdAt: cursor.createdAt, id: { gt: cursor.id } },
+      ],
+    });
+  }
+  where.AND = and;
+
+  const limit = pageLimit(request.nextUrl.searchParams.get("limit"));
+  const rows = await prisma.order.findMany({
     where,
-    orderBy: { createdAt: "asc" },
-    take: 50,
-    select: { id: true, productName: true, nickname: true, actions: true, serverIp: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: limit,
+    select: { id: true, productName: true, nickname: true, actions: true, serverIp: true, createdAt: true },
   });
+  const { orders, oversized, last } = buildPage(rows, limit);
+  for (const id of oversized) {
+    console.warn(`Order ${id} of shop ${auth.shop.id} is too large for the plugin API, it is listed without its actions`);
+  }
 
   return NextResponse.json({
     error: false,
-    orders: orders.map((o) => ({
-      id: o.id,
-      product: o.productName,
-      nickname: o.nickname ?? "",
-      server: o.serverIp ?? "",
-      actions: o.actions ?? "",
-    })),
+    next_cursor: last ? encodeCursor(last) : null,
+    orders,
   });
 }

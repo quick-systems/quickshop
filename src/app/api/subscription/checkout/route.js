@@ -2,19 +2,20 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getProPriceId } from "@/lib/subscription";
 import { returnUrlFor } from "@/lib/return-url";
+import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
 
-/** Starts Stripe Checkout for the Pro monthly subscription. */
 export async function POST(request) {
   const { user, error } = await requireUser();
   if (error) return error;
   if (!isStripeConfigured()) return fail("Payments are not configured", 503);
   if (user.accountType === "PRO") return fail("You are already on Pro");
+  const gate = await legalGate(user.id, PRO_DOCUMENTS);
+  if (gate) return gate;
 
   const base = getBaseUrl();
 
   const body = await request.json().catch(() => null);
   const cancelUrl = returnUrlFor(body?.return_to, base, "/app/account/change-plan");
-  // ?pro=1 is what tells the page to show the welcome message.
   const success = new URL(cancelUrl);
   success.searchParams.set("pro", "1");
 

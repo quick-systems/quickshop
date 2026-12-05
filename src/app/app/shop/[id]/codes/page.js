@@ -1,107 +1,122 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
-import Link from "next/link";
-import { usePopup } from "@/components/PopUpContext";
-import { escapeHtml } from "@/lib/utils";
 import { useToast } from "@/components/ToastContext";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faCopy, faTrash, faPen, faCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faTrash, faPen, faCheck, faXmark, faTags, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { RowSkeleton } from "@/components/Skeleton";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, iconButton, iconDangerButton, inputBase, pageClass, primaryButton } from "@/components/dash/ui";
+import { MAX_CODE_LENGTH, parseNewCode, promoStatus, usagePercent } from "@/lib/promo-code-form";
+import { copyText } from "@/lib/clipboard";
+
+const STATUS = {
+    active: { label: "Active", tone: "success" },
+    expired: { label: "Expired", tone: "muted" },
+    used_up: { label: "Used up", tone: "warning" },
+};
+
+const smallInput = "h-9 rounded-lg border border-white/10 bg-white/5 px-2 text-center text-sm font-bold text-white outline-none placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 export default function Codes() {
     const { data: session, status } = useSession();
     const { id } = useParams();
-    const { showPopup } = usePopup();
     const { toast } = useToast();
-    const [codes, setCodes] = useState([]);
-    const [loadedId, setLoadedId] = useState(null);
-    const loading = loadedId !== id;
-    const [mounted, setMounted] = useState(false);
+    const formId = useId();
 
+    const [codes, setCodes] = useState([]);
+    const [loadState, setLoadState] = useState("loading");
     const [code, setCode] = useState("");
     const [discount, setDiscount] = useState("");
     const [limit, setLimit] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
-
     const [editingId, setEditingId] = useState(null);
     const [editDiscount, setEditDiscount] = useState("");
     const [editLimit, setEditLimit] = useState("");
+    const [confirm, setConfirm] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [now] = useState(() => Date.now());
 
     useEffect(() => {
-        const timer = setTimeout(() => setMounted(true), 60);
+        if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
+    }, [status]);
+
+    const load = useCallback(() => {
+        return fetch(`/api/shops/${id}/codes`, { cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (data.error || !Array.isArray(data.codes)) throw new Error("codes");
+                setCodes(data.codes);
+                setLoadState("ready");
+            })
+            .catch(() => setLoadState("error"));
+    }, [id]);
+
+    useEffect(() => {
+        if (status !== "authenticated" || !session?.user?.email) return;
+        const timer = setTimeout(load, 0);
         return () => clearTimeout(timer);
-    }, []);
+    }, [status, session?.user?.email, load]);
 
-    useEffect(() => {
-        if (status === "unauthenticated") {
-            signIn("discord", { callbackUrl: window.location.href });
-            return;
-        }
-
-        if (status === "authenticated" && session?.user?.email) {
-            let active = true;
-            fetch(`/api/shops/${id}/codes`)
-                .then(res => res.json())
-                .then(data => {
-                    if (!active) return;
-                    setCodes(!data.error && Array.isArray(data.codes) ? data.codes : []);
-                    setLoadedId(id);
-                })
-                .catch(() => { if (active) setLoadedId(id); });
-            return () => { active = false; };
-        }
-    }, [status, session?.user?.email, id]);
-
-    const copyCode = (value) => {
-        navigator.clipboard.writeText(value);
-        toast("Copied", "Promo code copied to your clipboard.");
+    const copyCode = async (value) => {
+        if (await copyText(value)) toast("Copied", "Promo code copied to your clipboard.");
+        else toast("Could not copy", "Your browser blocked the clipboard.", { type: "error" });
     };
 
     const createCode = async (event) => {
         event.preventDefault();
         if (busy) return;
-
+        const parsed = parseNewCode({ code, discount: discount === "" ? NaN : Number(discount), usageLimit: limit === "" ? undefined : Number(limit) });
+        if (parsed.error) {
+            setError(parsed.error);
+            return;
+        }
         setBusy(true);
         setError(null);
-
         try {
             const res = await fetch(`/api/shops/${id}/codes`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    code,
-                    discount: Number(discount),
-                    usageLimit: limit ? Number(limit) : undefined,
-                }),
+                body: JSON.stringify({ code: parsed.code, discount: parsed.discount, usageLimit: parsed.usageLimit ?? undefined }),
             });
             const data = await res.json();
-
             if (data.error) {
-                setError(data.message);
+                setError(data.message || "The code could not be created.");
             } else {
-                setCodes(prev => [...prev, { id: data.code.id, value: data.code.code, discount: data.code.discountPercent, used_count: 0, usage_limit: limit ? Number(limit) : null }]);
+                setCodes((prev) => [
+                    ...prev,
+                    {
+                        id: data.code.id,
+                        value: data.code.code,
+                        discount: data.code.discountPercent,
+                        used_count: data.code.usedCount ?? 0,
+                        usage_limit: data.code.usageLimit ?? null,
+                        expires_at: data.code.expiresAt ?? null,
+                        fresh: true,
+                    },
+                ]);
                 setCode("");
                 setDiscount("");
                 setLimit("");
+                toast("Code created", `${data.code.code} works in your store right away.`, { type: "success" });
             }
         } catch {
-            setError("Could not create the code.");
+            setError("The code could not be created. Please try again.");
         }
-
         setBusy(false);
     };
 
-    const startEdit = (c) => {
-        setEditingId(c.id);
-        setEditDiscount(String(c.discount));
-        setEditLimit(c.usage_limit ? String(c.usage_limit) : "");
+    const startEdit = (item) => {
+        setEditingId(item.id);
+        setEditDiscount(String(item.discount));
+        setEditLimit(item.usage_limit ? String(item.usage_limit) : "");
     };
 
     const saveEdit = async (codeId) => {
+        if (busy) return;
         setBusy(true);
         try {
             const res = await fetch(`/api/codes/${codeId}`, {
@@ -114,180 +129,201 @@ export default function Codes() {
             });
             const data = await res.json();
             if (data.error) {
-                toast("Couldn't save", data.message, { type: "error" });
+                toast("Could not save", data.message || "Please try again.", { type: "error" });
             } else {
-                setCodes(prev => prev.map(c => c.id === codeId
-                    ? { ...c, discount: data.code.discount, usage_limit: data.code.usage_limit }
-                    : c));
+                setCodes((prev) => prev.map((item) => (item.id === codeId ? { ...item, discount: data.code.discount, usage_limit: data.code.usage_limit, used_count: data.code.used_count ?? item.used_count } : item)));
                 setEditingId(null);
                 toast("Code updated", "Your changes are live.", { type: "success" });
             }
         } catch {
-            toast("Couldn't save", "Please try again.", { type: "error" });
+            toast("Could not save", "Please try again.", { type: "error" });
         }
         setBusy(false);
     };
 
-    const deleteCode = (codeId, codeValue) => {
-        const doDelete = async () => {
-            setBusy(true);
-            try {
-                await fetch(`/api/codes/${codeId}`, { method: "DELETE" });
-                setCodes(prev => prev.filter(c => c.id !== codeId));
-            } finally {
-                setBusy(false);
-            }
-        };
-
-        showPopup(
-            "Delete this code?",
-            `<b>${escapeHtml(codeValue)}</b> will stop working for your players right away. This cannot be undone.`,
-            null,
-            null,
-            doDelete,
-            "Delete code",
-            "Keep it",
-            true
-        );
+    const deleteCode = async () => {
+        if (!confirm || deleting) return;
+        setDeleting(true);
+        try {
+            const res = await fetch(`/api/codes/${confirm.id}`, { method: "DELETE" });
+            const data = await res.json().catch(() => ({ error: true }));
+            if (!res.ok || data.error) throw new Error(data.message || "");
+            setCodes((prev) => prev.filter((item) => item.id !== confirm.id));
+            toast("Code deleted", `${confirm.value} no longer works.`);
+            setConfirm(null);
+        } catch (failure) {
+            toast("Could not delete the code", failure?.message || "Please try again.", { type: "error" });
+        }
+        setDeleting(false);
     };
 
-    const inputClass =
-        "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/40";
+    if (status !== "authenticated") return <RedirectingNotice status={status} />;
+
+    const counts = codes.reduce((acc, item) => {
+        const key = promoStatus(item, now);
+        acc[key] = (acc[key] ?? 0) + 1;
+        return acc;
+    }, {});
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto w-full max-w-3xl transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">PROMO CODES</p>
-                        <h1 className="mt-3 text-3xl font-black text-white">Discounts for your players</h1>
-                    </div>
-                    <Link
-                        href={`/app/shop/${id}`}
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                    >
-                        <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-                    </Link>
-                </div>
+        <main className={pageClass}>
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+                <PageHeader
+                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
+                    eyebrow="PROMO CODES"
+                    title="Discounts for your players"
+                    description="A code takes a percentage off the whole basket at checkout. Set a usage limit to keep it exclusive."
+                />
 
-                <form onSubmit={createCode} className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <input
-                        value={code}
-                        onChange={(e) => setCode(e.target.value.toUpperCase())}
-                        placeholder="SUMMER20"
-                        className={`${inputClass} font-mono sm:flex-1`}
-                    />
-                    <input
-                        value={discount}
-                        onChange={(e) => setDiscount(e.target.value)}
-                        placeholder="% off"
-                        inputMode="numeric"
-                        className={`${inputClass} sm:w-24`}
-                    />
-                    <input
-                        value={limit}
-                        onChange={(e) => setLimit(e.target.value)}
-                        placeholder="Max uses (optional)"
-                        inputMode="numeric"
-                        className={`${inputClass} sm:w-44`}
-                    />
-                    <button
-                        type="submit"
-                        disabled={busy}
-                        className="shrink-0 cursor-pointer rounded-xl bg-purple px-5 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        Add
-                    </button>
-                </form>
+                <Panel title="New code" className="qs-rise mt-4">
+                    <form id={formId} onSubmit={createCode} noValidate className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_7rem_10rem_auto] sm:items-end">
+                        <label className="col-span-2 sm:col-span-1">
+                            <span className="text-xs font-bold text-white/60">Code</span>
+                            <input
+                                value={code}
+                                maxLength={MAX_CODE_LENGTH}
+                                onChange={(e) => {
+                                    setCode(e.target.value.toUpperCase().replace(/\s+/g, ""));
+                                    if (error) setError(null);
+                                }}
+                                placeholder="SUMMER20"
+                                autoComplete="off"
+                                spellCheck={false}
+                                className={`mt-1.5 ${inputBase} py-2.5 font-mono`}
+                            />
+                        </label>
+                        <label>
+                            <span className="text-xs font-bold text-white/60">Discount %</span>
+                            <input
+                                value={discount}
+                                onChange={(e) => setDiscount(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+                                placeholder="20"
+                                inputMode="numeric"
+                                className={`mt-1.5 ${inputBase} py-2.5`}
+                            />
+                        </label>
+                        <label>
+                            <span className="text-xs font-bold text-white/60">Max uses</span>
+                            <input
+                                value={limit}
+                                onChange={(e) => setLimit(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))}
+                                placeholder="No limit"
+                                inputMode="numeric"
+                                className={`mt-1.5 ${inputBase} py-2.5`}
+                            />
+                        </label>
+                        <button type="submit" disabled={busy} className={`${primaryButton} col-span-2 py-2.5 sm:col-span-1`}>
+                            <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />
+                            Add code
+                        </button>
+                    </form>
+                    {error && (
+                        <p role="alert" className="qs-fade mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+                            {error}
+                        </p>
+                    )}
+                </Panel>
 
-                {error && (
-                    <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
-                        {error}
+                {loadState === "ready" && codes.length > 0 && (
+                    <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-white/40" aria-live="polite">
+                        <span>{codes.length} code{codes.length === 1 ? "" : "s"}</span>
+                        {counts.active ? <span className="text-emerald-300/80">{counts.active} active</span> : null}
+                        {counts.used_up ? <span className="text-amber-300/80">{counts.used_up} used up</span> : null}
+                        {counts.expired ? <span>{counts.expired} expired</span> : null}
                     </p>
                 )}
 
-                <div className="mt-6 grid gap-2">
-                    {loading && (<><RowSkeleton /><RowSkeleton /><RowSkeleton /></>)}
-                    {!loading && codes.length === 0 && (
-                        <p className="rounded-xl border border-dashed border-white/10 px-4 py-12 text-center text-sm font-medium text-white/30">
-                            You have no promo codes yet.
-                        </p>
-                    )}
-                    {!loading && codes.map(code => (
-                        <div
-                            key={code.id}
-                            className="group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40"
-                        >
-                            <button onClick={() => copyCode(code.value)} className="min-w-0 cursor-pointer text-left">
-                                <span className="block truncate font-mono text-sm font-bold text-white">{code.value}</span>
-                                <span className="mt-1 block text-xs font-medium text-white/25">
-                                    <FontAwesomeIcon icon={faCopy} className="mr-1" />
-                                    {code.usage_limit ? `${code.used_count}/${code.usage_limit} used` : "click to copy"}
-                                </span>
-                            </button>
-                            {editingId === code.id ? (
-                                <div className="flex shrink-0 items-center gap-2">
-                                    <input
-                                        value={editDiscount}
-                                        onChange={(e) => setEditDiscount(e.target.value)}
-                                        inputMode="numeric"
-                                        aria-label="Discount percent"
-                                        className="h-9 w-16 rounded-lg border border-white/10 bg-white/5 px-2 text-center text-sm font-bold text-white outline-none focus:border-purple-500/40"
-                                    />
-                                    <input
-                                        value={editLimit}
-                                        onChange={(e) => setEditLimit(e.target.value)}
-                                        inputMode="numeric"
-                                        placeholder="∞"
-                                        aria-label="Usage limit"
-                                        className="h-9 w-16 rounded-lg border border-white/10 bg-white/5 px-2 text-center text-sm font-bold text-white outline-none placeholder:text-white/25 focus:border-purple-500/40"
-                                    />
-                                    <button
-                                        onClick={() => saveEdit(code.id)}
-                                        disabled={busy}
-                                        aria-label="Save"
-                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-purple-500/40 text-sm text-purple-500 transition-colors duration-200 hover:bg-purple/15 disabled:opacity-50"
-                                    >
-                                        <FontAwesomeIcon icon={faCheck} />
-                                    </button>
-                                    <button
-                                        onClick={() => setEditingId(null)}
-                                        aria-label="Cancel"
-                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:text-white"
-                                    >
-                                        <FontAwesomeIcon icon={faXmark} />
-                                    </button>
-                                </div>
-                            ) : (
-                                <div className="flex shrink-0 items-center gap-2">
-                                    <span className="rounded-full border border-purple-500/40 px-3 py-1 text-sm font-bold text-purple-500">
-                                        -{code.discount}%
-                                    </span>
-                                    <button
-                                        onClick={() => startEdit(code)}
-                                        aria-label="Edit code"
-                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-purple-500/40 hover:text-purple-500"
-                                    >
-                                        <FontAwesomeIcon icon={faPen} />
-                                    </button>
-                                    <button
-                                        onClick={() => deleteCode(code.id, code.value)}
-                                        disabled={busy}
-                                        aria-label="Delete code"
-                                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500 disabled:opacity-50"
-                                    >
-                                        <FontAwesomeIcon icon={faTrash} />
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    ))}
-                </div>
+                {loadState === "loading" ? (
+                    <div className="grid gap-2" role="status" aria-label="Loading promo codes">
+                        <RowSkeleton />
+                        <RowSkeleton />
+                        <RowSkeleton />
+                    </div>
+                ) : loadState === "error" ? (
+                    <ErrorState title="Promo codes could not be loaded" text="Check your connection and try again." onRetry={() => { setLoadState("loading"); load(); }} />
+                ) : codes.length === 0 ? (
+                    <EmptyState icon={faTags} title="No promo codes yet" text="Create your first code above, then share it on your Discord or in game." />
+                ) : (
+                    <ul className="grid gap-2">
+                        {codes.map((item, index) => {
+                            const state = promoStatus(item, now);
+                            const percent = usagePercent(item);
+                            const editing = editingId === item.id;
+                            return (
+                                <li
+                                    key={item.id}
+                                    style={{ "--i": Math.min(index, 10) }}
+                                    className={`${item.fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} rounded-xl border bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40`}
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="flex flex-wrap items-center gap-2">
+                                                <span className={`truncate font-mono text-sm font-bold ${state === "active" ? "text-white" : "text-white/50"}`}>{item.value}</span>
+                                                <Badge tone={STATUS[state].tone}>{STATUS[state].label}</Badge>
+                                            </p>
+                                            <p className="mt-1 text-xs font-medium text-white/35">
+                                                {item.usage_limit ? `${item.used_count} of ${item.usage_limit} uses` : `${item.used_count} use${item.used_count === 1 ? "" : "s"}, no limit`}
+                                                {item.expires_at ? ` · ${state === "expired" ? "expired" : "expires"} ${new Date(item.expires_at).toLocaleDateString()}` : ""}
+                                            </p>
+                                        </div>
+
+                                        {editing ? (
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <label className="flex items-center gap-1 text-[11px] font-bold text-white/40">
+                                                    <span className="sr-only">Discount percent</span>
+                                                    <input value={editDiscount} onChange={(e) => setEditDiscount(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))} inputMode="numeric" className={`${smallInput} w-14`} />
+                                                    %
+                                                </label>
+                                                <label>
+                                                    <span className="sr-only">Usage limit, empty for no limit</span>
+                                                    <input value={editLimit} onChange={(e) => setEditLimit(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))} inputMode="numeric" placeholder="No limit" className={`${smallInput} w-20 text-xs`} />
+                                                </label>
+                                                <button type="button" onClick={() => saveEdit(item.id)} disabled={busy} aria-label={`Save ${item.value}`} className={`${iconButton} border-purple-500/40 text-purple-300`}>
+                                                    <FontAwesomeIcon icon={faCheck} />
+                                                </button>
+                                                <button type="button" onClick={() => setEditingId(null)} aria-label="Cancel editing" className={iconButton}>
+                                                    <FontAwesomeIcon icon={faXmark} />
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <span className="rounded-full border border-purple-500/40 px-3 py-1 text-sm font-bold tabular-nums text-purple-300">-{item.discount}%</span>
+                                                <button type="button" onClick={() => copyCode(item.value)} aria-label={`Copy ${item.value}`} title="Copy" className={iconButton}>
+                                                    <FontAwesomeIcon icon={faCopy} />
+                                                </button>
+                                                <button type="button" onClick={() => startEdit(item)} aria-label={`Edit ${item.value}`} title="Edit" className={iconButton}>
+                                                    <FontAwesomeIcon icon={faPen} />
+                                                </button>
+                                                <button type="button" onClick={() => setConfirm(item)} aria-label={`Delete ${item.value}`} title="Delete" className={iconDangerButton}>
+                                                    <FontAwesomeIcon icon={faTrash} />
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                    {percent !== null && (
+                                        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/5" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${item.value} usage`}>
+                                            <div className={`h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none ${percent >= 100 ? "bg-amber-400" : "bg-purple-500"}`} style={{ width: `${percent}%` }} />
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </div>
-        </div>
+
+            <ConfirmDialog
+                open={Boolean(confirm)}
+                title="Delete this code?"
+                confirmLabel="Delete code"
+                cancelLabel="Keep it"
+                danger
+                busy={deleting}
+                onConfirm={deleteCode}
+                onCancel={() => setConfirm(null)}
+            >
+                <span className="font-mono font-bold text-white">{confirm?.value}</span> stops working for your players right away. Orders that already used it keep their discount. This cannot be undone.
+            </ConfirmDialog>
+        </main>
     );
 }

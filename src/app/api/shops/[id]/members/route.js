@@ -1,3 +1,5 @@
+import { after } from "next/server";
+
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, requireOwnedShop, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
@@ -5,6 +7,7 @@ import { sendMail, isMailConfigured } from "@/lib/mail";
 import { renderShopInvite } from "@/lib/email-templates";
 import {
   INVITE_TTL_DAYS,
+  discordAccountId,
   findInvitedUser,
   inviteLabel,
   inviteLink,
@@ -67,7 +70,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Invites someone onto the shop, by email address or Discord username. */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -76,7 +78,6 @@ export async function POST(request, { params }) {
   const shop = await requireOwnedShop(id, user.id, { id: true, name: true });
   if (!shop) return fail("Unknown shop", 404);
 
-  // An invite sends mail to an address the sender chooses, so it is capped.
   const limit = await rateLimit(`shop-invite:${user.id}`, 20, 3600);
   if (!limit.ok) return tooMany(limit.retryAfter);
 
@@ -115,6 +116,7 @@ export async function POST(request, { params }) {
       shopId: id,
       email: parsed.email,
       discordUsername: parsed.discordUsername,
+      discordUserId: parsed.discordUsername && invited ? await discordAccountId(invited.id) : null,
       token,
       invitedById: user.id,
       expiresAt: new Date(Date.now() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000),
@@ -122,32 +124,37 @@ export async function POST(request, { params }) {
     select: { id: true, email: true, discordUsername: true, createdAt: true, expiresAt: true },
   });
 
-  const to = parsed.email || invited?.email || null;
-  let emailed = false;
+  const mail = (to) =>
+    sendMail({
+      to,
+      subject: `You have been invited to manage ${shop.name} on quickshop`,
+      html: renderShopInvite({
+        shopName: shop.name,
+        inviterName: user.name,
+        link: inviteLink(token),
+        expiresInDays: INVITE_TTL_DAYS,
+      }),
+    });
 
-  if (to && isMailConfigured()) {
-    try {
-      await sendMail({
-        to,
-        subject: `You have been invited to manage ${shop.name} on quickshop`,
-        html: renderShopInvite({
-          shopName: shop.name,
-          inviterName: user.name,
-          link: inviteLink(token),
-          expiresInDays: INVITE_TTL_DAYS,
-        }),
-      });
-      emailed = true;
-    } catch (mailError) {
-      console.error("shop invite email failed:", mailError);
+  let emailed = null;
+  if (parsed.email) {
+    emailed = false;
+    if (isMailConfigured()) {
+      try {
+        await mail(parsed.email);
+        emailed = true;
+      } catch (mailError) {
+        console.error("shop invite email failed:", mailError);
+      }
     }
+  } else if (invited?.email && isMailConfigured()) {
+    after(() => mail(invited.email).catch((mailError) => console.error("shop invite email failed:", mailError)));
   }
 
   return ok(
     {
       invite: { ...invite, label: inviteLabel(invite), link: inviteLink(token) },
       emailed,
-      knownUser: Boolean(invited),
     },
     { status: 201 }
   );

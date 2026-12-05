@@ -1,23 +1,26 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 
 import { syncThemes } from "@/lib/theme-sync";
 
-function authorised(request) {
-  const header = request.headers.get("authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : header;
-  const key = request.nextUrl.searchParams.get("key");
+let warnedAboutQueryKey = false;
 
-  const secret = process.env.THEME_SYNC_SECRET;
-  if (!secret) return false;
-
-  return token === secret || key === secret;
+function secretMatches(candidate, secret) {
+  if (typeof candidate !== "string" || !candidate || typeof secret !== "string" || !secret) return false;
+  const a = crypto.createHash("sha256").update(candidate).digest();
+  const b = crypto.createHash("sha256").update(secret).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
-export async function GET(request) {
-  if (!authorised(request)) {
-    return NextResponse.json({ error: true, message: "Unauthorised" }, { status: 401 });
-  }
+function bearerToken(request, { strict }) {
+  const header = (request.headers.get("authorization") || "").trim();
+  if (header.startsWith("Bearer ")) return header.slice(7).trim();
+  return strict ? "" : header;
+}
 
+const unauthorised = () => NextResponse.json({ error: true, message: "Unauthorised" }, { status: 401 });
+
+async function runSync() {
   try {
     const result = await syncThemes();
     return NextResponse.json({ error: false, ...result });
@@ -25,4 +28,21 @@ export async function GET(request) {
     console.error("theme sync failed:", error);
     return NextResponse.json({ error: true, message: "Sync failed" }, { status: 502 });
   }
+}
+
+export async function POST(request) {
+  if (!secretMatches(bearerToken(request, { strict: true }), process.env.THEME_SYNC_SECRET)) return unauthorised();
+  return runSync();
+}
+
+export async function GET(request) {
+  const secret = process.env.THEME_SYNC_SECRET;
+  const viaHeader = secretMatches(bearerToken(request, { strict: false }), secret);
+  const viaQuery = !viaHeader && secretMatches(request.nextUrl.searchParams.get("key") ?? "", secret);
+  if (!viaHeader && !viaQuery) return unauthorised();
+  if (!warnedAboutQueryKey) {
+    warnedAboutQueryKey = true;
+    console.warn("GET /api/themes/sync is deprecated and will be removed; send POST with an Authorization: Bearer header instead");
+  }
+  return runSync();
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { legalFetch } from "@/lib/legal-client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import Loader from "@/components/Loader";
@@ -42,7 +43,7 @@ export default function WelcomePage({ type }) {
             };
             window.addEventListener("beforeunload", handleBeforeUnload);
 
-            fetch("/api/shops", {
+            legalFetch("/api/shops", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ name: nameParam, game: gameParam, currency: currencyParam }),
@@ -51,7 +52,6 @@ export default function WelcomePage({ type }) {
                 .then((data) => {
                     window.removeEventListener("beforeunload", handleBeforeUnload);
                     if (data?.shop_id) {
-                        // redirect po utworzeniu sklepu
                         router.replace(`/app/shop/${data.shop_id}`);
                     } else {
                         router.replace("/app/new");

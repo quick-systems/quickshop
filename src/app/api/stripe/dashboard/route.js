@@ -3,13 +3,13 @@ import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
-import { findAccountByEmail } from "@/lib/stripe-accounts";
+import { findAccountForUser } from "@/lib/stripe-accounts";
 
 const STRIPE_DASHBOARD_URL = "https://dashboard.stripe.com/";
 
 export async function POST() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.email) {
+  if (!session?.user?.id) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
@@ -18,7 +18,7 @@ export async function POST() {
   }
 
   try {
-    const accountId = await findAccountByEmail(session.user.email);
+    const accountId = await findAccountForUser(session.user.id);
     if (!accountId) {
       return NextResponse.json({ error: "No Stripe account connected" }, { status: 404 });
     }

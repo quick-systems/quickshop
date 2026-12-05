@@ -2,20 +2,22 @@ import { createReadStream } from 'fs';
 import { join } from 'path';
 import { stat } from 'fs/promises';
 
-const ALLOWED_HOSTS = new Set(['cdn.discordapp.com', 'media.discordapp.net']);
-try {
-  if (process.env.R2_PUBLIC_URL) ALLOWED_HOSTS.add(new URL(process.env.R2_PUBLIC_URL).host);
-} catch {
-  // R2_PUBLIC_URL not set or malformed: just skip it.
-}
+import { r2PublicHost } from '@/lib/r2';
+import { fetchImage } from '@/lib/remote-image';
 
-function isAllowed(rawUrl) {
-  try {
-    const parsed = new URL(rawUrl);
-    return parsed.protocol === 'https:' && ALLOWED_HOSTS.has(parsed.host);
-  } catch {
-    return false;
-  }
+const DISCORD_HOSTS = ['cdn.discordapp.com', 'media.discordapp.net'];
+
+const SAFE_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; sandbox",
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+
+function allowedHosts() {
+  const hosts = new Set(DISCORD_HOSTS);
+  const r2 = r2PublicHost();
+  if (r2) hosts.add(r2);
+  return hosts;
 }
 
 export async function GET(req) {
@@ -26,28 +28,26 @@ export async function GET(req) {
     return serveLocalFallback();
   }
 
-  const target = decodeURIComponent(url);
-  if (!isAllowed(target)) {
-    return serveLocalFallback();
-  }
-
+  let target;
   try {
-    const response = await fetch(target);
-
-    if (!response.ok || !response.body) {
-      return serveLocalFallback();
-    }
-
-    const readableStream = response.body;
-
-    return new Response(readableStream, {
-      headers: {
-        'Content-Type': response.headers.get('Content-Type') || 'image/png',
-      },
-    });
-  } catch (error) {
+    target = decodeURIComponent(url);
+  } catch {
     return serveLocalFallback();
   }
+
+  const image = await fetchImage(target, { hosts: allowedHosts() });
+  if (!image) {
+    return serveLocalFallback();
+  }
+
+  return new Response(image.bytes, {
+    headers: {
+      ...SAFE_HEADERS,
+      'Content-Type': image.contentType,
+      'Content-Length': String(image.bytes.byteLength),
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
 }
 
 async function serveLocalFallback() {
@@ -59,10 +59,11 @@ async function serveLocalFallback() {
 
     return new Response(fileStream, {
       headers: {
+        ...SAFE_HEADERS,
         'Content-Type': 'image/png',
       },
     });
   } catch (error) {
-    return new Response('Fallback image not found.', { status: 404 });
+    return new Response('Fallback image not found.', { status: 404, headers: SAFE_HEADERS });
   }
 }

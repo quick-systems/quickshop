@@ -104,7 +104,6 @@ export default function Home() {
   const [fontCycle, setFontCycle] = useState({ index: 0, prev: null });
   const [enableFontChange, setEnableFontChange] = useState(false);
 
-  // px width of "item shops" in each font, so the slot can morph smoothly
   const measureRefs = useRef([]);
   const [fontWidths, setFontWidths] = useState(null);
 
@@ -128,12 +127,10 @@ export default function Home() {
 
   const [showLogo, setShowLogo] = useState(false);
 
-  // title text
   const [showTitleThe, setShowTitleThe] = useState(false);
   const [showTitleFuture, setShowTitleFuture] = useState(false);
   const [showTitleOf, setShowTitleOf] = useState(false);
   const [showTitleItemShops, setShowTitleItemShops] = useState(false);
-  // title text
 
   const [showFeaturesButton, setShowFeaturesButton] = useState(false);
 
@@ -150,30 +147,29 @@ export default function Home() {
   useEffect(() => {
     setTimeout(() => setShowLogo(true), animationStart);
 
-    // title text
     setTimeout(() => showTitleTexts(), animationStart + animationDelay);
     if (showTitleItemShops) {
       setTimeout(() => {
         setEnableFontChange(true);
       }, 200);
     }
-    // title text
 
     setTimeout(() => setShowFeaturesButton(true), animationStart + (2*animationDelay));
   }, [showTitleItemShops]);
 
   useEffect(() => {
-    if (enableFontChange) {
-      const interval = setInterval(() => {
-        setFontCycle(({ index }) => ({
-          index: (index + 1) % fontClasses.length,
-          prev: index,
-        }));
-      }, 1500);
-
-      return () => clearInterval(interval);
-    }
+    if (!enableFontChange) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const interval = setInterval(() => {
+      setFontCycle(({ index }) => ({
+        index: (index + 1) % fontClasses.length,
+        prev: index,
+      }));
+    }, 2200);
+    return () => clearInterval(interval);
   }, [enableFontChange]);
+
+  const slotWidth = fontWidths ? fontWidths[enableFontChange ? fontCycle.index : 0] : null;
 
   return (
     <div className="bg-black overflow-x-clip">
@@ -187,7 +183,7 @@ export default function Home() {
             <span className={`relative inline-block duration-800 ${showTitleItemShops ? "opacity-100 top-0 blur-none" : "opacity-0 -top-12 blur-[8px]"} font-black text-purple`}>
               <span
                 className="title-swap"
-                style={fontWidths ? { width: `${Math.max(...fontWidths)}px` } : undefined}
+                style={slotWidth ? { width: `${Math.ceil(slotWidth)}px` } : undefined}
               >
                 {fontCycle.prev !== null && (
                   <span

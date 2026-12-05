@@ -22,9 +22,9 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",
-    "next": "16.3.6",
+    "next": "16.4.6",
     "next-auth": "^4.24.15",
-    "nodemailer": "^9.1.1",
+    "nodemailer": "^10.6.1",
     "pg": "^8.22.0",
     "postcss": "^8.5.25",
     "react": "^19.0.0",
@@ -39,7 +39,7 @@
     "@tailwindcss/postcss": "^4.0.14",
     "dotenv": "^17.4.2",
     "eslint": "^9",
-    "eslint-config-next": "16.3.6",
+    "eslint-config-next": "16.4.6",
     "prisma": "^7.9.1",
     "tailwindcss": "^4.0.14"
   },
@@ -52,6 +52,7 @@
       "nodemailer": "$nodemailer"
     },
     "deepmerge-ts": "^8.0.2",
-    "mysql2": "^3.24.4"
+    "mysql2": "^3.24.4",
+    "effect": "3.22.5"
   }
 }

@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 
 const groupDigits = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export default function StorefrontNetwork({ shopId, address, initialOnline = null }) {
+export default function StorefrontNetwork({ shopId, address, initialOnline = null, preview = false }) {
   const [online, setOnline] = useState(initialOnline);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (preview) return undefined;
     let alive = true;
     const tick = async () => {
       try {
@@ -16,7 +17,6 @@ export default function StorefrontNetwork({ shopId, address, initialOnline = nul
         const data = await res.json();
         if (alive) setOnline(typeof data.online === "number" ? data.online : null);
       } catch {
-        // Keep the last known count on a transient failure.
       }
     };
     if (initialOnline === null) tick();

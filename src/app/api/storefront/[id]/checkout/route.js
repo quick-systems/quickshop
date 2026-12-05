@@ -1,14 +1,26 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
-import { findAccountByEmail } from "@/lib/stripe-accounts";
+import { findAccountForUser } from "@/lib/stripe-accounts";
 import { ZERO_DECIMAL } from "@/lib/currencies";
-import { rateLimit, tooMany, getClientIp } from "@/lib/ratelimit";
+import { rateLimit, tooMany, getClientKey } from "@/lib/ratelimit";
+import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
+import {
+  DELAYED_PAYMENT_METHODS,
+  PROMO_HOLD_SECONDS,
+  holdPromoReservation,
+  holdsPerBuyer,
+  releasePromoUse,
+  reservePromoUse,
+  sweepPromoReservations,
+} from "@/lib/promo-codes";
+import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 
 export const dynamic = "force-dynamic";
 
 const MAX_ITEMS = 20;
 const MAX_QTY = 64;
+const SESSION_TTL_SECONDS = PROMO_HOLD_SECONDS;
 
 export async function POST(request, { params }) {
   if (!isStripeConfigured()) {
@@ -17,8 +29,8 @@ export async function POST(request, { params }) {
 
   const { id: shopId } = await params;
 
-  // Stop promo-code guessing and checkout-session spam from one source.
-  const rl = await rateLimit(`checkout:${shopId}:${getClientIp(request)}`, 15, 60);
+  const clientKey = getClientKey(request);
+  const rl = await rateLimit(`checkout:${shopId}:${clientKey}`, 15, 60);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
   let body;
@@ -28,15 +40,9 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: "Bad request" }, { status: 400 });
   }
 
-  const nickname = typeof body?.nickname === "string" ? body.nickname.trim() : "";
   const codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   const rawItems = Array.isArray(body?.items) ? body.items : [];
 
-  if (!nickname || nickname.length > 32) {
-    return Response.json({ error: true, message: "Enter your in-game username" }, { status: 400 });
-  }
-
-  // Normalise the cart: clamp quantities, drop junk, cap the number of lines.
   const wanted = new Map();
   for (const item of rawItems.slice(0, MAX_ITEMS)) {
     const pid = typeof item?.product_id === "string" ? item.product_id : null;
@@ -53,16 +59,26 @@ export async function POST(request, { params }) {
     select: {
       id: true,
       currency: true,
+      game: true,
       onboardingCompleted: true,
-      owner: { select: { email: true, accountType: true } },
+      ownerId: true,
+      owner: { select: { accountType: true, deletedAt: true, deletionRequestedAt: true } },
     },
   });
   if (!shop) return Response.json({ error: true, message: "Unknown shop" }, { status: 404 });
+  if (!shop.owner || shop.owner.deletedAt || shop.owner.deletionRequestedAt) {
+    return Response.json({ error: true, message: "This shop cannot take payments" }, { status: 409 });
+  }
   if (!shop.onboardingCompleted) {
     return Response.json({ error: true, message: "This shop is not open yet" }, { status: 409 });
   }
 
-  const seller = await findAccountByEmail(shop.owner?.email);
+  const nickname = parseNickname(body?.nickname, shop.game);
+  if (!nickname) {
+    return Response.json({ error: true, message: NICKNAME_MESSAGE }, { status: 400 });
+  }
+
+  const seller = await findAccountForUser(shop.ownerId, { scope: "public" });
   if (!seller) {
     return Response.json({ error: true, message: "This shop cannot take payments yet" }, { status: 409 });
   }
@@ -74,12 +90,16 @@ export async function POST(request, { params }) {
   if (products.length === 0) {
     return Response.json({ error: true, message: "None of those products exist" }, { status: 404 });
   }
+  const route = cartServerIp(products);
+  if (route.mixed) {
+    return Response.json({ error: true, message: MIXED_SERVERS_MESSAGE }, { status: 400 });
+  }
+  const serverIp = route.serverIp;
 
   const currency = shop.currency;
   const zeroDecimal = ZERO_DECIMAL.has(currency);
   const unit = zeroDecimal ? 1 : 100;
 
-  // Optional promo code, applied to every line.
   let discount = null;
   if (codeInput) {
     discount = await prisma.promoCode.findFirst({
@@ -90,16 +110,12 @@ export async function POST(request, { params }) {
     if (discount.expiresAt && discount.expiresAt < new Date()) {
       return Response.json({ error: true, message: "That code has expired" }, { status: 422 });
     }
-    if (discount.usageLimit != null && discount.usedCount >= discount.usageLimit) {
-      return Response.json({ error: true, message: "That code has been used up" }, { status: 422 });
-    }
   }
 
   const lineItems = [];
   const metaItems = [];
   const orderItems = [];
   const orderActions = [];
-  let serverIp = null; // Backend server this cart runs on (its mode's internal address).
   for (const product of products) {
     const qty = wanted.get(product.id);
     let unitAmount = Math.round(Number(product.price) * unit);
@@ -116,7 +132,6 @@ export async function POST(request, { params }) {
     });
     metaItems.push({ id: product.id, q: qty });
     orderItems.push({ productId: product.id, name: product.name, qty, price: unitAmount / unit });
-    if (!serverIp && product.category?.internalIp) serverIp = product.category.internalIp;
     if (product.action) {
       for (let k = 0; k < qty; k++) orderActions.push({ type: "command", command: product.action });
     }
@@ -124,6 +139,43 @@ export async function POST(request, { params }) {
 
   const totalAmount = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
   const base = getBaseUrl();
+
+  const releaseCode = () => {
+    if (!discount) return Promise.resolve();
+    return releasePromoUse(discount.id).catch((e) => console.error("promo code release failed:", e));
+  };
+  const takeUse = async () => {
+    if (await reservePromoUse(discount.id)) return true;
+    if (discount.usageLimit == null) return false;
+    const released = await sweepPromoReservations(discount.id, async (sessionId) => {
+      const stale = await getStripe().checkout.sessions.retrieve(sessionId, {}, { stripeAccount: seller });
+      return stale?.status;
+    }).catch((e) => {
+      console.error("promo code sweep failed:", e);
+      return 0;
+    });
+    return released > 0 && reservePromoUse(discount.id);
+  };
+  const reserveCode = async () => {
+    if (!discount) return { ok: true };
+    if (!(await takeUse())) return { ok: false };
+    if (discount.usageLimit == null) return { ok: true };
+    const hold = await rateLimit(`promo-hold:${discount.id}:${clientKey}`, holdsPerBuyer(discount.usageLimit), PROMO_HOLD_SECONDS, {
+      failClosed: true,
+    });
+    if (hold.ok) return { ok: true };
+    await releaseCode();
+    return { ok: false, retryAfter: hold.retryAfter };
+  };
+  const refused = (reserved) => {
+    if (!reserved.retryAfter) {
+      return Response.json({ error: true, message: "That code has been used up" }, { status: 422 });
+    }
+    return Response.json(
+      { error: true, message: "You already have a checkout open with this code. Finish it or try again later." },
+      { status: 429, headers: { "Retry-After": String(reserved.retryAfter) } }
+    );
+  };
 
   if (totalAmount <= 0) {
     const first = orderItems[0];
@@ -133,41 +185,48 @@ export async function POST(request, { params }) {
         ? first.name
         : `${first?.name || "Order"}${totalQty > 1 ? ` + ${totalQty - 1} more` : ""}`;
 
-    await prisma.order.create({
-      data: {
-        shopId,
-        productId: orderItems.length === 1 ? first.productId : null,
-        productName,
-        actions: orderActions.length ? JSON.stringify(orderActions) : null,
-        items: orderItems,
-        serverIp,
-        price: 0,
-        currency,
-        nickname,
-      },
-    });
+    const reserved = await reserveCode();
+    if (!reserved.ok) return refused(reserved);
 
-    if (discount) {
-      prisma.promoCode
-        .update({ where: { id: discount.id }, data: { usedCount: { increment: 1 } } })
-        .catch(() => {});
+    try {
+      await prisma.order.create({
+        data: {
+          shopId,
+          productId: orderItems.length === 1 ? first.productId : null,
+          productName,
+          actions: orderActions.length ? JSON.stringify(orderActions) : null,
+          items: orderItems,
+          serverIp,
+          price: 0,
+          currency,
+          nickname,
+        },
+      });
+    } catch (error) {
+      await releaseCode();
+      throw error;
     }
 
     return Response.json({ error: false, url: `${base}/shop/${shopId}?paid=1` });
   }
 
-  // Stripe's minimum per paid transaction.
   if (!zeroDecimal && totalAmount < 200) {
     return Response.json({ error: true, message: "Minimum order value is 2.00" }, { status: 422 });
   }
 
   const feePercent = feePercentForUser(shop.owner.accountType);
 
+  const reserved = await reserveCode();
+  if (!reserved.ok) return refused(reserved);
+
+  let session;
   try {
-    const session = await getStripe().checkout.sessions.create(
+    session = await getStripe().checkout.sessions.create(
       {
         mode: "payment",
+        expires_at: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
         line_items: lineItems,
+        ...(discount?.usageLimit != null ? { excluded_payment_method_types: DELAYED_PAYMENT_METHODS } : {}),
         payment_intent_data: {
           application_fee_amount: Math.round((totalAmount * feePercent) / 100),
         },
@@ -175,18 +234,24 @@ export async function POST(request, { params }) {
           shop_id: shopId,
           nickname,
           items: JSON.stringify(metaItems),
-          // Counted when the payment lands, not here - see below.
-          ...(discount ? { code_id: discount.id } : {}),
+          ...(discount ? { code_id: discount.id, code_reserved: "1" } : {}),
         },
         success_url: `${base}/shop/${shopId}?paid=1`,
         cancel_url: `${base}/shop/${shopId}`,
       },
       { stripeAccount: seller }
     );
-
-    return Response.json({ error: false, url: session.url });
   } catch (error) {
     console.error("storefront checkout failed:", error);
+    await releaseCode();
     return Response.json({ error: true, message: "Could not start checkout" }, { status: 502 });
   }
+
+  if (discount) {
+    await holdPromoReservation(session.id, discount.id).catch((e) =>
+      console.error("promo code reservation record failed:", e)
+    );
+  }
+
+  return Response.json({ error: false, url: session.url });
 }

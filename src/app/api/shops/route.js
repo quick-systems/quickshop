@@ -2,10 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
 import { shopAccessWhere } from "@/lib/shop-access";
+import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
+import { cleanShopName, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 
-const MAX_SHOPS_BASIC = 10;
+const CLOSED = Symbol("closed");
 
-/** Replaces shops/get_all.php. Lists shops owned plus shops joined as a member. */
 export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -29,7 +30,6 @@ export async function GET() {
   });
 }
 
-/** Replaces shops/add.php. */
 export async function POST(request) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -41,22 +41,34 @@ export async function POST(request) {
     return fail("Body must be JSON");
   }
 
-  const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!name) return fail("Give the shop a name");
-
-  if (user.accountType !== "PRO") {
-    const owned = await prisma.shop.count({ where: { ownerId: user.id } });
-    if (owned >= MAX_SHOPS_BASIC) {
-      return fail(`Free accounts can have up to ${MAX_SHOPS_BASIC} shops`, 403);
-    }
-  }
+  const cleaned = cleanShopName(body?.name);
+  if (cleaned.error) return fail(cleaned.error);
+  const { name } = cleaned;
 
   const currency = isCurrency(body?.currency) ? String(body.currency).toUpperCase() : "PLN";
 
-  const shop = await prisma.shop.create({
-    data: { ownerId: user.id, name, currency, game: "MINECRAFT" },
-    select: { id: true, name: true, currency: true },
+  const gate = await legalGate(user.id, SELLER_DOCUMENTS);
+  if (gate) return gate;
+
+  const shop = await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quickshop:shops:${user.id}`}))`;
+    const live = await tx.user.updateMany({
+      where: { id: user.id, deletedAt: null, deletionRequestedAt: null },
+      data: { updatedAt: new Date() },
+    });
+    if (live.count === 0) return CLOSED;
+    const owner = await tx.user.findUnique({ where: { id: user.id }, select: { accountType: true } });
+    if (owner?.accountType !== "PRO") {
+      const owned = await tx.shop.count({ where: { ownerId: user.id } });
+      if (owned >= MAX_SHOPS_BASIC) return null;
+    }
+    return tx.shop.create({
+      data: { ownerId: user.id, name, currency, game: "MINECRAFT" },
+      select: { id: true, name: true, currency: true },
+    });
   });
+  if (shop === CLOSED) return fail("This account is being deleted", 409);
+  if (!shop) return fail(`Free accounts can have up to ${MAX_SHOPS_BASIC} shops`, 403);
 
   return ok({ shop, shop_id: shop.id }, { status: 201 });
 }

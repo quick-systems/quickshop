@@ -5,10 +5,12 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faPen, faTrash, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faPen, faTrash, faArrowLeft, faBox, faMagnifyingGlass, faTerminal } from "@fortawesome/free-solid-svg-icons";
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
+import { EmptyState, ErrorState, primaryButton } from "@/components/dash/ui";
+import { formatMoney } from "@/lib/currencies";
 
 export default function Products() {
     const { data: session, status } = useSession();
@@ -18,6 +20,8 @@ export default function Products() {
     const [products, setProducts] = useState([]);
     const [loadedId, setLoadedId] = useState(null);
     const loadingProducts = loadedId !== id;
+    const [loadError, setLoadError] = useState(false);
+    const [query, setQuery] = useState("");
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -29,8 +33,17 @@ export default function Products() {
         if (!session?.user?.email || !id) return;
         return fetch(`/api/shops/${id}/products`, { signal })
             .then((res) => res.json())
-            .then((data) => { if (!signal.aborted) setProducts(!data.error && Array.isArray(data.products) ? data.products : []); })
-            .catch(() => { if (!signal.aborted) setProducts([]); })
+            .then((data) => {
+                if (signal.aborted) return;
+                if (data.error || !Array.isArray(data.products)) throw new Error("products");
+                setProducts(data.products);
+                setLoadError(false);
+            })
+            .catch(() => {
+                if (signal.aborted) return;
+                setProducts([]);
+                setLoadError(true);
+            })
             .finally(() => { if (!signal.aborted) setLoadedId(id); });
     }, [id, session?.user?.email]);
 
@@ -74,10 +87,14 @@ export default function Products() {
         );
     };
 
-    const formatPrice = (price, currency) => {
-        if (currency === "USD") return `$${price}`;
-        return `${price} ${currency}`;
+    const retry = () => {
+        setLoadedId(null);
+        setLoadError(false);
+        loadProducts(new AbortController().signal);
     };
+
+    const needle = query.trim().toLowerCase();
+    const visible = needle ? products.filter((product) => product.name.toLowerCase().includes(needle) || String(product.action ?? "").toLowerCase().includes(needle)) : products;
 
     if (status === "unauthenticated") {
         return (
@@ -129,22 +146,57 @@ export default function Products() {
                             </div>
                         ))}
                     </div>
+                ) : loadError ? (
+                    <div className="mt-8">
+                        <ErrorState title="Products could not be loaded" text="Check your connection and try again." onRetry={retry} />
+                    </div>
                 ) : products.length === 0 ? (
-                    <p className="mt-8 rounded-xl border border-dashed border-white/10 px-4 py-12 text-center text-sm font-medium text-white/30">
-                        No products yet. Add your first one to start selling.
-                    </p>
+                    <div className="mt-8">
+                        <EmptyState
+                            icon={faBox}
+                            title="No products yet"
+                            text="Add your first product to start selling. Players see it in your store right away."
+                            action={
+                                <Link href={`/app/shop/${id}/products/new`} className={primaryButton}>
+                                    <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
+                                </Link>
+                            }
+                        />
+                    </div>
                 ) : (
-                    <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {products.map(product => (
+                    <>
+                    {products.length > 6 && (
+                        <label className="relative mt-8 block">
+                            <span className="sr-only">Search products</span>
+                            <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/30" />
+                            <input
+                                type="search"
+                                value={query}
+                                maxLength={80}
+                                onChange={(event) => setQuery(event.target.value)}
+                                placeholder="Search by name or command"
+                                className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-3 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/60"
+                            />
+                        </label>
+                    )}
+                    <p className="mt-6 text-xs font-medium text-white/35" aria-live="polite">
+                        {needle ? `${visible.length} of ${products.length} products match` : `${products.length} product${products.length === 1 ? "" : "s"}`}
+                    </p>
+                    <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {visible.map((product, index) => (
                             <div
                                 key={product.id}
-                                className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500/40"
+                                style={{ "--i": Math.min(index, 12) }}
+                                className="qs-rise flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500/40"
                             >
-                                <h2 className="font-bold text-white">{product.name}</h2>
-                                <p className="mt-2 text-2xl font-black text-white">
-                                    {formatPrice(product.price, product.currency)}
+                                <h2 className="break-words font-bold text-white">{product.name}</h2>
+                                <p className="mt-2 text-2xl font-black tabular-nums text-white">
+                                    {formatMoney(product.price, product.currency)}
                                 </p>
-                                <p className="mt-1 font-mono text-xs text-white/25">{product.id}</p>
+                                <p className="mt-2 flex min-w-0 items-center gap-2 font-mono text-[11px] text-white/35" title={product.action || "No command"}>
+                                    <FontAwesomeIcon icon={faTerminal} className="shrink-0 text-[9px] text-purple-400/70" />
+                                    <span className="truncate">{product.action || "No command set"}</span>
+                                </p>
 
                                 <div className="mt-auto flex gap-2 pt-6">
                                     <Link
@@ -155,7 +207,8 @@ export default function Products() {
                                     </Link>
                                     <button
                                         onClick={() => deleteProduct(product.id, product.name)}
-                                        aria-label="Delete product"
+                                        aria-label={`Delete ${product.name}`}
+                                        title="Delete product"
                                         className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500"
                                     >
                                         <FontAwesomeIcon icon={faTrash} />
@@ -164,6 +217,7 @@ export default function Products() {
                             </div>
                         ))}
                     </div>
+                    </>
                 )}
             </div>
         </div>
