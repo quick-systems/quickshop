@@ -351,8 +351,10 @@ test('OAuth state is bound to the user, the cookie, the return path and a short 
   assert.equal(oauth.hasScope('read:user'), false);
   assert.equal(oauth.hasScope('repo'), false);
   assert.equal(oauth.hasScope('repo, read:user'), false);
-  assert.equal(oauth.submissionsEnabled({}), false);
+  assert.equal(oauth.submissionsEnabled({}), true);
+  assert.equal(oauth.submissionsEnabled({ THEME_SUBMISSIONS_ENABLED: '' }), true);
   assert.equal(oauth.submissionsEnabled({ THEME_SUBMISSIONS_ENABLED: 'true' }), true);
+  for (const off of ['0', 'false', 'FALSE', 'no', 'off', ' off ']) assert.equal(oauth.submissionsEnabled({ THEME_SUBMISSIONS_ENABLED: off }), false, off);
 });
 
 test('connect redirects to GitHub with public_repo only and a short lived HttpOnly state cookie', async () => {
@@ -374,7 +376,7 @@ test('connect redirects to GitHub with public_repo only and a short lived HttpOn
   t.as(null);
   assert.equal((await t.api.connect()).status, 401);
 
-  const off = await setup({ env: { THEME_SUBMISSIONS_ENABLED: '' } });
+  const off = await setup({ env: { THEME_SUBMISSIONS_ENABLED: 'off' } });
   assert.equal((await off.api.connect()).status, 404);
   assert.equal((await off.api.callback({ code: 'good-code', state: 'x' })).status, 404);
   const unconfigured = await setup({ env: { GITHUB_OAUTH_CLIENT_SECRET: '' } });
@@ -517,7 +519,7 @@ test('disconnect deletes the token, revokes the grant best effort and is CSRF pr
   assert.equal((await json(kept)).revoked, false);
   assert.equal(failing.db.tables.githubConnection.length, 0);
 
-  const off = await setup({ env: { THEME_SUBMISSIONS_ENABLED: '' } });
+  const off = await setup({ env: { THEME_SUBMISSIONS_ENABLED: 'off' } });
   await off.connect();
   assert.equal((await off.api.disconnect()).status, 200);
   assert.equal(off.db.tables.githubConnection.length, 0);
@@ -617,6 +619,34 @@ test('submitting forks, commits one validated theme, opens a PR and records ever
   assert.ok(!JSON.stringify(listed).includes(TOKEN));
   t.as(OTHER);
   assert.deepEqual((await json(await t.api.list())).submissions, []);
+});
+
+test('with the flag unset submissions are on, and a submission only enters the review queue', async () => {
+  const t = await setup({ env: { THEME_SUBMISSIONS_ENABLED: undefined } });
+  assert.equal((await json(await t.api.status())).enabled, true);
+  const draft = await t.addDraft();
+  await t.connect();
+  const res = await t.api.submit(draft.id);
+  assert.equal(res.status, 201, JSON.stringify(await res.clone().json()));
+  const { submission } = await json(res);
+  assert.equal(submission.status, 'submitted');
+  assert.equal(submission.prState, 'open');
+  assert.equal(t.db.tables.themeSubmission[0].status, 'submitted');
+  assert.equal(t.db.tables.themeDraft[0].status, 'submitted');
+  assert.equal((t.db.tables.theme ?? []).length, 0);
+  assert.ok(t.github.calls.every((call) => !/\/merge\b/.test(call.key)));
+  assert.ok(t.db.tables.themeEvent.every((event) => !['approved', 'published'].includes(event.action)));
+
+  const invalid = await setup({ env: { THEME_SUBMISSIONS_ENABLED: undefined } });
+  const broken = validDraftData();
+  broken.customCss = '@import url(https://evil.example/x.css);';
+  const bad = await invalid.addDraft(OWNER.id, { slug: 'broken-theme', data: broken });
+  await invalid.connect();
+  const refused = await invalid.api.submit(bad.id);
+  assert.equal(refused.status, 422);
+  assert.ok((await json(refused)).cssErrors.length > 0);
+  assert.equal(invalid.db.tables.themeSubmission.length, 0);
+  assert.equal(invalid.github.calls.length, 0);
 });
 
 test('slug ownership: another user cannot take a claimed slug, reserved and platform slugs are refused', async () => {
