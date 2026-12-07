@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { rateLimit, tooMany, getClientKey } from "@/lib/ratelimit";
 import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
 import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
+import { normaliseLocale } from "@/lib/locales";
+import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +19,16 @@ export async function POST(request, { params }) {
   } catch {
     return Response.json({ error: true, message: "Bad request" }, { status: 400 });
   }
+  let locale = normaliseLocale(body?.locale);
+  const say = (message) => storefrontMessage(locale, message);
 
   const code = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   const typedNickname = typeof body?.nickname === "string" ? body.nickname.trim() : "";
 
   if (!typedNickname) {
-    return Response.json({ error: true, message: NICKNAME_MESSAGE }, { status: 400 });
+    return Response.json({ error: true, message: say(NICKNAME_MESSAGE) }, { status: 400 });
   }
-  if (!code) return Response.json({ error: true, message: "Enter a voucher code" }, { status: 400 });
+  if (!code) return Response.json({ error: true, message: say("Enter a voucher code") }, { status: 400 });
 
   const voucher = await prisma.voucher.findFirst({
     where: { code, shopId },
@@ -32,24 +36,25 @@ export async function POST(request, { params }) {
       id: true,
       redeemedAt: true,
       product: { select: { id: true, name: true, action: true, category: { select: { internalIp: true } } } },
-      shop: { select: { currency: true, game: true, onboardingCompleted: true } },
+      shop: { select: { currency: true, locale: true, game: true, onboardingCompleted: true } },
     },
   });
 
-  if (!voucher) return Response.json({ error: true, message: "That voucher code is not valid" }, { status: 404 });
+  if (!voucher) return Response.json({ error: true, message: say("That voucher code is not valid") }, { status: 404 });
+  locale = normaliseLocale(voucher.shop.locale);
   if (!voucher.shop.onboardingCompleted) {
-    return Response.json({ error: true, message: "This shop is not open yet" }, { status: 409 });
+    return Response.json({ error: true, message: say("This shop is not open yet") }, { status: 409 });
   }
   const nickname = parseNickname(typedNickname, voucher.shop.game);
   if (!nickname) {
-    return Response.json({ error: true, message: NICKNAME_MESSAGE }, { status: 400 });
+    return Response.json({ error: true, message: say(NICKNAME_MESSAGE) }, { status: 400 });
   }
   if (voucher.redeemedAt) {
-    return Response.json({ error: true, message: "This voucher has already been redeemed" }, { status: 409 });
+    return Response.json({ error: true, message: say("This voucher has already been redeemed") }, { status: 409 });
   }
   const route = cartServerIp(voucher.product ? [voucher.product] : []);
   if (route.mixed) {
-    return Response.json({ error: true, message: MIXED_SERVERS_MESSAGE }, { status: 400 });
+    return Response.json({ error: true, message: say(MIXED_SERVERS_MESSAGE) }, { status: 400 });
   }
 
   const claimed = await prisma.voucher.updateMany({
@@ -57,7 +62,7 @@ export async function POST(request, { params }) {
     data: { redeemedAt: new Date(), redeemedByNick: nickname },
   });
   if (claimed.count === 0) {
-    return Response.json({ error: true, message: "This voucher has already been redeemed" }, { status: 409 });
+    return Response.json({ error: true, message: say("This voucher has already been redeemed") }, { status: 409 });
   }
 
   const product = voucher.product;
@@ -77,5 +82,5 @@ export async function POST(request, { params }) {
     },
   });
 
-  return Response.json({ error: false, product: product?.name ?? "your item" });
+  return Response.json({ error: false, product: product?.name ?? storefrontText(locale, "yourItem") });
 }

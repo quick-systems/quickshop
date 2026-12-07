@@ -9,6 +9,7 @@ import { publicMotd } from "@/lib/motd";
 import { legalPublished } from "@/lib/legal-flag";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
+import { storefrontText } from "@/lib/storefront-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,12 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const shop = await prisma.shop.findUnique({
     where: { id },
-    select: { name: true, onboardingCompleted: true },
+    select: { name: true, onboardingCompleted: true, locale: true },
   });
   if (!shop || !shop.onboardingCompleted) return { title: "Shop" };
 
   const title = `${shop.name} - store`;
-  const description = `Buy ranks, keys and items on ${shop.name} - paid securely and delivered in-game instantly.`;
+  const description = storefrontText(shop.locale, "metaDescription", { shop: shop.name });
   return {
     title,
     description,
@@ -41,6 +42,7 @@ export default async function Storefront({ params, searchParams }) {
       name: true,
       logo: true,
       currency: true,
+      locale: true,
       theme: true,
       themePalette: true,
       networkIp: true,
@@ -97,7 +99,7 @@ export default async function Storefront({ params, searchParams }) {
 
   return renderStorefront({
     look,
-    shop: { id: shop.id, name: shop.name, logo: shop.logo, currency: shop.currency, networkIp: shop.networkIp },
+    shop: { id: shop.id, name: shop.name, logo: shop.logo, currency: shop.currency, locale: shop.locale, networkIp: shop.networkIp },
     products,
     categories,
     topBuyers,

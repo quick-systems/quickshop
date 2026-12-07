@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+import { storefrontStrings } from "@/lib/storefront-i18n";
+
 const groupDigits = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export default function StorefrontNetwork({ shopId, address, initialOnline = null, preview = false }) {
+export default function StorefrontNetwork({ shopId, address, initialOnline = null, preview = false, locale = "en" }) {
+  const t = storefrontStrings(locale);
   const [online, setOnline] = useState(initialOnline);
   const [copied, setCopied] = useState(false);
 
@@ -41,14 +44,14 @@ export default function StorefrontNetwork({ shopId, address, initialOnline = nul
   return (
     <div className="qs-net">
       {typeof online === "number" && (
-        <span className="qs-players" title="Players online right now">
+        <span className="qs-players" title={t("playersTitle")}>
           <span className="qs-live-dot" />
-          <b>{groupDigits(online)}</b>&nbsp;{online === 1 ? "player" : "players"} online
+          <b>{groupDigits(online)}</b>&nbsp;{t("playersOnline", { count: online })}
         </span>
       )}
-      <button className="qs-ip" onClick={copy} title="Copy the server address">
+      <button className="qs-ip" onClick={copy} title={t("copyTitle")}>
         <span className="qs-ip-addr">{address}</span>
-        <span className="qs-ip-tag">{copied ? "Copied!" : "Copy IP"}</span>
+        <span className="qs-ip-tag">{copied ? t("copied") : t("copyIp")}</span>
       </button>
     </div>
   );

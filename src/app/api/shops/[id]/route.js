@@ -11,6 +11,7 @@ import { pendingCheckouts } from "@/lib/pending-checkouts";
 import { isOffered } from "@/lib/theme-public";
 import { cleanShopName, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
 import { hasPalette, themeFromData } from "@/lib/theme-schema";
+import { isLocale } from "@/lib/locales";
 
 const MAX_LOGO_LENGTH = 500;
 
@@ -40,6 +41,7 @@ export async function GET(request, { params }) {
       theme: true,
       themePalette: true,
       currency: true,
+      locale: true,
       game: true,
       networkIp: true,
       onboardingCompleted: true,
@@ -161,6 +163,10 @@ export async function PATCH(request, { params }) {
     else if (body.theme === undefined) data.themePalette = palette;
   }
   let convertFrom = null;
+  if (body?.locale !== undefined) {
+    if (!isLocale(body.locale)) return fail("Unsupported language");
+    data.locale = body.locale;
+  }
   if (body?.currency !== undefined) {
     const currency = String(body.currency).toUpperCase();
     if (!isCurrency(currency)) return fail("Unsupported currency");
@@ -178,7 +184,7 @@ export async function PATCH(request, { params }) {
   const shop = await prisma.shop.update({
     where: { id },
     data,
-    select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, networkIp: true },
+    select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, locale: true, networkIp: true },
   });
 
   if (oldLogo) await releaseShopUpload(oldLogo, id);

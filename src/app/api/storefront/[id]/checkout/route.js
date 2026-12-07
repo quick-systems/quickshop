@@ -15,6 +15,8 @@ import {
   sweepPromoReservations,
 } from "@/lib/promo-codes";
 import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
+import { normaliseLocale, stripeLocale } from "@/lib/locales";
+import { storefrontMessage } from "@/lib/storefront-i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,8 @@ export async function POST(request, { params }) {
   } catch {
     return Response.json({ error: true, message: "Bad request" }, { status: 400 });
   }
+  let locale = normaliseLocale(body?.locale);
+  const say = (message) => storefrontMessage(locale, message);
 
   const codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   const rawItems = Array.isArray(body?.items) ? body.items : [];
@@ -51,7 +55,7 @@ export async function POST(request, { params }) {
     wanted.set(pid, (wanted.get(pid) || 0) + qty);
   }
   if (wanted.size === 0) {
-    return Response.json({ error: true, message: "Your cart is empty" }, { status: 400 });
+    return Response.json({ error: true, message: say("Your cart is empty") }, { status: 400 });
   }
 
   const shop = await prisma.shop.findUnique({
@@ -59,28 +63,30 @@ export async function POST(request, { params }) {
     select: {
       id: true,
       currency: true,
+      locale: true,
       game: true,
       onboardingCompleted: true,
       ownerId: true,
       owner: { select: { accountType: true, deletedAt: true, deletionRequestedAt: true } },
     },
   });
-  if (!shop) return Response.json({ error: true, message: "Unknown shop" }, { status: 404 });
+  if (!shop) return Response.json({ error: true, message: say("Unknown shop") }, { status: 404 });
+  locale = normaliseLocale(shop.locale);
   if (!shop.owner || shop.owner.deletedAt || shop.owner.deletionRequestedAt) {
-    return Response.json({ error: true, message: "This shop cannot take payments" }, { status: 409 });
+    return Response.json({ error: true, message: say("This shop cannot take payments") }, { status: 409 });
   }
   if (!shop.onboardingCompleted) {
-    return Response.json({ error: true, message: "This shop is not open yet" }, { status: 409 });
+    return Response.json({ error: true, message: say("This shop is not open yet") }, { status: 409 });
   }
 
   const nickname = parseNickname(body?.nickname, shop.game);
   if (!nickname) {
-    return Response.json({ error: true, message: NICKNAME_MESSAGE }, { status: 400 });
+    return Response.json({ error: true, message: say(NICKNAME_MESSAGE) }, { status: 400 });
   }
 
   const seller = await findAccountForUser(shop.ownerId, { scope: "public" });
   if (!seller) {
-    return Response.json({ error: true, message: "This shop cannot take payments yet" }, { status: 409 });
+    return Response.json({ error: true, message: say("This shop cannot take payments yet") }, { status: 409 });
   }
 
   const products = await prisma.product.findMany({
@@ -88,11 +94,11 @@ export async function POST(request, { params }) {
     select: { id: true, name: true, price: true, action: true, category: { select: { internalIp: true } } },
   });
   if (products.length === 0) {
-    return Response.json({ error: true, message: "None of those products exist" }, { status: 404 });
+    return Response.json({ error: true, message: say("None of those products exist") }, { status: 404 });
   }
   const route = cartServerIp(products);
   if (route.mixed) {
-    return Response.json({ error: true, message: MIXED_SERVERS_MESSAGE }, { status: 400 });
+    return Response.json({ error: true, message: say(MIXED_SERVERS_MESSAGE) }, { status: 400 });
   }
   const serverIp = route.serverIp;
 
@@ -106,9 +112,9 @@ export async function POST(request, { params }) {
       where: { shopId, code: codeInput },
       select: { id: true, discountPercent: true, usageLimit: true, usedCount: true, expiresAt: true },
     });
-    if (!discount) return Response.json({ error: true, message: "That code is not valid" }, { status: 422 });
+    if (!discount) return Response.json({ error: true, message: say("That code is not valid") }, { status: 422 });
     if (discount.expiresAt && discount.expiresAt < new Date()) {
-      return Response.json({ error: true, message: "That code has expired" }, { status: 422 });
+      return Response.json({ error: true, message: say("That code has expired") }, { status: 422 });
     }
   }
 
@@ -169,10 +175,10 @@ export async function POST(request, { params }) {
   };
   const refused = (reserved) => {
     if (!reserved.retryAfter) {
-      return Response.json({ error: true, message: "That code has been used up" }, { status: 422 });
+      return Response.json({ error: true, message: say("That code has been used up") }, { status: 422 });
     }
     return Response.json(
-      { error: true, message: "You already have a checkout open with this code. Finish it or try again later." },
+      { error: true, message: say("You already have a checkout open with this code. Finish it or try again later.") },
       { status: 429, headers: { "Retry-After": String(reserved.retryAfter) } }
     );
   };
@@ -211,7 +217,7 @@ export async function POST(request, { params }) {
   }
 
   if (!zeroDecimal && totalAmount < 200) {
-    return Response.json({ error: true, message: "Minimum order value is 2.00" }, { status: 422 });
+    return Response.json({ error: true, message: say("Minimum order value is 2.00") }, { status: 422 });
   }
 
   const feePercent = feePercentForUser(shop.owner.accountType);
@@ -224,6 +230,7 @@ export async function POST(request, { params }) {
     session = await getStripe().checkout.sessions.create(
       {
         mode: "payment",
+        locale: stripeLocale(locale),
         expires_at: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
         line_items: lineItems,
         ...(discount?.usageLimit != null ? { excluded_payment_method_types: DELAYED_PAYMENT_METHODS } : {}),
@@ -244,7 +251,7 @@ export async function POST(request, { params }) {
   } catch (error) {
     console.error("storefront checkout failed:", error);
     await releaseCode();
-    return Response.json({ error: true, message: "Could not start checkout" }, { status: 502 });
+    return Response.json({ error: true, message: say("Could not start checkout") }, { status: 502 });
   }
 
   if (discount) {
