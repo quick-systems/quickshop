@@ -1,6 +1,8 @@
 import { PALETTE_FOLDER } from "@/lib/theme-previews";
 import { COVER_FILE, MANIFEST_FILE, checkManifest, describePng, paletteIdsOf, parseManifest, requiredPreviewFiles, themeSourceHash } from "@/lib/theme-preview-manifest";
 
+const CATALOG_FILES = new Set(["README.md", "THEMES.md"]);
+
 export const PREVIEW_BRANCH = /^previews\/run-\d{1,20}-\d{1,4}$/;
 export const RUN_URL = /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+\/actions\/runs\/\d{1,20}$/;
 export const DISPATCH_EVENT = "regenerate-previews";
@@ -153,14 +155,16 @@ export async function acceptReport({ prisma, report, writer, reader, repo, now =
     for (const item of changed) await previewEvent(prisma, item.slug, "preview_failed", { error: message, runUrl: report.runUrl });
     return { ok: false, status: 409, message, run };
   };
-  if (!changed.length) return fail("The branch was pushed but the report lists no changed theme");
   const branchSha = await writer.branchSha(report.branch);
   if (branchSha !== report.headSha) return fail("The preview branch does not point at the reported commit");
   const main = await writer.branchHead("main");
   const diff = await writer.compareFiles(main, report.headSha);
   if (diff.truncated || !diff.files.length) return fail("The preview branch has no reviewable changes");
+  const catalog = diff.files.filter((file) => CATALOG_FILES.has(file.filename) && file.status !== "removed" && !file.previous);
+  if (!changed.length && !catalog.length) return fail("The branch was pushed but the report lists no changed theme");
   const allowed = new Set(changed.map((item) => item.slug));
   const outside = diff.files.filter((file) => {
+    if (catalog.includes(file)) return false;
     const match = /^themes\/([a-z0-9][a-z0-9_-]{0,63})\/previews\/(cover\.png|manifest\.json|0[1-5]\.png|palettes\/[a-z0-9][a-z0-9-]{0,23}\.png)$/.exec(file.filename);
     return !match || !allowed.has(match[1]) || (file.previous && !file.previous.startsWith(`themes/${match[1]}/previews/`));
   });
@@ -173,9 +177,9 @@ export async function acceptReport({ prisma, report, writer, reader, repo, now =
   const pull =
     open[0] ??
     (await writer.createPull({
-      title: `Update theme previews: ${changed.map((item) => item.slug).join(", ")}`.slice(0, 200),
+      title: (changed.length ? `Update theme previews: ${changed.map((item) => item.slug).join(", ")}` : "Update the theme catalog").slice(0, 200),
       head: report.branch,
-      body: `Rendered by the quickshop renderer in ${report.runUrl ?? "the preview workflow"}. Only themes/<slug>/previews/ files change. quickshop merges this after validate passes.`,
+      body: `Rendered by the quickshop renderer in ${report.runUrl ?? "the preview workflow"}. Only themes/<slug>/previews/ files${catalog.length ? ", README.md and THEMES.md" : ""} change. quickshop merges this after validate passes.`,
     }));
   const run = await prisma.themePreviewRun.create({ data: { ...base, status: "pr_open", prNumber: pull.number, prUrl: typeof pull.html_url === "string" ? pull.html_url : null } });
   for (const item of changed) await previewEvent(prisma, item.slug, "preview_pr_opened", { prNumber: pull.number, runUrl: report.runUrl });
