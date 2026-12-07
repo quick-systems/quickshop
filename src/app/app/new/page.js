@@ -23,7 +23,7 @@ const STEPS = [
     { id: "review", label: "Review" },
 ];
 
-const CURRENCY_LANGUAGE = { PLN: "pl", CZK: "cs", BRL: "pt", CHF: "de" };
+const CURRENCY_LANGUAGE = { PLN: "pl", CZK: "cs", BRL: "pt", CHF: "de", SEK: "sv", NOK: "nb", DKK: "da", JPY: "ja" };
 const SAMPLE_PRICE = { JPY: 1500 };
 
 function browserLocale() {
