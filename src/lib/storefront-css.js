@@ -99,6 +99,17 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-store[data-hero="gradient"] .qs-header{position:relative}
 .qs-store[data-hero="gradient"] .qs-header::before{content:"";position:absolute;inset:-80px 0 auto;height:420px;background:radial-gradient(56% 100% at 50% 0,color-mix(in srgb,var(--qs-accent) 48%,transparent),transparent 72%);pointer-events:none;z-index:0;animation:qsGlow 7s ease-in-out infinite}
 @keyframes qsGlow{0%,100%{opacity:.82;transform:translateY(0) scale(1)}50%{opacity:1;transform:translateY(-6px) scale(1.04)}}
+@keyframes qsSpin{to{transform:rotate(360deg)}}
+@keyframes qsSpinReverse{to{transform:rotate(-360deg)}}
+@keyframes qsDrift{from{background-position:0 0}to{background-position:480px 240px}}
+@keyframes qsShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes qsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes qsEmber{0%{transform:translateY(40px);opacity:0}15%{opacity:1}100%{transform:translateY(-160px);opacity:0}}
+@keyframes qsTwinkle{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes qsSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes qsHue{to{filter:hue-rotate(360deg)}}
+@keyframes qsBreathe{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes qsSweep{from{transform:translateX(-160%) skewX(-18deg)}to{transform:translateX(260%) skewX(-18deg)}}
 @media (prefers-reduced-motion:reduce){.qs-store[data-hero="gradient"] .qs-header::before{animation:none}}
 .qs-store[data-hero="gradient"] .qs-header>*{position:relative;z-index:1}
 .qs-store[data-cards="glass"] .qs-card{background:color-mix(in srgb,var(--qs-card) 65%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -113,7 +124,7 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-btn{transition:filter .2s,box-shadow .2s,transform .08s}
 .qs-btn:active{transform:translateY(1px)}
 @keyframes qsFadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
-.qs-store.qs-anim .qs-title,.qs-store.qs-anim .qs-sub,.qs-store.qs-anim .qs-tabs,.qs-store.qs-anim .qs-card,.qs-store.qs-anim .qs-mode-card{animation:qsFadeUp .55s both cubic-bezier(.16,1,.3,1)}
+.qs-store.qs-anim .qs-title,.qs-store.qs-anim .qs-sub,.qs-store.qs-anim .qs-tabs,.qs-store.qs-anim .qs-card,.qs-store.qs-anim .qs-mode-card{animation:qsFadeUp .55s backwards cubic-bezier(.16,1,.3,1)}
 .qs-store.qs-anim .qs-mode-card:nth-child(2){animation-delay:.05s}
 .qs-store.qs-anim .qs-mode-card:nth-child(3){animation-delay:.1s}
 .qs-store.qs-anim .qs-mode-card:nth-child(4){animation-delay:.15s}
@@ -188,7 +199,7 @@ export const MOTD_CSS = `
 @media (prefers-reduced-motion:reduce){.qs-store.qs-anim .qs-motd{animation:none}}
 `;
 
-const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion:reduce){.qs-store .qs-card,.qs-store .qs-card-media img,.qs-store .qs-mode-card,.qs-store .qs-top-card,.qs-store .qs-fab{transition:none!important}.qs-store .qs-card:hover,.qs-store .qs-card:hover .qs-card-media img,.qs-store .qs-mode-card:hover,.qs-store .qs-top-card:hover,.qs-store .qs-fab:hover{transform:none!important}}
+const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion:reduce){.qs-store *,.qs-store *::before,.qs-store *::after{animation:none!important}.qs-store .qs-card,.qs-store .qs-card-media img,.qs-store .qs-mode-card,.qs-store .qs-top-card,.qs-store .qs-fab{transition:none!important}.qs-store .qs-card:hover,.qs-store .qs-card:hover .qs-card-media img,.qs-store .qs-mode-card:hover,.qs-store .qs-top-card:hover,.qs-store .qs-fab:hover{transform:none!important}}
 `;
 
 export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${VARIANT_CSS}${REDUCED_MOTION_CSS}\n`;

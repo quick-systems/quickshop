@@ -232,3 +232,13 @@ test('the products component renders tab navigation and price badges from the th
   assert.equal(findAll(flat, byClass('qs-tabs')).length, 0);
   assert.equal(findAll(flat, byClass('qs-grid')).length, 1);
 });
+
+test('the storefront ships the motion library premium themes animate with, and entrance animations release hover transforms', async () => {
+  const { STOREFRONT_CSS } = await load('lib/storefront-css.js');
+  for (const name of ['qsSpin', 'qsSpinReverse', 'qsDrift', 'qsShimmer', 'qsFloat', 'qsEmber', 'qsTwinkle', 'qsSway', 'qsHue', 'qsBreathe', 'qsSweep', 'qsGlow']) {
+    assert.match(STOREFRONT_CSS, new RegExp(`@keyframes ${name}\\{`), name);
+  }
+  assert.match(STOREFRONT_CSS, /qsFadeUp \.55s backwards/);
+  assert.doesNotMatch(STOREFRONT_CSS, /qsFadeUp \.55s both/);
+  assert.match(STOREFRONT_CSS, /@media \(prefers-reduced-motion:reduce\)\{\.qs-store \*,\.qs-store \*::before,\.qs-store \*::after\{animation:none!important\}/);
+});
