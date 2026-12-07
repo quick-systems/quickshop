@@ -3,11 +3,13 @@ import Link from "next/link";
 import StorefrontProducts from "@/components/storefront/StorefrontProducts";
 import StorefrontNetwork from "@/components/storefront/StorefrontNetwork";
 import { avatarPath } from "@/lib/mc-avatar";
+import { htmlLang, legalLanguage } from "@/lib/locales";
+import { storefrontStrings } from "@/lib/storefront-i18n";
 
 const LEGAL_LINKS = [
-  { href: "/terms?lang=en", label: "Terms" },
-  { href: "/privacy?lang=en", label: "Privacy" },
-  { href: "/cookies?lang=en", label: "Cookies" },
+  { path: "/terms", label: "terms" },
+  { path: "/privacy", label: "privacy" },
+  { path: "/cookies", label: "cookies" },
 ];
 
 export function renderStorefront({
@@ -23,12 +25,15 @@ export function renderStorefront({
   legal = false,
 }) {
   const { sections, catalog } = look;
+  const locale = shop.locale ?? "en";
+  const t = storefrontStrings(locale);
+  const legalLang = legalLanguage(locale);
   const font = typeof look.font === "string" && /^\/fonts\/[a-z0-9-]+\.woff2$/.test(look.font) ? look.font : null;
 
   const renderSection = (section) => {
     switch (section) {
       case "info":
-        return <p key="info" className="qs-sub">Buy instantly - delivered in-game automatically.</p>;
+        return <p key="info" className="qs-sub">{t("tagline")}</p>;
       case "network":
         return shop.networkIp ? (
           <StorefrontNetwork
@@ -37,6 +42,7 @@ export function renderStorefront({
             address={shop.networkIp}
             initialOnline={players?.online ?? null}
             preview={preview}
+            locale={locale}
           />
         ) : null;
       case "motd":
@@ -55,12 +61,13 @@ export function renderStorefront({
             showPriceBadge={catalog.showPriceBadge}
             preview={preview}
             legal={legal}
+            locale={locale}
           />
         );
       case "topBuyers":
         return topBuyers.length > 0 ? (
           <div key="topBuyers" className="qs-top">
-            <h2>Top buyers</h2>
+            <h2>{t("topBuyers")}</h2>
             <div className="qs-top-grid">
               {topBuyers.map((b, i) => (
                 <div key={i} className={`qs-top-card qs-rank-${i + 1}`}>
@@ -84,7 +91,7 @@ export function renderStorefront({
   };
 
   return (
-    <div className={look.className} {...look.attributes}>
+    <div className={look.className} {...look.attributes} lang={htmlLang(locale)}>
       {font && <link rel="preload" href={font} as="font" type="font/woff2" crossOrigin="anonymous" />}
       <style dangerouslySetInnerHTML={{ __html: look.css }} />
       <div className="qs-wrap">
@@ -115,14 +122,14 @@ export function renderStorefront({
         <footer className="qs-footer">
           <span className="qs-footer-brand">{shop.name}</span>
           <span className="qs-footer-credit">
-            Powered by <Link href="/">quickshop</Link> &bull; made by{" "}
+            {t("poweredBy")} <Link href="/">quickshop</Link> &bull; {t("madeBy")}{" "}
             <a href="https://kotelek.dev" target="_blank" rel="noopener noreferrer">xKotelek</a>
           </span>
           {legal && (
             <span className="qs-footer-legal">
               {LEGAL_LINKS.map((link) => (
-                <a key={link.href} className="qs-footer-legal-link" href={link.href} target="_blank" rel="noopener noreferrer">
-                  {link.label}
+                <a key={link.path} className="qs-footer-legal-link" href={`${link.path}?lang=${legalLang}`} target="_blank" rel="noopener noreferrer">
+                  {t(link.label)}
                 </a>
               ))}
             </span>

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatMoney } from "@/lib/currencies";
+import { legalLanguage } from "@/lib/locales";
+import { storefrontStrings } from "@/lib/storefront-i18n";
 
 export default function StorefrontProducts({
   shopId,
@@ -15,7 +17,9 @@ export default function StorefrontProducts({
   showPriceBadge = false,
   preview = false,
   legal = false,
+  locale = "en",
 }) {
+  const t = storefrontStrings(locale);
   const hasCategories = categories.length > 0;
   const [mode, setMode] = useState(null);
   const [cart, setCart] = useState({}); // { [productId]: qty }
@@ -59,11 +63,11 @@ export default function StorefrontProducts({
   const redeem = async () => {
     if (vBusy) return;
     if (!vNick.trim() || !vCode.trim()) {
-      setVErr("Enter your username and voucher code.");
+      setVErr(t("enterUsernameAndVoucher"));
       return;
     }
     if (preview) {
-      setVErr("Vouchers are disabled in the theme preview.");
+      setVErr(t("vouchersPreview"));
       return;
     }
     setVBusy(true);
@@ -72,7 +76,7 @@ export default function StorefrontProducts({
       const res = await fetch(`/api/storefront/${shopId}/redeem`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: vCode.trim(), nickname: vNick.trim() }),
+        body: JSON.stringify({ code: vCode.trim(), nickname: vNick.trim(), locale }),
       });
       const data = await res.json();
       if (data.error) setVErr(data.message);
@@ -81,7 +85,7 @@ export default function StorefrontProducts({
         setVCode("");
       }
     } catch {
-      setVErr("Could not redeem. Try again.");
+      setVErr(t("redeemFailed"));
     }
     setVBusy(false);
   };
@@ -128,11 +132,11 @@ export default function StorefrontProducts({
   const pay = async () => {
     if (busy) return;
     if (!nickname.trim()) {
-      setError("Enter your in-game username.");
+      setError(t("enterUsername"));
       return;
     }
     if (preview) {
-      setError("Checkout is disabled in the theme preview.");
+      setError(t("checkoutPreview"));
       return;
     }
     setBusy(true);
@@ -142,16 +146,16 @@ export default function StorefrontProducts({
       const res = await fetch(`/api/storefront/${shopId}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, nickname: nickname.trim(), code: code.trim() }),
+        body: JSON.stringify({ items, nickname: nickname.trim(), code: code.trim(), locale }),
       });
       const data = await res.json();
       if (data.url) {
-        window.location.href = data.url;
+        window.location.assign(data.url);
         return;
       }
-      setError(data.message || "Could not start checkout.");
+      setError(data.message || t("checkoutFailed"));
     } catch {
-      setError("Could not start checkout.");
+      setError(t("checkoutFailed"));
     }
     setBusy(false);
   };
@@ -174,13 +178,13 @@ export default function StorefrontProducts({
           {cart[p.id] ? (
             <div className="qs-add">
               <div className="qs-qty">
-                <button onClick={() => dec(p.id)} aria-label="Remove one">-</button>
+                <button onClick={() => dec(p.id)} aria-label={t("removeOne")}>-</button>
                 <span>{cart[p.id]}</span>
-                <button onClick={() => add(p.id)} aria-label="Add one">+</button>
+                <button onClick={() => add(p.id)} aria-label={t("addOne")}>+</button>
               </div>
             </div>
           ) : (
-            <button className="qs-btn" onClick={() => add(p.id)}>Add to cart</button>
+            <button className="qs-btn" onClick={() => add(p.id)}>{t("addToCart")}</button>
           )}
         </div>
       </div>
@@ -189,7 +193,7 @@ export default function StorefrontProducts({
 
   const grid = (list) =>
     list.length === 0 ? (
-      <div className="qs-empty">Nothing here yet.</div>
+      <div className="qs-empty">{t("empty")}</div>
     ) : (
       <div className="qs-grid">{list.map(card)}</div>
     );
@@ -233,14 +237,14 @@ export default function StorefrontProducts({
       {count > 0 && !drawer && !checkout && (
         <button className="qs-fab" onClick={() => setDrawer(true)}>
           <span className="qs-fab-badge">{count}</span>
-          View cart · {formatMoney(total, currency)}
+          {t("viewCart")} · {formatMoney(total, currency)}
         </button>
       )}
 
       {drawer && (
         <div className="qs-drawer-wrap" data-closing={closing === "drawer" ? "" : undefined} onClick={() => close("drawer", setDrawer)}>
           <div className="qs-drawer" onClick={(e) => e.stopPropagation()}>
-            <h3>Your cart</h3>
+            <h3>{t("yourCart")}</h3>
             {Object.entries(cart).map(([id, q]) => {
               const p = byId[id];
               if (!p) return null;
@@ -248,19 +252,19 @@ export default function StorefrontProducts({
                 <div key={id} className="qs-line">
                   <div className="qs-line-name">
                     {p.name}
-                    <small>{formatMoney(p.price, currency)} each</small>
+                    <small>{t("each", { price: formatMoney(p.price, currency) })}</small>
                   </div>
                   <div className="qs-qty" style={{ flex: "0 0 auto" }}>
-                    <button onClick={() => dec(id)} aria-label="Remove one">-</button>
+                    <button onClick={() => dec(id)} aria-label={t("removeOne")}>-</button>
                     <span>{q}</span>
-                    <button onClick={() => add(id)} aria-label="Add one">+</button>
+                    <button onClick={() => add(id)} aria-label={t("addOne")}>+</button>
                   </div>
-                  <button className="qs-remove" onClick={() => remove(id)} aria-label="Remove">&times;</button>
+                  <button className="qs-remove" onClick={() => remove(id)} aria-label={t("remove")}>&times;</button>
                 </div>
               );
             })}
             <div className="qs-total">
-              <span>Total</span>
+              <span>{t("total")}</span>
               <span>{formatMoney(total, currency)}</span>
             </div>
             <button
@@ -270,10 +274,10 @@ export default function StorefrontProducts({
                 setCheckout(true);
               }}
             >
-              Checkout
+              {t("checkout")}
             </button>
             <button className="qs-btn-ghost" style={{ marginTop: 8, width: "100%" }} onClick={() => close("drawer", setDrawer)}>
-              Keep shopping
+              {t("keepShopping")}
             </button>
           </div>
         </div>
@@ -282,13 +286,13 @@ export default function StorefrontProducts({
       {checkout && (
         <div className="qs-overlay" data-closing={closing === "checkout" ? "" : undefined} onClick={() => close("checkout", setCheckout)}>
           <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Almost there</h3>
-            <p>{formatMoney(total, currency)} - enter your username so we can deliver in-game.</p>
+            <h3>{t("almostThere")}</h3>
+            <p>{t("checkoutHint", { total: formatMoney(total, currency) })}</p>
             <input
               className="qs-input"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="In-game username"
+              placeholder={t("usernamePlaceholder")}
               maxLength={16}
               autoFocus
             />
@@ -296,15 +300,15 @@ export default function StorefrontProducts({
               className="qs-input"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Promo code (optional)"
+              placeholder={t("promoPlaceholder")}
             />
             {error && <p className="qs-err">{error}</p>}
-            {legal && <BuyerNotice />}
+            {legal && <BuyerNotice locale={locale} />}
             <div className="qs-modal-actions">
               <button className="qs-btn" onClick={pay} disabled={busy}>
-                {busy ? "One sec..." : "Continue to payment"}
+                {busy ? t("oneSec") : t("continueToPayment")}
               </button>
-              <button className="qs-btn-ghost" onClick={() => close("checkout", setCheckout)}>Back</button>
+              <button className="qs-btn-ghost" onClick={() => close("checkout", setCheckout)}>{t("back")}</button>
             </div>
           </div>
         </div>
@@ -315,16 +319,16 @@ export default function StorefrontProducts({
           <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
             {vDone ? (
               <>
-                <h3>Redeemed!</h3>
-                <p>{vDone} is on its way in-game. Hop on and enjoy.</p>
+                <h3>{t("redeemed")}</h3>
+                <p>{t("redeemedText", { product: vDone })}</p>
                 <div className="qs-modal-actions">
-                  <button className="qs-btn" onClick={() => close("redeem", setRedeemOpen)}>Done</button>
+                  <button className="qs-btn" onClick={() => close("redeem", setRedeemOpen)}>{t("done")}</button>
                 </div>
               </>
             ) : (
               <>
-                <h3>Redeem a voucher</h3>
-                <p>Enter your voucher code and username - no payment needed.</p>
+                <h3>{t("redeemTitle")}</h3>
+                <p>{t("redeemText")}</p>
                 <input
                   className="qs-input"
                   value={vCode}
@@ -336,15 +340,15 @@ export default function StorefrontProducts({
                   className="qs-input"
                   value={vNick}
                   onChange={(e) => setVNick(e.target.value)}
-                  placeholder="In-game username"
+                  placeholder={t("usernamePlaceholder")}
                   maxLength={16}
                 />
                 {vErr && <p className="qs-err">{vErr}</p>}
                 <div className="qs-modal-actions">
                   <button className="qs-btn" onClick={redeem} disabled={vBusy}>
-                    {vBusy ? "One sec..." : "Redeem"}
+                    {vBusy ? t("oneSec") : t("redeem")}
                   </button>
-                  <button className="qs-btn-ghost" onClick={() => close("redeem", setRedeemOpen)}>Cancel</button>
+                  <button className="qs-btn-ghost" onClick={() => close("redeem", setRedeemOpen)}>{t("cancel")}</button>
                 </div>
               </>
             )}
@@ -356,10 +360,10 @@ export default function StorefrontProducts({
 
   return (
     <>
-      {paid && <div className="qs-banner qs-notice">Checkout complete. Your items will be delivered in-game after payment is confirmed.</div>}
+      {paid && <div className="qs-banner qs-notice">{t("paidBanner")}</div>}
 
       <div className="qs-redeem" ref={anchor}>
-        <button onClick={() => { setRedeemOpen(true); setVDone(null); setVErr(null); }}>Redeem a voucher</button>
+        <button onClick={() => { setRedeemOpen(true); setVDone(null); setVErr(null); }}>{t("redeemTitle")}</button>
       </div>
 
       {!showPicker ? (
@@ -379,20 +383,20 @@ export default function StorefrontProducts({
                 )}
               </span>
               <span className="qs-mode-name">{c.name}</span>
-              <span className="qs-mode-count">{counts[c.id] || 0} items</span>
+              <span className="qs-mode-count">{t("itemCount", { count: counts[c.id] || 0 })}</span>
             </button>
           ))}
           <button className="qs-mode-card" onClick={() => setMode("all")}>
             <span className="qs-mode-icon"><span className="qs-ph">&#9733;</span></span>
-            <span className="qs-mode-name">All items</span>
-            <span className="qs-mode-count">{products.length} items</span>
+            <span className="qs-mode-name">{t("allItems")}</span>
+            <span className="qs-mode-count">{t("itemCount", { count: products.length })}</span>
           </button>
         </div>
       ) : (
         <>
           <div className="qs-modebar">
-            <button className="qs-back" onClick={() => setMode(null)}>&larr; All modes</button>
-            <span className="qs-modebar-name">{mode === "all" ? "All items" : activeMode?.name}</span>
+            <button className="qs-back" onClick={() => setMode(null)}>&larr; {t("allModes")}</button>
+            <span className="qs-modebar-name">{mode === "all" ? t("allItems") : activeMode?.name}</span>
           </div>
           {grid(mode === "all" ? products : products.filter((p) => p.categoryId === mode))}
         </>
@@ -403,17 +407,18 @@ export default function StorefrontProducts({
   );
 }
 
-export function BuyerNotice() {
+export function BuyerNotice({ locale = "en" } = {}) {
+  const t = storefrontStrings(locale);
+  const lang = legalLanguage(locale);
   return (
     <p className="qs-buyer-notice">
-      You are buying from the shop owner, who is the seller and is responsible for this purchase and its delivery. quickshop runs
-      the checkout. See the{" "}
-      <a href="/terms?lang=en" target="_blank" rel="noopener noreferrer">
-        terms
+      {t("noticeBefore")}{" "}
+      <a href={`/terms?lang=${lang}`} target="_blank" rel="noopener noreferrer">
+        {t("noticeTerms")}
       </a>{" "}
-      and the{" "}
-      <a href="/privacy?lang=en" target="_blank" rel="noopener noreferrer">
-        privacy policy
+      {t("noticeAnd")}{" "}
+      <a href={`/privacy?lang=${lang}`} target="_blank" rel="noopener noreferrer">
+        {t("noticePrivacy")}
       </a>
       .
     </p>

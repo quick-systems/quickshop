@@ -11,6 +11,7 @@ import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faStore, faPalette, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import CurrencySelect from "@/components/CurrencySelect";
+import LanguageSelect from "@/components/LanguageSelect";
 import LogoUpload from "@/components/LogoUpload";
 import PaletteSwatches from "@/components/PaletteSwatches";
 import { PreviewImage } from "@/components/PreviewGallery";
@@ -159,7 +160,7 @@ export default function SetupShopPage() {
             const res = await fetch(`/api/shops/${shop.id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: draft.name, logo: draft.logo, currency: draft.currency, networkIp: draft.networkIp }),
+                body: JSON.stringify({ name: draft.name, logo: draft.logo, currency: draft.currency, locale: draft.locale, networkIp: draft.networkIp }),
             });
             const data = await res.json();
             if (data.error) {
@@ -289,7 +290,7 @@ export default function SetupShopPage() {
                     back={{ href: `/app/shop/${id}`, label: "Shop" }}
                     eyebrow="SETTINGS"
                     title={shop?.name || (loadState === "loading" ? "Shop settings" : "Settings")}
-                    description="Name, logo, currency and the server connection for this shop."
+                    description="Name, logo, currency, language and the server connection for this shop."
                 />
 
                 {loadState === "loading" ? (
@@ -361,6 +362,16 @@ export default function SetupShopPage() {
                                         {changed.includes("currency")
                                             ? `Saving converts ${productCount} product price${productCount === 1 ? "" : "s"} from ${shop.currency} to ${draft.currency} at today's exchange rate.`
                                             : "Changing this converts all product prices at today's exchange rate."}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p className="text-sm font-bold text-white">Store language</p>
+                                    <div className="mt-3">
+                                        <LanguageSelect value={draft.locale} onChange={update("locale")} />
+                                    </div>
+                                    <p className="mt-2 text-xs font-medium text-white/35">
+                                        Players see the store, cart and Stripe checkout in this language. Product names and descriptions stay as you write them.
                                     </p>
                                 </div>
 
