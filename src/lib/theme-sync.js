@@ -393,7 +393,7 @@ export async function syncThemes() {
         },
         previous
       );
-      const premium = PRO_THEME_IDS.has(id);
+      const premium = PRO_THEME_IDS.has(id) || (Array.isArray(theme.meta?.tags) && theme.meta.tags.includes("premium"));
       const update = previous?.premiumManaged ? { ...fields } : { ...fields, proOnly: premium || previous?.proOnly === true };
       if (previous?.status === "retired") update.status = "published";
 

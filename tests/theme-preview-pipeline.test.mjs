@@ -313,3 +313,37 @@ test('the preview workflow renders in isolation, cannot loop, reports to quicksh
   const editor = await readFile(new URL('../src/app/app/themes/editor/[id]/page.js', import.meta.url), 'utf8');
   for (const pattern of [/aria-label="Preview palette"/, /Preview matches your draft/, /Official store screenshots are rendered after the theme is merged and published/, />\s*Refresh\s*</]) assert.match(editor, pattern);
 });
+
+test('a branch may also refresh README.md and THEMES.md, and may carry only the catalog after a theme is removed', async () => {
+  const lib = await pipelineLib(repoFiles(`/${REPO}/${HEAD}`, 'dusk'));
+  const report = (themes) => lib.parseReport({ branch: 'previews/run-21-1', headSha: HEAD, runUrl: 'https://github.com/quick-systems/quickshop-themes/actions/runs/21', renderOk: true, validateOk: true, themes }).report;
+  const both = previewWriter({ files: [{ filename: 'themes/dusk/previews/cover.png', status: 'modified' }, { filename: 'README.md', status: 'modified' }, { filename: 'THEMES.md', status: 'added' }] });
+  const opened = await lib.acceptReport({ prisma: memoryPrisma().prisma, report: report([{ slug: 'dusk', status: 'ready', changed: true, sourceHash: 'd'.repeat(64) }]), writer: both, repo: REPO });
+  assert.equal(opened.status, 201);
+  assert.match(both.calls.find(([name]) => name === 'createPull')[1], /^Update theme previews: dusk/);
+
+  const docs = previewWriter({ files: [{ filename: 'README.md', status: 'modified' }, { filename: 'THEMES.md', status: 'modified' }] });
+  const catalogOnly = await lib.acceptReport({ prisma: memoryPrisma().prisma, report: report([]), writer: docs, repo: REPO });
+  assert.equal(catalogOnly.status, 201);
+  assert.equal(docs.calls.find(([name]) => name === 'createPull')[1], 'Update the theme catalog');
+
+  for (const files of [
+    [{ filename: 'README.md', status: 'removed' }],
+    [{ filename: 'README.md', status: 'renamed', previous: 'SPEC.md' }],
+    [{ filename: 'docs/README.md', status: 'added' }],
+    [{ filename: 'README.md', status: 'modified' }, { filename: 'SPEC.md', status: 'modified' }],
+  ]) {
+    const writer = previewWriter({ files });
+    const result = await lib.acceptReport({ prisma: memoryPrisma().prisma, report: report([]), writer, repo: REPO });
+    assert.equal(result.ok, false, JSON.stringify(files));
+    assert.equal(writer.calls.filter(([name]) => name === 'createPull').length, 0);
+  }
+  const repo = new URL('../../quickshop-themes/', import.meta.url);
+  let workflow;
+  try {
+    workflow = await readFile(new URL('.github/workflows/previews.yml', repo), 'utf8');
+  } catch {
+    return;
+  }
+  for (const pattern of [/node \.github\/scripts\/catalog\.mjs/, /'themes\/\*\/previews\/\*' README\.md THEMES\.md/, /grep -vE ' \(README\|THEMES\)\\\.md\$'/]) assert.match(workflow, pattern);
+});
