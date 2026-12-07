@@ -4,6 +4,7 @@ import { isCurrency } from "@/lib/currencies";
 import { shopAccessWhere } from "@/lib/shop-access";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { cleanShopName, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
+import { isLocale, normaliseLocale } from "@/lib/locales";
 
 const CLOSED = Symbol("closed");
 
@@ -21,6 +22,7 @@ export async function GET() {
       theme: true,
       themePalette: true,
       currency: true,
+      locale: true,
       game: true,
       ownerId: true,
     },
@@ -47,6 +49,8 @@ export async function POST(request) {
   const { name } = cleaned;
 
   const currency = isCurrency(body?.currency) ? String(body.currency).toUpperCase() : "PLN";
+  if (body?.locale !== undefined && !isLocale(body.locale)) return fail("Unsupported language");
+  const locale = normaliseLocale(body?.locale);
 
   const gate = await legalGate(user.id, SELLER_DOCUMENTS);
   if (gate) return gate;
@@ -64,8 +68,8 @@ export async function POST(request) {
       if (owned >= MAX_SHOPS_BASIC) return null;
     }
     return tx.shop.create({
-      data: { ownerId: user.id, name, currency, game: "MINECRAFT" },
-      select: { id: true, name: true, currency: true },
+      data: { ownerId: user.id, name, currency, locale, game: "MINECRAFT" },
+      select: { id: true, name: true, currency: true, locale: true },
     });
   });
   if (shop === CLOSED) return fail("This account is being deleted", 409);

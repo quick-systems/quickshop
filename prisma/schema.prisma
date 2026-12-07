@@ -164,6 +164,7 @@ model Shop {
   theme    String?
   themePalette String?
   currency Currency @default(PLN)
+  locale   String   @default("en")
   game     Game     @default(MINECRAFT)
 
   // Public address of the whole network (proxy), used to show live player count.
@@ -475,6 +476,7 @@ model Website {
   ownerId  String
   domain   String @unique
   redirectUrl String?
+  locale      String @default("en")
 
   subscribed     Boolean @default(false)
   subscriptionId String?
@@ -537,6 +539,8 @@ model Guild {
   setupCompleted Boolean @default(false)
   subscriptionId String?
   notifyOnSale  Boolean @default(true)
+  locale        String   @default("en")
+  currency      Currency @default(PLN)
   name          String?
   botAdded      Boolean @default(false)
   subscribed    Boolean @default(false)

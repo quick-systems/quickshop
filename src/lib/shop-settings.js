@@ -15,6 +15,7 @@ export function settingsSnapshot(shop) {
     name: String(shop?.name ?? ""),
     logo: String(shop?.logo ?? ""),
     currency: String(shop?.currency ?? "PLN"),
+    locale: String(shop?.locale ?? "en"),
     networkIp: String(shop?.networkIp ?? ""),
   };
 }
@@ -26,6 +27,7 @@ export function changedSettings(saved, draft) {
   if (before.name.trim() !== after.name.trim()) changed.push("name");
   if (before.logo !== after.logo) changed.push("logo");
   if (before.currency !== after.currency) changed.push("currency");
+  if (before.locale !== after.locale) changed.push("locale");
   if (before.networkIp.trim() !== after.networkIp.trim()) changed.push("networkIp");
   return changed;
 }
