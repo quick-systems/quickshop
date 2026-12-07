@@ -612,3 +612,20 @@ test('the themes repo validator checks palette covers next to the scene previews
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('a repository theme tagged premium becomes Pro on sync, an admin choice wins, and untagged themes stay free', async () => {
+  const tagged = { ...PALETTE_THEME, meta: { ...PALETTE_THEME.meta, name: 'Shiny', tags: ['dark', 'premium'] } };
+  const plainTheme = { ...PALETTE_THEME, meta: { ...PALETTE_THEME.meta, name: 'Plain', tags: ['dark'] } };
+  const files = {
+    [`${RAW}/themes/shiny/theme.json`]: JSON.stringify(tagged),
+    [`${RAW}/themes/plain/theme.json`]: JSON.stringify(plainTheme),
+    [`${RAW}/themes/managed/theme.json`]: JSON.stringify({ ...tagged, meta: { ...tagged.meta, name: 'Managed' } }),
+  };
+  const stored = [{ id: 'managed', source: 'github', data: {}, premiumManaged: true, status: 'published', proOnly: false }];
+  const { writes } = await syncWith({ dirs: ['shiny', 'plain', 'managed'], files, stored });
+  const write = (id) => writes.find((item) => item.where.id === id);
+  assert.equal(write('shiny').create.proOnly, true);
+  assert.equal(write('shiny').update.proOnly, true);
+  assert.equal(write('plain').create.proOnly, false);
+  assert.equal(write('managed').update.proOnly, undefined);
+});
