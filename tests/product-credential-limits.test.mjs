@@ -115,7 +115,9 @@ test('the product form uses the same limits and messages as the server', async (
   assert.match(form, /checkProductAction\(commandRowsAction\(commands\)\)/);
   assert.match(editor, /maxLength=\{PRODUCT_LIMITS\.action\}/);
   assert.match(editor, /PRODUCT_LIMITS\.commands/);
-  assert.match(form, /max=\{PRODUCT_LIMITS\.priceMax\}/);
+  assert.match(form, /productPriceLimits\(currency\)/);
+  assert.match(form, /max=\{priceLimits\.max\}/);
+  assert.match(form, /checkProductPrice\(form\.price, currency\)/);
   const input = await load('lib/product-input.js');
   assert.equal(input.checkProductPrice('0.004').error, input.PRODUCT_MESSAGES.price);
   assert.equal(input.checkProductPrice('0.01').value, 0.01);

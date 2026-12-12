@@ -12,6 +12,8 @@ export default function Transactions() {
     const { data: session, status } = useSession();
     const [orders, setOrders] = useState([]);
     const [loadingOrders, setLoadingOrders] = useState(true);
+    const [nextCursor, setNextCursor] = useState(null);
+    const [loadingOlder, setLoadingOlder] = useState(false);
     const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
@@ -26,11 +28,31 @@ export default function Transactions() {
             .then(data => {
                 if (!data.error && Array.isArray(data.orders)) {
                     setOrders(data.orders);
+                    setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
                 }
                 setLoadingOrders(false);
             })
             .catch(() => setLoadingOrders(false));
     }, [status, session?.user?.email]);
+
+    const loadOlder = async () => {
+        if (!nextCursor || loadingOlder) return;
+        setLoadingOlder(true);
+        try {
+            const res = await fetch(`/api/orders?cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && !data.error && Array.isArray(data.orders)) {
+                setOrders((current) => {
+                    const known = new Set(current.map((order) => order.id));
+                    return [...current, ...data.orders.filter((order) => !known.has(order.id))];
+                });
+                setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
+            }
+        } catch {
+            // The button stays, so the seller can try again.
+        }
+        setLoadingOlder(false);
+    };
 
     useEffect(() => {
         const timer = setTimeout(() => setMounted(true), 60);
@@ -85,6 +107,16 @@ export default function Transactions() {
                             </span>
                         </Link>
                     ))}
+                    {!loadingOrders && nextCursor && (
+                        <button
+                            type="button"
+                            onClick={loadOlder}
+                            disabled={loadingOlder}
+                            className="mt-2 justify-self-center rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:opacity-50"
+                        >
+                            {loadingOlder ? "Loading" : "Load older orders"}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

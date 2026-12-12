@@ -5,7 +5,7 @@ import { legalPublished } from "@/lib/legal-flag";
 
 export async function generateMetadata({ searchParams }) {
   if (legalPublished()) return publishedLegalMetadata("terms", searchParams);
-  return { title: "Terms of service • quickshop" };
+  return { title: { absolute: "Terms of service • quickshop" } };
 }
 
 export default function TermsPage({ searchParams }) {

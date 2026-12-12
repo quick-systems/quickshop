@@ -135,7 +135,7 @@ function stubPrisma(calls, product) {
   return {
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
     voucher: {
-      findFirst: async () => ({ id: 'vouch_1', redeemedAt: null, product, shop: { name: 'Sky Store', currency: 'USD', game: 'MINECRAFT', onboardingCompleted: true } }),
+      findFirst: async () => ({ id: 'vouch_1', redeemedAt: null, product, shop: { name: 'Sky Store', currency: 'USD', game: 'MINECRAFT', onboardingCompleted: true, owner: { deletedAt: null, deletionRequestedAt: null } } }),
       updateMany: async () => ({ count: 1 }),
     },
     shop: {

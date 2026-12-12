@@ -12,7 +12,8 @@ async function documentFor(id, searchParams) {
 export async function publishedLegalMetadata(id, searchParams) {
   const doc = await documentFor(id, searchParams);
   return {
-    title: `${doc.title} • quickshop`,
+    // absolute: the root layout template would add " - quickshop" a second time.
+    title: { absolute: `${doc.title} • quickshop` },
     alternates: { canonical: `/${doc.slug}` },
     ...(doc.status === "DRAFT" ? { robots: { index: false, follow: false } } : {}),
   };

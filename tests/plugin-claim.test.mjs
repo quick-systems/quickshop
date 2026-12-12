@@ -184,7 +184,7 @@ test('the token retry answer checks refunds and disputes without a database', as
   const route = await load('app/api/plugin/orders/complete/route.js', { mocks: {
     'next/server': nextServer(),
     '@/lib/prisma': { prisma },
-    '@/lib/plugin-auth': { authPluginShop: async () => ({ shop: { id: 'shop_1' } }) },
+    '@/lib/plugin-auth': { authPluginShop: async () => ({ shop: { id: 'shop_1' } }), markPluginSeen: () => {} },
     '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }), tooMany: () => null },
   } });
   const call = async () => {
@@ -310,7 +310,7 @@ test('a dispute token retry hands back only its own held claim and answers from 
   const route = await load('app/api/plugin/orders/complete/route.js', { mocks: {
     'next/server': nextServer(),
     '@/lib/prisma': { prisma },
-    '@/lib/plugin-auth': { authPluginShop: async () => ({ shop: { id: 'shop_1' } }) },
+    '@/lib/plugin-auth': { authPluginShop: async () => ({ shop: { id: 'shop_1' } }), markPluginSeen: () => {} },
     '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }), tooMany: () => null },
   } });
   const call = async (claimToken = token) => {

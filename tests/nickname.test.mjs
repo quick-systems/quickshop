@@ -18,7 +18,7 @@ function stubPrisma(calls) {
   return {
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
     voucher: {
-      findFirst: async () => ({ id: 'vouch_1', redeemedAt: null, product: { id: 'prod_1', name: 'Rank', action: 'lp user {player} parent add vip', category: null }, shop: { currency: 'USD', game: 'MINECRAFT', onboardingCompleted: true } }),
+      findFirst: async () => ({ id: 'vouch_1', redeemedAt: null, product: { id: 'prod_1', name: 'Rank', action: 'lp user {player} parent add vip', category: null }, shop: { currency: 'USD', game: 'MINECRAFT', onboardingCompleted: true, owner: { deletedAt: null, deletionRequestedAt: null } } }),
       updateMany: async (args) => { calls.push(['voucher.updateMany', args]); return { count: 1 }; },
     },
     shop: {

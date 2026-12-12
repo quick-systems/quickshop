@@ -5,7 +5,7 @@ import { legalPublished } from "@/lib/legal-flag";
 
 export async function generateMetadata({ searchParams }) {
   if (legalPublished()) return publishedLegalMetadata("privacy", searchParams);
-  return { title: "Privacy policy • quickshop" };
+  return { title: { absolute: "Privacy policy • quickshop" } };
 }
 
 export default function PrivacyPage({ searchParams }) {

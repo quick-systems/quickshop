@@ -108,7 +108,7 @@ export async function PATCH(request, { params }) {
     }
   }
   if (body?.price !== undefined) {
-    const price = checkProductPrice(body.price);
+    const price = checkProductPrice(body.price, owned.shop?.currency);
     if (price.error) return fail(price.error);
     data.price = price.value;
   }
@@ -119,7 +119,7 @@ export async function PATCH(request, { params }) {
   }
   const price = data.price ?? Number(owned.price);
   if (body?.compareAtPrice !== undefined) {
-    const compareAtPrice = checkCompareAtPrice(body.compareAtPrice, price);
+    const compareAtPrice = checkCompareAtPrice(body.compareAtPrice, price, owned.shop?.currency);
     if (compareAtPrice.error) return fail(compareAtPrice.error);
     data.compareAtPrice = compareAtPrice.value;
   } else if (data.price !== undefined && owned.compareAtPrice != null && Number(owned.compareAtPrice) <= data.price) {

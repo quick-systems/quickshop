@@ -23,13 +23,21 @@ export async function authPluginShop(request, shopId) {
   });
   if (!shop) return noShop;
 
+  return { shop, userId: credential.userId, credentialId: credential.id };
+}
+
+/**
+ * Stamps "last used" on the key and "last seen" on the shop. Called only once a
+ * request passed both the key check and the rate limit, so a refused or
+ * throttled request never makes the dashboard read "Plugin connected".
+ */
+export function markPluginSeen(auth) {
+  if (!auth?.shop?.id || !auth.credentialId) return;
   const seenAt = new Date();
   prisma.credential
-    .update({ where: { id: credential.id }, data: { lastUsedAt: seenAt } })
+    .update({ where: { id: auth.credentialId }, data: { lastUsedAt: seenAt } })
     .catch(() => {});
   prisma.shop
-    .update({ where: { id: shop.id }, data: { lastPluginAt: seenAt } })
+    .update({ where: { id: auth.shop.id }, data: { lastPluginAt: seenAt } })
     .catch(() => {});
-
-  return { shop, userId: credential.userId };
 }

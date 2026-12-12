@@ -6,7 +6,8 @@ import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
 import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
 import { cartServerIp, heldServerIp } from "@/lib/order-routing";
 import { isQuickshopPro } from "@/lib/pro-plan";
-import { orderActions } from "@/lib/product-commands";
+import { orderActionLines, orderActions } from "@/lib/product-commands";
+import { splitActions } from "@/lib/order-delivery";
 import { newOrderId } from "@/lib/orders";
 
 const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
@@ -126,7 +127,7 @@ async function recordOrder(event) {
 
   const products = await prisma.product.findMany({
     where: { id: { in: items.map((i) => i.id).filter(Boolean) }, shopId: meta.shop_id },
-    select: { id: true, name: true, action: true, price: true, category: { select: { internalIp: true } } },
+    select: { id: true, name: true, action: true, price: true, categoryId: true, category: { select: { internalIp: true } } },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -155,7 +156,11 @@ async function recordOrder(event) {
   const zeroDecimal = currency === "JPY";
   const price = (s.amount_total ?? 0) / (zeroDecimal ? 1 : 100);
   const orderId = newOrderId();
-  const actions = orderActions(orderLines, { shop: shop.name, currency, orderId });
+  // A cart spanning several servers (a mode changed while the buyer paid) is
+  // split, so each backend delivers its own products' commands.
+  const actions = route.mixed
+    ? splitActions(orderActionLines(orderLines, { shop: shop.name, currency, orderId }))
+    : orderActions(orderLines, { shop: shop.name, currency, orderId });
 
   const legacyCode = meta.code_id && meta.code_reserved !== "1" ? meta.code_id : null;
   const reservedCode = meta.code_id && meta.code_reserved === "1" ? meta.code_id : null;
@@ -191,7 +196,7 @@ async function recordOrder(event) {
   });
 
   if (route.mixed) {
-    console.error(`order ${order.id} spans servers ${route.ips.join(", ")} and is held from plugin delivery`);
+    console.warn(`order ${order.id} spans servers ${route.ips.join(", ")} and is delivered in parts`);
   }
 
   const buyerEmail = s.customer_details?.email ?? null;
@@ -598,6 +603,7 @@ async function clearProThemesFor(userId) {
 
   await prisma.shop.updateMany({
     where: { ownerId: userId, theme: { in: proIds } },
-    data: { theme: null },
+    // The palette belongs to the theme that is gone; keeping it would recolour the next theme by accident.
+    data: { theme: null, themePalette: null },
   });
 }

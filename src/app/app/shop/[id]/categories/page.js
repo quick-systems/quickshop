@@ -104,7 +104,13 @@ export default function Categories() {
       else {
         setCategories((prev) => prev.map((c) => (c.id === catId ? { ...c, ...data.category } : c)));
         setEditingId(null);
-        toast("Mode saved", `${data.category.name} is up to date.`, { type: "success" });
+        toast(
+          "Mode saved",
+          data.rerouted > 0
+            ? `${data.rerouted} waiting order${data.rerouted === 1 ? " now goes" : "s now go"} to ${data.category.internalIp || "any server"}. Set serverInternalIp on that server to match.`
+            : `${data.category.name} is up to date.`,
+          { type: "success" }
+        );
       }
     } catch {
       toast("Couldn't save mode", "", { type: "error" });
@@ -165,7 +171,8 @@ export default function Categories() {
         <p className="mt-3 text-sm font-medium text-white/40">
           Running BungeeCord/Waterfall with SkyBlock, BedWars and more? Add a mode per gamemode, give each its logo and the
           <b className="text-white/60"> internal network address</b> of that backend server. Orders route to the matching
-          server automatically, and shoppers pick a mode on your store page.
+          server automatically, and shoppers pick a mode on your store page. Changing a mode&apos;s address later moves
+          its waiting orders to the new address.
         </p>
 
         <form onSubmit={create} className="mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
