@@ -48,9 +48,7 @@ export default function Transactions() {
                 });
                 setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
             }
-        } catch {
-            // Keep the button so the seller can retry.
-        }
+        } catch {}
         setLoadingOlder(false);
     };
 

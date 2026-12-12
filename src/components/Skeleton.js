@@ -2,7 +2,6 @@ export function Skeleton({ className = "" }) {
   return <div className={`skeleton ${className}`} />;
 }
 
-/** A stat tile placeholder matching the dashboard tiles. */
 export function StatTileSkeleton() {
   return (
     <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
@@ -14,7 +13,6 @@ export function StatTileSkeleton() {
   );
 }
 
-/** A list-row placeholder matching shop/order/product rows. */
 export function RowSkeleton() {
   return (
     <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4">
@@ -95,7 +93,6 @@ export function ShopHomeSkeleton() {
   );
 }
 
-/** A card placeholder matching feature/theme cards. */
 export function CardSkeleton() {
   return (
     <div className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-5">

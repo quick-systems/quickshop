@@ -3,7 +3,6 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
 
-/** Lists a shop's vouchers with their product and redemption state. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -36,7 +35,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Generates one or more vouchers for a product. Body: { productId, quantity, name? }. */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -70,7 +68,6 @@ export async function POST(request, { params }) {
     shopId: id,
     productId,
     name,
-    // 48 random bits per code.
     code: `VCH-${randomBytes(6).toString("hex").toUpperCase()}`,
   }));
 

@@ -3,7 +3,6 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** "just now", "6 minutes ago", "3 days ago". Null for a missing date. */
 export function timeAgo(value) {
   if (!value) return null;
 

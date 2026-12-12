@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     devIndicators: false,
-    // Don't advertise the framework/version to attackers.
     poweredByHeader: false,
     serverExternalPackages: ["@prisma/client", ".prisma/client"],
     images: {
@@ -33,7 +32,6 @@ const nextConfig = {
                     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
                     { key: "X-Frame-Options", value: "SAMEORIGIN" },
                     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-                    // Only sent over HTTPS in production; ignored on http://localhost.
                     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
                 ],
             },

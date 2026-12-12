@@ -4,7 +4,7 @@ import { requireUser, requireShop, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { r2Configured, shopUploadKey, uploadToR2 } from "@/lib/r2";
 
-const MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_BYTES + 64 * 1024;
 const UPLOADS_PER_USER_PER_HOUR = 30;
 const UPLOADS_PER_SHOP_PER_HOUR = 60;

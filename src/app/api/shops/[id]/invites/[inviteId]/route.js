@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireOwnedShop, ok, fail } from "@/lib/api";
 
-/** Revokes an invitation that has not been accepted yet. Owner only. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;

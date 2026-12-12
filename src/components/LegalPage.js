@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-/** Shared shell for the terms and privacy pages. */
 export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
   return (
     <div className="min-h-screen bg-black">

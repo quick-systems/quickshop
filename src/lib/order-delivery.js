@@ -1,19 +1,10 @@
-// Split orders: when a server mode changes during payment, an order can span
-// several servers. Each action then carries `part`, `server` and `mode`, and the
-// plugin API lists every part as its own order `<order id>~<part>`.
-//
-// `claimToken` holds either a plugin claim token or, for split and manually
-// delivered orders, JSON (a claim token never starts with "{"):
-//   { "v": 1, "parts": { "0": "<token>" }, "manual": { "by": "<user id>", "at": "<ISO time>" } }
-// NO_TOKEN marks a part claimed by a plugin that sends no token.
-
 export const SERVER_JOIN = " + ";
 export const PART_SEPARATOR = "~";
 export const NO_TOKEN = "-";
 
 const PART_ID = /^(.{1,64})~(\d{1,2})$/;
 
-/** The delivery state stored in `claimToken`. A plain plugin token reads as no state. */
+// A plugin claim token never starts with "{", so JSON here is our own delivery state.
 export function deliveryState(claimToken) {
   if (typeof claimToken === "string" && claimToken.startsWith("{")) {
     try {
@@ -23,9 +14,7 @@ export function deliveryState(claimToken) {
         const manual = value.manual && typeof value.manual === "object" ? value.manual : null;
         return { parts: { ...parts }, manual };
       }
-    } catch {
-      // Not ours: treated as no state.
-    }
+    } catch {}
   }
   return { parts: {}, manual: null };
 }
@@ -56,7 +45,6 @@ function parseActions(actions) {
   }
 }
 
-/** [{ index, server, actions }] of a split order, or null for any other order. */
 export function splitParts(order) {
   const actions = parseActions(order?.actions);
   if (!actions?.length) return null;
@@ -69,10 +57,8 @@ export function splitParts(order) {
   return [...parts.values()].sort((a, b) => a.index - b.index);
 }
 
-/** Substring that finds split orders in a text search on `actions`. */
 export const SPLIT_MARKER = '"part":';
 
-/** An order across servers from before orders were split. Only the owner can settle it. */
 export function unroutable(order) {
   return spansServers(order?.serverIp) && !splitParts(order);
 }
@@ -86,11 +72,6 @@ export function parsePartId(value) {
   return match ? { orderId: match[1], index: Number(match[2]) } : null;
 }
 
-/**
- * Tags the actions of an order that spans servers. `lines` come from
- * orderActionLines. Parts are numbered by sorted address, products without an
- * address last.
- */
 export function splitActions(lines) {
   const servers = [...new Set(lines.map((line) => line.product?.category?.internalIp || ""))].sort((a, b) => {
     if (a === b) return 0;
@@ -108,7 +89,6 @@ export function splitActions(lines) {
   return out;
 }
 
-/** Unclaimed parts for `ip`, or all of them without one. */
 export function openParts(order, ip = null) {
   const parts = splitParts(order);
   if (!parts) return [];
@@ -117,11 +97,6 @@ export function openParts(order, ip = null) {
   return parts.filter((part) => !state.parts[part.index] && (!ip || !part.server || part.server === ip));
 }
 
-/**
- * Moves a mode's unclaimed actions from address `from` to `to` ("" for none).
- * Actions sharing a part with another mode get a new part. Returns
- * { actions, serverIp } or null when nothing changes.
- */
 export function rerouteParts(order, modeId, from, to) {
   const actions = splitParts(order) ? parseActions(order.actions) : null;
   if (!actions) return null;

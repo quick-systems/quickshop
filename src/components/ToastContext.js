@@ -12,7 +12,6 @@ export function ToastProvider({ children }) {
 
   const dismiss = useCallback((id) => {
     setToasts((list) => list.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
-    // Remove after the slide-out transition.
     const timer = setTimeout(() => {
       setToasts((list) => list.filter((t) => t.id !== id));
       timers.current.delete(id);
@@ -73,7 +72,6 @@ function Toast({ toast, onClose }) {
           </svg>
         </button>
       </div>
-      {/* Timer bar drains left to right; when it empties the toast slides out. */}
       <div className="h-0.5 w-full bg-white/5">
         <div
           className="h-full origin-left"
@@ -89,6 +87,5 @@ function Toast({ toast, onClose }) {
 
 export function useToast() {
   const ctx = useContext(ToastContext);
-  // Falls back to a no-op so a missing provider never crashes a component.
   return ctx ?? { toast: () => {} };
 }

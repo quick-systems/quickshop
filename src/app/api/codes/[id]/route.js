@@ -3,7 +3,6 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { parseUsageLimit } from "@/lib/promo-code-form";
 
-/** Edits a promo code's discount and usage limit. */
 export async function PATCH(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -57,7 +56,6 @@ export async function PATCH(request, { params }) {
   });
 }
 
-/** Deletes a promo code, once the caller is confirmed to own its shop. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;

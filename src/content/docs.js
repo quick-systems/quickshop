@@ -9,9 +9,6 @@ import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 
-// Content of /docs. Limits are imported from the code so the text stays in sync.
-// Block types: p, note, code, steps, list, heading, table ({ columns, rows }).
-
 const FEE = `${PLATFORM_FEE_PERCENT}%`;
 const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currency.label})`).join(", ");
@@ -27,7 +24,6 @@ const CURRENCY_ROWS = CURRENCIES.map((currency) => {
 });
 
 export const DOCS = [
-  // ---------------------------------------------------------------- Getting started
   {
     section: "Getting started",
     slug: "introduction",
@@ -110,7 +106,6 @@ export const DOCS = [
     ],
   },
 
-  // ---------------------------------------------------------------- Your shop
   {
     section: "Your shop",
     slug: "shop-settings",
@@ -228,7 +223,6 @@ export const DOCS = [
     ],
   },
 
-  // ---------------------------------------------------------------- Selling
   {
     section: "Selling",
     slug: "add-products",
@@ -441,7 +435,6 @@ export const DOCS = [
     ],
   },
 
-  // ---------------------------------------------------------------- The plugin
   {
     section: "The plugin",
     slug: "install-plugin",
@@ -610,7 +603,6 @@ export const DOCS = [
     ],
   },
 
-  // ---------------------------------------------------------------- Orders and money
   {
     section: "Orders and money",
     slug: "orders",
@@ -687,7 +679,6 @@ export const DOCS = [
     ],
   },
 
-  // ---------------------------------------------------------------- Account
   {
     section: "Account",
     slug: "plans",
@@ -749,7 +740,6 @@ export const DOCS = [
     ],
   },
 
-  // ---------------------------------------------------------------- Help
   {
     section: "Help",
     slug: "troubleshooting",

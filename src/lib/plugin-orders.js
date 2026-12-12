@@ -28,7 +28,7 @@ export function itemTooLarge(item) {
   return jsonBytes(item) + ENVELOPE_BYTES > PLUGIN_PAGE_BYTES;
 }
 
-/** A part of a split order, shaped like an ordinary order for every plugin version. */
+// Shaped like a plain order so every plugin version can deliver a part.
 export function pluginPart(order, part) {
   return {
     id: partId(order.id, part.index),
@@ -39,7 +39,6 @@ export function pluginPart(order, part) {
   };
 }
 
-/** The entries the plugin API lists for one undelivered order. */
 export function pluginItems(order, ip = null) {
   if (splitParts(order)) return openParts(order, ip).map((part) => pluginPart(order, part));
   if (unroutable(order)) return [];

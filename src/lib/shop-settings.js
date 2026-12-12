@@ -44,10 +44,6 @@ export function validateSettings(draft) {
   return errors;
 }
 
-/**
- * Converts price and original price at one rate, rounded to the currency's
- * smallest unit. Drops an original price that is no longer above the price.
- */
 export function convertProductPrices(product, rate, currency) {
   const unit = minorUnitFactor(currency);
   const convert = (value) => Math.round(Number(value) * rate * unit) / unit;

@@ -1,6 +1,5 @@
 import { formatMoney } from "@/lib/currencies";
 
-/** A product as the storefront shows it. Hidden products never reach this. */
 export function storefrontProduct(product, currency) {
   const price = Number(product.price);
   const compareAt = product.compareAtPrice == null ? null : Number(product.compareAtPrice);
@@ -19,7 +18,6 @@ export function storefrontProduct(product, currency) {
   };
 }
 
-/** How many more units of a product the cart can take. */
 export function canAddMore(product, quantity) {
   return !product?.maxPerOrder || (quantity || 0) < product.maxPerOrder;
 }

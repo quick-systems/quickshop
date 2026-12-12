@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
 
-/** Lists a shop's server-mode categories. */
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -27,7 +26,6 @@ export async function GET(request, { params }) {
   });
 }
 
-/** Creates a server-mode category. Body: { name, icon?, internalIp? }. */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;

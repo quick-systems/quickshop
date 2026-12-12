@@ -1,7 +1,6 @@
 import { requireUser, ok } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
-/** Whether the signed-in user's Pro subscription is set to cancel, and when. */
 export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -15,9 +14,7 @@ export async function GET() {
       if (scheduled && endTs && endTs * 1000 > Date.now()) {
         cancelAt = endTs * 1000;
       }
-    } catch {
-      // Stripe unreachable - no notice.
-    }
+    } catch {}
   }
 
   return ok({ pro: user.accountType === "PRO", cancelAt });

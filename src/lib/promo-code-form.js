@@ -20,7 +20,6 @@ export function parseNewCode(body) {
 
 export const USAGE_LIMIT_MESSAGE = `Max uses must be a whole number from 1 to ${MAX_USAGE_LIMIT.toLocaleString("en-US")}, or empty for no limit`;
 
-/** Empty means no limit. Used both when a code is created and when it is edited. */
 export function parseUsageLimit(value) {
   if (value === undefined || value === null || value === "") return { usageLimit: null };
   const limit = Number(value);

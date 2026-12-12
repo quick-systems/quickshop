@@ -24,7 +24,7 @@ export default function StorefrontProducts({
   const t = storefrontStrings(locale);
   const hasCategories = categories.length > 0;
   const [mode, setMode] = useState(null);
-  const [cart, setCart] = useState({}); // { [productId]: qty }
+  const [cart, setCart] = useState({});
   const [drawer, setDrawer] = useState(false);
   const [checkout, setCheckout] = useState(false);
   const [nickname, setNickname] = useState("");
@@ -99,7 +99,6 @@ export default function StorefrontProducts({
   };
 
   const byId = useMemo(() => Object.fromEntries(listed.map((p) => [p.id, p])), [listed]);
-  // Products checkout reported as no longer on sale disappear until the page reloads.
   const products = useMemo(() => (gone.length ? listed.filter((p) => !gone.includes(p.id)) : listed), [listed, gone]);
 
   const counts = useMemo(() => {
@@ -145,7 +144,6 @@ export default function StorefrontProducts({
       setError(t("enterUsername"));
       return;
     }
-    // Same rule as the server.
     if (!parseNickname(nickname)) {
       setError(storefrontMessage(locale, NICKNAME_MESSAGE));
       return;
