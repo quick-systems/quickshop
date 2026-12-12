@@ -19,7 +19,7 @@ export default function SectionOrder({ sections, onChange, disabled, error }) {
     <div>
       <p className="mb-1.5 text-xs font-bold text-white/60">Section order</p>
       <p className="mb-2 text-[11px] font-medium text-white/30">
-        Drag or use the arrows. Sections before Products sit in the header.
+        Drag or use the arrows. Tagline and Server address and players sit in the header when they come first.
       </p>
       <ol className="flex flex-col gap-1.5" aria-label="Visible sections in order">
         {sections.map((id, index) => (

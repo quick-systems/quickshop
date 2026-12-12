@@ -79,7 +79,7 @@ export default function Products() {
     const deleteProduct = (productId, productName) => {
         showPopup(
             "Delete this product?",
-            `<b>${escapeHtml(productName)}</b> will be removed from your shop and can no longer be bought. This cannot be undone.`,
+            `<b>${escapeHtml(productName)}</b> will be removed from your shop and can no longer be bought. Its vouchers are deleted with it. Orders already placed are kept. This cannot be undone.`,
             null,
             null,
             async () => {

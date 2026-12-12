@@ -132,7 +132,7 @@ export default function Vouchers() {
           back={{ href: `/app/shop/${id}`, label: "Shop" }}
           eyebrow="VOUCHERS"
           title="One time product codes"
-          description="Each voucher is a single code that grants one product when a player redeems it in game. Good for giveaways and rewards."
+          description="Each voucher is a single code that grants one product, free, when a player redeems it with Redeem a voucher on your store page. Good for giveaways and rewards."
         />
 
         {loadState === "loading" ? (

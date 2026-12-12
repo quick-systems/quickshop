@@ -12,16 +12,22 @@ export function parseNewCode(body) {
     return { error: "Discount must be between 1 and 100" };
   }
 
-  let usageLimit = null;
-  if (body?.usageLimit !== undefined && body?.usageLimit !== null && body?.usageLimit !== "") {
-    const limit = Number(body.usageLimit);
-    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_USAGE_LIMIT) {
-      return { error: "Usage limit must be a positive number" };
-    }
-    usageLimit = limit;
-  }
+  const limit = parseUsageLimit(body?.usageLimit);
+  if (limit.error) return limit;
 
-  return { code, discount, usageLimit };
+  return { code, discount, usageLimit: limit.usageLimit };
+}
+
+export const USAGE_LIMIT_MESSAGE = `Max uses must be a whole number from 1 to ${MAX_USAGE_LIMIT.toLocaleString("en-US")}, or empty for no limit`;
+
+/** Empty means no limit. Used both when a code is created and when it is edited. */
+export function parseUsageLimit(value) {
+  if (value === undefined || value === null || value === "") return { usageLimit: null };
+  const limit = Number(value);
+  if (typeof value === "boolean" || !Number.isInteger(limit) || limit < 1 || limit > MAX_USAGE_LIMIT) {
+    return { error: USAGE_LIMIT_MESSAGE };
+  }
+  return { usageLimit: limit };
 }
 
 export function promoStatus(code, now = Date.now()) {

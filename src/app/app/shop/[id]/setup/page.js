@@ -431,7 +431,11 @@ export default function SetupShopPage() {
                                 </div>
                             ) : (
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                                    <p className="text-sm font-medium text-white/55">Pick a theme from the store before your shop goes live.</p>
+                                    <p className="text-sm font-medium text-white/55">
+                                        {shop.onboarding_completed
+                                            ? "Your store is live with the default look. Pick a theme from the store to change it."
+                                            : "Pick a theme from the store before your shop goes live."}
+                                    </p>
                                     <Link href="/app/themes" className={primaryButton}>
                                         Open theme store
                                         <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
@@ -571,7 +575,7 @@ export default function SetupShopPage() {
             >
                 {productCount > 0 ? (
                     <>
-                        All <b className="text-white">{productCount}</b> product price{productCount === 1 ? "" : "s"} are converted from {shop?.currency} to {draft.currency} at today&apos;s exchange rate and rounded to cents. Players see the new prices right away. Past orders keep their original currency.
+                        All <b className="text-white">{productCount}</b> product price{productCount === 1 ? "" : "s"}, and any original prices, are converted from {shop?.currency} to {draft.currency} at today&apos;s exchange rate and rounded to {draft.currency === "JPY" ? "whole yen" : "cents"}. Players see the new prices right away. Past orders keep their original currency.
                     </>
                 ) : (
                     <>New products will be priced in {draft.currency}. Past orders keep their original currency.</>
