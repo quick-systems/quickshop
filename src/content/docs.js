@@ -57,6 +57,7 @@ export const DOCS = [
       { type: "p", text: "Commands can use variables. {player} becomes the buyer's nickname on your server. {product}, {price}, {currency}, {shop} and {order_id} are filled in when the order is placed, so they work with every plugin version. Type { in a command, or open Variables, to insert one. Under each command the editor shows how it will run. For example:" },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "note", text: "Leave out the leading slash: the console runs commands without one. {price} is the price of one unit in your store, before promo codes." },
+      { type: "p", text: "Optional extras: a description shown under the name, an original price shown crossed out for a sale, a limit per order (1 suits ranks a player only needs once), and Show in store. A hidden product stays in your dashboard but cannot be seen or bought, while vouchers for it still work. Duplicate copies a product with all of this." },
     ],
   },
   {

@@ -14,13 +14,41 @@ import { Skeleton } from "@/components/Skeleton";
 import CommandEditor, { commandRowsAction, createCommandRows, firstCommandProblem } from "@/components/dash/CommandEditor";
 import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, inputBase, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
-import { PRODUCT_LIMITS, checkProductAction, checkProductName, checkProductPrice } from "@/lib/product-input";
+import {
+    PRODUCT_LIMITS,
+    checkCompareAtPrice,
+    checkMaxPerOrder,
+    checkProductAction,
+    checkProductDescription,
+    checkProductName,
+    checkProductPrice,
+} from "@/lib/product-input";
 import { exampleValues } from "@/lib/product-commands";
 
-const EMPTY = { name: "", icon: "", price: "", categoryId: "" };
+const EMPTY = { name: "", icon: "", price: "", categoryId: "", description: "", compareAtPrice: "", maxPerOrder: "", hidden: false };
 
 function snapshot(form, commands) {
-    return JSON.stringify({ ...EMPTY, ...form, price: String(form?.price ?? ""), action: commandRowsAction(commands) });
+    return JSON.stringify({
+        ...EMPTY,
+        ...form,
+        price: String(form?.price ?? ""),
+        compareAtPrice: String(form?.compareAtPrice ?? ""),
+        maxPerOrder: String(form?.maxPerOrder ?? ""),
+        action: commandRowsAction(commands),
+    });
+}
+
+function formFields(product) {
+    return {
+        name: product.name ?? "",
+        icon: product.icon ?? "",
+        price: product.price ?? "",
+        categoryId: product.categoryId || "",
+        description: product.description ?? "",
+        compareAtPrice: product.compareAtPrice ?? "",
+        maxPerOrder: product.maxPerOrder ?? "",
+        hidden: product.hidden === true,
+    };
 }
 
 function copyName(name) {
@@ -89,12 +117,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
             if (!cats.error && Array.isArray(cats.categories)) setCategories(cats.categories);
             if (editing) {
                 if (!data.product) throw new Error("product");
-                const next = {
-                    name: data.product.name ?? "",
-                    icon: data.product.icon ?? "",
-                    price: data.product.price ?? "",
-                    categoryId: data.product.categoryId || "",
-                };
+                const next = formFields(data.product);
                 const rows = createCommandRows(data.product.action ?? "");
                 setForm(next);
                 setCommands(rows);
@@ -107,11 +130,11 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                 const original = copied?.product;
                 if (original && !copied.error) {
                     const categoryIds = Array.isArray(cats.categories) ? cats.categories.map((category) => category.id) : [];
+                    const fields = formFields(original);
                     setForm({
+                        ...fields,
                         name: copyName(original.name),
-                        icon: original.icon ?? "",
-                        price: original.price ?? "",
-                        categoryId: original.categoryId && categoryIds.includes(original.categoryId) ? original.categoryId : "",
+                        categoryId: fields.categoryId && categoryIds.includes(fields.categoryId) ? fields.categoryId : "",
                     });
                     setCommands(createCommandRows(original.action ?? ""));
                 }
@@ -146,6 +169,12 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
         else if (action.error) found.action = `${action.error}.`;
         const price = checkProductPrice(form.price);
         if (price.error) found.price = `${price.error}.`;
+        const description = checkProductDescription(form.description);
+        if (description.error) found.description = `${description.error}.`;
+        const compareAtPrice = checkCompareAtPrice(form.compareAtPrice, price.value);
+        if (compareAtPrice.error) found.compareAtPrice = `${compareAtPrice.error}.`;
+        const maxPerOrder = checkMaxPerOrder(form.maxPerOrder);
+        if (maxPerOrder.error) found.maxPerOrder = `${maxPerOrder.error}.`;
         setErrors(found);
         if (Object.keys(found).length) return;
 
@@ -155,7 +184,15 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
             const res = await fetch(editing ? `/api/products/${productId}` : `/api/shops/${shopId}/products`, {
                 method: editing ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(editing ? { ...form, action: action.value ?? "", currency: currency || "$" } : { ...form, action: action.value ?? "" }),
+                body: JSON.stringify({
+                    ...form,
+                    action: action.value ?? "",
+                    description: description.value ?? "",
+                    compareAtPrice: compareAtPrice.value,
+                    maxPerOrder: maxPerOrder.value,
+                    hidden: form.hidden === true,
+                    ...(editing ? { currency: currency || "$" } : {}),
+                }),
             });
             const data = await res.json();
             if (!data.error) {
@@ -176,6 +213,8 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
     const priceNumber = Number(form.price);
     const preview = currency && Number.isFinite(priceNumber) && priceNumber > 0 ? formatMoney(priceNumber, currency) : null;
     const examples = exampleValues({ product: form.name, price: form.price, currency, shop: shopName });
+    const compareNumber = Number(form.compareAtPrice);
+    const salePreview = preview && Number.isFinite(compareNumber) && compareNumber > priceNumber ? formatMoney(compareNumber, currency) : null;
 
     return (
         <main className={pageClass}>
@@ -222,6 +261,33 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                         className={`mt-3 ${inputBase} py-3 ${errors.name ? "border-red-500/50" : ""}`}
                                     />
                                     <FieldError id="name-error">{errors.name}</FieldError>
+                                </div>
+
+                                <div>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor="description" className="text-sm font-bold text-white">
+                                            Description <span className="font-medium text-white/35">(optional)</span>
+                                        </label>
+                                        <span className={`font-mono text-[11px] tabular-nums ${form.description.length > PRODUCT_LIMITS.description ? "text-red-400" : "text-white/35"}`}>
+                                            {form.description.length} / {PRODUCT_LIMITS.description}
+                                        </span>
+                                    </div>
+                                    <textarea
+                                        id="description"
+                                        name="description"
+                                        rows={3}
+                                        placeholder="Prefix, /fly and a starter kit every week."
+                                        value={form.description}
+                                        onChange={change}
+                                        maxLength={PRODUCT_LIMITS.description}
+                                        aria-invalid={Boolean(errors.description)}
+                                        aria-describedby={errors.description ? "description-error" : "description-help"}
+                                        className={`mt-3 ${inputBase} resize-y py-3 leading-6 ${errors.description ? "border-red-500/50" : ""}`}
+                                    />
+                                    <FieldError id="description-error">{errors.description}</FieldError>
+                                    {!errors.description && (
+                                        <p id="description-help" className="mt-2 text-xs font-medium text-white/35">Shown under the name on your store. Line breaks are kept.</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -292,9 +358,89 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                     <FieldError id="price-error">{errors.price}</FieldError>
                                     {!errors.price && (
                                         <p id="price-preview" className="mt-2 text-xs font-medium text-white/35" aria-live="polite">
-                                            {preview ? `Players pay ${preview}.` : "Use a dot for cents, for example 9.99."}
+                                            {preview ? (salePreview ? `Players pay ${preview}, shown next to ${salePreview} crossed out.` : `Players pay ${preview}.`) : "Use a dot for cents, for example 9.99."}
                                         </p>
                                     )}
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                                    <div>
+                                        <label htmlFor="compareAtPrice" className="text-sm font-bold text-white">
+                                            Original price <span className="font-medium text-white/35">(optional)</span>
+                                        </label>
+                                        <div className="mt-3 flex items-center gap-3">
+                                            <input
+                                                id="compareAtPrice"
+                                                type="number"
+                                                step="0.01"
+                                                min={PRODUCT_LIMITS.priceMin}
+                                                max={PRODUCT_LIMITS.priceMax}
+                                                inputMode="decimal"
+                                                name="compareAtPrice"
+                                                placeholder="14.99"
+                                                value={form.compareAtPrice}
+                                                onChange={change}
+                                                aria-invalid={Boolean(errors.compareAtPrice)}
+                                                aria-describedby={errors.compareAtPrice ? "compareAtPrice-error" : "compareAtPrice-help"}
+                                                className={`${inputBase} py-3 tabular-nums ${errors.compareAtPrice ? "border-red-500/50" : ""}`}
+                                            />
+                                            <span className="shrink-0 font-mono text-sm font-bold text-white/40">{currency || ""}</span>
+                                        </div>
+                                        <FieldError id="compareAtPrice-error">{errors.compareAtPrice}</FieldError>
+                                        {!errors.compareAtPrice && (
+                                            <p id="compareAtPrice-help" className="mt-2 text-xs font-medium text-white/35">Shown crossed out next to the price, for a sale.</p>
+                                        )}
+                                    </div>
+                                    <div>
+                                        <label htmlFor="maxPerOrder" className="text-sm font-bold text-white">
+                                            Limit per order <span className="font-medium text-white/35">(optional)</span>
+                                        </label>
+                                        <input
+                                            id="maxPerOrder"
+                                            type="number"
+                                            step="1"
+                                            min={1}
+                                            max={PRODUCT_LIMITS.maxPerOrder}
+                                            inputMode="numeric"
+                                            name="maxPerOrder"
+                                            placeholder="No limit"
+                                            value={form.maxPerOrder}
+                                            onChange={change}
+                                            aria-invalid={Boolean(errors.maxPerOrder)}
+                                            aria-describedby={errors.maxPerOrder ? "maxPerOrder-error" : "maxPerOrder-help"}
+                                            className={`mt-3 ${inputBase} py-3 tabular-nums ${errors.maxPerOrder ? "border-red-500/50" : ""}`}
+                                        />
+                                        <FieldError id="maxPerOrder-error">{errors.maxPerOrder}</FieldError>
+                                        {!errors.maxPerOrder && (
+                                            <p id="maxPerOrder-help" className="mt-2 text-xs font-medium text-white/35">Use 1 for ranks a player only needs once.</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                                    <div>
+                                        <p id="visible-label" className="text-sm font-bold text-white">Show in store</p>
+                                        <p id="visible-help" className="mt-1 text-xs font-medium text-white/40">
+                                            {form.hidden
+                                                ? "Hidden: players cannot see or buy it. Vouchers for it still work."
+                                                : "Players can see and buy it."}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={!form.hidden}
+                                        aria-labelledby="visible-label"
+                                        aria-describedby="visible-help"
+                                        onClick={() => setForm((prev) => ({ ...prev, hidden: !prev.hidden }))}
+                                        className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0d0f] ${
+                                            form.hidden ? "border-white/10 bg-white/5" : "border-purple-500/60 bg-purple"
+                                        }`}
+                                    >
+                                        <span
+                                            className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white transition-[left] duration-200 ${form.hidden ? "left-1" : "left-6"}`}
+                                        />
+                                    </button>
                                 </div>
                             </div>
 

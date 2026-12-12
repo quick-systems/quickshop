@@ -1,8 +1,9 @@
 import { normaliseCommand } from "@/lib/product-commands";
 
-export const PRODUCT_LIMITS = { name: 80, action: 1000, commands: 20, icon: 2048, priceMin: 0.01, priceMax: 100000 };
+export const PRODUCT_LIMITS = { name: 80, action: 1000, commands: 20, icon: 2048, priceMin: 0.01, priceMax: 100000, description: 500, maxPerOrder: 64 };
 
 const CONTROL = /[\u0000-\u001f\u007f]/;
+const CONTROL_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
 
 export const PRODUCT_MESSAGES = {
   name: "Give the product a name",
@@ -12,6 +13,11 @@ export const PRODUCT_MESSAGES = {
   actionCharacters: "Remove tabs and other special characters from the commands",
   icon: "The image link is not valid",
   price: `Enter a price between ${PRODUCT_LIMITS.priceMin} and ${PRODUCT_LIMITS.priceMax}`,
+  description: `Keep the description to ${PRODUCT_LIMITS.description} characters`,
+  compareAtPrice: "The original price has to be higher than the price",
+  compareAtRange: `Enter an original price up to ${PRODUCT_LIMITS.priceMax}, or leave it empty`,
+  hidden: "Visibility has to be on or off",
+  maxPerOrder: `Enter a limit from 1 to ${PRODUCT_LIMITS.maxPerOrder}, or leave it empty`,
 };
 
 export function checkProductName(value) {
@@ -62,4 +68,44 @@ export function checkProductPrice(value) {
   const rounded = Math.round(price * 100) / 100;
   if (rounded < PRODUCT_LIMITS.priceMin || rounded > PRODUCT_LIMITS.priceMax) return { error: PRODUCT_MESSAGES.price };
   return { value: rounded };
+}
+
+export function checkProductDescription(value) {
+  if (value === null || value === undefined || value === "") return { value: null };
+  if (typeof value !== "string") return { error: PRODUCT_MESSAGES.description };
+  const description = value
+    .replace(/\t/g, " ")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  if (description.length > PRODUCT_LIMITS.description || CONTROL_EXCEPT_NEWLINE.test(description)) return { error: PRODUCT_MESSAGES.description };
+  return { value: description || null };
+}
+
+/** The crossed out "was" price. Empty clears it; it must stay above the price it sits next to. */
+export function checkCompareAtPrice(value, price) {
+  if (value === null || value === undefined || value === "" || (typeof value === "string" && !value.trim())) return { value: null };
+  if (typeof value === "boolean") return { error: PRODUCT_MESSAGES.compareAtRange };
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return { error: PRODUCT_MESSAGES.compareAtRange };
+  const rounded = Math.round(amount * 100) / 100;
+  if (rounded < PRODUCT_LIMITS.priceMin || rounded > PRODUCT_LIMITS.priceMax) return { error: PRODUCT_MESSAGES.compareAtRange };
+  if (price !== undefined && price !== null && rounded <= Number(price)) return { error: PRODUCT_MESSAGES.compareAtPrice };
+  return { value: rounded };
+}
+
+export function checkProductHidden(value) {
+  if (typeof value !== "boolean") return { error: PRODUCT_MESSAGES.hidden };
+  return { value };
+}
+
+export function checkMaxPerOrder(value) {
+  if (value === null || value === undefined || value === "" || (typeof value === "string" && !value.trim())) return { value: null };
+  if (typeof value === "boolean") return { error: PRODUCT_MESSAGES.maxPerOrder };
+  const limit = Number(value);
+  if (!Number.isInteger(limit) || limit < 1 || limit > PRODUCT_LIMITS.maxPerOrder) return { error: PRODUCT_MESSAGES.maxPerOrder };
+  return { value: limit };
 }
