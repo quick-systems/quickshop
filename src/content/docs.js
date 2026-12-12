@@ -1,13 +1,39 @@
+import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/config";
+import { CURRENCIES } from "@/lib/currencies";
+import { LOCALES } from "@/lib/locales";
+import { MOTD_LIMITS } from "@/lib/motd";
+import { formatPlanPrice } from "@/lib/plan-view";
+import { COMMAND_PRESETS, COMMAND_VARIABLES } from "@/lib/product-commands";
+import { PRODUCT_LIMITS } from "@/lib/product-input";
+import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
+import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
+import { MAX_PALETTES } from "@/lib/theme-contract";
+
+// Seller documentation for /docs. Numbers the code enforces are read from the
+// code, so the docs cannot drift from what the dashboard accepts.
+//
+// Block types: p, note, code, steps (numbered), list (bullets), heading and
+// table ({ columns, rows }). Each article opens at /docs#<slug>.
+
+const FEE = `${PLATFORM_FEE_PERCENT}%`;
+const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
+const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currency.label})`).join(", ");
+const LANGUAGE_LIST = LOCALES.map((locale) => locale.english).join(", ");
+const MAX_USES = MAX_USAGE_LIMIT.toLocaleString("en-US");
+
 export const DOCS = [
+  // ---------------------------------------------------------------- Getting started
   {
     section: "Getting started",
     slug: "introduction",
     title: "Introduction",
     summary: "What quickshop is and how selling works.",
     blocks: [
-      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft is supported today, with more games coming." },
-      { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. quickshop takes a small percentage of each sale." },
-      { type: "note", text: "You will need a Discord account to sign in, a Stripe account that can accept payments in your country, and a server you control." },
+      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft Java Edition servers and BungeeCord or Waterfall networks are supported today, with more games coming." },
+      { type: "p", text: "There are three parts. The dashboard is where you set up shops, products and payments. Your store page is where players buy. The quickshop plugin on your server picks up paid orders and runs their commands in the console." },
+      { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. Start free. Go Pro for 0% fees." },
+      { type: "note", text: "You will need a Discord account to sign in, a Stripe account that can accept payments in your country, and a Minecraft server where you can install plugins." },
+      { type: "p", text: "New here? Read Create a shop, Connect Stripe and Go live checklist in that order. Troubleshooting lists the common error messages and what to do about each." },
     ],
   },
   {
@@ -16,131 +42,126 @@ export const DOCS = [
     title: "Create a shop",
     summary: "Open your first shop in a minute.",
     blocks: [
-      { type: "p", text: "Sign in with Discord, then open the dashboard and create a shop." },
+      { type: "p", text: "Sign in with Discord, open the dashboard and click New shop. A guided setup asks for five things, with a live preview of your store beside it:" },
       {
-        type: "steps",
-        items: [
-          "Open the dashboard and click New shop.",
-          "Give the shop a name your players will recognise.",
-          "Pick the currency you want to charge in. You can change it later.",
+        type: "table",
+        columns: ["Step", "What to choose"],
+        rows: [
+          ["Name", `What players see in your store header, up to ${MAX_SHOP_NAME} characters.`],
+          ["Game", "Minecraft. More games are coming later."],
+          ["Currency", "The currency players pay in. Products are priced in it and Stripe charges in it. See Currencies and languages."],
+          ["Language", "The language of your store, cart, messages and Stripe checkout. It starts as your browser's language, and picking a currency such as PLN or JPY suggests the matching language until you choose one yourself."],
+          ["Review", "Check everything and click Create shop. Edit jumps back to any step."],
         ],
       },
-      { type: "p", text: "You can run more than one shop from the same account - one per server, for example." },
+      { type: "p", text: "You can change the name, currency and language later in the shop's Settings." },
+      { type: "heading", text: "After you create it" },
+      { type: "p", text: "You land on the shop's page. It shows the total earned, a sales chart, takings for the last 24 hours, 7 days and 30 days, and a Manage grid: Products, Server modes, Promo codes, Vouchers, Orders, Team, MOTD and Settings. Edit opens Settings and View opens your store page in a new tab." },
+      { type: "note", text: "A new shop is not open yet. Its store page answers \"not found\" and checkout is refused until you install a theme - the Finish setting up your shop banner leads there. See Go live checklist." },
+      { type: "heading", text: "How many shops" },
+      { type: "p", text: `The Basic plan includes up to ${MAX_SHOPS_BASIC} shops you own; Pro has no limit. Shops other people share with you do not count. One shop per server or network is the usual setup.` },
+      { type: "p", text: "If quickshop asks you to accept the current terms first, read the listed documents, tick the box and continue. Reading, exporting your data and deleting your account never need this." },
     ],
   },
   {
     section: "Getting started",
     slug: "connect-stripe",
     title: "Connect Stripe",
-    summary: "Set up payouts before you sell.",
+    summary: "Set up payments before you sell.",
     blocks: [
-      { type: "p", text: "Open Payments in the dashboard and connect a Stripe account. Nothing can be sold until this is done, because payments go straight to your account." },
-      { type: "note", text: "quickshop never sees your card details or Stripe API keys. Onboarding happens on Stripe, and you connect your own account." },
-      { type: "p", text: "If Stripe shows your account as in review after you finish, that is Stripe checking your details, not something you need to fix. It usually clears within a day." },
+      { type: "p", text: "Open Wallet in the dashboard menu and click Connect Stripe. Stripe asks for your business and bank details on its own pages, then sends you back. Nothing can be sold until this is done, because payments go straight to your account." },
+      {
+        type: "table",
+        columns: ["Status", "What it means"],
+        rows: [
+          ["Not connected", "No Stripe account yet. Click Connect Stripe."],
+          ["Setup unfinished", "Stripe still needs details. Click Finish Stripe setup; the page says how many items Stripe is waiting for."],
+          ["In review", "Your details are in and Stripe is checking them. It usually clears within a day with nothing more for you to do. A test mode account can stay here until it is switched to live."],
+          ["Connected", "Ready to sell. The page shows your country and payout currency."],
+        ],
+      },
+      { type: "p", text: "The checklist under the status tracks Business details sent, Card payments enabled and Payouts to your bank enabled. Stripe dashboard opens your own Stripe account, where you see payments, refunds, disputes and payouts." },
+      { type: "note", text: "quickshop never sees your card details or Stripe API keys. One Stripe account serves every shop you own. Shops you only help run as a team member are paid into their owner's Stripe account, not yours." },
     ],
   },
   {
-    section: "Selling",
-    slug: "add-products",
-    title: "Add products",
-    summary: "Create the items players can buy.",
+    section: "Getting started",
+    slug: "go-live",
+    title: "Go live checklist",
+    summary: "Everything a shop needs before players can buy.",
     blocks: [
-      { type: "p", text: "In a shop, open Products and add an item. Each product has a name, a price, and the commands your server runs to deliver it." },
       {
         type: "steps",
         items: [
-          "Name - what the player sees, e.g. \"VIP rank\".",
-          "Price - in your shop's currency.",
-          "Commands - up to 20 console commands that deliver the purchase. They run top to bottom, once for every unit bought. Presets cover common ones such as LuckPerms ranks, items, crate keys and money.",
+          "Stripe shows Connected on the Wallet page.",
+          "The shop has a theme. Open Themes, pick one and install it on the shop - this is what opens the store.",
+          "At least one product with its commands, with Show in store switched on.",
+          "The plugin is installed, the shop ID and an API key are in its config, and /quickshop test answers \"Connected to the API successfully.\"",
+          "The shop's Settings show Plugin connected under Connecting your server.",
+          "Do a test delivery: generate one voucher, redeem it on your store page with your own username, and watch the commands run. It costs nothing and appears in Orders as a free order.",
         ],
       },
-      { type: "p", text: "Commands can use variables. {player} becomes the buyer's nickname on your server. {product}, {price}, {currency}, {shop} and {order_id} are filled in when the order is placed, so they work with every plugin version. Type { in a command, or open Variables, to insert one. Under each command the editor shows how it will run. For example:" },
-      { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
-      { type: "note", text: "Leave out the leading slash: the console runs commands without one. {price} is the price of one unit in your store, before promo codes." },
-      { type: "p", text: "Optional extras: a description shown under the name, an original price shown crossed out for a sale, a limit per order (1 suits ranks a player only needs once), and Show in store. A hidden product stays in your dashboard but cannot be seen or bought, while vouchers for it still work. Duplicate copies a product with all of this." },
+      { type: "p", text: "Then share the link from View on the shop page: https://quickshop.kotelek.dev/shop/<your shop ID>. Link previews on Discord and elsewhere show your logo and shop name." },
     ],
   },
+
+  // ---------------------------------------------------------------- Your shop
   {
-    section: "Selling",
-    slug: "promo-codes",
-    title: "Promo codes",
-    summary: "Give discounts with codes.",
+    section: "Your shop",
+    slug: "shop-settings",
+    title: "Shop settings",
+    summary: "Every option on the Settings page.",
     blocks: [
-      { type: "p", text: "Each shop can have promo codes with a percentage discount. Open Promo codes in the shop, set a code and a discount, and optionally a usage limit." },
-      { type: "p", text: "Players enter the code at checkout and the discount is applied before payment." },
-    ],
-  },
-  {
-    section: "Selling",
-    slug: "themes",
-    title: "Themes",
-    summary: "Change how your storefront looks.",
-    blocks: [
-      { type: "p", text: "Open Themes to browse available storefront themes and install one on a shop. Some themes are Pro only." },
-      { type: "note", text: "Choosing a theme is the final step of setting up a shop - a shop is not live until it has one." },
-    ],
-  },
-  {
-    section: "The plugin",
-    slug: "install-plugin",
-    title: "Install the plugin",
-    summary: "Connect your server to quickshop.",
-    blocks: [
-      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders, and runs their commands. Download the latest release, drop it in your plugins folder, and restart the server." },
+      { type: "p", text: "Open a shop and click Settings (or Edit). Changes collect in a bar at the bottom of the screen: Save changes (or Ctrl+S / Cmd+S) saves them, Discard throws them away, and leaving the page asks before dropping unsaved changes." },
       {
-        type: "steps",
-        items: [
-          "Create an API credential on the shop's setup page (it works only for that shop) or on your Account page (it works for every shop you manage), and copy it right away.",
-          "Copy the shop ID from the shop's page.",
-          "Paste both into the plugin config file.",
-          "Restart the server.",
-          "Run /quickshop test in game to check the connection.",
+        type: "table",
+        columns: ["Option", "What it does", "Limits"],
+        rows: [
+          ["Shop name", "Shown in your store header and link previews.", `Up to ${MAX_SHOP_NAME} characters.`],
+          ["Logo", "Shown in your store header and on link previews.", "PNG, JPG, WEBP or GIF, up to 2 MB."],
+          ["Currency", "What players pay in. Saving a new one converts every product price, see below.", `One of the ${CURRENCIES.length} supported currencies.`],
+          ["Store language", "Players see the store, cart and Stripe checkout in this language. Product names and descriptions stay as you write them.", `One of the ${LOCALES.length} supported languages.`],
+          ["Network address", "The public address players join, for example play.example.net. Your store shows a live player count and a Copy IP button. Leave it blank to hide both.", `Up to ${MAX_NETWORK_ADDRESS} characters.`],
         ],
       },
-      { type: "p", text: "/quickshop test asks quickshop whether your apiKey and shopId are a valid pair and replies in chat. It needs the quickshop.test permission, which operators have by default. If it fails, the three values to check are apiKey, shopId and apiBaseUrl." },
-      { type: "p", text: "Your Account page and the shop's setup page also show when each key was last used, so you can confirm the plugin connected without being in game. A key that still reads \"Never used\" has never reached quickshop." },
-      { type: "note", text: "Keep your API credential secret. quickshop stores only a fingerprint of it, so the full key is shown once, when you create it. If you lose it, delete it on your Account page and create a new one." },
-    ],
-  },
-  {
-    section: "The plugin",
-    slug: "delivery",
-    title: "How delivery works",
-    summary: "What happens after a purchase.",
-    blocks: [
-      { type: "p", text: "When a player pays, quickshop records the order. The plugin claims undelivered orders for your shop, runs each product's action on the server, and marks the order delivered so it never runs twice." },
-      { type: "p", text: "If your server is offline when someone buys, the order waits. It is delivered the next time the plugin polls." },
-      { type: "p", text: "Each claim carries a claim token that the plugin saves before it asks. quickshop stores the token with the delivered order, so if the answer gets lost on the way, the plugin asks again with the same token and still runs the order exactly once. Another server, or a claim without the token, is told the order was already delivered." },
-      { type: "note", text: "The plugin reads orders in pages of up to 50 and at most 512 KiB. An order too large for one page is listed without its commands and is never claimed by the plugin, so deliver it by hand. The orders behind it are delivered as usual." },
-    ],
-  },
-  {
-    section: "The plugin",
-    slug: "server-modes",
-    title: "Server modes & networks",
-    summary: "Route orders across a BungeeCord/Waterfall network.",
-    blocks: [
-      { type: "p", text: "Running a proxy network (BungeeCord or Waterfall) with several backend servers - SkyBlock, BedWars and so on? Open Modes in the shop and add a mode for each. Give it a name, a logo, and the internal address of that backend server." },
-      { type: "p", text: "Assign each product to a mode with its Server mode field. When a player buys, the order is routed to that mode's server, so a SkyBlock rank runs on the SkyBlock server and nowhere else. Shoppers pick a mode on your store page before they browse." },
+      { type: "heading", text: "Changing the currency" },
+      { type: "p", text: "Saving a new currency asks you to confirm, then converts every product price and every original (crossed out) price at today's exchange rate, rounded to cents (whole yen for JPY). Players see the new prices right away. Past orders keep their original currency. Promo codes are percentages, so they need no change." },
+      { type: "note", text: "If today's exchange rate cannot be loaded, nothing is saved and you see \"Today's exchange rate could not be loaded, so nothing was changed.\" Try again a few minutes later." },
+      { type: "heading", text: "Theme" },
+      { type: "p", text: "The Theme panel shows the installed theme. If it has more than one color palette, the owner can switch palettes here and the store uses the new colors at once. Change theme opens the theme store. See Themes." },
+      { type: "heading", text: "Connecting your server" },
+      { type: "p", text: "This panel walks through the plugin setup: Create a key for this shop, Copy ID, paste both into the plugin config, then run /quickshop test. The status underneath updates once the plugin reaches quickshop. See Install the plugin." },
+      { type: "heading", text: "Deleting a shop" },
+      { type: "p", text: "Only the owner sees the Danger zone. Delete shop permanently removes the shop with every product, server mode, promo code, voucher, order and uploaded image. Request your data on the Account page first if you want to keep the order history. The delete is refused while:" },
       {
-        type: "steps",
+        type: "list",
         items: [
-          "Open Modes and add one mode per backend server, each with its internal address (for example 10.0.0.5:25565).",
-          "Install the plugin on every backend server.",
-          "In each server's config, set serverInternalIp to that server's internal address - it must match the mode exactly.",
-          "Set each product's Server mode to the mode it belongs to.",
+          "an order has an open Stripe dispute - wait until Stripe closes it;",
+          "a paid order from the last 120 days is neither delivered nor refunded - deliver or refund it first;",
+          "a Stripe checkout of the shop is still open or waiting for a delayed payment such as a bank transfer - wait until it is paid or expires (checkouts expire after about 30 minutes).",
         ],
       },
-      { type: "note", text: "A single server needs none of this - leave Modes empty and serverInternalIp blank, and every order is delivered on that one server." },
     ],
   },
   {
-    section: "The plugin",
-    slug: "player-count",
-    title: "Live player count",
-    summary: "Show how many players are online.",
+    section: "Your shop",
+    slug: "currencies-languages",
+    title: "Currencies and languages",
+    summary: "What players are charged in and what they read.",
     blocks: [
-      { type: "p", text: "In a shop's Settings, set the Network address - the public address players join (your proxy, for example play.yourserver.net). Your store page then shows a live player count and a copy-the-address button, refreshed automatically. Leave it blank to hide both." },
+      { type: "heading", text: "Currencies" },
+      { type: "p", text: `A shop has one currency: ${CURRENCY_LIST}. Players always pay in it - there is no currency switcher on the store. If it differs from your payout currency, Stripe converts it.` },
+      {
+        type: "list",
+        items: [
+          "Every paid order must total at least 2.00 in the shop's currency after promo codes; players see \"Minimum order value is 2.00\" otherwise. A free order (a 100% code or a voucher) has no minimum.",
+          "JPY has no decimals: prices are charged in whole yen.",
+          "Stripe has its own minimum charge per currency. An order below it is refused by Stripe and the buyer sees \"Could not start checkout\".",
+        ],
+      },
+      { type: "heading", text: "Languages" },
+      { type: "p", text: `The store speaks the language set in Settings: ${LANGUAGE_LIST}. Players cannot switch it.` },
+      { type: "p", text: "Translated: buttons, cart, messages and errors, and the Stripe checkout page (Ukrainian uses Stripe's automatic language). Not translated: anything you type (shop name, products, server modes, MOTD), receipt emails and link previews. Legal pages exist in English and Polish; the other languages link to the English ones." },
     ],
   },
   {
@@ -149,29 +170,622 @@ export const DOCS = [
     title: "Invite people to your shop",
     summary: "Let staff manage a shop without sharing your login.",
     blocks: [
-      { type: "p", text: "Open a shop and click Team to invite someone to help run it. Invite them by email address, or by their Discord username - the @handle they sign in with, not their display name." },
+      { type: "p", text: "Open a shop and click Team (in the shop menu or the Manage grid) to invite someone to help run it. Invite them by email address, or by their Discord username - the @handle they sign in with, not their display name." },
       {
         type: "steps",
         items: [
           "Open the shop, then Team.",
           "Type their email address or Discord username and click Invite.",
-          "They get an email with a link. If we have no address for them, the link is copied to your clipboard so you can send it yourself.",
-          "They sign in with Discord and accept. The shop then appears in their dashboard, marked as shared.",
+          "They get an email with a link. If there is no address to email, the link is copied to your clipboard so you can send it yourself. Pending invitations lists every link with a copy button.",
+          "They sign in with Discord and accept. The shop then appears in their dashboard, marked Shared with you.",
         ],
       },
-      { type: "p", text: "Everyone on the team manages the whole shop: products, server modes, promo codes, vouchers, orders and refunds. An API credential they create works for this shop too, so they can run the plugin on their own server." },
-      { type: "note", text: "Only you can delete the shop, change who is on the team, or see anything about your account - your plan, your other shops and your Stripe payouts stay yours. Remove someone from the Team page and their access ends immediately." },
+      { type: "p", text: "An invitation works only for the person it names: an email invitation for the Discord account with that email, a username invitation for the account with that Discord username. It is valid for 7 days, until it is used, or until you revoke it. You can send up to 20 invitations an hour." },
+      { type: "p", text: "Everyone on the team manages the whole shop: products, server modes, promo codes, vouchers, MOTD, orders and refunds. An API key they create works for this shop too, so they can run the plugin on their own server." },
+      { type: "note", text: "Only you, the owner, can delete the shop, change its theme or palette, and invite or remove people - your plan, your other shops and your Stripe payouts stay yours. Remove someone from the Team page and their access, including their API keys for this shop, ends immediately. A team member can also leave a shop on their own." },
+      { type: "heading", text: "When an invitation is refused" },
+      {
+        type: "table",
+        columns: ["Message", "What to do"],
+        rows: [
+          ["This invitation was sent to ...", "They are signed in with a different Discord account. Sign in with the invited one."],
+          ["Sign out and sign in with Discord again ...", "quickshop could not read their current Discord username. Signing in again refreshes it."],
+          ["More than one account matches this Discord username", "Invite them by email instead."],
+          ["This invitation is no longer valid", "It expired, was used or was revoked. Send a new one."],
+        ],
+      },
     ],
   },
   {
-    section: "Money",
+    section: "Your shop",
+    slug: "motd",
+    title: "Message of the day",
+    summary: "Put news and links at the top of your store.",
+    blocks: [
+      { type: "p", text: "Open a shop and click MOTD. Switch on Show on my store, fill in what you need and save (Ctrl+S / Cmd+S). The preview shows it on desktop and mobile. Nothing shows while the switch is off or every field is empty." },
+      {
+        type: "table",
+        columns: ["Field", "What it is", "Limit"],
+        rows: [
+          ["Highlight", "A short banner line with a tone: Info, Success, Warning or Danger.", `${MOTD_LIMITS.highlight} characters`],
+          ["Title", "A heading, one line.", `${MOTD_LIMITS.title} characters`],
+          ["Message", "The main text. Supports **bold**, *italic*, [label](https://example.com) and line breaks; everything else shows as plain text.", `${MOTD_LIMITS.body} characters`],
+          ["Notice", "A smaller note, for example maintenance times. Supports bold, italic and links.", `${MOTD_LIMITS.notice} characters`],
+          ["Links", "Buttons such as Discord or Rules.", `Up to ${MOTD_LIMITS.links}, labels up to ${MOTD_LIMITS.linkLabel} characters`],
+        ],
+      },
+      { type: "note", text: "Only https:// links are accepted, without a username or password in them. Where the MOTD sits on the page depends on your theme." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- Selling
+  {
+    section: "Selling",
+    slug: "add-products",
+    title: "Add products",
+    summary: "Create the items players can buy.",
+    blocks: [
+      { type: "p", text: "In a shop, open Products and click Add a product. A product needs a name, a price and, usually, the commands that deliver it. There is no limit on the number of products." },
+      {
+        type: "table",
+        columns: ["Field", "What it does", "Limits"],
+        rows: [
+          ["Name", "What the player sees, e.g. \"VIP rank\".", `Required, up to ${PRODUCT_LIMITS.name} characters.`],
+          ["Description", "Shown under the name on your store. Line breaks are kept.", `Optional, up to ${PRODUCT_LIMITS.description} characters.`],
+          ["Product image", "Shown next to the product on your store page.", "Optional. PNG, JPG, WEBP or GIF, up to 2 MB."],
+          ["Server mode", "Shown once the shop has server modes. Orders go to the server of this mode. The default is No specific mode, shows in All.", "See Server modes and networks."],
+          ["Commands", "Console commands that deliver the purchase. See Commands and variables.", `Up to ${PRODUCT_LIMITS.commands} commands, ${PRODUCT_LIMITS.action} characters in total.`],
+          ["Price", "The price of one unit in your shop's currency. Use a dot for cents, e.g. 9.99.", `${PRODUCT_LIMITS.priceMin} to ${PRODUCT_LIMITS.priceMax}.`],
+          ["Original price", "Shown crossed out next to the price, for a sale.", "Optional, must be higher than the price."],
+          ["Limit per order", "The most units of this product one order can hold. Use 1 for ranks a player only needs once.", `Optional, 1 to ${PRODUCT_LIMITS.maxPerOrder}. Empty allows up to 64.`],
+          ["Show in store", "Off hides the product: players cannot see or buy it, but its vouchers still work.", "On by default."],
+        ],
+      },
+      { type: "p", text: "A product without commands can be sold, but delivering it does nothing on the server - use that only for something you hand out yourself." },
+      { type: "heading", text: "Managing products" },
+      {
+        type: "list",
+        items: [
+          "The Products page shows every product with its price, sale price, first command and badges for Hidden and Max (the limit per order). Search finds products by name or command.",
+          "Edit opens the form. Duplicate, at the top of the form, opens a copy with every field filled in and \" (copy)\" added to the name; it is created only when you save it.",
+          "Price changes reach the store at once. A player who already has the item in the cart is charged the new price on Stripe's page.",
+          "Hiding or deleting a product takes it off sale right away. A player with it in the cart is told \"No longer available and removed from your cart\" and can check out the rest.",
+          "Deleting a product also deletes its vouchers. Orders already placed are kept, and undelivered ones are still delivered with the commands they were bought with.",
+        ],
+      },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "commands",
+    title: "Commands and variables",
+    summary: "What runs on your server when an order is delivered.",
+    blocks: [
+      { type: "p", text: `A product holds up to ${PRODUCT_LIMITS.commands} console commands. They run top to bottom in your server console, once for every unit bought: a cart with 3 crate keys runs the key command 3 times. Leave out the leading slash - the editor flags it and offers to remove it.` },
+      { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
+      { type: "heading", text: "Variables" },
+      { type: "p", text: "Type { in a command, or open Variables, to insert one. Under each command the editor shows how it will run with example values." },
+      {
+        type: "table",
+        columns: ["Variable", "Becomes", "Example"],
+        rows: COMMAND_VARIABLES.map((variable) => [`{${variable.name}}`, variable.description, variable.example]),
+      },
+      { type: "p", text: "{player} is filled in by the plugin on your server; {{player}} and %player% work too. The others are filled in by quickshop when the order is placed, so they work with every plugin version. {price} has two decimals (none for JPY). Anything else in braces is sent exactly as written, and the editor warns you about it." },
+      { type: "heading", text: "Presets" },
+      { type: "p", text: "Presets insert a ready command with the part you usually change already selected, so typing replaces it. They need the plugin named next to them on your server." },
+      {
+        type: "table",
+        columns: ["Preset", "Plugin", "Command"],
+        rows: COMMAND_PRESETS.map((preset) => [preset.label, preset.plugin, preset.command]),
+      },
+      { type: "heading", text: "Editor keys" },
+      {
+        type: "list",
+        items: [
+          "Enter adds a new command below, splitting the line at the cursor. Backspace in an empty command removes it.",
+          "Alt+Up and Alt+Down move a command; the arrow buttons do the same.",
+          "Pasting several lines creates one command per line.",
+          "Ctrl+Enter or Cmd+Enter saves the product.",
+          "Tabs and other control characters are refused.",
+        ],
+      },
+      { type: "note", text: "Commands are copied into each order when it is placed. Editing a product later does not change orders that are already waiting for delivery." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "promo-codes",
+    title: "Promo codes",
+    summary: "Give discounts with codes.",
+    blocks: [
+      { type: "p", text: "Open Promo codes in the shop. Fill in Code, Discount % and, if you want, Max uses, then create it. It works in your store right away." },
+      {
+        type: "table",
+        columns: ["Field", "Rules"],
+        rows: [
+          ["Code", `Up to ${MAX_CODE_LENGTH} characters, no spaces, unique within the shop. Saved in capitals; players can type it in any case.`],
+          ["Discount %", "A whole number from 1 to 100."],
+          ["Max uses", `Empty means unlimited, otherwise 1 to ${MAX_USES}. A use is counted when an order is paid.`],
+        ],
+      },
+      { type: "p", text: "Each code shows Active or Used up and a usage bar. Edit changes the discount and max uses; delete stops the code at once. Codes have no end date - delete one when the promotion ends." },
+      { type: "heading", text: "At checkout" },
+      {
+        type: "list",
+        items: [
+          "Players type the code into Promo code (optional) in the cart. The discount shows on Stripe's payment page.",
+          "The percentage comes off every product in the cart, rounded per unit. A code cannot be limited to certain products.",
+          "A 100% code makes the order free: it skips Stripe, has no minimum and goes straight to delivery.",
+          "Otherwise the total after the discount must still be at least 2.00.",
+        ],
+      },
+      { type: "heading", text: "Codes with max uses" },
+      { type: "p", text: "When a player starts a checkout with a limited code, one use is held for them for about 30 minutes, so a code is never used more often than its limit. An abandoned checkout hands the use back when Stripe expires it. One buyer can hold one use at a time (two for codes with 20 or more uses); a second attempt sees \"You already have a checkout open with this code.\" Checkouts with a limited code only offer payment methods that confirm at once, not bank transfers or vouchers that take days." },
+      { type: "note", text: "So a 1-use code can read as used up for up to half an hour while someone sits on Stripe's page without paying." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "vouchers",
+    title: "Vouchers",
+    summary: "One time codes that grant a product for free.",
+    blocks: [
+      { type: "p", text: "A voucher is a single-use code that gives one unit of a product for free. Use them for giveaways, events and support." },
+      {
+        type: "steps",
+        items: [
+          "Open Vouchers in the shop. The shop needs at least one product.",
+          "Pick a Product and How many, up to 50 at a time, and click Generate.",
+          "Copy a code, or copy all the new codes at once, and hand them out. Codes look like VCH-1A2B3C4D5E6F.",
+        ],
+      },
+      { type: "p", text: "Players redeem them on your store page: Redeem a voucher, then the code and their in-game username. No payment is needed. quickshop records a free order and the plugin delivers it like any other, running the product's commands once." },
+      {
+        type: "list",
+        items: [
+          "Each code works once. The list shows Ready, or Redeemed and by whom; filter by All, Not redeemed or Redeemed.",
+          "Vouchers work for hidden products too, so reward-only items can stay out of the store.",
+          "Deleting a voucher stops it at once. Deleting its product deletes the product's vouchers.",
+          "The shop must be open (it needs a theme) for vouchers to be redeemed.",
+        ],
+      },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "storefront",
+    title: "Your store page",
+    summary: "What players see and do on your store.",
+    blocks: [
+      { type: "p", text: "Your store lives at /shop/<your shop ID>. Its layout comes from your theme. The sections are the tagline, the server address with the player count, your MOTD, the products (with server mode navigation when you use modes) and top buyers." },
+      { type: "heading", text: "Buying" },
+      {
+        type: "steps",
+        items: [
+          "The player adds products to the cart. The + button stops at a product's Limit per order.",
+          "In the cart they enter their in-game username and, if they have one, a promo code, then click Checkout.",
+          "They pay on Stripe's checkout page, in your store's language and currency.",
+          "Back on your store they see \"Checkout complete. Your items will be delivered in-game after payment is confirmed.\" The order is recorded when Stripe confirms the payment, even if they close the tab.",
+          "The plugin delivers it on your server, and quickshop emails the buyer a receipt.",
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "Usernames must be 3 to 16 letters, digits or underscores - Java Edition names. Bedrock names with spaces or a leading dot are refused.",
+          "One order can hold up to 20 different products and 64 of each.",
+          "The cart lives in the open page only; reloading the page empties it.",
+          "When you use server modes, one order cannot mix products of modes with different server addresses. The player sees \"Your cart has items that are delivered on different servers\" and checks out each server's items separately.",
+          "Payments that take days to confirm, such as bank debits, are delivered when Stripe confirms them.",
+        ],
+      },
+      { type: "heading", text: "Top buyers" },
+      { type: "p", text: "Top buyers shows the five players who spent the most in your store, with their skins and totals in your shop's currency. Refunded orders do not count. Whether the section shows depends on your theme." },
+      { type: "heading", text: "Small print" },
+      { type: "p", text: "Every store footer says \"Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.\" and links to the Terms, Privacy and Cookies pages. Next to the checkout button players are told they are buying from you, the shop owner, and that quickshop runs the checkout." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "themes",
+    title: "Themes",
+    summary: "Change how your storefront looks.",
+    blocks: [
+      { type: "p", text: "Open Themes in the dashboard menu to browse the theme store. Search by name, author, style or tag, filter by All, Free, Pro, In use or a tag, and sort by Recommended, Name A to Z or Newest version." },
+      { type: "p", text: "Open a theme to see its screenshots, a live preview and Compare side by side. Under Install on a shop, pick the shop and, if the theme has them, a color palette, then confirm. Your store switches right away; products, orders and settings stay the same." },
+      {
+        type: "list",
+        items: [
+          "Installing the first theme is what opens a new shop to players.",
+          "Only the shop owner can install a theme or change the palette. Team members can preview but not install.",
+          `A palette is an alternative color set for the same layout. A theme has its default palette and up to ${MAX_PALETTES} more. Switch palettes any time in the shop's Settings.`,
+          "Themes marked Pro need the Pro plan on the shop owner's account. Basic accounts can still preview them.",
+          "A Retired theme keeps working where it is installed, but once you switch away you cannot switch back.",
+        ],
+      },
+      { type: "note", text: "If a shop loses its theme - the owner leaves Pro while using a Pro theme, or a theme is removed from the store - the shop stays open with the default look. Install another theme whenever you like." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "theme-editor",
+    title: "Design your own theme",
+    summary: "Build a theme and submit it to the theme store.",
+    blocks: [
+      { type: "p", text: "Click Design your own in the theme store. Drafts are private to you and never change a live shop; you can keep up to 20. Start from Blank or from an existing theme (Pro themes can be a starting point on Pro)." },
+      { type: "p", text: "The editor groups every option: Details (name, slug, description, version, tags), Colors, Palettes, Typography, Layout (header, hero, product layout and columns, section order), Components (buttons, inputs, cards, corners, motion), Responsive and Custom CSS. The preview beside it uses sample products at desktop, tablet and mobile widths. Changes save on their own, Ctrl+S / Cmd+S saves at once, and Reset to base starts over from the theme you began with." },
+      { type: "heading", text: "Custom CSS rules" },
+      {
+        type: "list",
+        items: [
+          "Every selector starts with .qs-store and uses the store's own classes. No ids, no * and no !important.",
+          "Not allowed: url(), @import, @font-face, position fixed or sticky, quoted content and anything else that loads files.",
+          "@media is the only at-rule, up to 4 of them.",
+          "Up to 64 KB of CSS. Errors are listed under the editor with what to change.",
+        ],
+      },
+      { type: "heading", text: "Putting it in the store" },
+      { type: "p", text: "A draft cannot be installed on a shop directly. Connect GitHub, then Submit for review: quickshop opens a pull request to the public quickshop-themes repository under your GitHub name. The theme then moves through Submitted, In review, Approved and Published; a rejection comes with a note and unlocks the draft for changes. Once published, it is a free theme in the store that anyone, you included, can install. Refresh status on My submissions checks the pull request; closing it on GitHub withdraws the submission." },
+      { type: "p", text: "To take a theme down, delete it from your drafts or use Request deletion on My submissions. A published theme is hidden from the store at once and removed after an admin confirms; shops using it switch to the default look." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- The plugin
+  {
+    section: "The plugin",
+    slug: "install-plugin",
+    title: "Install the plugin",
+    summary: "Connect your server to quickshop.",
+    blocks: [
+      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper and their forks from Minecraft 1.8 to the latest version. Get it with Download on the shop page, or from the plugin's GitHub releases." },
+      {
+        type: "steps",
+        items: [
+          "Drop the jar into your server's plugins folder and start the server once, so it writes plugins/quickshop/config.yml.",
+          "Create an API key: Create a key for this shop on the shop's Settings page (it works only for that shop), or New credential on your Account page (it works for every shop you own or help run). Copy it right away - it is shown once.",
+          "Copy the shop ID with Copy ID on the same Settings page.",
+          "Paste them into config.yml as shopId and apiKey.",
+          "Run /quickshop reload, or restart the server.",
+          "Run /quickshop test. \"Connected to the API successfully.\" means you are done.",
+        ],
+      },
+      { type: "code", text: "shopId: 'shop_...'\napiKey: '<the key you copied>'" },
+      { type: "p", text: "/quickshop test needs the quickshop.test permission, which operators have by default, and also works from the console. \"Couldn't connect. Check your shopId and apiKey.\" means quickshop refused the pair: the key is wrong or deleted, the shop ID is mistyped, or the key belongs to another shop." },
+      { type: "p", text: "Settings and the Account page show when the plugin last reached quickshop: Plugin connected, last seen ..., Last contact ... (more than a day ago, so the server is probably off) or No plugin has connected yet. A key that still reads Never used has never reached quickshop." },
+      { type: "note", text: "Keep your API key secret. quickshop stores only a fingerprint of it, so the full key is shown once. If you lose it, delete it on your Account page and create a new one." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "plugin-config",
+    title: "Plugin configuration",
+    summary: "Every config.yml option and command.",
+    blocks: [
+      { type: "p", text: "The config lives in plugins/quickshop/config.yml. Missing or mistyped keys go back to their defaults on start and on /quickshop reload, which also applies a new poll interval straight away." },
+      {
+        type: "table",
+        columns: ["Key", "What it does", "Default"],
+        rows: [
+          ["shopId", "The shop this server delivers for. Copy it from the shop's Settings.", "empty"],
+          ["apiKey", "An API key for that shop. Nothing is polled while either is empty.", "empty"],
+          ["serverInternalIp", "Networks only: this backend's internal address, exactly as on its server mode. Leave blank on a single server.", "empty"],
+          ["checkIntervalSeconds", "How often to ask for new orders, in seconds.", "5, minimum 3"],
+          ["deliverToOfflinePlayers", "true delivers even when the buyer is offline; false keeps the order waiting until they are online.", "true"],
+          ["broadcastBoughtMessage", "true announces the sale to everyone; false tells only the buyer, and no one if they are offline.", "true"],
+          ["boughtMessage", "The lines sent on a sale. %player% is the buyer and %item% the product. An empty list sends nothing.", "a 4 line message"],
+          ["debug", "Extra detail in the server log.", "false"],
+          ["update-check.enabled", "Look for a newer plugin release on GitHub. Results go to the console only.", "true"],
+          ["update-check.interval-hours", "Hours between checks; 0 checks only at startup.", "24, kept between 1 and 720"],
+          ["update-check.download", "Also download and verify the newer jar into plugins/quickshop/updates/. You swap it in by hand.", "false"],
+        ],
+      },
+      { type: "heading", text: "Commands" },
+      {
+        type: "table",
+        columns: ["Command", "What it does", "Permission"],
+        rows: [
+          ["/quickshop help", "Lists the commands. /qs is a short alias of /quickshop.", "none"],
+          ["/quickshop test", "Checks that shopId and apiKey are a valid pair.", "quickshop.test (operators)"],
+          ["/quickshop reload", "Reads config.yml again.", "quickshop.reload (operators)"],
+        ],
+      },
+      { type: "p", text: "quickshop.admin grants both permissions. The plugin always talks to https://quickshop.kotelek.dev; there is no address to configure, and an old apiBaseUrl key is removed from the config." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "delivery",
+    title: "How delivery works",
+    summary: "What happens after a purchase.",
+    blocks: [
+      { type: "p", text: "When Stripe confirms a payment, quickshop records the order with its commands. Every few seconds (checkIntervalSeconds) the plugin asks for undelivered orders, claims each one, runs its commands in the console, and quickshop marks it delivered so it never runs twice. A paid order usually reaches the game within seconds." },
+      {
+        type: "list",
+        items: [
+          "Server offline when someone buys: the order waits on quickshop and is delivered the next time the plugin polls.",
+          "Buyer offline: delivered anyway by default. With deliverToOfflinePlayers: false the order waits and is delivered on the first poll after the buyer joins.",
+          "Every command of every product runs once per unit bought, in order, at most 50 commands per server tick. A failing command is logged and the rest still run.",
+          "After a sale the plugin sends boughtMessage to everyone, or only to the buyer.",
+          "An order whose username is not a valid Minecraft name is never run and stays undelivered; it is logged once.",
+          "Refunded orders are never delivered. An order with an open dispute is held until Stripe closes the dispute.",
+        ],
+      },
+      { type: "heading", text: "Exactly once" },
+      { type: "p", text: "Each claim carries a claim token that the plugin saves in plugins/quickshop/delivery-journal.json before it asks. If the answer gets lost on the way, or the server crashes mid-order, the plugin retries with the same token and carries on from the first command that has not run, so nothing runs twice and nothing is lost. Another server, or a claim without the token, is told the order was already delivered. Do not edit the journal while the server is running." },
+      { type: "note", text: "The plugin reads orders in pages of up to 50 and at most 512 KiB. An order too large for one page is listed without its commands and never claimed, so deliver it by hand; the orders behind it are delivered as usual." },
+      { type: "p", text: "An order's page in the dashboard shows Delivered with the time, or Not delivered, plus the server it is routed to and the exact commands it carries." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "server-modes",
+    title: "Server modes and networks",
+    summary: "Route orders across a BungeeCord or Waterfall network.",
+    blocks: [
+      { type: "p", text: "Running a proxy network with several backend servers - SkyBlock, BedWars and so on? Open Server modes in the shop (Modes in the shop menu) and add a mode for each: a logo, a Mode name and the Internal address of that backend server." },
+      {
+        type: "steps",
+        items: [
+          "Add one mode per backend server, each with its internal address, for example 10.0.0.5:25565.",
+          "Install the plugin on every backend server, with the same shopId.",
+          "In each server's config, set serverInternalIp to that server's address. It must match the mode exactly - same text, same case, same port.",
+          "Give every product a Server mode.",
+        ],
+      },
+      { type: "p", text: "Each order is routed to the address of its products' mode, and a backend runs only the orders routed to it. On your store, players pick a mode and see its products; modes without products are not listed. A cart cannot mix modes with different addresses." },
+      { type: "heading", text: "Rules worth knowing" },
+      {
+        type: "list",
+        items: [
+          "A product without a mode (No specific mode, shows in All) has no address. Its orders go to whichever backend claims them first. On a network, give every product a mode unless any server may deliver it.",
+          "A backend with serverInternalIp left blank runs every order, including those routed to other servers. On a network, set it on every backend.",
+          "A mode without an internal address works like no mode: any server delivers its orders. Use that to group products on the store without routing.",
+          "Changing a mode's address affects new orders only. Undelivered orders keep the old address - change serverInternalIp on that server to match, or they keep waiting.",
+          "Deleting a mode moves its products to All, without a mode.",
+          "Up to 30 modes per shop, names up to 40 characters, addresses up to 100.",
+        ],
+      },
+      { type: "note", text: "A single server needs none of this - leave Server modes empty and serverInternalIp blank, and every order is delivered on that one server." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "player-count",
+    title: "Live player count",
+    summary: "Show how many players are online.",
+    blocks: [
+      { type: "p", text: "In a shop's Settings, set the Network address - the public address players join (your proxy on a network, for example play.yourserver.net). Your store page then shows how many players are online and a Copy IP button. Leave it blank to hide both." },
+      { type: "p", text: "The count comes from a public Minecraft server status service, is cached for about a minute and refreshes on its own while the page is open. When your server cannot be reached, the count is hidden and only the address shows." },
+      { type: "note", text: "This is the public address, not the internal address of a server mode." },
+    ],
+  },
+  {
+    section: "The plugin",
+    slug: "api-keys",
+    title: "API keys",
+    summary: "What a key can do, and the API behind the plugin.",
+    blocks: [
+      {
+        type: "table",
+        columns: ["Key", "Where", "Works for"],
+        rows: [
+          ["Shop key", "Shop Settings, Create a key for this shop", "Only that shop."],
+          ["Account key", "Account, Credentials, New credential", "Every shop you own or help run, now and later."],
+        ],
+      },
+      {
+        type: "list",
+        items: [
+          "You can keep up to 10 keys and create up to 10 an hour. A key is 64 characters; quickshop keeps only its fingerprint and first 8 characters, so it is shown in full once.",
+          "Your Account page lists every key with its scope (All your shops, or Only and the shop name) and when it was last used. Delete one there and it stops working at once.",
+          "A key can only list undelivered orders, claim them and test the connection. It cannot change products, refund or see payouts.",
+          "Access is checked on every request: a key stops working for a shop you leave. Keys are deleted with your account, and shop keys with their shop.",
+        ],
+      },
+      { type: "heading", text: "For your own tooling" },
+      { type: "p", text: "The plugin uses three endpoints, and you can call them too. Send the key in an x-api-key header." },
+      {
+        type: "table",
+        columns: ["Endpoint", "What it does"],
+        rows: [
+          ["GET /api/plugin/test?shop_id=...", "Checks the key and shop ID. Answers the shop name."],
+          ["GET /api/plugin/orders/undelivered?shop_id=...", "Undelivered, unrefunded, undisputed orders, oldest first: id, product, nickname, server and actions (the commands). Optional limit (1 to 50), ip (only orders for that address or for none) and cursor (next_cursor of the previous page)."],
+          ["POST /api/plugin/orders/complete", "Claims an order: JSON { shop_id, order_id, claim_token }. Answers claimed: true, 409 already_delivered, refunded, disputed or oversized, or 404 Order not found."],
+        ],
+      },
+      { type: "p", text: "Errors: 401 Missing API key or Invalid API key, 404 No shop with that id for this key, and 429 with a Retry-After header when a shop asks too often (180 order lists and 300 claims a minute, shared by every server of the shop)." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- Orders and money
+  {
+    section: "Orders and money",
+    slug: "orders",
+    title: "Orders",
+    summary: "Follow every sale from payment to delivery.",
+    blocks: [
+      { type: "p", text: "Open Orders in a shop to see its 100 most recent orders, or the dashboard's Last orders for all your shops. Search by product, player or order ID, and filter by state. The tiles count the orders in the list, and Kept revenue in this list adds up those not refunded, per currency." },
+      {
+        type: "table",
+        columns: ["State", "Meaning"],
+        rows: [
+          ["Waiting", "Paid, waiting for the plugin to deliver."],
+          ["Delivered", "The plugin ran the commands in game."],
+          ["Held", "Held while the payment is disputed. The plugin will not deliver it until Stripe closes the dispute."],
+          ["Refunded", "Money returned to the buyer. Not counted in totals and never delivered."],
+        ],
+      },
+      { type: "p", text: "An order's page shows the in-game name, the buyer's email from Stripe, the total, when it was ordered and delivered, the server it is routed to, the order ID and the delivery commands. Free orders from a 100% code or a voucher have a total of 0 and no email." },
+      { type: "note", text: "A Waiting order that does not move is covered in Troubleshooting." },
+    ],
+  },
+  {
+    section: "Orders and money",
+    slug: "refunds-disputes",
+    title: "Refunds and disputes",
+    summary: "Give money back and handle chargebacks.",
+    blocks: [
+      { type: "p", text: "On an order's page, Refund order returns the full amount to the buyer through your Stripe account, including the platform fee. It cannot be undone. An undelivered order is then never delivered; items already delivered in game are not taken back, so remove them yourself if you need to." },
+      {
+        type: "list",
+        items: [
+          "A full refund made in the Stripe Dashboard marks the order refunded here too. A partial refund made in Stripe leaves the order as it is.",
+          "Free orders have no payment, so there is nothing to refund.",
+          "If Stripe refuses, nothing is returned and the message says why, for example that the payment is disputed or your Stripe balance is too low.",
+          "Team members can refund orders of the shops they help run.",
+        ],
+      },
+      { type: "heading", text: "Disputes" },
+      { type: "p", text: "When a buyer disputes a payment with their bank, the order shows Disputed and, if it was not delivered yet, is held, so nothing is handed out while the money is in question. Respond in your Stripe Dashboard before Stripe's deadline. Won, or closed as an inquiry, and a held order is released and delivered; lost, and the order counts as refunded. A delivered order stays delivered either way." },
+      { type: "note", text: "You are the seller of record for everything sold through your shop, so refunds and chargebacks are yours to handle, in your own Stripe account." },
+    ],
+  },
+  {
+    section: "Orders and money",
     slug: "fees-and-payouts",
     title: "Fees and payouts",
     summary: "What you pay and how you get paid.",
     blocks: [
-      { type: "p", text: "Opening a shop is free. quickshop takes a percentage of each sale, shown on the pricing section and in your dashboard. Stripe charges its own processing fee on top, taken from your Stripe balance." },
-      { type: "p", text: "Stripe pays your balance out to your bank automatically on its normal schedule. There are no payout requests and no waiting on quickshop." },
-      { type: "note", text: "You are the seller of record for everything sold through your shop, so refunds and chargebacks are handled in your Stripe dashboard." },
+      { type: "p", text: `Opening a shop is free. On the Basic plan quickshop takes a ${FEE} platform fee from each sale; on Pro there is no platform fee. Stripe charges its own processing fee on top, taken from your Stripe balance. The Wallet page shows the platform fee that applies to you.` },
+      { type: "p", text: "Stripe takes the platform fee at the moment of the sale, so there is nothing to pay later. Refunding an order returns the platform fee to the buyer too. Free orders carry no fees." },
+      { type: "p", text: "Stripe pays your balance out to your bank automatically on its normal schedule. There are no payout requests and no waiting on quickshop. Wallet shows what you earned per currency, after refunds, and your last 30 days." },
+      { type: "note", text: "You are the seller of record for everything sold through your shop, so taxes, refunds and chargebacks are handled on your side and in your Stripe dashboard." },
+    ],
+  },
+  {
+    section: "Orders and money",
+    slug: "analytics",
+    title: "Sales and analytics",
+    summary: "Read your sales charts.",
+    blocks: [
+      { type: "p", text: "A shop's page charts its sales over the last 7, 30 or 90 days, with revenue, paid orders and how both changed compared with the same number of days before. Refunded orders are left out everywhere." },
+      {
+        type: "table",
+        columns: ["", "Basic", "Pro"],
+        rows: [
+          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`],
+          ["Ranges", "7d and 30d (90d is locked)", "7d, 30d and 90d"],
+          ["Compared with the period before", "7d", "7d and 30d"],
+        ],
+      },
+      { type: "p", text: "The tiles under the chart - last 24 hours, 7 days, 30 days and total earned - are not limited by plan. The dashboard home adds up all your shops: your shops, products sold, earned, and your last 30 days." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- Account
+  {
+    section: "Account",
+    slug: "plans",
+    title: "Plans: Basic and Pro",
+    summary: "Start free. Go Pro for 0% fees.",
+    blocks: [
+      {
+        type: "table",
+        columns: ["", "Basic", "Pro"],
+        rows: [
+          ["Price", "$0, forever", `${PRO_PRICE} per month`],
+          ["Platform fee per sale", FEE, "None"],
+          ["Shops you own", `Up to ${MAX_SHOPS_BASIC}`, "Unlimited"],
+          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`],
+          ["Exclusive shop themes", "No", "Yes"],
+          ["Early access to new features", "No", "Yes"],
+          ["24/7 customer support", "No", "Yes"],
+        ],
+      },
+      { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD and teams work the same on both plans." },
+      { type: "heading", text: "Changing plan" },
+      { type: "p", text: "Open Account, then Upgrade to Pro or Manage plan. Upgrading opens a Stripe checkout; your plan switches to Pro once the payment is confirmed and renews every month until you cancel. Switch to Basic opens Stripe's billing page, where you cancel - Pro stays active until the end of the period you paid for, and your Account page says until when." },
+      { type: "p", text: "Back on Basic, the platform fee applies to new sales, the 90 day history locks, and shops using a Pro theme switch to the default look. Shops above the Basic limit keep working, but you cannot create new ones while you are over it." },
+      { type: "note", text: "quickshop and quickpay share one account, so one Pro plan covers both." },
+    ],
+  },
+  {
+    section: "Account",
+    slug: "account",
+    title: "Your account",
+    summary: "Sign in, credentials, data export and deletion.",
+    blocks: [
+      { type: "p", text: "You sign in with Discord; there is no password. The Account page holds your plan, your API keys under Credentials, Request your data and Delete account." },
+      { type: "heading", text: "Request your data" },
+      { type: "p", text: "Email me my data sends a file with everything stored about your account on quickshop and quickpay - shops, products, orders, servers, websites, sales and purchases - to your Discord email. You can ask twice an hour." },
+      { type: "heading", text: "Delete account" },
+      { type: "p", text: "quickshop and quickpay share one account, so deleting closes both and cannot be undone. The next page lists anything that must be settled first and asks you to type a phrase to confirm." },
+      {
+        type: "list",
+        items: [
+          "Delete your shops first. That permanently deletes their orders, so request your data before.",
+          "Cancel Pro and wait for the subscription to end.",
+          "quickpay items such as Discord server payouts, website subscriptions, open disputes and pending payout requests are settled on quickpay.",
+        ],
+      },
+      { type: "p", text: "Deleted at once: your Discord sign-in, every session, plugin API keys, your memberships in other people's shops, invitations sent to you, and your name, email, avatar and Discord username. Kept without your name or email: quickpay sales records that accounting and chargeback rules require. Your Stripe account itself is not deleted - manage it at Stripe. Signing in again later creates a new, empty account." },
+    ],
+  },
+  {
+    section: "Account",
+    slug: "legal",
+    title: "Terms, privacy and cookies",
+    summary: "The documents and choices that apply to you and your buyers.",
+    blocks: [
+      { type: "p", text: "The Terms of service, Seller terms, Data processing agreement, Privacy policy and Cookie policy are published in English and Polish. Creating a shop, connecting Stripe and buying Pro ask you to accept the current versions when they have changed." },
+      { type: "p", text: "You are the seller of record: your buyers buy from you, and quickshop runs the checkout on your Stripe account. Your store tells buyers this next to the checkout button." },
+      { type: "p", text: "quickshop uses essential cookies to keep you signed in. Visit counting with Vercel Analytics loads only after you click Accept analytics; Reject analytics keeps it off. Change your choice any time with Cookie settings on the Cookie policy page." },
+      { type: "note", text: "quickshop is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft. Make sure what you sell follows the Minecraft EULA and Mojang's commercial usage guidelines." },
+    ],
+  },
+
+  // ---------------------------------------------------------------- Help
+  {
+    section: "Help",
+    slug: "troubleshooting",
+    title: "Troubleshooting",
+    summary: "Common problems and what to do about them.",
+    blocks: [
+      { type: "heading", text: "An order stays Waiting" },
+      {
+        type: "list",
+        items: [
+          "Is the server online, and do the shop's Settings show Plugin connected? If not, check shopId and apiKey and run /quickshop test.",
+          "On a network: does the order's SERVER match a backend's serverInternalIp exactly? Orders keep the address their mode had when they were placed.",
+          "Is deliverToOfflinePlayers false and the buyer offline? It is delivered when they join.",
+          "Is it Held? A disputed payment waits for Stripe.",
+          "Look in the server log. The plugin logs once when it skips an order: routed to a different server, an invalid username, or too large for the API (deliver that one by hand).",
+        ],
+      },
+      { type: "heading", text: "Messages players see" },
+      {
+        type: "table",
+        columns: ["Message", "Why", "Fix"],
+        rows: [
+          ["This shop is not open yet", "The shop has no theme yet.", "Install a theme on it."],
+          ["This shop cannot take payments yet", "Stripe is not connected or not ready.", "Finish Stripe on the Wallet page."],
+          ["Minimum order value is 2.00", "The total after promo codes is below 2.00.", "Add items. Free items work through a 100% code or a voucher."],
+          ["Your cart has items that are delivered on different servers", "The cart mixes server modes with different addresses.", "Check out each server's items separately."],
+          ["No longer available and removed from your cart", "A product was hidden or deleted after the page loaded.", "Nothing; the rest can still be bought."],
+          ["Enter your in-game username: 3 to 16 letters, digits or underscores", "The username is not a Java Edition name.", "Use the exact Minecraft username."],
+          ["That code is not valid / That code has been used up", "A wrong code, or no uses left.", "Check it on the Promo codes page."],
+          ["You already have a checkout open with this code", "A use is held for an unfinished checkout.", "Finish it, or wait about 30 minutes."],
+          ["That voucher code is not valid / This voucher has already been redeemed", "A wrong code, or used before.", "Check it on the Vouchers page."],
+          ["Could not start checkout", "Stripe refused, often because the order is below its minimum for the currency.", "Try a larger order, or check your Stripe account."],
+          ["Too many requests", "Too many attempts within a minute.", "Wait a minute."],
+        ],
+      },
+      { type: "heading", text: "Messages you see" },
+      {
+        type: "table",
+        columns: ["Message", "Fix"],
+        rows: [
+          ["Couldn't connect. Check your shopId and apiKey. (in game)", "Copy both again from Settings. A deleted key, or a shop key used for another shop, fails too."],
+          ["No plugin has connected yet", "The plugin has never polled this shop. Check the config, reload, then test."],
+          [`Free accounts can have up to ${MAX_SHOPS_BASIC} shops`, "Delete a shop you no longer need, or go Pro."],
+          ["Today's exchange rate could not be loaded", "Saving a new currency needs the rate. Try again in a few minutes."],
+          ["... have an open Stripe dispute / are not delivered yet / are still open", "The shop cannot be deleted yet. See Shop settings."],
+          ["This theme is available on the Pro plan", "Pro themes need Pro on the shop owner's account."],
+          ["Only the shop owner can change the theme", "Ask the owner to install it."],
+          ["You can keep at most 10 credentials", "Delete a key you no longer use on the Account page."],
+        ],
+      },
+      { type: "p", text: "Still stuck? Ask on the quickshop Discord: https://quickshop.kotelek.dev/discord" },
     ],
   },
 ];
