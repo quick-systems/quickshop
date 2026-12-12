@@ -46,6 +46,12 @@ test('the docs state the limits the code enforces', async () => {
   for (const locale of LOCALES) assert.ok(text.includes(locale.english), locale.english);
   for (const currency of CURRENCIES) assert.ok(text.includes(currency.code), currency.code);
   assert.match(text, /5% platform fee/);
+  const { CURRENCIES: list, formatMoney, minimumOrder } = await load('lib/currencies.js');
+  for (const currency of list) assert.ok(text.includes(formatMoney(minimumOrder(currency.code), currency.code)), `minimum ${currency.code}`);
+  assert.match(text, /Mark as delivered/);
+  assert.match(text, /Load older orders/);
+  assert.match(text, /<order id>~<part>/);
+  assert.match(text, /moves its waiting orders to the new address/);
   assert.match(text, /\$4\.99 per month/);
 });
 
@@ -53,6 +59,7 @@ test('the docs do not promise what the code does not do', () => {
   assert.doesNotMatch(text, /apiBaseUrl are|check are apiKey, shopId and apiBaseUrl/, 'the plugin has no apiBaseUrl setting');
   assert.doesNotMatch(text, /pays for itself|break[- ]even|from \$\d+ a month in sales/i, 'Pro is sold on its merits');
   assert.doesNotMatch(text, /redeems? it in game/, 'vouchers are redeemed on the store page');
+  assert.doesNotMatch(text, /at least 2\.00 in the shop's currency|Changing a mode's address affects new orders only|100 most recent orders/, 'old limits are gone');
   assert.match(text, /Start free\. Go Pro for 0% fees\./);
 });
 

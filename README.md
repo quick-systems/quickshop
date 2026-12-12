@@ -65,16 +65,26 @@ player ──▶ storefront ──▶ Stripe Checkout (your connected account)
 The order is recorded from the **Stripe webhook**, not from the browser
 returning to a success page. A player closing the tab still gets their rank.
 
+Checkout refuses a cart that spans server modes with different internal
+addresses. If a mode changes while the buyer pays, the webhook splits the order:
+every action carries its `part`, `server` and `mode`, and the plugin API lists
+one delivery per server as `<order id>~<part>`, which every plugin version
+claims like an ordinary order. Claimed parts are kept as JSON in the order's
+`claimToken` column (a plugin token never starts with `{`), next to the owner's
+"Mark as delivered" record (who and when). Changing a mode's address moves its
+waiting orders and unclaimed parts in the same transaction. No schema change
+was needed for any of this.
+
 ## Features
 
 | | |
 |---|---|
 | **Storefronts** | A hosted shop page per server, with server modes, item images, sale prices, a cart, top buyers and a live player count. |
-| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Switching currency converts every price at the day's rate. |
+| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching currency converts every price at the day's rate. |
 | **Themes** | Swap the whole look from a library of themes with color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Sellers can design their own in the theme editor and submit it for review. |
-| **In game delivery** | The [Spigot plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers 1.8 to latest. |
+| **In game delivery** | The [Spigot plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers 1.8 to latest. Orders the plugin cannot deliver can be marked as delivered by the shop owner. |
 | **Commands** | Up to 20 commands per product, with `{player}`, `{product}`, `{price}`, `{currency}`, `{shop}` and `{order_id}` and presets for common plugins. |
-| **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord and Waterfall setups. |
+| **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord and Waterfall setups. An order spanning servers is split per server, and a mode's new address takes its waiting orders along. |
 | **Promo codes** | Percentage off the whole cart with an optional usage limit, reserved while a checkout is open. |
 | **Vouchers** | Single-use codes that grant a product for free, redeemed on the store page. |
 | **MOTD** | A message of the day with a highlight, text, notice and links at the top of the store. |
