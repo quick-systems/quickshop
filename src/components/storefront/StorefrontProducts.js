@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { formatMoney } from "@/lib/currencies";
 import { legalLanguage } from "@/lib/locales";
 import { storefrontStrings } from "@/lib/storefront-i18n";
+import { canAddMore } from "@/lib/storefront-products";
 
 export default function StorefrontProducts({
   shopId,
@@ -113,7 +114,7 @@ export default function StorefrontProducts({
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const total = Object.entries(cart).reduce((sum, [id, q]) => sum + (byId[id]?.price || 0) * q, 0);
 
-  const add = (id) => setCart((c) => ({ ...c, [id]: (c[id] || 0) + 1 }));
+  const add = (id) => setCart((c) => (canAddMore(byId[id], c[id]) ? { ...c, [id]: (c[id] || 0) + 1 } : c));
   const dec = (id) =>
     setCart((c) => {
       const n = (c[id] || 0) - 1;
@@ -173,14 +174,18 @@ export default function StorefrontProducts({
       </div>
       <div className="qs-card-body">
         <p className="qs-card-name">{p.name}</p>
-        <p className="qs-card-price">{p.priceLabel}</p>
+        {p.description && <p className="qs-card-desc">{p.description}</p>}
+        <p className="qs-card-price">
+          {p.compareAtLabel && <s className="qs-card-was">{p.compareAtLabel}</s>}
+          {p.priceLabel}
+        </p>
         <div className="qs-buy">
           {cart[p.id] ? (
             <div className="qs-add">
               <div className="qs-qty">
                 <button onClick={() => dec(p.id)} aria-label={t("removeOne")}>-</button>
                 <span>{cart[p.id]}</span>
-                <button onClick={() => add(p.id)} aria-label={t("addOne")}>+</button>
+                <button onClick={() => add(p.id)} disabled={!canAddMore(p, cart[p.id])} aria-label={t("addOne")}>+</button>
               </div>
             </div>
           ) : (
@@ -257,7 +262,7 @@ export default function StorefrontProducts({
                   <div className="qs-qty" style={{ flex: "0 0 auto" }}>
                     <button onClick={() => dec(id)} aria-label={t("removeOne")}>-</button>
                     <span>{q}</span>
-                    <button onClick={() => add(id)} aria-label={t("addOne")}>+</button>
+                    <button onClick={() => add(id)} disabled={!canAddMore(p, q)} aria-label={t("addOne")}>+</button>
                   </div>
                   <button className="qs-remove" onClick={() => remove(id)} aria-label={t("remove")}>&times;</button>
                 </div>

@@ -36,6 +36,8 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-card-body{padding:16px;display:flex;flex-direction:column;gap:4px;flex:1}
 .qs-card-name{font-size:15px;font-weight:800;overflow-wrap:anywhere}
 .qs-card-price{color:var(--qs-accent-2);font-weight:900;font-size:18px}
+.qs-card-was{color:var(--qs-muted);font-weight:700;font-size:.8em;margin-right:8px;text-decoration:line-through;text-decoration-thickness:2px}
+.qs-card-desc{margin:2px 0 0;color:var(--qs-muted);font-size:13px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere}
 .qs-buy{margin-top:auto;padding-top:14px}
 .qs-btn{width:100%;cursor:pointer;border:none;border-radius:var(--qs-btn-radius,12px);box-shadow:var(--qs-btn-shadow,none);background:var(--qs-accent);color:var(--qs-accent-fg);font-weight:800;padding:11px;font-size:14px}
 .qs-btn:hover{filter:brightness(1.12)}
@@ -60,6 +62,7 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-add{display:flex;align-items:center;gap:8px}
 .qs-qty{display:flex;align-items:center;gap:10px;flex:1;justify-content:space-between;border:1px solid var(--qs-border);border-radius:12px;padding:6px 10px}
 .qs-qty button{cursor:pointer;border:none;background:transparent;color:var(--qs-fg);font-size:18px;font-weight:800;line-height:1;padding:0 6px}
+.qs-qty button:disabled{opacity:.35;cursor:not-allowed}
 .qs-qty span{font-weight:800}
 .qs-fab{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:10px;cursor:pointer;border:none;border-radius:999px;background:var(--qs-accent);color:var(--qs-accent-fg);font-weight:800;padding:14px 20px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
 .qs-fab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:999px;background:color-mix(in srgb,var(--qs-accent-fg) 25%,transparent);font-size:12px;padding:0 6px}

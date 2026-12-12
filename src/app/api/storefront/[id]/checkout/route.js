@@ -92,9 +92,10 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: say("This shop cannot take payments yet") }, { status: 409 });
   }
 
+  // Hidden products are off sale: a cart naming one is treated as if the product did not exist.
   const products = await prisma.product.findMany({
-    where: { id: { in: [...wanted.keys()] }, shopId },
-    select: { id: true, name: true, price: true, action: true, category: { select: { internalIp: true } } },
+    where: { id: { in: [...wanted.keys()] }, shopId, hidden: false },
+    select: { id: true, name: true, price: true, action: true, maxPerOrder: true, category: { select: { internalIp: true } } },
   });
   if (products.length === 0) {
     return Response.json({ error: true, message: say("None of those products exist") }, { status: 404 });
@@ -126,7 +127,8 @@ export async function POST(request, { params }) {
   const orderItems = [];
   const orderLines = [];
   for (const product of products) {
-    const qty = wanted.get(product.id);
+    // The storefront never lets a cart pass a product's own limit; a hand-made request is held to it too.
+    const qty = product.maxPerOrder ? Math.min(product.maxPerOrder, wanted.get(product.id)) : wanted.get(product.id);
     let unitAmount = Math.round(Number(product.price) * unit);
     if (discount) unitAmount = Math.round(unitAmount * (1 - discount.discountPercent / 100));
     if (unitAmount < 0) unitAmount = 0;

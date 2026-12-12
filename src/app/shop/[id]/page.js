@@ -10,6 +10,7 @@ import { legalPublished } from "@/lib/legal-flag";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { storefrontText } from "@/lib/storefront-i18n";
+import { storefrontProduct } from "@/lib/storefront-products";
 
 export const dynamic = "force-dynamic";
 
@@ -54,8 +55,9 @@ export default async function Storefront({ params, searchParams }) {
         select: { id: true, name: true, icon: true },
       },
       products: {
+        where: { hidden: false },
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, icon: true, price: true, categoryId: true },
+        select: { id: true, name: true, icon: true, price: true, categoryId: true, description: true, compareAtPrice: true, maxPerOrder: true },
       },
     },
   });
@@ -86,14 +88,7 @@ export default async function Storefront({ params, searchParams }) {
   const motd = publicMotd(shop.motd);
   const paid = (await searchParams)?.paid === "1";
 
-  const products = shop.products.map((p) => ({
-    id: p.id,
-    name: p.name,
-    icon: p.icon,
-    categoryId: p.categoryId,
-    price: Number(p.price),
-    priceLabel: formatMoney(Number(p.price), shop.currency),
-  }));
+  const products = shop.products.map((p) => storefrontProduct(p, shop.currency));
 
   const categories = shop.categories.map((c) => ({ id: c.id, name: c.name, icon: c.icon }));
 

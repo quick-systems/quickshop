@@ -9,7 +9,7 @@ import { faPlus, faPen, faTrash, faArrowLeft, faBox, faMagnifyingGlass, faTermin
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
-import { EmptyState, ErrorState, primaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, primaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { splitCommands } from "@/lib/product-commands";
 
@@ -203,9 +203,20 @@ export default function Products() {
                                 style={{ "--i": Math.min(index, 12) }}
                                 className="qs-rise flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500/40"
                             >
-                                <h2 className="break-words font-bold text-white">{product.name}</h2>
-                                <p className="mt-2 text-2xl font-black tabular-nums text-white">
+                                <div className="flex items-start justify-between gap-3">
+                                    <h2 className="min-w-0 break-words font-bold text-white">{product.name}</h2>
+                                    {(product.hidden || product.maxPerOrder) && (
+                                        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                                            {product.hidden && <Badge tone="muted">Hidden</Badge>}
+                                            {product.maxPerOrder ? <Badge tone="info">Max {product.maxPerOrder}</Badge> : null}
+                                        </div>
+                                    )}
+                                </div>
+                                <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-2xl font-black tabular-nums text-white">
                                     {formatMoney(product.price, product.currency)}
+                                    {product.compareAtPrice > product.price && (
+                                        <s className="text-sm font-bold text-white/35">{formatMoney(product.compareAtPrice, product.currency)}</s>
+                                    )}
                                 </p>
                                 <CommandSummary action={product.action} />
 

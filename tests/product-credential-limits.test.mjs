@@ -90,7 +90,7 @@ test('product create and update refuse oversized names, commands, icons and pric
 
   const ok = await t.create({ name: '  Diamond  ', price: '9.999', action: ' lp user {player} parent set diamond ', icon: '' });
   assert.equal(ok.status, 201);
-  assert.deepEqual(JSON.parse(JSON.stringify(t.writes[0][1])), { shopId: 'shop_1', name: 'Diamond', icon: null, action: 'lp user {player} parent set diamond', price: 10, categoryId: null });
+  assert.deepEqual(JSON.parse(JSON.stringify(t.writes[0][1])), { shopId: 'shop_1', name: 'Diamond', icon: null, action: 'lp user {player} parent set diamond', price: 10, categoryId: null, description: null, compareAtPrice: null, hidden: false, maxPerOrder: null });
   const multi = await t.create({ name: 'Kit', price: 5, action: ' /give {player} diamond 64 \r\n\n  say {player} got {product}\n' });
   assert.equal(multi.status, 201);
   assert.equal(t.writes[1][1].action, 'give {player} diamond 64\nsay {player} got {product}');

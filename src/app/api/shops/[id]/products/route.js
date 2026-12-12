@@ -1,7 +1,38 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
-import { checkProductAction, checkProductIcon, checkProductName, checkProductPrice } from "@/lib/product-input";
+import {
+  checkCompareAtPrice,
+  checkMaxPerOrder,
+  checkProductAction,
+  checkProductDescription,
+  checkProductHidden,
+  checkProductIcon,
+  checkProductName,
+  checkProductPrice,
+} from "@/lib/product-input";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
+
+const PRODUCT_FIELDS = {
+  id: true,
+  name: true,
+  icon: true,
+  action: true,
+  price: true,
+  categoryId: true,
+  description: true,
+  compareAtPrice: true,
+  hidden: true,
+  maxPerOrder: true,
+};
+
+function productJson(product, currency) {
+  return {
+    ...product,
+    price: Number(product.price),
+    compareAtPrice: product.compareAtPrice == null ? null : Number(product.compareAtPrice),
+    ...(currency ? { currency } : {}),
+  };
+}
 
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
@@ -14,16 +45,10 @@ export async function GET(request, { params }) {
   const products = await prisma.product.findMany({
     where: { shopId: id },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, icon: true, action: true, price: true, categoryId: true },
+    select: PRODUCT_FIELDS,
   });
 
-  return ok({
-    products: products.map((product) => ({
-      ...product,
-      price: Number(product.price),
-      currency: shop.currency,
-    })),
-  });
+  return ok({ products: products.map((product) => productJson(product, shop.currency)) });
 }
 
 export async function POST(request, { params }) {
@@ -51,6 +76,14 @@ export async function POST(request, { params }) {
   if (icon.error) return fail(icon.error);
   const action = checkProductAction(body?.action);
   if (action.error) return fail(action.error);
+  const description = checkProductDescription(body?.description);
+  if (description.error) return fail(description.error);
+  const compareAtPrice = checkCompareAtPrice(body?.compareAtPrice, price.value);
+  if (compareAtPrice.error) return fail(compareAtPrice.error);
+  const hidden = body?.hidden === undefined ? { value: false } : checkProductHidden(body.hidden);
+  if (hidden.error) return fail(hidden.error);
+  const maxPerOrder = checkMaxPerOrder(body?.maxPerOrder);
+  if (maxPerOrder.error) return fail(maxPerOrder.error);
 
   let categoryId = null;
   if (typeof body?.categoryId === "string" && body.categoryId) {
@@ -69,9 +102,13 @@ export async function POST(request, { params }) {
       action: action.value,
       price: price.value,
       categoryId,
+      description: description.value,
+      compareAtPrice: compareAtPrice.value,
+      hidden: hidden.value,
+      maxPerOrder: maxPerOrder.value,
     },
-    select: { id: true, name: true, icon: true, action: true, price: true, categoryId: true },
+    select: PRODUCT_FIELDS,
   });
 
-  return ok({ product: { ...product, price: Number(product.price) } }, { status: 201 });
+  return ok({ product: productJson(product) }, { status: 201 });
 }
