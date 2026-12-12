@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  A ready made storefront for Minecraft servers. Create a shop, add items, share
-  the link. A player buys a rank on the web and the plugin runs the command in
-  game a few seconds later.
+  Hosted item shops for Minecraft servers. Create a shop, add items, share the
+  link. A player buys a rank on the web and the plugin runs its commands in game
+  a few seconds later.
 </p>
 
 <p align="center">
@@ -32,9 +32,9 @@
 
 ## What it is
 
-Server owners have always sold ranks and kits through some combination of a
-hand built website, a payment processor and a plugin nobody maintains.
-quickshop is all three, ready to go.
+quickshop combines the storefront, the payments (Stripe Connect) and the
+in-game delivery (a Spigot plugin) for selling ranks, keys and kits on a
+Minecraft server.
 
 1. **Sign in with Discord** and create a shop.
 2. **Connect Stripe.** Payments are created on your own account, so the money is

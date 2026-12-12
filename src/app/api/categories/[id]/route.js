@@ -45,8 +45,7 @@ export async function PATCH(request, { params }) {
       data,
       select: { id: true, name: true, icon: true, internalIp: true, position: true, _count: { select: { products: true } } },
     });
-  // A new address takes the mode's waiting orders along, in the same transaction,
-  // so no order is left routed to a server that no longer has this mode.
+  // Waiting orders follow the new address in the same transaction.
   const moved = "internalIp" in data && (data.internalIp ?? null) !== (category.internalIp ?? null);
   const { updated, rerouted } = moved
     ? await prisma.$transaction(async (tx) => {

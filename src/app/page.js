@@ -11,8 +11,7 @@ import "./homepage.css";
 
 import HowItWorks from "@/components/HowItWorks";
 import Footer from "@/components/Footer";
-import { PLATFORM_FEE_PERCENT } from "@/lib/config";
-import Spotlight from "@/components/Spotlight";
+import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import CountUp from "@/components/CountUp";
 
 const fontClasses = [
@@ -27,7 +26,7 @@ const FEATURES = [
     icon: faShieldHalved,
     side: "card-left",
     title: "Fast & secure payments",
-    text: "Stripe handles every transaction, so checkout, refunds and payouts run on infrastructure your customers already trust.",
+    text: "Checkout, refunds and payouts run on Stripe, which most buyers already know.",
     href: "#how-it-works",
     cta: "How it works",
   },
@@ -43,7 +42,7 @@ const FEATURES = [
     icon: faUser,
     side: "card-left",
     title: "Built to be simple",
-    text: "Create a shop, add items, share the link with your players. No hosting, no dashboards full of settings you will never touch.",
+    text: "Create a shop, add items and share the link with your players. There is nothing to host.",
     href: "/auth",
     cta: "Try it out",
   },
@@ -73,7 +72,7 @@ const PLANS = [
       { label: "Fast & secure checkout", on: true },
       { label: "Up to 10 stores", on: true },
       { label: "Exclusive shop themes", on: false },
-      { label: "Advanced sales analytics", on: false },
+      { label: `${ANALYTICS_DAYS.BASIC} days of sales history`, on: true },
       { label: "Early access to new features", on: false },
       { label: "24/7 customer support", on: false },
     ],
@@ -93,7 +92,7 @@ const PLANS = [
       { label: "Fast & secure checkout", on: true },
       { label: "Unlimited stores", on: true },
       { label: "Exclusive shop themes", on: true },
-      { label: "Advanced sales analytics", on: true },
+      { label: `${ANALYTICS_DAYS.PRO} days of sales history`, on: true },
       { label: "Early access to new features", on: true },
       { label: "24/7 customer support", on: true },
     ],
@@ -212,7 +211,7 @@ export default function Home() {
             Create a free item shop for your Minecraft server. Payments handled by Stripe, delivery handled by us.
           </p>
           <div className={`duration-800 ${showFeaturesButton ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} mt-10 flex flex-col sm:flex-row items-center gap-3`}>
-            <Link href="/app/new" className="shine w-full sm:w-auto rounded-xl bg-purple px-6 py-3 text-base font-bold text-white transition-colors duration-300 hover:bg-purple-500">
+            <Link href="/app/new" className="w-full sm:w-auto rounded-xl bg-purple px-6 py-3 text-base font-bold text-white transition-colors duration-300 hover:bg-purple-500">
               Start for free
             </Link>
             <Link href="#features" className="w-full sm:w-auto rounded-xl border border-white/10 bg-[#0d0d0f] px-6 py-3 text-base font-semibold text-white/80 duration-300 hover:border-purple-500/40 hover:text-white">
@@ -233,7 +232,7 @@ export default function Home() {
           </div>
           <div className="mt-14 grid grid-cols-1 md:grid-cols-2 gap-4">
             {FEATURES.map((f) => (
-              <Spotlight
+              <div
                 key={f.title}
                 className={`${f.side} group lift flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 text-left hover:border-purple-500/40`}
               >
@@ -249,7 +248,7 @@ export default function Home() {
                   {f.cta}
                   <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-[translate] duration-300 group-hover:translate-x-1" />
                 </Link>
-              </Spotlight>
+              </div>
             ))}
           </div>
         </div>
@@ -268,7 +267,7 @@ export default function Home() {
           </div>
           <div className="mt-14 grid grid-cols-1 lg:grid-cols-2 gap-4">
             {PLANS.map((plan) => (
-              <Spotlight
+              <div
                 key={plan.name}
                 className={`${plan.side} lift flex flex-col rounded-2xl border p-8 text-left ${
                   plan.primary
@@ -325,7 +324,7 @@ export default function Home() {
                     {plan.cta}
                   </div>
                 </Link>
-              </Spotlight>
+              </div>
             ))}
           </div>
         </div>

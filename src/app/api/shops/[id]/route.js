@@ -181,8 +181,7 @@ export async function PATCH(request, { params }) {
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
-  // The rate is fetched before anything is written: switching the currency
-  // without converting would turn 100 PLN into 100 EUR.
+  // Fetch the rate before writing anything, so a failed lookup changes nothing.
   let conversion = null;
   if (convertFrom) {
     const products = await prisma.product.findMany({ where: { shopId: id }, select: { id: true, price: true, compareAtPrice: true } });

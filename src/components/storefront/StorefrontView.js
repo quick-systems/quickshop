@@ -124,8 +124,7 @@ export function renderStorefront({
           <span className="qs-footer-credit">
             {t("poweredBy")} <Link href="/">quickshop</Link> &bull; {t("madeBy")}{" "}
             <a href="https://kotelek.dev" target="_blank" rel="noopener noreferrer">xKotelek</a>
-            {/* Mojang's brand guidelines ask for this on anything built around Minecraft. Kept
-                inside the protected credit so a theme cannot hide it. */}
+            {/* Required by Mojang's brand guidelines; inside the protected credit so themes cannot hide it. */}
             <small style={{ display: "block", marginTop: 6, fontSize: 11, opacity: 0.75 }}>
               Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
             </small>

@@ -231,18 +231,14 @@ export default function App() {
           </div>
         )}
 
-        {/* The lifetime tiles above say how the account has done; this says how
-            it is doing. Thirty days is long enough to survive a quiet week and
-            short enough that a change made last week still shows up in it. */}
+        {/* Last 30 days, next to the lifetime tiles above. */}
         {last30 && (
           <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">LAST {last30.days} DAYS</p>
                 <p className="mt-2 flex items-center gap-3 text-3xl font-black text-white">
-                  {/* No currency means no orders in either window, so there is no
-                      figure to give - inventing one in a currency they may not
-                      even sell in would be worse than saying so. */}
+                  {/* No orders in either window: no currency to show an amount in. */}
                   {last30.currency ? formatMoney(last30.revenue, last30.currency) : "No sales yet"}
                   <Trend change={last30.revenueChange} />
                 </p>
@@ -262,8 +258,7 @@ export default function App() {
               <SalesChart series={last30.series} currency={last30.currency || "PLN"} />
             </div>
 
-            {/* Adding up two currencies would produce a number that is not money
-                in either of them, so the rest are named rather than merged. */}
+            {/* Other currencies are listed, never summed. */}
             {last30.otherCurrencies?.length > 0 && (
               <p className="mt-4 text-xs font-medium text-white/30">
                 Shown in {last30.currency}. Also earned{" "}

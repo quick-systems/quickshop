@@ -1,25 +1,11 @@
-// Delivery bookkeeping beyond an order's `delivered` flag, kept in columns the
-// order already has so no schema change is needed.
+// Split orders: when a server mode changes during payment, an order can span
+// several servers. Each action then carries `part`, `server` and `mode`, and the
+// plugin API lists every part as its own order `<order id>~<part>`.
 //
-// Split orders. Checkout refuses a cart whose products belong to server modes
-// with different internal addresses, but the Stripe webhook records an order
-// from the products as they are when the payment is confirmed, and a mode can
-// change in between. Such an order is split: every action carries `part` (the
-// delivery it belongs to), `server` (that delivery's address, "" for products
-// without one) and `mode` (the server mode's id, or null); the tags, not
-// `serverIp`, are what make an order split. `serverIp` holds the parts' sorted
-// addresses joined by SERVER_JOIN, for display and for routing queries. The
-// plugin API offers each part as its own order with the
-// ID `<order id>~<part>`, so every backend claims and runs only its own
-// commands, with no plugin update.
-//
-// State. A plugin claim token is 16 to 64 letters, digits or dashes and is
-// stored in `claimToken` as before. Anything else quickshop records there as
-// JSON, which no claim token can start with:
-//   { "v": 1, "parts": { "0": "<claim token>" }, "manual": { "by": "<user id>", "at": "<ISO time>" } }
-// parts:  which parts a plugin claimed, with the token it claimed them with
-//         ("-" for a plugin too old to send one).
-// manual: the shop owner marked the order delivered by hand.
+// `claimToken` holds either a plugin claim token or, for split and manually
+// delivered orders, JSON (a claim token never starts with "{"):
+//   { "v": 1, "parts": { "0": "<token>" }, "manual": { "by": "<user id>", "at": "<ISO time>" } }
+// NO_TOKEN marks a part claimed by a plugin that sends no token.
 
 export const SERVER_JOIN = " + ";
 export const PART_SEPARATOR = "~";
@@ -70,11 +56,7 @@ function parseActions(actions) {
   }
 }
 
-/**
- * The parts of a split order, in part order: [{ index, server, actions }] with
- * the plain { type, command } actions of each part. Null for any other order,
- * including one recorded across servers before orders were split.
- */
+/** [{ index, server, actions }] of a split order, or null for any other order. */
 export function splitParts(order) {
   const actions = parseActions(order?.actions);
   if (!actions?.length) return null;
@@ -87,10 +69,10 @@ export function splitParts(order) {
   return [...parts.values()].sort((a, b) => a.index - b.index);
 }
 
-/** Marks the actions of a split order in a text search, for the plugin listing query. */
+/** Substring that finds split orders in a text search on `actions`. */
 export const SPLIT_MARKER = '"part":';
 
-/** An order recorded across servers before orders were split: no plugin can deliver it. */
+/** An order across servers from before orders were split. Only the owner can settle it. */
 export function unroutable(order) {
   return spansServers(order?.serverIp) && !splitParts(order);
 }
@@ -105,10 +87,9 @@ export function parsePartId(value) {
 }
 
 /**
- * Tags the actions of an order whose products span several servers. lines is
- * [{ product: { categoryId, category: { internalIp } }, actions: [...] }] with
- * each line's own rendered actions; parts are numbered by address, sorted, with
- * products without an address last.
+ * Tags the actions of an order that spans servers. `lines` come from
+ * orderActionLines. Parts are numbered by sorted address, products without an
+ * address last.
  */
 export function splitActions(lines) {
   const servers = [...new Set(lines.map((line) => line.product?.category?.internalIp || ""))].sort((a, b) => {
@@ -127,7 +108,7 @@ export function splitActions(lines) {
   return out;
 }
 
-/** The parts still waiting for a plugin, as the plugin API lists them for `ip` (all of them without one). */
+/** Unclaimed parts for `ip`, or all of them without one. */
 export function openParts(order, ip = null) {
   const parts = splitParts(order);
   if (!parts) return [];
@@ -137,11 +118,9 @@ export function openParts(order, ip = null) {
 }
 
 /**
- * A split order after a server mode moved from address `from` to `to` ("" for
- * none): the mode's actions in parts no plugin claimed yet go to `to`. A part
- * that also holds another mode's actions keeps them, and the moved actions
- * become a part of their own. Returns { actions, serverIp } to write, or null
- * when nothing changes.
+ * Moves a mode's unclaimed actions from address `from` to `to` ("" for none).
+ * Actions sharing a part with another mode get a new part. Returns
+ * { actions, serverIp } or null when nothing changes.
  */
 export function rerouteParts(order, modeId, from, to) {
   const actions = splitParts(order) ? parseActions(order.actions) : null;

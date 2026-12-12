@@ -1,6 +1,5 @@
-// Paging through a shop's orders, newest first. A cursor names the last order
-// of a page (its creation time and ID), so new orders arriving in between never
-// shift or repeat what the next page returns.
+// Newest-first paging. The cursor is the last order's creation time and ID, so
+// new orders never shift the next page.
 
 const CURSOR_ID = /^[A-Za-z0-9_-]{1,64}$/;
 

@@ -156,8 +156,7 @@ async function recordOrder(event) {
   const zeroDecimal = currency === "JPY";
   const price = (s.amount_total ?? 0) / (zeroDecimal ? 1 : 100);
   const orderId = newOrderId();
-  // A cart spanning several servers (a mode changed while the buyer paid) is
-  // split, so each backend delivers its own products' commands.
+  // A mode changed during payment: split the order so each server runs its own commands.
   const actions = route.mixed
     ? splitActions(orderActionLines(orderLines, { shop: shop.name, currency, orderId }))
     : orderActions(orderLines, { shop: shop.name, currency, orderId });
@@ -603,7 +602,6 @@ async function clearProThemesFor(userId) {
 
   await prisma.shop.updateMany({
     where: { ownerId: userId, theme: { in: proIds } },
-    // The palette belongs to the theme that is gone; keeping it would recolour the next theme by accident.
     data: { theme: null, themePalette: null },
   });
 }

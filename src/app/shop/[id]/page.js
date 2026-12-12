@@ -71,8 +71,7 @@ export default async function Storefront({ params, searchParams }) {
     : null;
   const { theme } = resolveStoreTheme(themeRow, shop.owner?.accountType ?? "BASIC", shop.themePalette);
 
-  // Refunded orders (including lost disputes) are not spending, and totals are
-  // shown in the shop's currency, so orders from before a currency switch stay out.
+  // Refunds (and lost disputes) do not count, and only the shop's current currency is summed.
   const topRows = await prisma.$queryRaw`
     SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total
     FROM "quicksystems"."orders"

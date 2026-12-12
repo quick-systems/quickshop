@@ -15,7 +15,7 @@ export default function WelcomePage({ type }) {
 
     const gameParam = searchParams.get("game");
     const nameParam = searchParams.get("name");
-    const currencyParam = searchParams.get("currency"); // <--- nowy parametr
+    const currencyParam = searchParams.get("currency");
 
     const [wordIndex, setWordIndex] = useState(0);
 

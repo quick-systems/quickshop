@@ -62,11 +62,7 @@ export function checkProductIcon(value) {
   return { value: icon || null };
 }
 
-/**
- * The price range of one product. Without a currency it is the long standing
- * 0.01 to 100000; with one it follows the currency: whole units for JPY, and a
- * maximum of about 100,000 US dollars (see MAXIMUM_PRICE).
- */
+/** Price range of one product; without a currency, the original 0.01 to 100000. */
 export function productPriceLimits(currency) {
   if (!currency) return { min: PRODUCT_LIMITS.priceMin, max: PRODUCT_LIMITS.priceMax, step: 0.01 };
   const range = priceRange(currency);

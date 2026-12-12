@@ -9,7 +9,7 @@ const STEPS = [
   {
     num: "01",
     title: "Player checks out",
-    text: "A player picks an item from your shop and pays in seconds through Stripe's fast & secure checkout.",
+    text: "A player picks an item from your shop and pays on Stripe's checkout page.",
   },
   {
     num: "02",
@@ -19,7 +19,7 @@ const STEPS = [
   {
     num: "03",
     title: "You get paid",
-    text: "Your earnings land straight in your bank account as a payout.",
+    text: "The money goes to your Stripe account, and Stripe pays it out to your bank.",
   },
 ];
 

@@ -49,7 +49,7 @@ export default function Transactions() {
                 setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
             }
         } catch {
-            // The button stays, so the seller can try again.
+            // Keep the button so the seller can retry.
         }
         setLoadingOlder(false);
     };

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-// The open article lives in the URL hash (/docs#install-plugin), so every
-// article can be linked to and the back button walks through what was read.
+// The open article is the URL hash, so articles can be linked and the back button works.
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
   for (const name of HASH_EVENTS) window.addEventListener(name, onChange);
@@ -21,7 +20,7 @@ const readHash = () => {
 };
 const serverHash = () => "";
 
-/** Everything searchable in a block, whatever its shape. */
+/** The searchable text of a block. */
 function blockText(block) {
   return [block.text, ...(block.items ?? []), ...(block.columns ?? []), ...(block.rows ?? []).flat()].filter(Boolean).join(" ");
 }
@@ -128,7 +127,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
   const active = docs.find((a) => a.slug === hash) ?? docs[0];
 
-  // A new article starts at its top, wherever the reader was in the last one.
+  // Scroll to the top when the article changes.
   useEffect(() => {
     if (hash) window.scrollTo({ top: 0 });
   }, [hash]);
@@ -155,7 +154,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
       <nav className="mt-6 flex flex-col gap-6">
         {sections.length === 0 && (
-          <p className="text-sm font-medium text-white/30">No pages match &ldquo;{query}&rdquo;.</p>
+          <p className="text-sm font-medium text-white/30">No pages match &quot;{query}&quot;.</p>
         )}
         {sections.map(([section, articles]) => (
           <div key={section}>

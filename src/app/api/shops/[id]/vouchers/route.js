@@ -54,7 +54,6 @@ export async function POST(request, { params }) {
   const productId = typeof body?.productId === "string" ? body.productId : "";
   if (!productId) return fail("Pick a product");
 
-  // The product must belong to this shop.
   const product = await prisma.product.findFirst({
     where: { id: productId, shopId: id },
     select: { id: true },
@@ -71,7 +70,7 @@ export async function POST(request, { params }) {
     shopId: id,
     productId,
     name,
-    // 12 random hex chars -> collisions are astronomically unlikely.
+    // 48 random bits per code.
     code: `VCH-${randomBytes(6).toString("hex").toUpperCase()}`,
   }));
 

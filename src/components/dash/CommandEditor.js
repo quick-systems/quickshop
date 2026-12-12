@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowDown, faArrowUp, faChevronDown, faPlus, faTerminal, faTrash, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
+import { faArrowDown, faArrowUp, faChevronDown, faListUl, faPlus, faTerminal, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { focusRing, iconButton, iconDangerButton, smallButton } from "@/components/dash/ui";
 import { COMMAND_PRESETS, COMMAND_VARIABLES, commandIssues, commandRows, commandTokens, joinCommands, previewParts } from "@/lib/product-commands";
 import { PRODUCT_LIMITS } from "@/lib/product-input";
@@ -453,7 +453,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                     </MenuButton>
                     <MenuButton
                         label="Presets"
-                        icon={faWandMagicSparkles}
+                        icon={faListUl}
                         menuLabel="Insert a preset command"
                         open={menu === "presets"}
                         onOpenChange={(open) => setMenu(open ? "presets" : null)}

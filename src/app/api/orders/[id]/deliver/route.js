@@ -7,11 +7,8 @@ import { deliveryState, serialiseState } from "@/lib/order-delivery";
 export const dynamic = "force-dynamic";
 
 /**
- * The shop owner marks an order delivered by hand: one the plugin cannot
- * deliver (too large, or recorded across servers before orders were split) or
- * one the seller handed out themselves. The plugin never runs its commands
- * afterwards, not even from its queue, because a later claim is answered
- * already delivered. Who did it and when is kept on the order.
+ * Owner marks an order delivered by hand. Later plugin claims get
+ * already_delivered, so its commands never run. Who and when is stored on the order.
  */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();

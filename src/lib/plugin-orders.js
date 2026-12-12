@@ -28,7 +28,7 @@ export function itemTooLarge(item) {
   return jsonBytes(item) + ENVELOPE_BYTES > PLUGIN_PAGE_BYTES;
 }
 
-/** One part of a split order, shaped like any other order so every plugin version can claim it. */
+/** A part of a split order, shaped like an ordinary order for every plugin version. */
 export function pluginPart(order, part) {
   return {
     id: partId(order.id, part.index),
@@ -39,11 +39,7 @@ export function pluginPart(order, part) {
   };
 }
 
-/**
- * What the plugin API lists for one undelivered order: the order itself, the
- * parts of a split order still waiting for `ip` (all of them without one), or
- * nothing for an order recorded across servers before orders were split.
- */
+/** The entries the plugin API lists for one undelivered order. */
 export function pluginItems(order, ip = null) {
   if (splitParts(order)) return openParts(order, ip).map((part) => pluginPart(order, part));
   if (unroutable(order)) return [];
@@ -58,8 +54,7 @@ export function pageLimit(raw) {
   return Math.min(PLUGIN_PAGE_SIZE, Math.max(1, Math.floor(value)));
 }
 
-// The parts of one order always land on the same page, so the cursor, which
-// names an order, never skips half of one.
+// All parts of an order go on the same page, since the cursor points at orders.
 export function buildPage(rows, limit, expand = (row) => [pluginOrder(row)]) {
   const orders = [];
   const oversized = [];

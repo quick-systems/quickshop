@@ -145,7 +145,7 @@ export default function StorefrontProducts({
       setError(t("enterUsername"));
       return;
     }
-    // The same rule the server applies, so a typo is caught before the round trip.
+    // Same rule as the server.
     if (!parseNickname(nickname)) {
       setError(storefrontMessage(locale, NICKNAME_MESSAGE));
       return;
