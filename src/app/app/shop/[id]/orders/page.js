@@ -44,6 +44,9 @@ export default function OrdersPage() {
     const [state, setState] = useState("all");
     const [query, setQuery] = useState("");
     const [shown, setShown] = useState(PAGE);
+    const [nextCursor, setNextCursor] = useState(null);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+    const [olderError, setOlderError] = useState(false);
     const loading = loadedId !== id;
 
     useEffect(() => {
@@ -63,6 +66,7 @@ export default function OrdersPage() {
                 .then((data) => {
                     if (!active) return;
                     setOrders(data.orders);
+                    setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
                     setShopName(data.shop_name || id);
                     setError(false);
                     setLoadedId(id);
@@ -77,6 +81,26 @@ export default function OrdersPage() {
             };
         }
     }, [status, session?.user?.email, id, attempt]);
+
+    // Older orders come a page at a time, so a busy shop never loads its whole history at once.
+    const loadOlder = async () => {
+        if (!nextCursor || loadingOlder) return;
+        setLoadingOlder(true);
+        setOlderError(false);
+        try {
+            const res = await fetch(`/api/orders?shop_id=${encodeURIComponent(id)}&cursor=${encodeURIComponent(nextCursor)}`, { cache: "no-store" });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.error || !Array.isArray(data.orders)) throw new Error("orders");
+            setOrders((current) => {
+                const known = new Set(current.map((order) => order.id));
+                return [...current, ...data.orders.filter((order) => !known.has(order.id))];
+            });
+            setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
+        } catch {
+            setOlderError(true);
+        }
+        setLoadingOlder(false);
+    };
 
     const retry = useCallback(() => {
         setLoadedId(null);
@@ -199,7 +223,7 @@ export default function OrdersPage() {
                         </div>
 
                         <p className="mt-4 text-xs font-medium text-white/35" aria-live="polite">
-                            {filtered ? `${visible.length} of ${orders.length} orders match` : `Newest first, ${orders.length} orders`}
+                            {filtered ? `${visible.length} of ${orders.length} loaded orders match` : `Newest first, ${orders.length} orders${nextCursor ? " loaded" : ""}`}
                             {state !== "all" && ORDER_STATES[state] ? `. ${ORDER_STATES[state].hint}` : ""}
                         </p>
 
@@ -267,6 +291,15 @@ export default function OrdersPage() {
                                 <p className="text-[11px] font-medium text-white/30">
                                     Showing {shown} of {visible.length}
                                 </p>
+                            </div>
+                        )}
+                        {visible.length <= shown && nextCursor && (
+                            <div className="mt-4 flex flex-col items-center gap-2">
+                                <button type="button" onClick={loadOlder} disabled={loadingOlder} className={secondaryButton}>
+                                    {loadingOlder && <span className="loader-sm" aria-hidden="true" />}
+                                    {loadingOlder ? "Loading" : "Load older orders"}
+                                </button>
+                                {olderError && <p role="alert" className="text-[11px] font-medium text-red-300">Older orders could not be loaded. Try again.</p>}
                             </div>
                         )}
                     </>

@@ -13,7 +13,7 @@ import { useToast } from "@/components/ToastContext";
 import { Skeleton } from "@/components/Skeleton";
 import CommandEditor, { commandRowsAction, createCommandRows, firstCommandProblem } from "@/components/dash/CommandEditor";
 import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, inputBase, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
-import { formatMoney } from "@/lib/currencies";
+import { formatMoney, minimumOrder } from "@/lib/currencies";
 import {
     PRODUCT_LIMITS,
     checkCompareAtPrice,
@@ -22,6 +22,7 @@ import {
     checkProductDescription,
     checkProductName,
     checkProductPrice,
+    productPriceLimits,
 } from "@/lib/product-input";
 import { exampleValues } from "@/lib/product-commands";
 
@@ -167,11 +168,11 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
         const action = checkProductAction(commandRowsAction(commands));
         if (problem) found.action = "Fix the command marked in red first.";
         else if (action.error) found.action = `${action.error}.`;
-        const price = checkProductPrice(form.price);
+        const price = checkProductPrice(form.price, currency);
         if (price.error) found.price = `${price.error}.`;
         const description = checkProductDescription(form.description);
         if (description.error) found.description = `${description.error}.`;
-        const compareAtPrice = checkCompareAtPrice(form.compareAtPrice, price.value);
+        const compareAtPrice = checkCompareAtPrice(form.compareAtPrice, price.value, currency);
         if (compareAtPrice.error) found.compareAtPrice = `${compareAtPrice.error}.`;
         const maxPerOrder = checkMaxPerOrder(form.maxPerOrder);
         if (maxPerOrder.error) found.maxPerOrder = `${maxPerOrder.error}.`;
@@ -218,6 +219,9 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
 
     const priceNumber = Number(form.price);
     const preview = currency && Number.isFinite(priceNumber) && priceNumber > 0 ? formatMoney(priceNumber, currency) : null;
+    const priceLimits = productPriceLimits(currency);
+    const minimum = currency ? minimumOrder(currency) : null;
+    const belowMinimum = preview && minimum !== null && priceNumber < minimum;
     const examples = exampleValues({ product: form.name, price: form.price, currency, shop: shopName });
     const compareNumber = Number(form.compareAtPrice);
     const salePreview = preview && Number.isFinite(compareNumber) && compareNumber > priceNumber ? formatMoney(compareNumber, currency) : null;
@@ -347,9 +351,9 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                         <input
                                             id="price"
                                             type="number"
-                                            step="0.01"
-                                            min={PRODUCT_LIMITS.priceMin}
-                                            max={PRODUCT_LIMITS.priceMax}
+                                            step={priceLimits.step}
+                                            min={priceLimits.min}
+                                            max={priceLimits.max}
                                             inputMode="decimal"
                                             name="price"
                                             placeholder="9.99"
@@ -364,7 +368,8 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                     <FieldError id="price-error">{errors.price}</FieldError>
                                     {!errors.price && (
                                         <p id="price-preview" className="mt-2 text-xs font-medium text-white/35" aria-live="polite">
-                                            {preview ? (salePreview ? `Players pay ${preview}, shown next to ${salePreview} crossed out.` : `Players pay ${preview}.`) : "Use a dot for cents, for example 9.99."}
+                                            {preview ? (salePreview ? `Players pay ${preview}, shown next to ${salePreview} crossed out.` : `Players pay ${preview}.`) : priceLimits.step >= 1 ? "Whole numbers only, for example 1500." : "Use a dot for cents, for example 9.99."}
+                                            {belowMinimum && ` Paid orders must total at least ${formatMoney(minimum, currency)}, so players buy more than one, or get it with a voucher.`}
                                         </p>
                                     )}
                                 </div>
@@ -378,9 +383,9 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                             <input
                                                 id="compareAtPrice"
                                                 type="number"
-                                                step="0.01"
-                                                min={PRODUCT_LIMITS.priceMin}
-                                                max={PRODUCT_LIMITS.priceMax}
+                                                step={priceLimits.step}
+                                                min={priceLimits.min}
+                                                max={priceLimits.max}
                                                 inputMode="decimal"
                                                 name="compareAtPrice"
                                                 placeholder="14.99"

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { disputeState, heldByDispute } from "@/lib/orders";
+import { deliveryState, splitParts, unroutable } from "@/lib/order-delivery";
 
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
@@ -29,20 +30,22 @@ export async function GET(request, { params }) {
       disputedAt: true,
       disputeClosedAt: true,
       disputeOutcome: true,
+      claimToken: true,
       createdAt: true,
+      shop: { select: { ownerId: true } },
     },
   });
 
   if (!order) return fail("Unknown order", 404);
 
-  let serverMode = null;
-  if (order.serverIp) {
-    const cat = await prisma.category.findFirst({
-      where: { shopId: order.shopId, internalIp: order.serverIp },
-      select: { name: true },
-    });
-    serverMode = cat?.name ?? null;
-  }
+  const parts = splitParts(order);
+  const state = deliveryState(order.claimToken);
+  const addresses = parts ? parts.map((part) => part.server).filter(Boolean) : order.serverIp ? [order.serverIp] : [];
+  const modes = addresses.length
+    ? await prisma.category.findMany({ where: { shopId: order.shopId, internalIp: { in: addresses } }, select: { name: true, internalIp: true } })
+    : [];
+  const modeName = (address) => modes.find((mode) => mode.internalIp === address)?.name ?? null;
+  const serverMode = !parts && order.serverIp ? modeName(order.serverIp) : null;
 
   return ok({
     order: {
@@ -66,6 +69,21 @@ export async function GET(request, { params }) {
       dispute_closed_at: order.disputeClosedAt ? Math.floor(order.disputeClosedAt.getTime() / 1000) : null,
       held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),
+      owned: order.shop.ownerId === user.id,
+      // Each server's share of an order whose products span several servers.
+      parts: parts
+        ? parts.map((part) => ({
+            server_ip: part.server || null,
+            server_mode: part.server ? modeName(part.server) : null,
+            commands: part.actions.length,
+            delivered: order.delivered || Boolean(state.parts[part.index]),
+          }))
+        : null,
+      // Recorded across servers before orders were split: only the owner can settle it.
+      unroutable: unroutable(order),
+      manual: state.manual
+        ? { at: Math.floor(new Date(state.manual.at).getTime() / 1000) || null, by_you: state.manual.by === user.id }
+        : null,
     },
   });
 }

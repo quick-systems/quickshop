@@ -202,7 +202,7 @@ test('the products component renders tab navigation and price badges from the th
   };
   const mod = await load('components/storefront/StorefrontProducts.js', {
     jsx: true,
-    mocks: { 'react/jsx-runtime': jsxRuntime(), react, 'react-dom': { createPortal: () => null }, '@/lib/currencies': { formatMoney: (value) => `$${value}` } },
+    mocks: { 'react/jsx-runtime': jsxRuntime(), react, 'react-dom': { createPortal: () => null }, '@/lib/currencies': { formatMoney: (value) => `$${value}`, minimumOrder: () => 0.5 } },
   });
   const props = {
     shopId: 'shop_1',

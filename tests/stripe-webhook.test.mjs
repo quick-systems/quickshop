@@ -75,7 +75,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   };
   const context = createContext({
     Response,
-    console: { error() {} },
+    console: { error() {}, warn() {}, info() {} },
     process: { env: { STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: platformSecret, STRIPE_WEBHOOK_SECRET_CONNECT: connectSecret } },
   });
   const mocks = {
@@ -91,7 +91,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/pro-plan', '@/lib/product-commands', '@/lib/orders'].includes(specifier)) {
+    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/product-commands', '@/lib/orders'].includes(specifier)) {
       linkedModule = new SourceTextModule(await readFile(new URL(`../src/lib/${specifier.slice(6)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
@@ -269,17 +269,21 @@ test('a Stripe outage while re-reading the subscription returns 500 so Stripe re
   assert.equal(app.users.length, 0);
 });
 
-test('a paid cart spanning two servers is recorded but held from every plugin instead of routed to the first', async () => {
-  const lobby = { id: 'product_lobby', name: 'Lobby VIP', price: 2, action: 'lp user {player} parent add lobbyvip', category: { internalIp: 'lobby' } };
-  const tag = { id: 'product_tag', name: 'Tag', price: 2, action: null, category: { internalIp: 'survival' } };
-  const app = await handler({ products: [tag, lobby] });
-  const items = JSON.stringify([{ id: 'product_tag', q: 1 }, { id: 'product_lobby', q: 1 }]);
+test('a paid cart spanning two servers is recorded once and split so each server runs only its own commands', async () => {
+  const lobby = { id: 'product_lobby', name: 'Lobby VIP', price: 2, action: 'lp user {player} parent add lobbyvip', categoryId: 'mode_lobby', category: { internalIp: 'lobby' } };
+  const tag = { id: 'product_tag', name: 'Tag', price: 2, action: 'tag {player}', categoryId: 'mode_survival', category: { internalIp: 'survival' } };
+  const cape = { id: 'product_cape', name: 'Cape', price: 1, action: 'cape {player}', categoryId: null, category: null };
+  const app = await handler({ products: [tag, lobby, cape] });
+  const items = JSON.stringify([{ id: 'product_tag', q: 2 }, { id: 'product_lobby', q: 1 }, { id: 'product_cape', q: 1 }]);
   assert.equal((await app.send(checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items } }))).status, 200);
   assert.equal(app.orders.length, 1);
-  assert.notEqual(app.orders[0].serverIp, 'survival');
-  assert.notEqual(app.orders[0].serverIp, 'lobby');
   assert.equal(app.orders[0].serverIp, 'lobby + survival');
-  assert.equal(JSON.parse(app.orders[0].actions).length, 1);
+  assert.deepEqual(JSON.parse(app.orders[0].actions), [
+    { type: 'command', command: 'tag {player}', part: 1, server: 'survival', mode: 'mode_survival' },
+    { type: 'command', command: 'tag {player}', part: 1, server: 'survival', mode: 'mode_survival' },
+    { type: 'command', command: 'lp user {player} parent add lobbyvip', part: 0, server: 'lobby', mode: 'mode_lobby' },
+    { type: 'command', command: 'cape {player}', part: 2, server: '', mode: null },
+  ]);
 });
 
 test('a paid cart on one server, with or without unrouted products, keeps that server', async () => {
@@ -434,6 +438,6 @@ test('a downgrade switches Pro themes back to the default theme and keeps the sh
   assert.equal(app.users[0].data.accountType, 'BASIC');
   assert.equal(app.shopUpdates.length, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].where)), { ownerId: 'user_fixture', theme: { in: ['neon'] } });
-  assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].data)), { theme: null });
+  assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].data)), { theme: null, themePalette: null });
   assert.ok(!('onboardingCompleted' in app.shopUpdates[0].data));
 });

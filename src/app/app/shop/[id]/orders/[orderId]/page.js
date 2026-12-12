@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faCheck, faXmark, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
 import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
@@ -29,6 +29,37 @@ export default function OrderDetailPage() {
     const loading = loadedId !== orderId;
     const [mounted, setMounted] = useState(false);
     const [refunding, setRefunding] = useState(false);
+    const [marking, setMarking] = useState(false);
+
+    const markDelivered = () => {
+        const run = async () => {
+            setMarking(true);
+            try {
+                const res = await fetch(`/api/orders/${orderId}/deliver`, { method: "POST" });
+                const data = await res.json();
+                if (data.error) {
+                    toast("Could not mark it delivered", data.message || "Please try again.", { type: "error" });
+                } else {
+                    const at = data.delivered_at ?? Math.floor(Date.now() / 1000);
+                    setOrder((o) => ({ ...o, delivered: "1", delivered_at: at, manual: { at, by_you: true } }));
+                    toast("Marked as delivered", "The plugin will not run this order.", { type: "success" });
+                }
+            } catch {
+                toast("Could not mark it delivered", "Please try again.", { type: "error" });
+            }
+            setMarking(false);
+        };
+        showPopup(
+            "Mark this order as delivered?",
+            "Do this when you handed the items out yourself, or the plugin cannot deliver the order. The plugin will never run its commands, not even if it already has the order in its queue, and it stops blocking the deletion of the shop. This cannot be undone.",
+            null,
+            null,
+            run,
+            "Mark as delivered",
+            "Cancel",
+            true
+        );
+    };
 
     const doRefund = () => {
         const run = async () => {
@@ -157,7 +188,7 @@ export default function OrderDetailPage() {
                             }`}
                         >
                             <FontAwesomeIcon icon={delivered ? faCheck : faXmark} className="text-xs" />
-                            {delivered ? "Delivered" : order.held ? "Held: disputed" : "Not delivered"}
+                            {delivered ? (order.manual ? "Delivered by hand" : "Delivered") : order.held ? "Held: disputed" : "Not delivered"}
                         </div>
                     </div>
 
@@ -243,6 +274,31 @@ export default function OrderDetailPage() {
                         </div>
                     </div>
 
+                    {Array.isArray(order.parts) && order.parts.length > 0 && (
+                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERIES</p>
+                            <p className="mt-4 text-sm font-medium text-white/50">
+                                A server mode changed while the buyer was paying, so this order&apos;s products belong to different servers. Each server delivers its own part.
+                            </p>
+                            <div className="mt-4">
+                                {order.parts.map((part, index) => (
+                                    <Row key={index} label={part.server_mode ? part.server_mode.toUpperCase() : part.server_ip ? "SERVER" : "ANY SERVER"} mono>
+                                        {part.server_ip || "no address"} · {part.commands} command{part.commands === 1 ? "" : "s"} · {part.delivered ? "delivered" : "waiting"}
+                                    </Row>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {order.unroutable && !delivered && !order.refunded_at && (
+                        <div className="rounded-2xl border border-amber-400/30 bg-[#0d0d0f] p-8">
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/70">DELIVER BY HAND</p>
+                            <p className="mt-4 text-sm font-medium text-white/50">
+                                This order spans the servers {order.server_ip} and was recorded before quickshop split such orders, so no plugin delivers it. Run its commands yourself on the right servers, then mark it as delivered below.
+                            </p>
+                        </div>
+                    )}
+
                     {order.actions && (() => {
                         let commands = [];
                         try {
@@ -286,6 +342,38 @@ export default function OrderDetailPage() {
                             </div>
                         );
                     })()}
+
+                    {order.manual ? (
+                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERY</p>
+                            <p className="mt-4 text-sm font-medium text-white/50">
+                                Marked as delivered by hand{order.manual.by_you ? " by you" : " by the shop owner"}
+                                {order.manual.at ? ` on ${formatUnixTimestamp(order.manual.at)}` : ""}. The plugin does not run it.
+                            </p>
+                        </div>
+                    ) : (
+                        order.owned && !delivered && !order.refunded_at && !order.held && (
+                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                                <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERY</p>
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                                    <p className="max-w-md text-sm font-medium text-white/40">
+                                        Handed the items out yourself, or the plugin cannot deliver this order? Mark it as delivered and the plugin never runs it.
+                                    </p>
+                                    <button
+                                        onClick={markDelivered}
+                                        disabled={marking}
+                                        className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {marking ? (
+                                            <><span className="loader-sm mr-2" /> Saving</>
+                                        ) : (
+                                            <><FontAwesomeIcon icon={faCheckDouble} className="mr-2 text-xs" /> Mark as delivered</>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        )
+                    )}
 
                     {order.price > 0 && (
                         <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-8">

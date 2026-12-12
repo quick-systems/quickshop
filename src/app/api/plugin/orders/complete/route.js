@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
-import { authPluginShop } from "@/lib/plugin-auth";
+import { authPluginShop, markPluginSeen } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { NOT_HELD, disputeHeld } from "@/lib/orders";
-import { CLAIM_TOKEN, orderTooLarge } from "@/lib/plugin-orders";
+import { CLAIM_TOKEN, itemTooLarge, orderTooLarge, pluginPart } from "@/lib/plugin-orders";
+import { NO_TOKEN, deliveryState, parsePartId, serialiseState, splitParts, unroutable } from "@/lib/order-delivery";
 
 export const dynamic = "force-dynamic";
 
@@ -44,10 +45,14 @@ export async function POST(request) {
 
   const rl = await rateLimit(`plugin:complete:${auth.shop.id}`, 300, 60);
   if (!rl.ok) return tooMany(rl.retryAfter);
+  markPluginSeen(auth);
 
   if (!orderId) {
     return NextResponse.json({ error: true, message: "Missing order_id" }, { status: 400 });
   }
+
+  const part = parsePartId(orderId);
+  if (part) return claimPart(auth.shop.id, part, claimToken);
 
   const order = await prisma.order.findFirst({
     where: { id: orderId, shopId: auth.shop.id },
@@ -72,6 +77,13 @@ export async function POST(request) {
   if (disputeHeld(order)) {
     return disputed();
   }
+  // Only its parts can be claimed; an order across servers from before splitting is delivered by hand.
+  if (splitParts(order) || unroutable(order)) {
+    return NextResponse.json(
+      { error: true, split: true, message: "Order spans several servers, claim its parts or deliver it by hand" },
+      { status: 409 }
+    );
+  }
   if (orderTooLarge(order)) {
     return NextResponse.json(
       { error: true, oversized: true, message: "Order is too large for the plugin, deliver it by hand" },
@@ -91,6 +103,63 @@ export async function POST(request) {
 }
 
 const CLAIM_STATE = { delivered: true, claimToken: true, refundedAt: true, disputeId: true, disputeClosedAt: true };
+
+const PART_SELECT = {
+  id: true,
+  productName: true,
+  nickname: true,
+  serverIp: true,
+  actions: true,
+  ...CLAIM_STATE,
+};
+
+/**
+ * Claims one part of a split order. The parts a plugin claimed live in the
+ * order's delivery state; every write is a compare and swap on that state, so
+ * two backends claiming different parts at once never lose each other's claim.
+ * The same rules as a whole order apply: a repeated claim with the same token
+ * is claimed again, any other is already delivered, and a lost answer while a
+ * dispute opened hands the part back.
+ */
+async function claimPart(shopId, ref, claimToken) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const order = await prisma.order.findFirst({ where: { id: ref.orderId, shopId }, select: PART_SELECT });
+    const part = order ? splitParts(order)?.find((item) => item.index === ref.index) : null;
+    if (!part) {
+      return NextResponse.json({ error: true, message: "Order not found" }, { status: 404 });
+    }
+    const state = deliveryState(order.claimToken);
+    const swap = (data, extra = {}) =>
+      prisma.order
+        .updateMany({ where: { id: order.id, shopId, claimToken: order.claimToken, delivered: order.delivered, refundedAt: order.refundedAt, ...extra }, data })
+        .then((result) => result.count === 1);
+
+    const mine = state.parts[part.index];
+    if (mine) {
+      if (!claimToken || mine !== claimToken) return alreadyDelivered();
+      if (order.refundedAt) return refunded();
+      if (!disputeHeld(order)) return claimed();
+      const parts = { ...state.parts };
+      delete parts[part.index];
+      if (await swap({ claimToken: serialiseState({ ...state, parts }), delivered: false, deliveredAt: null })) return disputed();
+      continue;
+    }
+    if (order.refundedAt) return refunded();
+    if (disputeHeld(order)) return disputed();
+    if (order.delivered || state.manual) return alreadyDelivered();
+    if (itemTooLarge(pluginPart(order, part))) {
+      return NextResponse.json(
+        { error: true, oversized: true, message: "Order is too large for the plugin, deliver it by hand" },
+        { status: 409 }
+      );
+    }
+    const parts = { ...state.parts, [part.index]: claimToken ?? NO_TOKEN };
+    const done = splitParts(order).every((item) => parts[item.index]);
+    const data = { claimToken: serialiseState({ ...state, parts }), ...(done ? { delivered: true, deliveredAt: new Date() } : {}) };
+    if (await swap(data, { AND: [NOT_HELD] })) return claimed();
+  }
+  return NextResponse.json({ error: true, message: "The order is busy, try again" }, { status: 503 });
+}
 
 function claimState(orderId, shopId) {
   return prisma.order.findFirst({ where: { id: orderId, shopId }, select: CLAIM_STATE });

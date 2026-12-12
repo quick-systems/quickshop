@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
-import { authPluginShop } from "@/lib/plugin-auth";
+import { authPluginShop, markPluginSeen } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { NOT_HELD, NOT_REFUNDED } from "@/lib/orders";
-import { ROUTABLE } from "@/lib/order-routing";
-import { buildPage, pageLimit } from "@/lib/plugin-orders";
+import { SERVER_JOIN, SPLIT_MARKER } from "@/lib/order-delivery";
+import { buildPage, pageLimit, pluginItems } from "@/lib/plugin-orders";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,7 @@ export async function GET(request) {
 
   const rl = await rateLimit(`plugin:undelivered:${auth.shop.id}`, 180, 60);
   if (!rl.ok) return tooMany(rl.retryAfter);
+  markPluginSeen(auth);
 
   const rawCursor = request.nextUrl.searchParams.get("cursor");
   const cursor = rawCursor ? decodeCursor(rawCursor) : null;
@@ -44,8 +45,13 @@ export async function GET(request) {
   }
 
   const where = { shopId: auth.shop.id, delivered: false, ...NOT_REFUNDED };
-  const and = [ROUTABLE, NOT_HELD];
-  if (ip) and.push({ OR: [{ serverIp: ip }, { serverIp: null }] });
+  const and = [NOT_HELD];
+  // Orders across servers are narrowed to this server's parts in pluginItems.
+  if (ip) {
+    and.push({
+      OR: [{ serverIp: ip }, { serverIp: null }, { serverIp: { contains: SERVER_JOIN } }, { actions: { contains: SPLIT_MARKER } }],
+    });
+  }
   if (cursor) {
     and.push({
       OR: [
@@ -61,9 +67,9 @@ export async function GET(request) {
     where,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit,
-    select: { id: true, productName: true, nickname: true, actions: true, serverIp: true, createdAt: true },
+    select: { id: true, productName: true, nickname: true, actions: true, serverIp: true, claimToken: true, createdAt: true },
   });
-  const { orders, oversized, last } = buildPage(rows, limit);
+  const { orders, oversized, last } = buildPage(rows, limit, (row) => pluginItems(row, ip || null));
   for (const id of oversized) {
     console.warn(`Order ${id} of shop ${auth.shop.id} is too large for the plugin API, it is listed without its actions`);
   }

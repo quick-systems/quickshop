@@ -56,7 +56,8 @@ export async function POST(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  if (!(await requireShop(id, user.id))) return fail("Unknown shop", 404);
+  const shop = await requireShop(id, user.id);
+  if (!shop) return fail("Unknown shop", 404);
 
   let body;
   try {
@@ -70,7 +71,7 @@ export async function POST(request, { params }) {
 
   const name = checkProductName(body?.name);
   if (name.error) return fail(name.error);
-  const price = checkProductPrice(body?.price);
+  const price = checkProductPrice(body?.price, shop?.currency);
   if (price.error) return fail(price.error);
   const icon = checkProductIcon(body?.icon);
   if (icon.error) return fail(icon.error);
@@ -78,7 +79,7 @@ export async function POST(request, { params }) {
   if (action.error) return fail(action.error);
   const description = checkProductDescription(body?.description);
   if (description.error) return fail(description.error);
-  const compareAtPrice = checkCompareAtPrice(body?.compareAtPrice, price.value);
+  const compareAtPrice = checkCompareAtPrice(body?.compareAtPrice, price.value, shop?.currency);
   if (compareAtPrice.error) return fail(compareAtPrice.error);
   const hidden = body?.hidden === undefined ? { value: false } : checkProductHidden(body.hidden);
   if (hidden.error) return fail(hidden.error);

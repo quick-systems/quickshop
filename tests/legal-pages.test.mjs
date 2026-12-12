@@ -57,7 +57,7 @@ test('flag off: /privacy and /terms stay v1, the new routes are 404 and the prev
   const p = await pages({ LEGAL_PREVIEW_USER_IDS: '123456789012345678' });
   assert.equal((await render(p.privacy.default({ searchParams: query() })))[0].type, 'v1');
   assert.equal((await render(p.terms.default({ searchParams: query() })))[0].type, 'v1');
-  assert.deepEqual(host(await p.privacy.generateMetadata({ searchParams: query() })), { title: 'Privacy policy • quickshop' });
+  assert.deepEqual(host(await p.privacy.generateMetadata({ searchParams: query() })), { title: { absolute: 'Privacy policy • quickshop' } });
   for (const route of [p.sellerTerms, p.cookies, p.dpa]) {
     await assert.rejects(() => render(route.default({ searchParams: query() })), { message: NOT_FOUND });
   }
@@ -97,7 +97,7 @@ test('flag on: every route renders v2 with the version, date and a PL/EN switch'
     assert.ok(texts(english).includes(en), slug);
     assert.ok(hrefs(english).includes(`/${slug}?lang=pl`), slug);
     const metadata = await route.generateMetadata({ searchParams: query({ lang: 'en' }) });
-    assert.equal(metadata.title, `${en} • quickshop`);
+    assert.equal(metadata.title.absolute, `${en} • quickshop`);
     assert.equal(metadata.robots, undefined);
   }
   assert.ok(texts(await render(p.cookies.default({ searchParams: query() }))).includes('cookie-settings'));

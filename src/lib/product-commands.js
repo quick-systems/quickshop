@@ -73,8 +73,13 @@ export function renderCommand(template, values = {}) {
  *
  * lines: [{ product: { name, price, action }, qty }]
  */
-export function orderActions(lines, { shop = "", currency = "", orderId = "" } = {}) {
-  const actions = [];
+export function orderActions(lines, options) {
+  return orderActionLines(lines, options).flatMap((line) => line.actions);
+}
+
+/** The same actions grouped by order line: [{ product, actions }], lines without commands left out. */
+export function orderActionLines(lines, { shop = "", currency = "", orderId = "" } = {}) {
+  const out = [];
   for (const line of Array.isArray(lines) ? lines : []) {
     const product = line?.product;
     const commands = splitCommands(product?.action);
@@ -88,11 +93,13 @@ export function orderActions(lines, { shop = "", currency = "", orderId = "" } =
       order_id: orderId,
     };
     const rendered = commands.map((command) => renderCommand(command, values));
+    const actions = [];
     for (let unit = 0; unit < qty; unit++) {
       for (const command of rendered) actions.push({ type: "command", command });
     }
+    out.push({ product, actions });
   }
-  return actions;
+  return out;
 }
 
 /**

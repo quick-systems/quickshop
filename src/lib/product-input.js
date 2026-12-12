@@ -1,3 +1,4 @@
+import { priceRange } from "@/lib/currencies";
 import { normaliseCommand } from "@/lib/product-commands";
 
 export const PRODUCT_LIMITS = { name: 80, action: 1000, commands: 20, icon: 2048, priceMin: 0.01, priceMax: 100000, description: 500, maxPerOrder: 64 };
@@ -61,12 +62,35 @@ export function checkProductIcon(value) {
   return { value: icon || null };
 }
 
-export function checkProductPrice(value) {
-  if (value === null || value === undefined || (typeof value === "string" && !value.trim()) || typeof value === "boolean") return { error: PRODUCT_MESSAGES.price };
+/**
+ * The price range of one product. Without a currency it is the long standing
+ * 0.01 to 100000; with one it follows the currency: whole units for JPY, and a
+ * maximum of about 100,000 US dollars (see MAXIMUM_PRICE).
+ */
+export function productPriceLimits(currency) {
+  if (!currency) return { min: PRODUCT_LIMITS.priceMin, max: PRODUCT_LIMITS.priceMax, step: 0.01 };
+  const range = priceRange(currency);
+  return { min: Math.max(PRODUCT_LIMITS.priceMin, range.min), max: range.max, step: range.min };
+}
+
+export function priceMessage(currency) {
+  if (!currency) return PRODUCT_MESSAGES.price;
+  const { min, max } = productPriceLimits(currency);
+  return `Enter a price between ${min} and ${max}`;
+}
+
+function roundTo(amount, step) {
+  return step >= 1 ? Math.round(amount) : Math.round(amount * 100) / 100;
+}
+
+export function checkProductPrice(value, currency) {
+  const message = priceMessage(currency);
+  if (value === null || value === undefined || (typeof value === "string" && !value.trim()) || typeof value === "boolean") return { error: message };
   const price = Number(value);
-  if (!Number.isFinite(price)) return { error: PRODUCT_MESSAGES.price };
-  const rounded = Math.round(price * 100) / 100;
-  if (rounded < PRODUCT_LIMITS.priceMin || rounded > PRODUCT_LIMITS.priceMax) return { error: PRODUCT_MESSAGES.price };
+  if (!Number.isFinite(price)) return { error: message };
+  const { min, max, step } = productPriceLimits(currency);
+  const rounded = roundTo(price, step);
+  if (rounded < min || rounded > max) return { error: message };
   return { value: rounded };
 }
 
@@ -86,13 +110,15 @@ export function checkProductDescription(value) {
 }
 
 /** The crossed out "was" price. Empty clears it; it must stay above the price it sits next to. */
-export function checkCompareAtPrice(value, price) {
+export function checkCompareAtPrice(value, price, currency) {
   if (value === null || value === undefined || value === "" || (typeof value === "string" && !value.trim())) return { value: null };
-  if (typeof value === "boolean") return { error: PRODUCT_MESSAGES.compareAtRange };
+  const { min, max, step } = productPriceLimits(currency);
+  const range = currency ? `Enter an original price up to ${max}, or leave it empty` : PRODUCT_MESSAGES.compareAtRange;
+  if (typeof value === "boolean") return { error: range };
   const amount = Number(value);
-  if (!Number.isFinite(amount)) return { error: PRODUCT_MESSAGES.compareAtRange };
-  const rounded = Math.round(amount * 100) / 100;
-  if (rounded < PRODUCT_LIMITS.priceMin || rounded > PRODUCT_LIMITS.priceMax) return { error: PRODUCT_MESSAGES.compareAtRange };
+  if (!Number.isFinite(amount)) return { error: range };
+  const rounded = roundTo(amount, step);
+  if (rounded < min || rounded > max) return { error: range };
   if (price !== undefined && price !== null && rounded <= Number(price)) return { error: PRODUCT_MESSAGES.compareAtPrice };
   return { value: rounded };
 }

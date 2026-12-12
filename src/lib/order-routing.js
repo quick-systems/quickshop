@@ -1,7 +1,7 @@
+import { SERVER_JOIN as HELD_JOIN } from "@/lib/order-delivery";
+
 export const MIXED_SERVERS_MESSAGE =
   "Your cart has items that are delivered on different servers. Check out the items for each server separately.";
-
-const HELD_JOIN = " + ";
 
 export function cartServerIp(products) {
   const ips = [];
@@ -16,5 +16,3 @@ export function cartServerIp(products) {
 export function heldServerIp(ips) {
   return [...ips].sort().join(HELD_JOIN);
 }
-
-export const ROUTABLE = { OR: [{ serverIp: null }, { NOT: { serverIp: { contains: HELD_JOIN } } }] };

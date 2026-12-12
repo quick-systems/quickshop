@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser, ok } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { disputeState, heldByDispute } from "@/lib/orders";
+import { decodeOrderCursor, encodeOrderCursor, olderThan, orderPageLimit } from "@/lib/order-cursor";
 
 export async function GET(request) {
   const { user, error } = await requireUser();
@@ -9,12 +10,16 @@ export async function GET(request) {
 
   const params = request.nextUrl.searchParams;
   const shopId = params.get("shop_id");
-  const limit = Math.min(Number(params.get("limit")) || 100, 200);
+  const limit = orderPageLimit(params.get("limit"));
+  const rawCursor = params.get("cursor");
+  const cursor = rawCursor ? decodeOrderCursor(rawCursor) : null;
+  if (rawCursor && !cursor) return fail("Invalid cursor");
 
-  const orders = await prisma.order.findMany({
-    where: { ...shopScopedWhere(user.id), ...(shopId ? { shopId } : {}) },
-    orderBy: { createdAt: "desc" },
-    take: limit,
+  // One extra row says whether there is another page, without a count query.
+  const rows = await prisma.order.findMany({
+    where: { ...shopScopedWhere(user.id), ...(shopId ? { shopId } : {}), ...(cursor ? olderThan(cursor) : {}) },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit + 1,
     select: {
       id: true,
       shopId: true,
@@ -34,7 +39,11 @@ export async function GET(request) {
     },
   });
 
+  const orders = rows.slice(0, limit);
+  const more = rows.length > limit;
+
   return ok({
+    next_cursor: more ? encodeOrderCursor(orders[orders.length - 1]) : null,
     shop_name: orders[0]?.shop.name ?? null,
     orders: orders.map((order) => ({
       id: order.id,

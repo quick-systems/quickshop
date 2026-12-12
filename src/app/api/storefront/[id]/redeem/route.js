@@ -38,7 +38,16 @@ export async function POST(request, { params }) {
       id: true,
       redeemedAt: true,
       product: { select: { id: true, name: true, price: true, action: true, category: { select: { internalIp: true } } } },
-      shop: { select: { name: true, currency: true, locale: true, game: true, onboardingCompleted: true } },
+      shop: {
+        select: {
+          name: true,
+          currency: true,
+          locale: true,
+          game: true,
+          onboardingCompleted: true,
+          owner: { select: { deletedAt: true, deletionRequestedAt: true } },
+        },
+      },
     },
   });
 
@@ -46,6 +55,11 @@ export async function POST(request, { params }) {
   locale = normaliseLocale(voucher.shop.locale);
   if (!voucher.shop.onboardingCompleted) {
     return Response.json({ error: true, message: say("This shop is not open yet") }, { status: 409 });
+  }
+  // Same rule as checkout: a shop whose owner deleted, or is deleting, the account hands nothing out.
+  const owner = voucher.shop.owner;
+  if (!owner || owner.deletedAt || owner.deletionRequestedAt) {
+    return Response.json({ error: true, message: say("This shop is closed") }, { status: 409 });
   }
   const nickname = parseNickname(typedNickname, voucher.shop.game);
   if (!nickname) {

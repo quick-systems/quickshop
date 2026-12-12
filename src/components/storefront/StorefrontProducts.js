@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatMoney } from "@/lib/currencies";
+import { formatMoney, minimumOrder } from "@/lib/currencies";
 import { legalLanguage } from "@/lib/locales";
-import { storefrontStrings } from "@/lib/storefront-i18n";
+import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
+import { storefrontMessage, storefrontStrings } from "@/lib/storefront-i18n";
 import { canAddMore } from "@/lib/storefront-products";
 
 export default function StorefrontProducts({
@@ -67,6 +68,10 @@ export default function StorefrontProducts({
     if (vBusy) return;
     if (!vNick.trim() || !vCode.trim()) {
       setVErr(t("enterUsernameAndVoucher"));
+      return;
+    }
+    if (!parseNickname(vNick)) {
+      setVErr(storefrontMessage(locale, NICKNAME_MESSAGE));
       return;
     }
     if (preview) {
@@ -138,6 +143,11 @@ export default function StorefrontProducts({
     if (busy) return;
     if (!nickname.trim()) {
       setError(t("enterUsername"));
+      return;
+    }
+    // The same rule the server applies, so a typo is caught before the round trip.
+    if (!parseNickname(nickname)) {
+      setError(storefrontMessage(locale, NICKNAME_MESSAGE));
       return;
     }
     if (preview) {
@@ -313,6 +323,9 @@ export default function StorefrontProducts({
           <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
             <h3>{t("almostThere")}</h3>
             <p>{t("checkoutHint", { total: formatMoney(total, currency) })}</p>
+            {total > 0 && total < minimumOrder(currency) && (
+              <p>{storefrontMessage(locale, "Minimum order value is {amount}", { amount: formatMoney(minimumOrder(currency), currency) })}</p>
+            )}
             <input
               className="qs-input"
               value={nickname}

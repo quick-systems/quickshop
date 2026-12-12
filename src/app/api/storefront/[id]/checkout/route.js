@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
 import { findAccountForUser } from "@/lib/stripe-accounts";
-import { ZERO_DECIMAL } from "@/lib/currencies";
+import { ZERO_DECIMAL, formatMoney, minimumOrder } from "@/lib/currencies";
 import { rateLimit, tooMany, getClientKey } from "@/lib/ratelimit";
 import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
 import {
@@ -40,7 +40,7 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: "Bad request" }, { status: 400 });
   }
   let locale = normaliseLocale(body?.locale);
-  const say = (message) => storefrontMessage(locale, message);
+  const say = (message, vars) => storefrontMessage(locale, message, vars);
   if (!isStripeConfigured()) {
     return Response.json({ error: true, message: say("Payments are not available right now") }, { status: 503 });
   }
@@ -229,8 +229,13 @@ export async function POST(request, { params }) {
     return Response.json({ error: false, url: `${base}/shop/${shopId}?paid=1` });
   }
 
-  if (!zeroDecimal && totalAmount < 200) {
-    return Response.json({ error: true, message: say("Minimum order value is 2.00") }, { status: 422 });
+  // Stripe's own minimum for the currency; a free order above never gets here.
+  const minimum = minimumOrder(currency);
+  if (totalAmount < Math.round(minimum * unit)) {
+    return Response.json(
+      { error: true, message: say("Minimum order value is {amount}", { amount: formatMoney(minimum, currency) }) },
+      { status: 422 }
+    );
   }
 
   const feePercent = feePercentForUser(shop.owner.accountType);
@@ -264,6 +269,10 @@ export async function POST(request, { params }) {
   } catch (error) {
     console.error("storefront checkout failed:", error);
     await releaseCode();
+    // Converted to the seller's payout currency, the total can still fall below that currency's minimum.
+    if (error?.code === "amount_too_small" || error?.raw?.code === "amount_too_small") {
+      return Response.json({ error: true, message: say("This order is below the smallest payment this shop can accept. Add more items.") }, { status: 422 });
+    }
     return Response.json({ error: true, message: say("Could not start checkout") }, { status: 502 });
   }
 
