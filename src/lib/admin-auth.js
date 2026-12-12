@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 
 const COOKIE = "qs_admin";
 
-/** Eight hours. Long enough for a working session, short enough to expire. */
+/** Admin session length: eight hours. */
 const TTL_MS = 8 * 60 * 60 * 1000;
 
 /** Admin is off unless a password is configured. */

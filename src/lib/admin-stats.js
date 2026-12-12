@@ -126,7 +126,7 @@ export async function getAdminStats() {
     return totalByCurrency(live.filter((o) => o.createdAt >= from));
   };
 
-  // Per-seller totals, so the top of the list is who actually matters.
+  // Per-seller totals, largest first.
   const bySeller = new Map();
   for (const order of live) {
     const owner = order.shop?.owner;

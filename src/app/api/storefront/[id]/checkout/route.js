@@ -95,8 +95,7 @@ export async function POST(request, { params }) {
     where: { id: { in: [...wanted.keys()] }, shopId },
     select: { id: true, name: true, price: true, action: true, hidden: true, maxPerOrder: true, category: { select: { internalIp: true } } },
   });
-  // A product hidden or deleted since the page loaded is off sale. Nothing is charged; the
-  // buyer is told which items left the cart, and the storefront drops them and lets them retry.
+  // Products hidden or deleted after the page loaded: report them so the cart can drop them.
   const products = found.filter((product) => !product.hidden);
   const unavailable = [...wanted.keys()].filter((id) => !products.some((product) => product.id === id));
   if (products.length === 0) {
@@ -134,7 +133,7 @@ export async function POST(request, { params }) {
   const orderItems = [];
   const orderLines = [];
   for (const product of products) {
-    // The storefront never lets a cart pass a product's own limit; a hand-made request is held to it too.
+    // The storefront enforces maxPerOrder too; this covers hand-made requests.
     const qty = product.maxPerOrder ? Math.min(product.maxPerOrder, wanted.get(product.id)) : wanted.get(product.id);
     let unitAmount = Math.round(Number(product.price) * unit);
     if (discount) unitAmount = Math.round(unitAmount * (1 - discount.discountPercent / 100));
@@ -229,7 +228,6 @@ export async function POST(request, { params }) {
     return Response.json({ error: false, url: `${base}/shop/${shopId}?paid=1` });
   }
 
-  // Stripe's own minimum for the currency; a free order above never gets here.
   const minimum = minimumOrder(currency);
   if (totalAmount < Math.round(minimum * unit)) {
     return Response.json(
@@ -269,7 +267,7 @@ export async function POST(request, { params }) {
   } catch (error) {
     console.error("storefront checkout failed:", error);
     await releaseCode();
-    // Converted to the seller's payout currency, the total can still fall below that currency's minimum.
+    // After conversion to the payout currency the total can still be below Stripe's minimum.
     if (error?.code === "amount_too_small" || error?.raw?.code === "amount_too_small") {
       return Response.json({ error: true, message: say("This order is below the smallest payment this shop can accept. Add more items.") }, { status: 422 });
     }

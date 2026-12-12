@@ -77,7 +77,7 @@ export async function POST(request) {
   if (disputeHeld(order)) {
     return disputed();
   }
-  // Only its parts can be claimed; an order across servers from before splitting is delivered by hand.
+  // Split orders are claimed per part; older orders across servers only by hand.
   if (splitParts(order) || unroutable(order)) {
     return NextResponse.json(
       { error: true, split: true, message: "Order spans several servers, claim its parts or deliver it by hand" },
@@ -114,12 +114,9 @@ const PART_SELECT = {
 };
 
 /**
- * Claims one part of a split order. The parts a plugin claimed live in the
- * order's delivery state; every write is a compare and swap on that state, so
- * two backends claiming different parts at once never lose each other's claim.
- * The same rules as a whole order apply: a repeated claim with the same token
- * is claimed again, any other is already delivered, and a lost answer while a
- * dispute opened hands the part back.
+ * Claims one part of a split order with the same rules as a whole order. Each
+ * write compares the previous state, so concurrent claims of different parts
+ * cannot overwrite each other.
  */
 async function claimPart(shopId, ref, claimToken) {
   for (let attempt = 0; attempt < 5; attempt++) {

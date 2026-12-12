@@ -45,10 +45,8 @@ export function validateSettings(draft) {
 }
 
 /**
- * A product's prices after the shop switches currency: both converted at the
- * same rate and rounded to the new currency's smallest unit (whole yen for JPY).
- * The price never rounds down to nothing, and an original price that no longer
- * sits above it is dropped rather than shown as a sale that is not one.
+ * Converts price and original price at one rate, rounded to the currency's
+ * smallest unit. Drops an original price that is no longer above the price.
  */
 export function convertProductPrices(product, rate, currency) {
   const unit = minorUnitFactor(currency);

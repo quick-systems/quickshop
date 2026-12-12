@@ -54,7 +54,7 @@ async function serveLocalFallback() {
   const filePath = join(process.cwd(), 'public', 'logo-2.png');
 
   try {
-    await stat(filePath); // sprawdza czy plik istnieje
+    await stat(filePath);
     const fileStream = createReadStream(filePath);
 
     return new Response(fileStream, {

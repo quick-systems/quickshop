@@ -56,7 +56,7 @@ export async function POST(request, { params }) {
   if (!voucher.shop.onboardingCompleted) {
     return Response.json({ error: true, message: say("This shop is not open yet") }, { status: 409 });
   }
-  // Same rule as checkout: a shop whose owner deleted, or is deleting, the account hands nothing out.
+  // Same rule as checkout.
   const owner = voucher.shop.owner;
   if (!owner || owner.deletedAt || owner.deletionRequestedAt) {
     return Response.json({ error: true, message: say("This shop is closed") }, { status: 409 });

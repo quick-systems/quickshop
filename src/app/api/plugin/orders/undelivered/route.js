@@ -46,7 +46,7 @@ export async function GET(request) {
 
   const where = { shopId: auth.shop.id, delivered: false, ...NOT_REFUNDED };
   const and = [NOT_HELD];
-  // Orders across servers are narrowed to this server's parts in pluginItems.
+  // pluginItems narrows split orders to this server's parts.
   if (ip) {
     and.push({
       OR: [{ serverIp: ip }, { serverIp: null }, { serverIp: { contains: SERVER_JOIN } }, { actions: { contains: SPLIT_MARKER } }],

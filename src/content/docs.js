@@ -9,11 +9,8 @@ import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 
-// Seller documentation for /docs. Numbers the code enforces are read from the
-// code, so the docs cannot drift from what the dashboard accepts.
-//
-// Block types: p, note, code, steps (numbered), list (bullets), heading and
-// table ({ columns, rows }). Each article opens at /docs#<slug>.
+// Content of /docs. Limits are imported from the code so the text stays in sync.
+// Block types: p, note, code, steps, list, heading, table ({ columns, rows }).
 
 const FEE = `${PLATFORM_FEE_PERCENT}%`;
 const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";

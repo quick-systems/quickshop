@@ -5,7 +5,7 @@ import { rateLimit, tooMany } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
-/** Lets the server plugin verify its API key + shop id are valid. */
+/** Lets the plugin check that its API key and shop ID match. */
 export async function GET(request) {
   const shopId = request.nextUrl.searchParams.get("shop_id");
   const auth = await authPluginShop(request, shopId);

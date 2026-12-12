@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 
-/** Replaces credentials/delete.php, scoped to the owner. */
+/** Deletes one of the signed-in user's credentials. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;

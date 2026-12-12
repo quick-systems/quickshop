@@ -57,10 +57,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           swatch={<span className="h-3 w-[7px] rounded-[2px] bg-gradient-to-b from-purple-400 to-purple-700" />}
           label={mode === "orders" ? "Orders" : "Revenue"}
         />
-        {/* The value rides in the legend rather than on the line. Annotated in
-            the plot it needed an opaque plate to stay legible, and that plate
-            covered whichever bar happened to be behind it - a label hiding the
-            data it describes. */}
+        {/* The average is labelled in the legend; on the plot its label would cover bars. */}
         {hasSales && (
           <Legend
             swatch={
@@ -97,8 +94,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             </linearGradient>
           </defs>
 
-          {/* Grid, on a scale rounded to figures a person would label an axis
-              with, and written the way the shop's currency is written. */}
+          {/* Grid on rounded steps, labelled in the shop's currency. */}
           {scale.ticks.map((value) => {
             const y = PAD.top + PLOT_H - (scale.max ? (value / scale.max) * PLOT_H : 0);
             return (
@@ -125,8 +121,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             );
           })}
 
-          {/* The hovered day, as a soft column rather than a hairline: it reads
-              as "this day" instead of as another series on the chart. */}
+          {/* Hovered day as a soft column, so it does not look like another series. */}
           {active && (
             <rect
               x={active.x - band / 2}
@@ -138,17 +133,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             />
           )}
 
-          {/* What a normal day looks like: the period total over its days, the
-              figure named in the legend, so the line and the number can never
-              disagree. Drawn under the bars - it is a reference, not data, and
-              dashes running over the tops of the bars only add noise.
-
-              It replaced a trailing moving average that was wrong in three ways
-              at once. It lagged the data by half its window. Its first points
-              averaged fewer days than its label claimed. And on a sparse month
-              it smeared one big day across the whole window - a shop with five
-              selling days and one 999.50 sale was shown a flat ~143 a day for a
-              week, on days that took nothing at all. */}
+          {/* Average per day over the period (the legend figure), drawn under the bars. */}
           {hasSales && (
             <line
               x1={PAD.left}
@@ -174,9 +159,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             );
           })}
 
-          {/* A smoothed trend, but only where one means anything: a long range
-              in which most days actually sold something. Centred, not trailing,
-              so a peak in the line sits over the days that caused it. */}
+          {/* Centred moving average, only on long ranges where most days had sales. */}
           {trend && (
             <path
               d={linePath(trend)}
@@ -209,11 +192,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           })}
         </svg>
 
-        {/* HTML rather than SVG text: it wraps, it inherits the app's type, and
-            it can sit above the plot without clipping. */}
-        {/* Placed on the far side of the day it describes, never over it: a
-            tooltip that covers the bar you are pointing at hides the one thing
-            you asked to see. */}
+        {/* HTML tooltip so it wraps and is not clipped; placed beside the hovered day, not over it. */}
         {active && (
           <div
             className={`pointer-events-none absolute top-0 z-10 w-44 rounded-xl border border-white/10 bg-[#151519]/95 p-3 shadow-2xl backdrop-blur-sm ${
@@ -252,15 +231,10 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
         )}
       </div>
 
-      {/* Deliberately none of these repeat the card's headline. Both places
-          that embed this chart print the period total directly above it, and
-          the per-day average is annotated on the line itself, so a strip
-          leading with TOTAL and PER DAY said the same two numbers twice
-          within a few centimetres. These are the four that were missing. */}
+      {/* The card already shows the total and the daily average, so these are other figures. */}
       {hasSales && (
         <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/5 sm:grid-cols-4">
-          {/* With no revenue there is no best day worth naming, so the busiest
-              one stands in rather than zeroes pointing at a random date. */}
+          {/* Without revenue, show the busiest day instead of the best one. */}
           {mode === "orders" ? (
             <Stat
               label="BUSIEST DAY"
@@ -385,7 +359,7 @@ function niceScale(max, { integer = false } = {}) {
   const magnitude = 10 ** Math.floor(Math.log10(rough));
   const scaled = rough / magnitude;
   let step = (scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 2.5 ? 2.5 : scaled <= 5 ? 5 : 10) * magnitude;
-  // Order counts are whole things; half an order is not a gridline.
+  // Order counts are whole numbers, so are their gridlines.
   if (integer) step = Math.max(1, Math.round(step));
 
   const top = Math.ceil(max / step) * step;
@@ -396,7 +370,7 @@ function niceScale(max, { integer = false } = {}) {
   return { max: top, ticks };
 }
 
-/** A bar rounded at the top only, so it grows out of the axis rather than floating. */
+/** A bar rounded at the top only. */
 function barPath(x, top, width, height, radius) {
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   const bottom = top + height;

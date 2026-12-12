@@ -82,7 +82,6 @@ export default function OrdersPage() {
         }
     }, [status, session?.user?.email, id, attempt]);
 
-    // Older orders come a page at a time, so a busy shop never loads its whole history at once.
     const loadOlder = async () => {
         if (!nextCursor || loadingOlder) return;
         setLoadingOlder(true);

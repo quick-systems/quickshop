@@ -7,13 +7,9 @@ function orderProductIds(order) {
 }
 
 /**
- * When a server mode's internal address changes, its waiting orders follow it,
- * in the caller's transaction. Only orders no plugin has claimed are touched:
- * undelivered and unrefunded, and for a split order only the parts still
- * waiting. If another mode of the shop still uses the old address, a whole
- * order moves only when every product in it belongs to this mode. Orders of a
- * mode that had no address carry none and stay deliverable anywhere.
- * Returns how many orders were re-routed.
+ * Re-routes a mode's waiting orders to its new address and returns how many
+ * moved. Claimed orders and parts stay. If another mode still uses the old
+ * address, only orders made up of this mode's products move.
  */
 export async function rerouteWaitingOrders(tx, { shopId, categoryId, from, to }) {
   if (!from) return 0;

@@ -15,7 +15,7 @@ export async function GET(request) {
   const cursor = rawCursor ? decodeOrderCursor(rawCursor) : null;
   if (rawCursor && !cursor) return fail("Invalid cursor");
 
-  // One extra row says whether there is another page, without a count query.
+  // Fetch one extra row to know whether there is a next page.
   const rows = await prisma.order.findMany({
     where: { ...shopScopedWhere(user.id), ...(shopId ? { shopId } : {}), ...(cursor ? olderThan(cursor) : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

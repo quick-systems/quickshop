@@ -10,7 +10,7 @@ import { RowSkeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton } from "@/components/dash/ui";
 import { copyText } from "@/lib/clipboard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCopy, faTrash, faTicket, faBox, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faTrash, faTicket, faBox, faPlus } from "@fortawesome/free-solid-svg-icons";
 
 const MAX_VOUCHERS = 50;
 
@@ -177,7 +177,7 @@ export default function Vouchers() {
                   />
                 </label>
                 <button type="submit" disabled={busy} className={`${primaryButton} py-2.5`}>
-                  {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faWandMagicSparkles} className="text-xs" aria-hidden="true" />}
+                  {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
                   Generate
                 </button>
               </form>

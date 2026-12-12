@@ -26,11 +26,7 @@ export async function authPluginShop(request, shopId) {
   return { shop, userId: credential.userId, credentialId: credential.id };
 }
 
-/**
- * Stamps "last used" on the key and "last seen" on the shop. Called only once a
- * request passed both the key check and the rate limit, so a refused or
- * throttled request never makes the dashboard read "Plugin connected".
- */
+/** Call after the rate limit, so throttled requests do not count as "last seen". */
 export function markPluginSeen(auth) {
   if (!auth?.shop?.id || !auth.credentialId) return;
   const seenAt = new Date();

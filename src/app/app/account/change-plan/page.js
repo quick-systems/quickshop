@@ -5,7 +5,6 @@ import { useCallback, useEffect, useState } from "react";
 import { legalFetch } from "@/lib/legal-client";
 import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import Spotlight from "@/components/Spotlight";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, ErrorState, PageHeader, RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { planCards } from "@/lib/plan-view";
@@ -120,7 +119,7 @@ export default function ChangePlan() {
                             : PLANS.map((plan, index) => {
                                   const current = plan.key === accountType;
                                   return (
-                                      <Spotlight
+                                      <div
                                           key={plan.key}
                                           style={{ "--i": index }}
                                           className={`qs-rise flex flex-col rounded-2xl border bg-[#0d0d0f] p-6 transition-colors duration-200 sm:p-8 ${
@@ -166,7 +165,7 @@ export default function ChangePlan() {
                                                   </button>
                                               )}
                                           </div>
-                                      </Spotlight>
+                                      </div>
                                   );
                               })}
                     </div>
