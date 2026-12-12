@@ -1,10 +1,10 @@
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/config";
-import { CURRENCIES } from "@/lib/currencies";
+import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
 import { MOTD_LIMITS } from "@/lib/motd";
 import { formatPlanPrice } from "@/lib/plan-view";
 import { COMMAND_PRESETS, COMMAND_VARIABLES } from "@/lib/product-commands";
-import { PRODUCT_LIMITS } from "@/lib/product-input";
+import { PRODUCT_LIMITS, productPriceLimits } from "@/lib/product-input";
 import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 import { MAX_PALETTES } from "@/lib/theme-contract";
@@ -20,6 +20,14 @@ const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currency.label})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => locale.english).join(", ");
 const MAX_USES = MAX_USAGE_LIMIT.toLocaleString("en-US");
+const CURRENCY_ROWS = CURRENCIES.map((currency) => {
+  const { min, max } = productPriceLimits(currency.code);
+  return [
+    `${currency.code} (${currency.label})`,
+    formatMoney(minimumOrder(currency.code), currency.code),
+    `${min} to ${max.toLocaleString("en-US")}`,
+  ];
+});
 
 export const DOCS = [
   // ---------------------------------------------------------------- Getting started
@@ -137,7 +145,7 @@ export const DOCS = [
         type: "list",
         items: [
           "an order has an open Stripe dispute - wait until Stripe closes it;",
-          "a paid order from the last 120 days is neither delivered nor refunded - deliver or refund it first;",
+          "a paid order from the last 120 days is neither delivered nor refunded - deliver it, mark it as delivered or refund it first;",
           "a Stripe checkout of the shop is still open or waiting for a delayed payment such as a bank transfer - wait until it is paid or expires (checkouts expire after about 30 minutes).",
         ],
       },
@@ -151,12 +159,17 @@ export const DOCS = [
     blocks: [
       { type: "heading", text: "Currencies" },
       { type: "p", text: `A shop has one currency: ${CURRENCY_LIST}. Players always pay in it - there is no currency switcher on the store. If it differs from your payout currency, Stripe converts it.` },
+      { type: "p", text: "Every paid order must total at least Stripe's minimum for the currency, after promo codes. The cart shows the minimum while the total is below it, and checkout answers \"Minimum order value is ...\" with the amount. A free order (a 100% code or a voucher) has no minimum. Prices of one product range as below." },
+      {
+        type: "table",
+        columns: ["Currency", "Smallest paid order", "Price of one product"],
+        rows: CURRENCY_ROWS,
+      },
       {
         type: "list",
         items: [
-          "Every paid order must total at least 2.00 in the shop's currency after promo codes; players see \"Minimum order value is 2.00\" otherwise. A free order (a 100% code or a voucher) has no minimum.",
-          "JPY has no decimals: prices are charged in whole yen.",
-          "Stripe has its own minimum charge per currency. An order below it is refused by Stripe and the buyer sees \"Could not start checkout\".",
+          "JPY has no decimals: prices are whole yen.",
+          "If your Stripe payouts are in another currency, Stripe converts the total and it must also meet that currency's minimum (for example 2.00 PLN or 15.00 CZK). A total that falls short gets \"This order is below the smallest payment this shop can accept. Add more items.\" Pricing in your payout currency avoids it.",
         ],
       },
       { type: "heading", text: "Languages" },
@@ -235,7 +248,7 @@ export const DOCS = [
           ["Product image", "Shown next to the product on your store page.", "Optional. PNG, JPG, WEBP or GIF, up to 2 MB."],
           ["Server mode", "Shown once the shop has server modes. Orders go to the server of this mode. The default is No specific mode, shows in All.", "See Server modes and networks."],
           ["Commands", "Console commands that deliver the purchase. See Commands and variables.", `Up to ${PRODUCT_LIMITS.commands} commands, ${PRODUCT_LIMITS.action} characters in total.`],
-          ["Price", "The price of one unit in your shop's currency. Use a dot for cents, e.g. 9.99.", `${PRODUCT_LIMITS.priceMin} to ${PRODUCT_LIMITS.priceMax}.`],
+          ["Price", "The price of one unit in your shop's currency. Use a dot for cents, e.g. 9.99; JPY takes whole yen. The form warns when one unit is below the smallest paid order.", "From the smallest unit up to about 100,000 US dollars in your currency, see Currencies and languages."],
           ["Original price", "Shown crossed out next to the price, for a sale.", "Optional, must be higher than the price."],
           ["Limit per order", "The most units of this product one order can hold. Use 1 for ranks a player only needs once.", `Optional, 1 to ${PRODUCT_LIMITS.maxPerOrder}. Empty allows up to 64.`],
           ["Show in store", "Off hides the product: players cannot see or buy it, but its vouchers still work.", "On by default."],
@@ -316,7 +329,7 @@ export const DOCS = [
           "Players type the code into Promo code (optional) in the cart. The discount shows on Stripe's payment page.",
           "The percentage comes off every product in the cart, rounded per unit. A code cannot be limited to certain products.",
           "A 100% code makes the order free: it skips Stripe, has no minimum and goes straight to delivery.",
-          "Otherwise the total after the discount must still be at least 2.00.",
+          "Otherwise the total after the discount must still reach the smallest paid order for your currency.",
         ],
       },
       { type: "heading", text: "Codes with max uses" },
@@ -372,10 +385,11 @@ export const DOCS = [
       {
         type: "list",
         items: [
-          "Usernames must be 3 to 16 letters, digits or underscores - Java Edition names. Bedrock names with spaces or a leading dot are refused.",
+          "Usernames must be 3 to 16 letters, digits or underscores - Java Edition names. The store checks this before checkout or redeeming, in the store's language; Bedrock names with spaces or a leading dot are refused.",
+          "While the cart total is below the smallest paid order for your currency, the checkout window says so.",
           "One order can hold up to 20 different products and 64 of each.",
           "The cart lives in the open page only; reloading the page empties it.",
-          "When you use server modes, one order cannot mix products of modes with different server addresses. The player sees \"Your cart has items that are delivered on different servers\" and checks out each server's items separately.",
+          "When you use server modes, one checkout cannot mix products of modes with different server addresses. The player sees \"Your cart has items that are delivered on different servers\" and checks out each server's items separately, so each order belongs to one server.",
           "Payments that take days to confirm, such as bank debits, are delivered when Stripe confirms them.",
         ],
       },
@@ -512,7 +526,7 @@ export const DOCS = [
       },
       { type: "heading", text: "Exactly once" },
       { type: "p", text: "Each claim carries a claim token that the plugin saves in plugins/quickshop/delivery-journal.json before it asks. If the answer gets lost on the way, or the server crashes mid-order, the plugin retries with the same token and carries on from the first command that has not run, so nothing runs twice and nothing is lost. Another server, or a claim without the token, is told the order was already delivered. Do not edit the journal while the server is running." },
-      { type: "note", text: "The plugin reads orders in pages of up to 50 and at most 512 KiB. An order too large for one page is listed without its commands and never claimed, so deliver it by hand; the orders behind it are delivered as usual." },
+      { type: "note", text: "The plugin reads orders in pages of up to 50 and at most 512 KiB. An order too large for one page is listed without its commands and never claimed: run its commands yourself, then use Mark as delivered on the order. The orders behind it are delivered as usual." },
       { type: "p", text: "An order's page in the dashboard shows Delivered with the time, or Not delivered, plus the server it is routed to and the exact commands it carries." },
     ],
   },
@@ -532,7 +546,8 @@ export const DOCS = [
           "Give every product a Server mode.",
         ],
       },
-      { type: "p", text: "Each order is routed to the address of its products' mode, and a backend runs only the orders routed to it. On your store, players pick a mode and see its products; modes without products are not listed. A cart cannot mix modes with different addresses." },
+      { type: "p", text: "Each order is routed to the address of its products' mode, and a backend runs only the orders routed to it. On your store, players pick a mode and see its products; modes without products are not listed. A checkout cannot mix modes with different addresses." },
+      { type: "p", text: "If a mode changes while a buyer is paying, the paid order can end up with products for several servers. quickshop then splits it: every server gets only its own products' commands, as a delivery of its own, and the order shows Delivered once every part is. Its page lists the parts under Deliveries. This works with every plugin version." },
       { type: "heading", text: "Rules worth knowing" },
       {
         type: "list",
@@ -540,7 +555,7 @@ export const DOCS = [
           "A product without a mode (No specific mode, shows in All) has no address. Its orders go to whichever backend claims them first. On a network, give every product a mode unless any server may deliver it.",
           "A backend with serverInternalIp left blank runs every order, including those routed to other servers. On a network, set it on every backend.",
           "A mode without an internal address works like no mode: any server delivers its orders. Use that to group products on the store without routing.",
-          "Changing a mode's address affects new orders only. Undelivered orders keep the old address - change serverInternalIp on that server to match, or they keep waiting.",
+          "Changing a mode's address moves its waiting orders to the new address, and the dashboard says how many. Orders a plugin already claimed stay where they ran. Set serverInternalIp on the server to the new address too. If another mode still uses the old address, only orders made up of this mode's products move.",
           "Deleting a mode moves its products to All, without a mode.",
           "Up to 30 modes per shop, names up to 40 characters, addresses up to 100.",
         ],
@@ -593,7 +608,8 @@ export const DOCS = [
           ["POST /api/plugin/orders/complete", "Claims an order: JSON { shop_id, order_id, claim_token }. Answers claimed: true, 409 already_delivered, refunded, disputed or oversized, or 404 Order not found."],
         ],
       },
-      { type: "p", text: "Errors: 401 Missing API key or Invalid API key, 404 No shop with that id for this key, and 429 with a Retry-After header when a shop asks too often (180 order lists and 300 claims a minute, shared by every server of the shop)." },
+      { type: "p", text: "An order whose products span several servers is listed as one entry per server, with the ID <order id>~<part>; claim each like any order. Claiming the order's own ID is refused with 409." },
+      { type: "p", text: "Errors: 401 Missing API key or Invalid API key, 404 No shop with that id for this key, and 429 with a Retry-After header (seconds) when a shop asks too often: 20 tests, 180 order lists and 300 claims a minute, shared by every server of the shop. Last used and last seen only change for requests that pass both the key check and the limit." },
     ],
   },
 
@@ -604,7 +620,7 @@ export const DOCS = [
     title: "Orders",
     summary: "Follow every sale from payment to delivery.",
     blocks: [
-      { type: "p", text: "Open Orders in a shop to see its 100 most recent orders, or the dashboard's Last orders for all your shops. Search by product, player or order ID, and filter by state. The tiles count the orders in the list, and Kept revenue in this list adds up those not refunded, per currency." },
+      { type: "p", text: "Open Orders in a shop to see its orders, newest first, or the dashboard's Last orders for all your shops. 100 load at a time; Load older orders, at the end of the list, fetches the next 100. Search by product, player or order ID, and filter by state, within the loaded orders. The tiles count the orders in the list, and Kept revenue in this list adds up those not refunded, per currency." },
       {
         type: "table",
         columns: ["State", "Meaning"],
@@ -616,6 +632,8 @@ export const DOCS = [
         ],
       },
       { type: "p", text: "An order's page shows the in-game name, the buyer's email from Stripe, the total, when it was ordered and delivered, the server it is routed to, the order ID and the delivery commands. Free orders from a 100% code or a voucher have a total of 0 and no email." },
+      { type: "heading", text: "Mark as delivered" },
+      { type: "p", text: "The shop owner can settle a waiting order by hand: when you handed the items out yourself, or the plugin cannot deliver it (too large for the plugin, or an order across several servers from before orders were split). Mark as delivered asks you to confirm, then records the order as Delivered by hand, with when and by whom. The plugin never runs it afterwards, not even if it already had the order in its queue, and it no longer blocks deleting the shop. It cannot be undone, and refunded or disputed orders cannot be marked." },
       { type: "note", text: "A Waiting order that does not move is covered in Troubleshooting." },
     ],
   },
@@ -749,7 +767,8 @@ export const DOCS = [
           "On a network: does the order's SERVER match a backend's serverInternalIp exactly? Orders keep the address their mode had when they were placed.",
           "Is deliverToOfflinePlayers false and the buyer offline? It is delivered when they join.",
           "Is it Held? A disputed payment waits for Stripe.",
-          "Look in the server log. The plugin logs once when it skips an order: routed to a different server, an invalid username, or too large for the API (deliver that one by hand).",
+          "Look in the server log. The plugin logs once when it skips an order: routed to a different server, an invalid username, or too large for the API (run its commands yourself, then Mark as delivered).",
+          "Does the order page say Deliver by hand? It spans several servers and was recorded before orders were split. Run its commands on the right servers, then Mark as delivered.",
         ],
       },
       { type: "heading", text: "Messages players see" },
@@ -759,14 +778,16 @@ export const DOCS = [
         rows: [
           ["This shop is not open yet", "The shop has no theme yet.", "Install a theme on it."],
           ["This shop cannot take payments yet", "Stripe is not connected or not ready.", "Finish Stripe on the Wallet page."],
-          ["Minimum order value is 2.00", "The total after promo codes is below 2.00.", "Add items. Free items work through a 100% code or a voucher."],
+          ["Minimum order value is ...", "The total after promo codes is below Stripe's minimum for the currency.", "Add items. Free items work through a 100% code or a voucher."],
+          ["This order is below the smallest payment this shop can accept", "Converted to your payout currency, the total is below that currency's minimum.", "Add items, or price the shop in your payout currency."],
+          ["This shop is closed", "A voucher of a shop whose owner deleted, or is deleting, the account.", "Nothing to do; the shop no longer hands out items."],
           ["Your cart has items that are delivered on different servers", "The cart mixes server modes with different addresses.", "Check out each server's items separately."],
           ["No longer available and removed from your cart", "A product was hidden or deleted after the page loaded.", "Nothing; the rest can still be bought."],
           ["Enter your in-game username: 3 to 16 letters, digits or underscores", "The username is not a Java Edition name.", "Use the exact Minecraft username."],
           ["That code is not valid / That code has been used up", "A wrong code, or no uses left.", "Check it on the Promo codes page."],
           ["You already have a checkout open with this code", "A use is held for an unfinished checkout.", "Finish it, or wait about 30 minutes."],
           ["That voucher code is not valid / This voucher has already been redeemed", "A wrong code, or used before.", "Check it on the Vouchers page."],
-          ["Could not start checkout", "Stripe refused, often because the order is below its minimum for the currency.", "Try a larger order, or check your Stripe account."],
+          ["Could not start checkout", "Stripe refused the payment.", "Try again, or check your Stripe account."],
           ["Too many requests", "Too many attempts within a minute.", "Wait a minute."],
         ],
       },
@@ -775,7 +796,7 @@ export const DOCS = [
         type: "table",
         columns: ["Message", "Fix"],
         rows: [
-          ["Couldn't connect. Check your shopId and apiKey. (in game)", "Copy both again from Settings. A deleted key, or a shop key used for another shop, fails too."],
+          ["Couldn't connect. Check your shopId and apiKey. (in game)", "Copy both again from Settings. A deleted key, or a shop key used for another shop, fails too. Running the test more than 20 times a minute is refused for a minute."],
           ["No plugin has connected yet", "The plugin has never polled this shop. Check the config, reload, then test."],
           [`Free accounts can have up to ${MAX_SHOPS_BASIC} shops`, "Delete a shop you no longer need, or go Pro."],
           ["Today's exchange rate could not be loaded", "Saving a new currency needs the rate. Try again in a few minutes."],
