@@ -39,9 +39,10 @@ quickshop is all three, ready to go.
 1. **Sign in with Discord** and create a shop.
 2. **Connect Stripe.** Payments are created on your own account, so the money is
    yours from the moment it clears.
-3. **Add items** with a price and the commands to run. Variables such as
+3. **Install a theme** from the theme store. That opens the shop to players.
+4. **Add items** with a price and up to 20 console commands. Variables such as
    `{player}`, `{product}` and `{order_id}` are filled in for each order.
-4. **Share the link.** The plugin picks up paid orders and delivers them in
+5. **Share the link.** The plugin picks up paid orders and delivers them in
    game.
 
 quickshop never holds a balance. Stripe pays you out to your bank on its normal
@@ -57,7 +58,7 @@ player ──▶ storefront ──▶ Stripe Checkout (your connected account)
                         Minecraft plugin polls ─┘
                               │
                               ├── claims the order (once, atomically)
-                              ├── runs the product's command
+                              ├── runs the products' commands
                               └── broadcasts the sale
 ```
 
@@ -68,16 +69,20 @@ returning to a success page. A player closing the tab still gets their rank.
 
 | | |
 |---|---|
-| **Storefronts** | A hosted shop page per server, with categories, item images and a cart. |
-| **Themes** | Swap the whole look from a library of CSS themes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). |
-| **In game delivery** | The [Spigot plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs each product's command. One jar covers 1.8 to latest. |
+| **Storefronts** | A hosted shop page per server, with server modes, item images, sale prices, a cart, top buyers and a live player count. |
+| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Switching currency converts every price at the day's rate. |
+| **Themes** | Swap the whole look from a library of themes with color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Sellers can design their own in the theme editor and submit it for review. |
+| **In game delivery** | The [Spigot plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers 1.8 to latest. |
+| **Commands** | Up to 20 commands per product, with `{player}`, `{product}`, `{price}`, `{currency}`, `{shop}` and `{order_id}` and presets for common plugins. |
 | **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord and Waterfall setups. |
-| **Promo codes** | Percentage off with usage limits and expiry, validated at checkout. |
-| **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list and payouts stay with the owner. |
-| **Analytics** | Revenue and order charts, per shop and a rolling 30 days across the account. |
-| **Refunds** | One click, on your own connected account. |
-| **Free items** | A 100% off code or a zero price records the order directly, skipping Stripe's minimum. |
-| **API credentials** | Scoped keys so the plugin, or your own tooling, can read and claim orders - and only the shops that account may manage. |
+| **Promo codes** | Percentage off the whole cart with an optional usage limit, reserved while a checkout is open. |
+| **Vouchers** | Single-use codes that grant a product for free, redeemed on the store page. |
+| **MOTD** | A message of the day with a highlight, text, notice and links at the top of the store. |
+| **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list, the theme and payouts stay with the owner. |
+| **Analytics** | Revenue and order charts per shop over 7, 30 or 90 days (30 days of history on Basic, 90 on Pro), plus the account's last 30 days. |
+| **Refunds and disputes** | One click refunds on your own connected account; disputed orders are held until Stripe closes the dispute. |
+| **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
+| **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
 
 ## Stack
 
@@ -126,9 +131,38 @@ any command that needs a database refuses to run unless
 does not model every quickpay table, so never run `prisma db push` or
 `prisma migrate` from here.
 
-Every environment variable is documented in [`.env.example`](.env.example).
-R2 and SMTP are optional: leaving them blank disables uploads and the deletion
-confirmation email respectively.
+Every environment variable is documented in detail in
+[`.env.example`](.env.example). In short:
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `DATABASE_URL` | yes | Pooled Postgres connection used at runtime. `DIRECT_URL` is for quickpay's migrations and is not read here. |
+| `DATABASE_SSL_CA`, `DATABASE_SSL` | no | A private CA for the TLS check, or `disable` for a trusted private network without TLS. See below. |
+| `NEXTAUTH_URL` | yes | Public site URL without a trailing slash. Used for sign-in callbacks, Stripe return links, invitation links and the sitemap. |
+| `NEXTAUTH_SECRET` | yes | Session secret, 32 random bytes or more. |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | yes | Discord OAuth app for sign-in. |
+| `STRIPE_SECRET_KEY` | for payments | Platform Stripe key. Without it checkout, Connect and Pro are switched off. |
+| `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT` | for payments | Signing secrets of the platform and the connected accounts webhook endpoints, both at `/api/webhooks/stripe`. The events each needs are listed under Release checks. |
+| `STRIPE_PRO_PRICE_ID` | no | Pins the Pro price; otherwise a monthly price is found or created by lookup key. |
+| `STRIPE_PORTAL_CONFIG_ID` | no | Pins the Billing Portal configuration behind Manage plan. |
+| `NEXT_PUBLIC_PRO_PRICE_MONTHLY` | no | Pro price shown in the UI and used when the price is created. Default `4.99`. |
+| `NEXT_PUBLIC_PLATFORM_FEE_PERCENT` | no | Platform fee on Basic sales, in percent. Default `5`. Pro pays none. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | no | Cloudflare R2 for logos and product images. All five or uploads are off. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | no | Mail for buyer receipts, shop invitations, data exports, account deletion and deleted-shop notices. Host, user and password are required for any mail; the port defaults to 465 (TLS) when unset. |
+| `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | no | The `/admin` panel. Without a password `/admin` is a 404. |
+| `GITHUB_TOKEN` | no | Raises GitHub API limits for theme sync and previews. |
+| `THEME_SYNC_SECRET` | no | Bearer secret for `POST /api/themes/sync`. Empty closes the route. |
+| `THEMES_COMMIT`, `PRO_THEME_IDS` | no | Pin the themes repo to a commit; force public themes to be Pro only. |
+| `THEME_SUBMISSIONS_ENABLED` | no | `0` pauses theme submissions. On by default. |
+| `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET`, `GITHUB_OAUTH_REDIRECT_URI`, `THEME_TOKEN_KEY`, `THEME_TOKEN_KEY_PREVIOUS`, `THEME_SUBMISSIONS_REPO` | for submissions | GitHub OAuth app, token encryption key and target repository for theme pull requests. |
+| `THEME_GITHUB_APP_ID`, `THEME_GITHUB_APP_INSTALLATION_ID`, `THEME_GITHUB_APP_PRIVATE_KEY` | no | GitHub App behind Approve & Merge in the themes admin. |
+| `ADMIN_THEME_USER_IDS` | no | Bootstrap theme admins; prefer the `admin_roles` table. |
+| `THEME_PREVIEW_DIR` | dev only | Local themes folder for `scripts/theme-previews.mjs`. Ignored on Vercel. |
+| `QUICKPAY_DISCORD_CLIENT_ID`, `QUICKPAY_DISCORD_CLIENT_SECRET` | no | Lets account deletion revoke quickpay's Discord authorization too. |
+| `NEXT_PUBLIC_QUICKPAY_URL`, `NEXT_PUBLIC_DISCORD_INVITE` | no | Links to quickpay and to the Discord server behind `/discord`. |
+| `LEGAL_V2_PUBLISHED`, `LEGAL_V2_ALLOW_DRAFT`, `LEGAL_PREVIEW_USER_IDS` | no | Publish the legal documents (and require their acceptance), allow publishing drafts on purpose, and who may preview them. |
+
+R2 and SMTP are optional: leaving them blank disables uploads and email.
 
 The database client always uses TLS with full certificate and hostname
 verification for a non-local host, whatever `sslmode` the URL carries. Set

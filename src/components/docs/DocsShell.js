@@ -1,10 +1,73 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+
+// The open article lives in the URL hash (/docs#install-plugin), so every
+// article can be linked to and the back button walks through what was read.
+const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
+function subscribeHash(onChange) {
+  for (const name of HASH_EVENTS) window.addEventListener(name, onChange);
+  return () => {
+    for (const name of HASH_EVENTS) window.removeEventListener(name, onChange);
+  };
+}
+const readHash = () => {
+  try {
+    return decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    return "";
+  }
+};
+const serverHash = () => "";
+
+/** Everything searchable in a block, whatever its shape. */
+function blockText(block) {
+  return [block.text, ...(block.items ?? []), ...(block.columns ?? []), ...(block.rows ?? []).flat()].filter(Boolean).join(" ");
+}
 
 function Block({ block, accent }) {
   switch (block.type) {
+    case "heading":
+      return <h2 className="mt-10 text-xl font-black text-white">{block.text}</h2>;
+    case "list":
+      return (
+        <ul className="mt-5 flex flex-col gap-2.5">
+          {block.items.map((item, i) => (
+            <li key={i} className="flex gap-3 text-sm font-medium leading-relaxed text-white/60">
+              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: accent }} aria-hidden="true" />
+              <span className="min-w-0">{item}</span>
+            </li>
+          ))}
+        </ul>
+      );
+    case "table":
+      return (
+        <div className="mt-5 overflow-x-auto rounded-xl border border-white/10">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr className="border-b border-white/10 bg-white/[0.03]">
+                {block.columns.map((column) => (
+                  <th key={column} scope="col" className="px-4 py-2.5 font-mono text-[10px] font-medium tracking-[0.2em] text-white/40">
+                    {column.toUpperCase()}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, i) => (
+                <tr key={i} className="border-b border-white/5 align-top last:border-0">
+                  {row.map((cell, j) => (
+                    <td key={j} className={`px-4 py-2.5 leading-relaxed ${j === 0 ? "min-w-[8rem] font-semibold text-white/85" : "min-w-[10rem] font-medium text-white/60"} [overflow-wrap:anywhere]`}>
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
     case "steps":
       return (
         <ol className="mt-5 flex flex-col gap-3">
@@ -42,7 +105,7 @@ function Block({ block, accent }) {
 }
 
 export default function DocsShell({ docs, accent = "#a855f7", name = "docs", homeHref = "/", logo }) {
-  const [activeSlug, setActiveSlug] = useState(docs[0]?.slug);
+  const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
 
@@ -52,7 +115,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
       !term ||
       article.title.toLowerCase().includes(term) ||
       article.summary.toLowerCase().includes(term) ||
-      article.blocks.some((b) => (b.text || b.items?.join(" ") || "").toLowerCase().includes(term));
+      article.blocks.some((b) => blockText(b).toLowerCase().includes(term));
 
     const grouped = new Map();
     for (const article of docs) {
@@ -63,7 +126,19 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
     return [...grouped.entries()];
   }, [docs, query]);
 
-  const active = docs.find((a) => a.slug === activeSlug) ?? docs[0];
+  const active = docs.find((a) => a.slug === hash) ?? docs[0];
+
+  // A new article starts at its top, wherever the reader was in the last one.
+  useEffect(() => {
+    if (hash) window.scrollTo({ top: 0 });
+  }, [hash]);
+
+  const go = (slug) => {
+    setNavOpen(false);
+    if (slug === hash) return;
+    window.history.pushState(null, "", `#${encodeURIComponent(slug)}`);
+    window.dispatchEvent(new Event("qs:docs-hash"));
+  };
 
   const NavContent = (
     <>
@@ -91,7 +166,8 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 return (
                   <button
                     key={article.slug}
-                    onClick={() => { setActiveSlug(article.slug); setNavOpen(false); }}
+                    onClick={() => go(article.slug)}
+                    aria-current={on ? "page" : undefined}
                     className={`rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors duration-150 ${
                       on ? "text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
                     }`}
@@ -160,7 +236,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 ))}
               </div>
 
-              <DocsPager docs={docs} active={active} onGo={setActiveSlug} accent={accent} />
+              <DocsPager docs={docs} active={active} onGo={go} accent={accent} />
             </article>
           )}
 
