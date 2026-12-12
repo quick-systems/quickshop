@@ -56,6 +56,9 @@ export default function FooterWrapper() {
             xKotelek
           </Link>
         </p>
+        <p className="mt-2 text-center text-xs font-medium text-white/25">
+          Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+        </p>
       </div>
     </footer>
   );
