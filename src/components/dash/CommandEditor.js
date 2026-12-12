@@ -14,7 +14,6 @@ export function makeCommandRow(text = "") {
     return { key: rowKey(), text };
 }
 
-/** Editor rows for a stored Product.action. */
 export function createCommandRows(action) {
     return commandRows(action).map((text) => makeCommandRow(text));
 }
@@ -23,7 +22,6 @@ export function commandRowsAction(rows) {
     return joinCommands(rows.map((row) => row.text));
 }
 
-/** The first row with a problem that blocks saving, if any. */
 export function firstCommandProblem(rows) {
     for (const row of rows) {
         const issue = commandIssues(row.text);
@@ -91,7 +89,6 @@ function Preview({ text, examples }) {
     );
 }
 
-/** A small menu button with arrow key navigation, used for Variables and Presets. */
 function MenuButton({ label, icon, open, onOpenChange, children, menuLabel, wide = false, disabled = false }) {
     const wrap = useRef(null);
     const trigger = useRef(null);

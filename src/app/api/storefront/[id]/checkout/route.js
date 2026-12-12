@@ -95,7 +95,6 @@ export async function POST(request, { params }) {
     where: { id: { in: [...wanted.keys()] }, shopId },
     select: { id: true, name: true, price: true, action: true, hidden: true, maxPerOrder: true, category: { select: { internalIp: true } } },
   });
-  // Products hidden or deleted after the page loaded: report them so the cart can drop them.
   const products = found.filter((product) => !product.hidden);
   const unavailable = [...wanted.keys()].filter((id) => !products.some((product) => product.id === id));
   if (products.length === 0) {
@@ -133,7 +132,6 @@ export async function POST(request, { params }) {
   const orderItems = [];
   const orderLines = [];
   for (const product of products) {
-    // The storefront enforces maxPerOrder too; this covers hand-made requests.
     const qty = product.maxPerOrder ? Math.min(product.maxPerOrder, wanted.get(product.id)) : wanted.get(product.id);
     let unitAmount = Math.round(Number(product.price) * unit);
     if (discount) unitAmount = Math.round(unitAmount * (1 - discount.discountPercent / 100));

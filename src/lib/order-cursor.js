@@ -1,6 +1,3 @@
-// Newest-first paging. The cursor is the last order's creation time and ID, so
-// new orders never shift the next page.
-
 const CURSOR_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const ORDER_PAGE_DEFAULT = 100;
@@ -16,7 +13,6 @@ export function encodeOrderCursor(order) {
   return Buffer.from(`${order.createdAt.getTime()}.${order.id}`).toString("base64url");
 }
 
-/** The cursor as { createdAt, id }, or null when it is not one this API made. */
 export function decodeOrderCursor(value) {
   if (typeof value !== "string" || !value || value.length > 200) return null;
   const raw = Buffer.from(value, "base64url").toString("utf8");
@@ -28,7 +24,6 @@ export function decodeOrderCursor(value) {
   return { createdAt: new Date(Number(ms)), id };
 }
 
-/** Prisma `where` for the orders after the cursor in newest first order. */
 export function olderThan(cursor) {
   return {
     OR: [

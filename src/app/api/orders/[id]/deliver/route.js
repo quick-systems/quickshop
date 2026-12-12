@@ -6,10 +6,6 @@ import { deliveryState, serialiseState } from "@/lib/order-delivery";
 
 export const dynamic = "force-dynamic";
 
-/**
- * Owner marks an order delivered by hand. Later plugin claims get
- * already_delivered, so its commands never run. Who and when is stored on the order.
- */
 export async function POST(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;

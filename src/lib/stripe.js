@@ -20,7 +20,6 @@ export function isStripeConfigured() {
   return Boolean(process.env.STRIPE_SECRET_KEY);
 }
 
-/** True when at least one webhook signing secret is configured. */
 export function isWebhookConfigured() {
   return Boolean(process.env.STRIPE_WEBHOOK_SECRET || process.env.STRIPE_WEBHOOK_SECRET_CONNECT);
 }

@@ -9,8 +9,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const delivery = await load('lib/order-delivery.js');
 const pages = await load('lib/plugin-orders.js');
 
-// An order whose cart spanned two servers after a mode moved mid-payment:
-// part 0 for lobby, part 1 for survival (two modes share it), part 2 for any server.
+// A cart split across servers after a mode moved mid-payment; two modes share part 1.
 const SPLIT_ACTIONS = JSON.stringify([
   { type: 'command', command: 'lp user {player} parent add lobbyvip', part: 0, server: 'lobby', mode: 'mode_lobby' },
   { type: 'command', command: 'tag {player}', part: 1, server: 'survival', mode: 'mode_survival' },

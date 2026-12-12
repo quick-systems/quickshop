@@ -3,7 +3,6 @@ import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { getPortalConfigId } from "@/lib/subscription";
 import { returnUrlFor } from "@/lib/return-url";
 
-/** Opens the Stripe billing portal so a Pro seller can manage or cancel. */
 export async function POST(request) {
   const { user, error } = await requireUser();
   if (error) return error;

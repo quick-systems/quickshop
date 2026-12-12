@@ -77,7 +77,6 @@ export async function POST(request) {
   if (disputeHeld(order)) {
     return disputed();
   }
-  // Split orders are claimed per part; older orders across servers only by hand.
   if (splitParts(order) || unroutable(order)) {
     return NextResponse.json(
       { error: true, split: true, message: "Order spans several servers, claim its parts or deliver it by hand" },
@@ -113,11 +112,7 @@ const PART_SELECT = {
   ...CLAIM_STATE,
 };
 
-/**
- * Claims one part of a split order with the same rules as a whole order. Each
- * write compares the previous state, so concurrent claims of different parts
- * cannot overwrite each other.
- */
+// Each write compares the previous state, so concurrent part claims cannot overwrite each other.
 async function claimPart(shopId, ref, claimToken) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const order = await prisma.order.findFirst({ where: { id: ref.orderId, shopId }, select: PART_SELECT });

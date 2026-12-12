@@ -26,7 +26,6 @@ export default function CountUp({ value, decimals = 0, suffix = "", duration = 9
         const start = performance.now();
         const tick = (now) => {
           const progress = Math.min(1, (now - start) / duration);
-          // Ease out so it decelerates into the final number.
           setDisplay(value * (1 - Math.pow(1 - progress, 3)));
           if (progress < 1) frame = requestAnimationFrame(tick);
         };

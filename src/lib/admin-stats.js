@@ -29,7 +29,6 @@ const plainUser = (user) => ({
   createdAt: user.createdAt.toISOString(),
 });
 
-/** Sums fee and gross per currency over a set of order rows. */
 function totalByCurrency(orders) {
   const byCurrency = new Map();
 
@@ -126,7 +125,6 @@ export async function getAdminStats() {
     return totalByCurrency(live.filter((o) => o.createdAt >= from));
   };
 
-  // Per-seller totals, largest first.
   const bySeller = new Map();
   for (const order of live) {
     const owner = order.shop?.owner;
@@ -162,7 +160,6 @@ export async function getAdminStats() {
   return {
     generatedAt: new Date().toISOString(),
 
-    /** Platform fee income, per currency, over four windows. */
     fees: {
       allTime: totalByCurrency(live),
       last30: window(30),
@@ -172,10 +169,8 @@ export async function getAdminStats() {
 
     subscriptions: {
       proCount: proUsers.length,
-      /** Monthly recurring revenue, USD, since Pro is priced in USD. */
       mrr: proUsers.length * PRO_PRICE_MONTHLY,
       pricePerMonth: PRO_PRICE_MONTHLY,
-      /** Pro accounts with no Stripe subscription id: comped, or a lost webhook. */
       withoutSubscriptionId: proUsers.filter((u) => !u.stripeSubscriptionId).length,
     },
 
@@ -195,7 +190,6 @@ export async function getAdminStats() {
       pro: proUsers.length,
       basic: users.length - proUsers.length,
       stripeConnected: connected.length,
-      /** Signed up but never connected Stripe, so they cannot sell anything. */
       neverConnected: users.length - connected.length,
       withFeeOverride: users.filter((u) => u.feePercentOverride != null).length,
       new30: users.filter((u) => u.createdAt >= since(30)).length,
@@ -205,7 +199,6 @@ export async function getAdminStats() {
 
     inventory: {
       shops,
-      /** Opened but never finished setup, so they cannot take a payment yet. */
       unfinishedShops,
       products,
       categories,

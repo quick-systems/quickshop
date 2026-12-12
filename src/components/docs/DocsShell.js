@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-// The open article is the URL hash, so articles can be linked and the back button works.
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
   for (const name of HASH_EVENTS) window.addEventListener(name, onChange);
@@ -20,7 +19,6 @@ const readHash = () => {
 };
 const serverHash = () => "";
 
-/** The searchable text of a block. */
 function blockText(block) {
   return [block.text, ...(block.items ?? []), ...(block.columns ?? []), ...(block.rows ?? []).flat()].filter(Boolean).join(" ");
 }
@@ -127,7 +125,6 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
   const active = docs.find((a) => a.slug === hash) ?? docs[0];
 
-  // Scroll to the top when the article changes.
   useEffect(() => {
     if (hash) window.scrollTo({ top: 0 });
   }, [hash]);
@@ -211,7 +208,6 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
       </header>
 
       <div className="mx-auto flex w-full max-w-6xl gap-10 px-6">
-        {/* Sidebar - drawer on mobile, sticky column on desktop */}
         <aside
           className={`${
             navOpen ? "block" : "hidden"

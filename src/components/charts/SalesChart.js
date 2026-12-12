@@ -35,7 +35,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
   const density = points.length >= 60 ? 0.8 : points.length >= 32 ? 0.72 : 0.62;
   const barW = Math.max(2, Math.min(points.length <= 10 ? 46 : 22, band * density));
 
-  /** Nearest day to the pointer, in plot coordinates. */
   const onMove = (event) => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect || points.length === 0) return;
@@ -57,7 +56,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           swatch={<span className="h-3 w-[7px] rounded-[2px] bg-gradient-to-b from-purple-400 to-purple-700" />}
           label={mode === "orders" ? "Orders" : "Revenue"}
         />
-        {/* The average is labelled in the legend; on the plot its label would cover bars. */}
         {hasSales && (
           <Legend
             swatch={
@@ -94,7 +92,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             </linearGradient>
           </defs>
 
-          {/* Grid on rounded steps, labelled in the shop's currency. */}
           {scale.ticks.map((value) => {
             const y = PAD.top + PLOT_H - (scale.max ? (value / scale.max) * PLOT_H : 0);
             return (
@@ -121,7 +118,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             );
           })}
 
-          {/* Hovered day as a soft column, so it does not look like another series. */}
           {active && (
             <rect
               x={active.x - band / 2}
@@ -133,7 +129,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             />
           )}
 
-          {/* Average per day over the period (the legend figure), drawn under the bars. */}
           {hasSales && (
             <line
               x1={PAD.left}
@@ -159,7 +154,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             );
           })}
 
-          {/* Centred moving average, only on long ranges where most days had sales. */}
           {trend && (
             <path
               d={linePath(trend)}
@@ -172,7 +166,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
             />
           )}
 
-          {/* Date ticks, thinned so they never collide on a 90 day range. */}
           {points.map((p, i) => {
             const every = Math.ceil(points.length / 6);
             if (i % every !== 0 && i !== points.length - 1) return null;
@@ -192,7 +185,6 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           })}
         </svg>
 
-        {/* HTML tooltip so it wraps and is not clipped; placed beside the hovered day, not over it. */}
         {active && (
           <div
             className={`pointer-events-none absolute top-0 z-10 w-44 rounded-xl border border-white/10 bg-[#151519]/95 p-3 shadow-2xl backdrop-blur-sm ${
@@ -231,10 +223,8 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
         )}
       </div>
 
-      {/* The card already shows the total and the daily average, so these are other figures. */}
       {hasSales && (
         <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/5 sm:grid-cols-4">
-          {/* Without revenue, show the busiest day instead of the best one. */}
           {mode === "orders" ? (
             <Stat
               label="BUSIEST DAY"
@@ -292,7 +282,6 @@ function Stat({ label, value, hint }) {
   );
 }
 
-/** Everything the render needs, derived once per series. */
 function build(series) {
   if (!series || series.length === 0) return null;
 
@@ -344,7 +333,6 @@ function build(series) {
     totals: {
       revenue: totalRevenue,
       orders: totalOrders,
-      average: totalRevenue / series.length,
       selling,
       best,
       busiest,
@@ -359,7 +347,6 @@ function niceScale(max, { integer = false } = {}) {
   const magnitude = 10 ** Math.floor(Math.log10(rough));
   const scaled = rough / magnitude;
   let step = (scaled <= 1 ? 1 : scaled <= 2 ? 2 : scaled <= 2.5 ? 2.5 : scaled <= 5 ? 5 : 10) * magnitude;
-  // Order counts are whole numbers, so are their gridlines.
   if (integer) step = Math.max(1, Math.round(step));
 
   const top = Math.ceil(max / step) * step;
@@ -370,7 +357,6 @@ function niceScale(max, { integer = false } = {}) {
   return { max: top, ticks };
 }
 
-/** A bar rounded at the top only. */
 function barPath(x, top, width, height, radius) {
   const r = Math.max(0, Math.min(radius, width / 2, height / 2));
   const bottom = top + height;
@@ -432,7 +418,6 @@ function axisMoney(value, money) {
   return money.symbolBefore ? `${money.symbol}${number}` : `${number} ${money.symbol}`;
 }
 
-/** How a day stacks up against a normal one, in words rather than a ratio. */
 function compareToAverage(value, average) {
   const ratio = value / average;
   if (ratio >= 1.5) return `${ratio.toFixed(1)}× an average day`;
@@ -444,9 +429,4 @@ function compareToAverage(value, average) {
 function formatDay(day) {
   const [, month, date] = day.split("-");
   return `${date}.${month}`;
-}
-
-/** Keeps the tooltip inside the card at either end of the range. */
-function clampPercent(x) {
-  return Math.max(13, Math.min(87, (x / W) * 100));
 }

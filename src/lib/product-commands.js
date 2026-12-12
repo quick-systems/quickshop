@@ -1,12 +1,5 @@
 import { ZERO_DECIMAL } from "@/lib/currencies";
 
-// Product.action holds one console command per line. Each order stores the
-// commands as [{ type: "command", command }], one entry per command and per
-// unit bought, which every plugin version already runs in order.
-//
-// {player} is filled in by the plugin on the game server. The other variables
-// are filled in here when the order is recorded, so they work with every
-// plugin version without a plugin update.
 export const COMMAND_VARIABLES = Object.freeze([
   Object.freeze({ name: "player", label: "Buyer", description: "The buyer's Minecraft nickname", example: "Steve" }),
   Object.freeze({ name: "product", label: "Product", description: "The name of this product", example: "VIP rank" }),
@@ -18,26 +11,24 @@ export const COMMAND_VARIABLES = Object.freeze([
 
 export const VARIABLE_NAMES = Object.freeze(COMMAND_VARIABLES.map((variable) => variable.name));
 
+// {player} is filled in by the plugin; the rest here, so older plugins need no update.
 const SERVER_VARIABLE = /\{(product|price|currency|shop|order_id)\}/g;
 const TOKEN = /\{\{player\}\}|%player%|\{([A-Za-z_][A-Za-z0-9_]{0,31})\}/g;
 const LINE_BREAK = /\r\n|\r|\n/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const CONTROL_RUN = /[\u0000-\u001f\u007f]+/g;
 
-/** One command as the console runs it: trimmed, without the slash a player would type. */
 export function normaliseCommand(line) {
   let command = String(line ?? "").trim();
   if (command.startsWith("/")) command = command.slice(1).trimStart();
   return command;
 }
 
-/** The commands stored in Product.action, in order. Blank lines are skipped. */
 export function splitCommands(action) {
   if (typeof action !== "string" || !action) return [];
   return action.split(LINE_BREAK).map(normaliseCommand).filter(Boolean);
 }
 
-/** Rows for the editor: the stored commands as written, at least one row. */
 export function commandRows(action) {
   if (typeof action !== "string" || !action.trim()) return [""];
   const rows = action.split(LINE_BREAK).map((line) => line.trim()).filter(Boolean);
@@ -48,7 +39,6 @@ export function joinCommands(rows) {
   return (Array.isArray(rows) ? rows : []).map(normaliseCommand).filter(Boolean).join("\n");
 }
 
-/** The price as a plain number, the way a console command expects it. */
 export function commandPrice(price, currency) {
   const amount = Number(price);
   if (!Number.isFinite(amount)) return "0";
@@ -59,7 +49,6 @@ function plain(value) {
   return String(value ?? "").replace(CONTROL_RUN, " ").trim();
 }
 
-/** Fills in the server side variables. {player} is left for the plugin. */
 export function renderCommand(template, values = {}) {
   return String(template ?? "").replace(SERVER_VARIABLE, (match, name) => {
     const value = values[name];
@@ -67,17 +56,10 @@ export function renderCommand(template, values = {}) {
   });
 }
 
-/**
- * The actions of an order: every command of every product, repeated once per
- * unit bought, with the server side variables filled in.
- *
- * lines: [{ product: { name, price, action }, qty }]
- */
 export function orderActions(lines, options) {
   return orderActionLines(lines, options).flatMap((line) => line.actions);
 }
 
-/** The same actions grouped by order line: [{ product, actions }], lines without commands left out. */
 export function orderActionLines(lines, { shop = "", currency = "", orderId = "" } = {}) {
   const out = [];
   for (const line of Array.isArray(lines) ? lines : []) {
@@ -102,11 +84,6 @@ export function orderActionLines(lines, { shop = "", currency = "", orderId = ""
   return out;
 }
 
-/**
- * Splits a command into text and variable tokens for highlighting. A token
- * that looks like a variable but is not one is marked unknown: it is sent to
- * the server exactly as written.
- */
 export function commandTokens(text) {
   const source = String(text ?? "");
   const parts = [];
@@ -121,7 +98,6 @@ export function commandTokens(text) {
   return parts;
 }
 
-/** The command as the console would run it, with example values in place of variables. */
 export function previewParts(text, examples = {}) {
   return commandTokens(normaliseCommand(text)).map((part) => {
     if (!part.variable || !part.known) return { text: part.text };
@@ -134,7 +110,6 @@ export function previewCommand(text, examples = {}) {
   return previewParts(text, examples).map((part) => part.text).join("");
 }
 
-/** Problems with one command row, for the editor. Blocking ones come back as error. */
 export function commandIssues(line) {
   const text = String(line ?? "");
   const trimmed = text.trim();
@@ -148,7 +123,6 @@ export function commandIssues(line) {
   return {};
 }
 
-/** Example values for the editor preview. */
 export function exampleValues({ product, price, currency, shop } = {}) {
   const base = Object.fromEntries(COMMAND_VARIABLES.map((variable) => [variable.name, variable.example]));
   const name = plain(product);
@@ -163,8 +137,6 @@ export function exampleValues({ product, price, currency, shop } = {}) {
   };
 }
 
-// Starting points the seller can insert and edit. `select` is the part most
-// sellers change, selected right after inserting so typing replaces it.
 export const COMMAND_PRESETS = Object.freeze([
   { id: "lp-rank", group: "Ranks and permissions", label: "Rank", plugin: "LuckPerms", command: "lp user {player} parent add vip", select: "vip" },
   { id: "lp-temp-rank", group: "Ranks and permissions", label: "Rank for 30 days", plugin: "LuckPerms", command: "lp user {player} parent addtemp vip 30d", select: "vip" },

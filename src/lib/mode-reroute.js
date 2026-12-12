@@ -6,11 +6,6 @@ function orderProductIds(order) {
   return order.productId ? [order.productId] : [];
 }
 
-/**
- * Re-routes a mode's waiting orders to its new address and returns how many
- * moved. Claimed orders and parts stay. If another mode still uses the old
- * address, only orders made up of this mode's products move.
- */
 export async function rerouteWaitingOrders(tx, { shopId, categoryId, from, to }) {
   if (!from) return 0;
   const target = to || null;

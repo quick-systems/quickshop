@@ -259,7 +259,6 @@ export default function ShopPage() {
                                     <div className="min-w-0">
                                         <h1 className="truncate text-2xl font-black text-white">{shop.name}</h1>
                                         <p className="mt-1 font-mono text-xs text-white/30">{shop.id}</p>
-                                        {/* Shared shops look like your own, so label them. */}
                                         {shop.owned === false && (
                                             <p className="mt-2 inline-block rounded-full border border-white/10 px-3 py-1 text-xs font-bold text-white/40">
                                                 Shared with you

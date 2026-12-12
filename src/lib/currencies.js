@@ -18,14 +18,12 @@ export const CURRENCY_CODES = CURRENCIES.map((c) => c.code);
 
 export const isCurrency = (code) => CURRENCY_CODES.includes(String(code).toUpperCase());
 
-/** Zero-decimal currencies Stripe expects as whole units (no cents). */
 export const ZERO_DECIMAL = new Set(["JPY"]);
 
 export function minorUnitFactor(code) {
   return ZERO_DECIMAL.has(String(code).toUpperCase()) ? 1 : 100;
 }
 
-/** A Stripe integer (Order.applicationFeeAmount) back to a display amount. */
 export function fromMinorUnits(minor, code) {
   return Number(minor ?? 0) / minorUnitFactor(code);
 }
@@ -37,14 +35,13 @@ export function formatMoney(amount, code = "PLN") {
   return meta.symbolBefore ? `${meta.symbol}${value}` : `${value} ${meta.symbol}`;
 }
 
-// Stripe's minimum charge per currency, in major units:
 // https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts
 export const MINIMUM_CHARGE = Object.freeze({
   USD: 0.5, AUD: 0.5, BRL: 0.5, CAD: 0.5, CHF: 0.5, CZK: 15, DKK: 2.5,
   EUR: 0.5, GBP: 0.3, JPY: 50, NOK: 3, PLN: 2, SEK: 3,
 });
 
-// Highest price of one product: about 100,000 USD, within Stripe's 8 digit amount limit.
+// About 100,000 USD, under Stripe's 8 digit amount limit.
 export const MAXIMUM_PRICE = Object.freeze({
   USD: 100000, EUR: 100000, GBP: 100000, CHF: 100000, CAD: 100000, AUD: 150000,
   PLN: 400000, BRL: 500000, DKK: 700000, SEK: 999999, NOK: 999999, CZK: 999999, JPY: 10000000,
@@ -52,17 +49,14 @@ export const MAXIMUM_PRICE = Object.freeze({
 
 const DEFAULT_MAXIMUM_PRICE = 100000;
 
-/** The smallest paid order in this currency. */
 export function minimumOrder(code) {
   return MINIMUM_CHARGE[String(code).toUpperCase()] ?? 0.5;
 }
 
-/** The smallest unit of a price in this currency: 0.01, or 1 for JPY. */
 export function smallestUnit(code) {
   return 1 / minorUnitFactor(code);
 }
 
-/** The price range one product may have in this currency. */
 export function priceRange(code) {
   return { min: smallestUnit(code), max: MAXIMUM_PRICE[String(code ?? "").toUpperCase()] ?? DEFAULT_MAXIMUM_PRICE };
 }

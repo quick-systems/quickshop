@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 
-/** Deletes one of the signed-in user's credentials. */
 export async function DELETE(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;

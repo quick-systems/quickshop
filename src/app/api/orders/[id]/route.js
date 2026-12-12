@@ -70,7 +70,6 @@ export async function GET(request, { params }) {
       held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),
       owned: order.shop.ownerId === user.id,
-      // Per-server parts of a split order.
       parts: parts
         ? parts.map((part) => ({
             server_ip: part.server || null,

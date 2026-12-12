@@ -28,8 +28,6 @@ export function checkProductName(value) {
   return { value: name };
 }
 
-// Commands come one per line, or as an array of lines. Each is stored trimmed
-// and without a leading slash, blank lines dropped, joined with "\n".
 export function checkProductAction(value) {
   if (value === null || value === undefined || value === "") return { value: null };
   let lines;
@@ -62,7 +60,6 @@ export function checkProductIcon(value) {
   return { value: icon || null };
 }
 
-/** Price range of one product; without a currency, the original 0.01 to 100000. */
 export function productPriceLimits(currency) {
   if (!currency) return { min: PRODUCT_LIMITS.priceMin, max: PRODUCT_LIMITS.priceMax, step: 0.01 };
   const range = priceRange(currency);
@@ -105,7 +102,6 @@ export function checkProductDescription(value) {
   return { value: description || null };
 }
 
-/** The crossed out "was" price. Empty clears it; it must stay above the price it sits next to. */
 export function checkCompareAtPrice(value, price, currency) {
   if (value === null || value === undefined || value === "" || (typeof value === "string" && !value.trim())) return { value: null };
   const { min, max, step } = productPriceLimits(currency);
