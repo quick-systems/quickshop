@@ -9,7 +9,7 @@ import { canAddMore } from "@/lib/storefront-products";
 
 export default function StorefrontProducts({
   shopId,
-  products,
+  products: listed,
   categories = [],
   currency,
   initiallyPaid = false,
@@ -40,6 +40,8 @@ export default function StorefrontProducts({
   const [vDone, setVDone] = useState(null);
   const [layer, setLayer] = useState(null);
   const [closing, setClosing] = useState(null);
+  const [gone, setGone] = useState([]);
+  const [notice, setNotice] = useState(null);
   const anchor = useRef(null);
   const closeTimer = useRef(null);
 
@@ -91,7 +93,9 @@ export default function StorefrontProducts({
     setVBusy(false);
   };
 
-  const byId = useMemo(() => Object.fromEntries(products.map((p) => [p.id, p])), [products]);
+  const byId = useMemo(() => Object.fromEntries(listed.map((p) => [p.id, p])), [listed]);
+  // Products checkout reported as no longer on sale disappear until the page reloads.
+  const products = useMemo(() => (gone.length ? listed.filter((p) => !gone.includes(p.id)) : listed), [listed, gone]);
 
   const counts = useMemo(() => {
     const m = {};
@@ -152,6 +156,22 @@ export default function StorefrontProducts({
       const data = await res.json();
       if (data.url) {
         window.location.assign(data.url);
+        return;
+      }
+      if (Array.isArray(data.unavailable) && data.unavailable.length) {
+        const removed = data.unavailable.filter((id) => typeof id === "string");
+        const names = removed.filter((id) => cart[id]).map((id) => byId[id]?.name).filter(Boolean);
+        const text = t("unavailableRemoved", { products: names.join(", ") || t("yourItem") });
+        const left = Object.keys(cart).filter((id) => !removed.includes(id));
+        setGone((current) => [...new Set([...current, ...removed])]);
+        setCart((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !removed.includes(id))));
+        if (left.length) {
+          setError(text);
+        } else {
+          setCheckout(false);
+          setNotice(text);
+        }
+        setBusy(false);
         return;
       }
       setError(data.message || t("checkoutFailed"));
@@ -307,7 +327,7 @@ export default function StorefrontProducts({
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder={t("promoPlaceholder")}
             />
-            {error && <p className="qs-err">{error}</p>}
+            {error && <p className="qs-err" role="alert">{error}</p>}
             {legal && <BuyerNotice locale={locale} />}
             <div className="qs-modal-actions">
               <button className="qs-btn" onClick={pay} disabled={busy}>
@@ -366,6 +386,7 @@ export default function StorefrontProducts({
   return (
     <>
       {paid && <div className="qs-banner qs-notice">{t("paidBanner")}</div>}
+      {notice && <div className="qs-banner qs-notice" role="status">{notice}</div>}
 
       <div className="qs-redeem" ref={anchor}>
         <button onClick={() => { setRedeemOpen(true); setVDone(null); setVErr(null); }}>{t("redeemTitle")}</button>

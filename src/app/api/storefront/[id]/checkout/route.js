@@ -16,7 +16,7 @@ import {
 } from "@/lib/promo-codes";
 import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 import { normaliseLocale, stripeLocale } from "@/lib/locales";
-import { storefrontMessage } from "@/lib/storefront-i18n";
+import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 import { orderActions } from "@/lib/product-commands";
 import { newOrderId } from "@/lib/orders";
 
@@ -92,13 +92,21 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: say("This shop cannot take payments yet") }, { status: 409 });
   }
 
-  // Hidden products are off sale: a cart naming one is treated as if the product did not exist.
-  const products = await prisma.product.findMany({
-    where: { id: { in: [...wanted.keys()] }, shopId, hidden: false },
-    select: { id: true, name: true, price: true, action: true, maxPerOrder: true, category: { select: { internalIp: true } } },
+  const found = await prisma.product.findMany({
+    where: { id: { in: [...wanted.keys()] }, shopId },
+    select: { id: true, name: true, price: true, action: true, hidden: true, maxPerOrder: true, category: { select: { internalIp: true } } },
   });
+  // A product hidden or deleted since the page loaded is off sale. Nothing is charged; the
+  // buyer is told which items left the cart, and the storefront drops them and lets them retry.
+  const products = found.filter((product) => !product.hidden);
+  const unavailable = [...wanted.keys()].filter((id) => !products.some((product) => product.id === id));
   if (products.length === 0) {
-    return Response.json({ error: true, message: say("None of those products exist") }, { status: 404 });
+    return Response.json({ error: true, unavailable, message: say("None of those products exist") }, { status: 404 });
+  }
+  if (unavailable.length) {
+    const names = found.filter((product) => product.hidden).map((product) => product.name);
+    const message = storefrontText(locale, "unavailableRemoved", { products: names.join(", ") || storefrontText(locale, "yourItem") });
+    return Response.json({ error: true, unavailable, message }, { status: 409 });
   }
   const route = cartServerIp(products);
   if (route.mixed) {

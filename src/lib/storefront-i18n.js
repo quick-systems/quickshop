@@ -55,6 +55,7 @@ const STOREFRONT = {
     noticePrivacy: "privacy policy",
     metaDescription: "Buy ranks, keys and items on {shop} - paid securely and delivered in-game instantly.",
     yourItem: "your item",
+    unavailableRemoved: "No longer available and removed from your cart: {products}",
   },
   pl: {
     tagline: "Kupuj od ręki - przedmioty trafiają do gry automatycznie.",
@@ -110,6 +111,7 @@ const STOREFRONT = {
     noticePrivacy: "politykę prywatności",
     metaDescription: "Kupuj rangi, klucze i przedmioty na {shop} - bezpieczna płatność i natychmiastowa dostawa do gry.",
     yourItem: "Twój przedmiot",
+    unavailableRemoved: "Już niedostępne, usunięto z koszyka: {products}",
   },
   de: {
     tagline: "Sofort kaufen - automatisch im Spiel geliefert.",
@@ -165,6 +167,7 @@ const STOREFRONT = {
     noticePrivacy: "Datenschutzerklärung",
     metaDescription: "Kaufe Ränge, Schlüssel und Items auf {shop} - sicher bezahlt und sofort im Spiel geliefert.",
     yourItem: "dein Artikel",
+    unavailableRemoved: "Nicht mehr verfügbar und aus deinem Warenkorb entfernt: {products}",
   },
   fr: {
     tagline: "Achat instantané - livré automatiquement en jeu.",
@@ -220,6 +223,7 @@ const STOREFRONT = {
     noticePrivacy: "politique de confidentialité",
     metaDescription: "Achetez grades, clés et objets sur {shop} - paiement sécurisé et livraison instantanée en jeu.",
     yourItem: "votre article",
+    unavailableRemoved: "Plus disponible et retiré de votre panier : {products}",
   },
   es: {
     tagline: "Compra al instante - entrega automática dentro del juego.",
@@ -275,6 +279,7 @@ const STOREFRONT = {
     noticePrivacy: "política de privacidad",
     metaDescription: "Compra rangos, llaves y objetos en {shop} - pago seguro y entrega instantánea en el juego.",
     yourItem: "tu artículo",
+    unavailableRemoved: "Ya no está disponible y se quitó de tu carrito: {products}",
   },
   it: {
     tagline: "Acquista subito - consegna automatica nel gioco.",
@@ -330,6 +335,7 @@ const STOREFRONT = {
     noticePrivacy: "l'informativa sulla privacy",
     metaDescription: "Acquista gradi, chiavi e oggetti su {shop} - pagamento sicuro e consegna immediata nel gioco.",
     yourItem: "il tuo articolo",
+    unavailableRemoved: "Non più disponibile, rimosso dal tuo carrello: {products}",
   },
   pt: {
     tagline: "Compre na hora - entrega automática dentro do jogo.",
@@ -385,6 +391,7 @@ const STOREFRONT = {
     noticePrivacy: "política de privacidade",
     metaDescription: "Compre ranks, chaves e itens em {shop} - pagamento seguro e entrega instantânea no jogo.",
     yourItem: "seu item",
+    unavailableRemoved: "Não está mais disponível e foi removido do seu carrinho: {products}",
   },
   cs: {
     tagline: "Nakupuj hned - doručení do hry je automatické.",
@@ -440,6 +447,7 @@ const STOREFRONT = {
     noticePrivacy: "zásady ochrany soukromí",
     metaDescription: "Kupuj ranky, klíče a předměty na {shop} - bezpečná platba a okamžité doručení do hry.",
     yourItem: "tvoje položka",
+    unavailableRemoved: "Už není k dispozici, odebráno z košíku: {products}",
   },
   tr: {
     tagline: "Anında satın al - oyun içinde otomatik teslim edilir.",
@@ -501,6 +509,7 @@ const STOREFRONT = {
     noticePrivacy: "gizlilik politikası",
     metaDescription: "{shop} üzerinden rank, kasa anahtarı ve eşya satın al - güvenle öde, oyun içinde anında teslim al.",
     yourItem: "ürünün",
+    unavailableRemoved: "Artık satışta değil, sepetinden çıkarıldı: {products}",
   },
   uk: {
     tagline: "Купуй миттєво - автоматична доставка в гру.",
@@ -566,6 +575,7 @@ const STOREFRONT = {
     noticePrivacy: "політику конфіденційності",
     metaDescription: "Купуй ранги, ключі від кейсів і предмети на {shop} - безпечна оплата та миттєва доставка в гру.",
     yourItem: "твій товар",
+    unavailableRemoved: "Більше недоступно, прибрано з твого кошика: {products}",
   },
   ja: {
     tagline: "すぐに購入 - ゲーム内に自動でお届けします。",
@@ -625,6 +635,7 @@ const STOREFRONT = {
     noticePrivacy: "プライバシーポリシー",
     metaDescription: "{shop}でランク、クレートキー、アイテムを購入 - 安全なお支払いで、ゲーム内にすぐお届けします。",
     yourItem: "ご購入のアイテム",
+    unavailableRemoved: "販売が終了したため、カートから削除しました: {products}",
   },
   nl: {
     tagline: "Koop direct - automatisch in-game geleverd.",
@@ -686,6 +697,7 @@ const STOREFRONT = {
     noticePrivacy: "privacybeleid",
     metaDescription: "Koop ranks, keys en items op {shop} - veilig betaald en direct in-game geleverd.",
     yourItem: "je item",
+    unavailableRemoved: "Niet meer beschikbaar en uit je winkelwagen gehaald: {products}",
   },
   sv: {
     tagline: "Köp direkt - levereras automatiskt i spelet.",
@@ -747,6 +759,7 @@ const STOREFRONT = {
     noticePrivacy: "integritetspolicyn",
     metaDescription: "Köp ranks, nycklar och föremål på {shop} - säker betalning och direkt leverans i spelet.",
     yourItem: "ditt föremål",
+    unavailableRemoved: "Inte längre tillgängligt och borttaget ur din varukorg: {products}",
   },
   nb: {
     tagline: "Kjøp med en gang - leveres automatisk i spillet.",
@@ -808,6 +821,7 @@ const STOREFRONT = {
     noticePrivacy: "personvernerklæringen",
     metaDescription: "Kjøp ranks, nøkler og varer på {shop} - trygg betaling og levering i spillet med en gang.",
     yourItem: "varen din",
+    unavailableRemoved: "Ikke lenger tilgjengelig og fjernet fra handlekurven din: {products}",
   },
   da: {
     tagline: "Køb med det samme - leveres automatisk i spillet.",
@@ -869,6 +883,7 @@ const STOREFRONT = {
     noticePrivacy: "privatlivspolitikken",
     metaDescription: "Køb ranks, nøgler og varer på {shop} - sikker betaling og levering i spillet med det samme.",
     yourItem: "din vare",
+    unavailableRemoved: "Ikke længere tilgængelig og fjernet fra din kurv: {products}",
   },
   fi: {
     tagline: "Osta heti - toimitus peliin automaattisesti.",
@@ -930,6 +945,7 @@ const STOREFRONT = {
     noticePrivacy: "tietosuojakäytäntö",
     metaDescription: "Osta rankkeja, avaimia ja tavaroita kaupasta {shop} - turvallinen maksu ja välitön toimitus peliin.",
     yourItem: "tuotteesi",
+    unavailableRemoved: "Ei enää saatavilla, poistettu ostoskoristasi: {products}",
   },
   sk: {
     tagline: "Kúp okamžite - doručenie do hry je automatické.",
@@ -995,6 +1011,7 @@ const STOREFRONT = {
     noticePrivacy: "zásady ochrany osobných údajov",
     metaDescription: "Kúp si ranky, kľúče a itemy v obchode {shop} - bezpečná platba a okamžité doručenie do hry.",
     yourItem: "tvoja položka",
+    unavailableRemoved: "Už nie je k dispozícii, odstránené z košíka: {products}",
   },
   hu: {
     tagline: "Vásárolj azonnal - a játékban automatikusan megkapod.",
@@ -1056,6 +1073,7 @@ const STOREFRONT = {
     noticePrivacy: "adatvédelmi tájékoztatót",
     metaDescription: "Vásárolj rangokat, kulcsokat és tárgyakat a(z) {shop} boltban - biztonságos fizetés és azonnali kézbesítés a játékba.",
     yourItem: "a terméked",
+    unavailableRemoved: "Már nem elérhető, eltávolítottuk a kosaradból: {products}",
   },
   ro: {
     tagline: "Cumpără instant - livrare automată în joc.",
@@ -1119,6 +1137,7 @@ const STOREFRONT = {
     noticePrivacy: "politica de confidențialitate",
     metaDescription: "Cumpără rankuri, chei și iteme pe {shop} - plată sigură și livrare instant în joc.",
     yourItem: "produsul tău",
+    unavailableRemoved: "Nu mai este disponibil și a fost scos din coșul tău: {products}",
   },
 };
 
