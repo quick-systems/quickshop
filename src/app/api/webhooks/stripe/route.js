@@ -6,6 +6,8 @@ import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
 import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
 import { cartServerIp, heldServerIp } from "@/lib/order-routing";
 import { isQuickshopPro } from "@/lib/pro-plan";
+import { orderActions } from "@/lib/product-commands";
+import { newOrderId } from "@/lib/orders";
 
 const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
 const CLOSED_DISPUTE = new Set(["won", "lost", "warning_closed"]);
@@ -128,7 +130,7 @@ async function recordOrder(event) {
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
-  const actions = [];
+  const orderLines = [];
   const orderItems = [];
   let firstName = null;
   let totalQty = 0;
@@ -141,9 +143,7 @@ async function recordOrder(event) {
     if (!firstName) firstName = product.name;
     totalQty += qty;
     orderItems.push({ productId: product.id, name: product.name, qty, price: Number(product.price) });
-    if (product.action) {
-      for (let k = 0; k < qty; k++) actions.push({ type: "command", command: product.action });
-    }
+    orderLines.push({ product, qty });
   }
 
   const single = items.length === 1 && (Number(items[0].q) || 1) === 1;
@@ -154,12 +154,15 @@ async function recordOrder(event) {
   const currency = (s.currency ?? "pln").toUpperCase();
   const zeroDecimal = currency === "JPY";
   const price = (s.amount_total ?? 0) / (zeroDecimal ? 1 : 100);
+  const orderId = newOrderId();
+  const actions = orderActions(orderLines, { shop: shop.name, currency, orderId });
 
   const legacyCode = meta.code_id && meta.code_reserved !== "1" ? meta.code_id : null;
   const reservedCode = meta.code_id && meta.code_reserved === "1" ? meta.code_id : null;
   const order = await prisma.$transaction(async (tx) => {
     const created = await tx.order.create({
       data: {
+        id: orderId,
         shopId: meta.shop_id,
         productId: single ? items[0].id : null,
         productName,

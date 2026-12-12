@@ -11,6 +11,20 @@ import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
 import { EmptyState, ErrorState, primaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
+import { splitCommands } from "@/lib/product-commands";
+
+function CommandSummary({ action }) {
+    const commands = splitCommands(action);
+    return (
+        <p className="mt-2 flex min-w-0 items-center gap-2 font-mono text-[11px] text-white/35" title={commands.length ? commands.join("\n") : "No command"}>
+            <FontAwesomeIcon icon={faTerminal} className="shrink-0 text-[9px] text-purple-400/70" />
+            <span className="truncate">{commands[0] || "No command set"}</span>
+            {commands.length > 1 && (
+                <span className="shrink-0 rounded-full border border-white/10 px-1.5 py-px font-sans text-[10px] font-bold text-white/45">+{commands.length - 1}<span className="sr-only"> more commands</span></span>
+            )}
+        </p>
+    );
+}
 
 export default function Products() {
     const { data: session, status } = useSession();
@@ -193,10 +207,7 @@ export default function Products() {
                                 <p className="mt-2 text-2xl font-black tabular-nums text-white">
                                     {formatMoney(product.price, product.currency)}
                                 </p>
-                                <p className="mt-2 flex min-w-0 items-center gap-2 font-mono text-[11px] text-white/35" title={product.action || "No command"}>
-                                    <FontAwesomeIcon icon={faTerminal} className="shrink-0 text-[9px] text-purple-400/70" />
-                                    <span className="truncate">{product.action || "No command set"}</span>
-                                </p>
+                                <CommandSummary action={product.action} />
 
                                 <div className="mt-auto flex gap-2 pt-6">
                                     <Link

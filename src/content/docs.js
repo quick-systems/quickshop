@@ -45,17 +45,18 @@ export const DOCS = [
     title: "Add products",
     summary: "Create the items players can buy.",
     blocks: [
-      { type: "p", text: "In a shop, open Products and add an item. Each product has a name, a price, and the command your server runs to deliver it." },
+      { type: "p", text: "In a shop, open Products and add an item. Each product has a name, a price, and the commands your server runs to deliver it." },
       {
         type: "steps",
         items: [
           "Name - what the player sees, e.g. \"VIP rank\".",
           "Price - in your shop's currency.",
-          "Action - the console command that delivers the purchase.",
+          "Commands - up to 20 console commands that deliver the purchase. They run top to bottom, once for every unit bought. Presets cover common ones such as LuckPerms ranks, items, crate keys and money.",
         ],
       },
-      { type: "p", text: "In the action, {player} is replaced with the buyer's nickname when the command runs. For example:" },
-      { type: "code", text: "lp user {player} parent add vip" },
+      { type: "p", text: "Commands can use variables. {player} becomes the buyer's nickname on your server. {product}, {price}, {currency}, {shop} and {order_id} are filled in when the order is placed, so they work with every plugin version. Type { in a command, or open Variables, to insert one. Under each command the editor shows how it will run. For example:" },
+      { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
+      { type: "note", text: "Leave out the leading slash: the console runs commands without one. {price} is the price of one unit in your store, before promo codes." },
     ],
   },
   {

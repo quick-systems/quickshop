@@ -83,7 +83,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
     '@/lib/config': { PLATFORM_FEE_PERCENT: 5 },
     '@/lib/prisma': { prisma },
     '@/lib/mail': { isMailConfigured: () => true, sendMail: async (mail) => { mails.push(mail); } },
-    '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}` },
+    '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
     '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: (alert) => JSON.stringify(alert) },
     '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
   };
@@ -91,10 +91,16 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (specifier === '@/lib/stripe' || specifier === '@/lib/order-routing' || specifier === '@/lib/pro-plan') {
+    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/pro-plan', '@/lib/product-commands', '@/lib/orders'].includes(specifier)) {
       linkedModule = new SourceTextModule(await readFile(new URL(`../src/lib/${specifier.slice(6)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
+    } else if (specifier.startsWith('node:')) {
+      const host = await import(specifier);
+      linkedModule = new SyntheticModule(Object.keys(host), function () {
+        for (const [key, value] of Object.entries(host)) this.setExport(key, value);
+      }, { context });
+      cache.set(specifier, linkedModule);
     } else {
       const exports = mocks[specifier];
       assert.ok(exports, `Unexpected dependency: ${specifier}`);
@@ -283,6 +289,22 @@ test('a paid cart on one server, with or without unrouted products, keeps that s
   await app.send(checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items } }));
   assert.equal(app.orders[0].serverIp, 'survival');
   assert.equal(JSON.parse(app.orders[0].actions).length, 3);
+});
+
+test('a paid order runs every command of a product once per unit, with the order variables filled in', async () => {
+  const kit = { id: 'product_kit', name: 'Starter kit', price: 4.5, action: 'give {player} diamond 64\n/broadcast {player} bought {product} for {price} {currency} at {shop} ({order_id})', category: null };
+  const app = await handler({ products: [kit] });
+  const items = JSON.stringify([{ id: 'product_kit', q: 2 }]);
+  await app.send(checkout({ currency: 'eur', metadata: { shop_id: 'shop_fixture', nickname: 'Player', items } }));
+  const order = app.orders[0];
+  assert.match(order.id, /^order_[0-9a-f]{16}$/);
+  const line = `broadcast {player} bought Starter kit for 4.50 EUR at Fixture shop (${order.id})`;
+  assert.deepEqual(JSON.parse(order.actions), [
+    { type: 'command', command: 'give {player} diamond 64' },
+    { type: 'command', command: line },
+    { type: 'command', command: 'give {player} diamond 64' },
+    { type: 'command', command: line },
+  ]);
 });
 
 test('a legacy code_id naming another shop\'s promo code is never counted', async () => {

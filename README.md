@@ -39,7 +39,8 @@ quickshop is all three, ready to go.
 1. **Sign in with Discord** and create a shop.
 2. **Connect Stripe.** Payments are created on your own account, so the money is
    yours from the moment it clears.
-3. **Add items** with a price and the command to run.
+3. **Add items** with a price and the commands to run. Variables such as
+   `{player}`, `{product}` and `{order_id}` are filled in for each order.
 4. **Share the link.** The plugin picks up paid orders and delivers them in
    game.
 

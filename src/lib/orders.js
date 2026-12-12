@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 export const NOT_REFUNDED = { refundedAt: null };
 
 export const NOT_HELD = { OR: [{ disputeId: null }, { disputeClosedAt: { not: null } }] };
@@ -21,4 +23,9 @@ export function keptOrdersForOwner(ownerId) {
 
 export function keptOrdersForShop(shopId) {
   return { shopId, ...NOT_REFUNDED };
+}
+
+/** An order ID in the same shape the database default makes, known before the row is written. */
+export function newOrderId() {
+  return `order_${randomBytes(8).toString("hex")}`;
 }

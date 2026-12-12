@@ -76,7 +76,7 @@ before(async () => {
         ...mocks,
         '@/lib/stripe': stripeMock,
         '@/lib/mail': { isMailConfigured: () => true, sendMail: async (mail) => { mails.push(mail); } },
-        '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}` },
+        '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
         '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: (alert) => JSON.stringify(alert) },
       },
     }),

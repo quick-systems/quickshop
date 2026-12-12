@@ -49,7 +49,7 @@ async function webhookRoute() {
       stripe: { default: Stripe },
       '@/lib/prisma': { prisma: bridge(prisma) },
       '@/lib/mail': { isMailConfigured: () => false, sendMail: async () => {} },
-      '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}` },
+      '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
       '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: () => 'Alert' },
     },
   });

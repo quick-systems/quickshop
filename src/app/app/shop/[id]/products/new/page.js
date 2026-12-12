@@ -1,9 +1,19 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import ProductForm from "@/components/dash/ProductForm";
 
-export default function NewProduct() {
+function NewProductForm() {
     const { id } = useParams();
-    return <ProductForm shopId={id} />;
+    const from = useSearchParams().get("from");
+    return <ProductForm key={from || "new"} shopId={id} copyFrom={from || null} />;
+}
+
+export default function NewProduct() {
+    return (
+        <Suspense fallback={null}>
+            <NewProductForm />
+        </Suspense>
+    );
 }
