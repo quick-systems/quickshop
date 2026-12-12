@@ -83,7 +83,7 @@ const PLANS = [
     name: "Pro",
     price: "$4.99",
     period: "per month",
-    blurb: `For servers selling every day. No platform fees, just Stripe's.`,
+    blurb: `Keep every sale: 0% platform fees, unlimited stores and exclusive themes. Only Stripe's fees apply.`,
     cta: "Go Pro",
     href: "/app/new",
     primary: true,
@@ -261,9 +261,9 @@ export default function Home() {
         <div className="w-full max-w-4xl">
           <div className="features-title text-center">
             <p className="font-mono text-xs tracking-[0.3em] text-purple-500">PRICING</p>
-            <h2 className="mt-4 text-4xl md:text-5xl font-black text-white">Start free, upgrade when it pays</h2>
+            <h2 className="mt-4 text-4xl md:text-5xl font-black text-white">Start free. Go Pro for 0% fees.</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg font-medium text-white/50">
-              No card needed to open a shop. You get paid into your own Stripe account, and we take {PLATFORM_FEE_PERCENT}% per sale.
+              No card needed to open a shop. You get paid into your own Stripe account. Basic takes {PLATFORM_FEE_PERCENT}% per sale, Pro takes nothing.
             </p>
           </div>
           <div className="mt-14 grid grid-cols-1 lg:grid-cols-2 gap-4">
