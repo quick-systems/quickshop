@@ -129,26 +129,67 @@ test('updating checks the original price against the new or current price, and a
   assert.deepEqual({ ...t.writes.at(-1)[1] }, { price: 9, compareAtPrice: 12, hidden: false, maxPerOrder: null });
 });
 
-test('checkout never sells a hidden product and holds a cart to the product limit', async () => {
+async function checkoutRoute(products, { locale = 'en' } = {}) {
   const calls = [];
-  const wheres = [];
-  const product = { id: 'prod_rank', name: 'Rank', price: 0, action: 'lp user {player} parent add vip', maxPerOrder: 1, category: null };
   const prisma = {
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
-    shop: { findUnique: async () => ({ id: 'shop_1', name: 'Sky', currency: 'EUR', game: 'MINECRAFT', onboardingCompleted: true, ownerId: 'user_1', owner: { accountType: 'BASIC' } }) },
-    product: { findMany: async ({ where }) => { wheres.push(where); return [product]; } },
-    order: { create: async (args) => { calls.push(args); return { id: args.data.id }; } },
+    shop: { findUnique: async () => ({ id: 'shop_1', name: 'Sky', currency: 'EUR', locale, game: 'MINECRAFT', onboardingCompleted: true, ownerId: 'user_1', owner: { accountType: 'BASIC' } }) },
+    product: { findMany: async ({ where }) => products.filter((product) => where.id.in.includes(product.id)) },
+    order: { create: async (args) => { calls.push(['order', args]); return { id: args.data.id }; } },
   };
-  const checkout = await load('app/api/storefront/[id]/checkout/route.js', {
+  const route = await load('app/api/storefront/[id]/checkout/route.js', {
     mocks: {
       '@/lib/prisma': { prisma },
-      '@/lib/stripe': { getStripe: () => { throw new Error('no Stripe in this test'); }, isStripeConfigured: () => true, getBaseUrl: () => 'http://localhost', PLATFORM_FEE_PERCENT: 5 },
+      '@/lib/stripe': { getStripe: () => { calls.push(['stripe']); throw new Error('no Stripe in this test'); }, isStripeConfigured: () => true, getBaseUrl: () => 'http://localhost', PLATFORM_FEE_PERCENT: 5 },
       '@/lib/stripe-accounts': { findAccountForUser: async () => 'acct_1' },
     },
   });
-  const res = await checkout.POST(jsonRequest('http://localhost/api/storefront/shop_1/checkout', { body: { nickname: 'Steve', items: [{ product_id: 'prod_rank', quantity: 5 }] } }), { params: Promise.resolve({ id: 'shop_1' }) });
+  const post = (items) => route.POST(jsonRequest('http://localhost/api/storefront/shop_1/checkout', { body: { nickname: 'Steve', items } }), { params: Promise.resolve({ id: 'shop_1' }) });
+  return { calls, post };
+}
+
+const RANK = { id: 'prod_rank', name: 'Rank', price: 0, action: 'lp user {player} parent add vip', hidden: false, maxPerOrder: 1, category: null };
+const CAPE = { id: 'prod_cape', name: 'Cape', price: 3, action: 'cape {player}', hidden: true, maxPerOrder: null, category: null };
+
+test('checkout holds a cart to the product limit', async () => {
+  const t = await checkoutRoute([RANK]);
+  const res = await t.post([{ product_id: 'prod_rank', quantity: 5 }]);
   assert.equal(res.status, 200);
-  assert.equal(wheres[0].hidden, false);
-  assert.equal(calls[0].data.items[0].qty, 1);
-  assert.equal(JSON.parse(calls[0].data.actions).length, 1);
+  const order = t.calls.find(([name]) => name === 'order')[1];
+  assert.equal(order.data.items[0].qty, 1);
+  assert.equal(JSON.parse(order.data.actions).length, 1);
+});
+
+test('a cart with a hidden or deleted product is refused before any order or payment, naming what left the cart', async () => {
+  const t = await checkoutRoute([RANK, CAPE]);
+  const res = await t.post([{ product_id: 'prod_rank', quantity: 1 }, { product_id: 'prod_cape', quantity: 1 }, { product_id: 'prod_gone', quantity: 2 }]);
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.deepEqual(body.unavailable, ['prod_cape', 'prod_gone']);
+  assert.equal(body.message, 'No longer available and removed from your cart: Cape');
+  assert.deepEqual(t.calls, []);
+
+  const polish = await checkoutRoute([RANK, CAPE], { locale: 'pl' });
+  const translated = await (await polish.post([{ product_id: 'prod_rank', quantity: 1 }, { product_id: 'prod_cape', quantity: 1 }])).json();
+  assert.equal(translated.message, 'Już niedostępne, usunięto z koszyka: Cape');
+
+  const onlyHidden = await checkoutRoute([CAPE]);
+  const none = await onlyHidden.post([{ product_id: 'prod_cape', quantity: 1 }]);
+  assert.equal(none.status, 404);
+  assert.deepEqual((await none.json()).unavailable, ['prod_cape']);
+  assert.deepEqual(onlyHidden.calls, []);
+});
+
+test('the storefront drops unavailable products from the cart and the list and tells the buyer', async () => {
+  const source = await readFile(new URL('../src/components/storefront/StorefrontProducts.js', import.meta.url), 'utf8');
+  for (const needle of ['Array.isArray(data.unavailable)', 't("unavailableRemoved"', 'setGone(', 'className="qs-banner qs-notice" role="status"', '<p className="qs-err" role="alert">']) {
+    assert.ok(source.includes(needle), needle);
+  }
+  const i18n = await load('lib/storefront-i18n.js');
+  const locales = await load('lib/locales.js');
+  for (const code of locales.LOCALE_CODES) {
+    const text = i18n.storefrontText(code, 'unavailableRemoved', { products: 'VIP' });
+    assert.ok(text.includes('VIP') && !text.includes('{products}'), code);
+    if (code !== 'en') assert.notEqual(text, i18n.storefrontText('en', 'unavailableRemoved', { products: 'VIP' }), code);
+  }
 });
