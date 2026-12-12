@@ -17,6 +17,8 @@ import {
 import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 import { normaliseLocale, stripeLocale } from "@/lib/locales";
 import { storefrontMessage } from "@/lib/storefront-i18n";
+import { orderActions } from "@/lib/product-commands";
+import { newOrderId } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,7 @@ export async function POST(request, { params }) {
     where: { id: shopId },
     select: {
       id: true,
+      name: true,
       currency: true,
       locale: true,
       game: true,
@@ -121,7 +124,7 @@ export async function POST(request, { params }) {
   const lineItems = [];
   const metaItems = [];
   const orderItems = [];
-  const orderActions = [];
+  const orderLines = [];
   for (const product of products) {
     const qty = wanted.get(product.id);
     let unitAmount = Math.round(Number(product.price) * unit);
@@ -138,9 +141,7 @@ export async function POST(request, { params }) {
     });
     metaItems.push({ id: product.id, q: qty });
     orderItems.push({ productId: product.id, name: product.name, qty, price: unitAmount / unit });
-    if (product.action) {
-      for (let k = 0; k < qty; k++) orderActions.push({ type: "command", command: product.action });
-    }
+    orderLines.push({ product, qty });
   }
 
   const totalAmount = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
@@ -194,13 +195,16 @@ export async function POST(request, { params }) {
     const reserved = await reserveCode();
     if (!reserved.ok) return refused(reserved);
 
+    const orderId = newOrderId();
+    const actions = orderActions(orderLines, { shop: shop.name, currency, orderId });
     try {
       await prisma.order.create({
         data: {
+          id: orderId,
           shopId,
           productId: orderItems.length === 1 ? first.productId : null,
           productName,
-          actions: orderActions.length ? JSON.stringify(orderActions) : null,
+          actions: actions.length ? JSON.stringify(actions) : null,
           items: orderItems,
           serverIp,
           price: 0,

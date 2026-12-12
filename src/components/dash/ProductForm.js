@@ -5,20 +5,28 @@ import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBox, faTerminal } from "@fortawesome/free-solid-svg-icons";
+import { faBox, faClone } from "@fortawesome/free-solid-svg-icons";
 import LogoUpload from "@/components/LogoUpload";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { useToast } from "@/components/ToastContext";
 import { Skeleton } from "@/components/Skeleton";
+import CommandEditor, { commandRowsAction, createCommandRows, firstCommandProblem } from "@/components/dash/CommandEditor";
 import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, inputBase, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { PRODUCT_LIMITS, checkProductAction, checkProductName, checkProductPrice } from "@/lib/product-input";
+import { exampleValues } from "@/lib/product-commands";
 
-const EMPTY = { name: "", icon: "", action: "", price: "", categoryId: "" };
+const EMPTY = { name: "", icon: "", price: "", categoryId: "" };
 
-function snapshot(form) {
-    return JSON.stringify({ ...EMPTY, ...form, price: String(form?.price ?? "") });
+function snapshot(form, commands) {
+    return JSON.stringify({ ...EMPTY, ...form, price: String(form?.price ?? ""), action: commandRowsAction(commands) });
+}
+
+function copyName(name) {
+    const suffix = " (copy)";
+    const base = String(name ?? "").trim();
+    return base.length + suffix.length > PRODUCT_LIMITS.name ? base.slice(0, PRODUCT_LIMITS.name - suffix.length).trimEnd() + suffix : base + suffix;
 }
 
 function FormSkeleton() {
@@ -35,15 +43,17 @@ function FormSkeleton() {
     );
 }
 
-export default function ProductForm({ shopId, productId = null }) {
+export default function ProductForm({ shopId, productId = null, copyFrom = null }) {
     const editing = Boolean(productId);
     const { data: session, status } = useSession();
     const router = useRouter();
     const { toast } = useToast();
 
     const [form, setForm] = useState(EMPTY);
-    const [saved, setSaved] = useState(snapshot(EMPTY));
+    const [commands, setCommands] = useState(() => createCommandRows(""));
+    const [saved, setSaved] = useState(() => snapshot(EMPTY, []));
     const [currency, setCurrency] = useState(null);
+    const [shopName, setShopName] = useState("");
     const [categories, setCategories] = useState([]);
     const [loadState, setLoadState] = useState("loading");
     const [errors, setErrors] = useState({});
@@ -51,7 +61,7 @@ export default function ProductForm({ shopId, productId = null }) {
     const [saving, setSaving] = useState(false);
     const [done, setDone] = useState(false);
 
-    const dirty = useMemo(() => snapshot(form) !== saved, [form, saved]);
+    const dirty = useMemo(() => snapshot(form, commands) !== saved, [form, commands, saved]);
     const guard = useUnsavedGuard(dirty && !done);
     const back = `/app/shop/${shopId}/products`;
 
@@ -62,9 +72,13 @@ export default function ProductForm({ shopId, productId = null }) {
     const load = useCallback(async () => {
         try {
             const main = editing ? fetch(`/api/products/${productId}`, { cache: "no-store" }) : fetch(`/api/shops/${shopId}`, { cache: "no-store" });
-            const [res, cats] = await Promise.all([
+            const source = !editing && copyFrom
+                ? fetch(`/api/products/${encodeURIComponent(copyFrom)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+                : Promise.resolve({});
+            const [res, cats, copied] = await Promise.all([
                 main,
                 fetch(`/api/shops/${shopId}/categories`, { cache: "no-store" }).then((r) => r.json()).catch(() => ({})),
+                source,
             ]);
             const data = await res.json().catch(() => ({}));
             if (res.status === 404) {
@@ -78,21 +92,35 @@ export default function ProductForm({ shopId, productId = null }) {
                 const next = {
                     name: data.product.name ?? "",
                     icon: data.product.icon ?? "",
-                    action: data.product.action ?? "",
                     price: data.product.price ?? "",
                     categoryId: data.product.categoryId || "",
                 };
+                const rows = createCommandRows(data.product.action ?? "");
                 setForm(next);
-                setSaved(snapshot(next));
+                setCommands(rows);
+                setSaved(snapshot(next, rows));
                 setCurrency(data.product.currency || null);
+                setShopName(data.product.shopName || "");
             } else {
                 setCurrency(data.shop?.currency || null);
+                setShopName(data.shop?.name || "");
+                const original = copied?.product;
+                if (original && !copied.error) {
+                    const categoryIds = Array.isArray(cats.categories) ? cats.categories.map((category) => category.id) : [];
+                    setForm({
+                        name: copyName(original.name),
+                        icon: original.icon ?? "",
+                        price: original.price ?? "",
+                        categoryId: original.categoryId && categoryIds.includes(original.categoryId) ? original.categoryId : "",
+                    });
+                    setCommands(createCommandRows(original.action ?? ""));
+                }
             }
             setLoadState("ready");
         } catch {
             setLoadState("error");
         }
-    }, [editing, productId, shopId]);
+    }, [editing, productId, shopId, copyFrom]);
 
     useEffect(() => {
         if (status !== "authenticated" || !session?.user?.email) return;
@@ -112,8 +140,10 @@ export default function ProductForm({ shopId, productId = null }) {
         const found = {};
         const name = checkProductName(form.name);
         if (name.error) found.name = `${name.error}.`;
-        const action = checkProductAction(form.action);
-        if (action.error) found.action = `${action.error}.`;
+        const problem = firstCommandProblem(commands);
+        const action = checkProductAction(commandRowsAction(commands));
+        if (problem) found.action = "Fix the command marked in red first.";
+        else if (action.error) found.action = `${action.error}.`;
         const price = checkProductPrice(form.price);
         if (price.error) found.price = `${price.error}.`;
         setErrors(found);
@@ -125,7 +155,7 @@ export default function ProductForm({ shopId, productId = null }) {
             const res = await fetch(editing ? `/api/products/${productId}` : `/api/shops/${shopId}/products`, {
                 method: editing ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(editing ? { ...form, currency: currency || "$" } : form),
+                body: JSON.stringify(editing ? { ...form, action: action.value ?? "", currency: currency || "$" } : { ...form, action: action.value ?? "" }),
             });
             const data = await res.json();
             if (!data.error) {
@@ -145,15 +175,23 @@ export default function ProductForm({ shopId, productId = null }) {
 
     const priceNumber = Number(form.price);
     const preview = currency && Number.isFinite(priceNumber) && priceNumber > 0 ? formatMoney(priceNumber, currency) : null;
+    const examples = exampleValues({ product: form.name, price: form.price, currency, shop: shopName });
 
     return (
         <main className={pageClass}>
-            <div className="mx-auto w-full max-w-xl">
+            <div className="mx-auto w-full max-w-2xl">
                 <PageHeader
                     back={{ href: back, label: "Products" }}
                     eyebrow="PRODUCTS"
-                    title={editing ? "Edit product" : "Add a product"}
+                    title={editing ? "Edit product" : copyFrom && form.name ? "Duplicate product" : "Add a product"}
                     description={editing ? "Changes show in your store as soon as you save." : "Players can buy it as soon as you save."}
+                    actions={
+                        editing && loadState === "ready" ? (
+                            <Link href={`/app/shop/${shopId}/products/new?from=${encodeURIComponent(productId)}`} className={secondaryButton}>
+                                <FontAwesomeIcon icon={faClone} className="text-xs" /> Duplicate
+                            </Link>
+                        ) : null
+                    }
                 />
 
                 {loadState === "loading" ? (
@@ -214,26 +252,20 @@ export default function ProductForm({ shopId, productId = null }) {
                                 )}
 
                                 <div>
-                                    <label htmlFor="action" className="text-sm font-bold text-white">Command</label>
-                                    <div className="relative mt-3">
-                                        <FontAwesomeIcon icon={faTerminal} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[10px] text-purple-400/70" aria-hidden="true" />
-                                        <input
-                                            id="action"
-                                            name="action"
-                                            placeholder="lp user {player} parent set diamond"
-                                            value={form.action}
-                                            onChange={change}
-                                            maxLength={PRODUCT_LIMITS.action}
-                                            spellCheck={false}
-                                            autoCapitalize="off"
-                                            aria-invalid={Boolean(errors.action)}
-                                            aria-describedby={errors.action ? "action-error action-help" : "action-help"}
-                                            className={`${inputBase} py-3 pl-9 font-mono ${errors.action ? "border-red-500/50" : ""}`}
-                                        />
-                                    </div>
-                                    <FieldError id="action-error">{errors.action}</FieldError>
-                                    <p id="action-help" className="mt-2 text-xs font-medium text-white/35">
-                                        Runs on your server when the order is delivered. <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{player}"}</code> becomes the buyer&apos;s nickname.
+                                    <CommandEditor
+                                        rows={commands}
+                                        onChange={(rows) => {
+                                            setCommands(rows);
+                                            if (errors.action) setErrors((prev) => ({ ...prev, action: undefined }));
+                                        }}
+                                        examples={examples}
+                                        error={errors.action}
+                                        describedBy="action-help"
+                                    />
+                                    <p id="action-help" className="mt-3 pl-8 text-xs font-medium leading-5 text-white/35">
+                                        Run in your server console when the order is delivered, top to bottom, once for every unit bought. Type{" "}
+                                        <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{"}</code> for variables such as{" "}
+                                        <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{player}"}</code>. Enter adds a command, Alt+Up and Alt+Down move it.
                                     </p>
                                 </div>
 

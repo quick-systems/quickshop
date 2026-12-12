@@ -16,7 +16,7 @@ async function ownedProduct(id, userId) {
       action: true,
       price: true,
       categoryId: true,
-      shop: { select: { currency: true } },
+      shop: { select: { currency: true, name: true } },
     },
   });
 }
@@ -38,6 +38,7 @@ export async function GET(request, { params }) {
       price: Number(product.price),
       categoryId: product.categoryId,
       currency: product.shop.currency,
+      shopName: product.shop.name,
     },
   });
 }

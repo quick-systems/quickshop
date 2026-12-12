@@ -72,7 +72,10 @@ test('product create and update refuse oversized names, commands, icons and pric
     [{ name: 'VIP', price: 'abc' }, /between/],
     [{ name: 'VIP', price: true }, /between/],
     [{ name: 'VIP', price: 5, action: 'a'.repeat(1001) }, /command/],
-    [{ name: 'VIP', price: 5, action: 'give {player} diamond\nop {player}' }, /one line/],
+    [{ name: 'VIP', price: 5, action: 'give {player} diamond\top {player}' }, /special characters/],
+    [{ name: 'VIP', price: 5, action: Array.from({ length: 21 }, (_, i) => `say ${i}`).join('\n') }, /at most 20 commands/],
+    [{ name: 'VIP', price: 5, action: ['give {player} diamond', 7] }, /command/],
+    [{ name: 'VIP', price: 5, action: ['give {player} diamond\nop {player}'] }, /special characters/],
     [{ name: 'VIP', price: 5, action: 42 }, /command/],
     [{ name: 'VIP', price: 5, icon: `https://x.test/${'a'.repeat(2048)}` }, /image link/],
   ];
@@ -88,6 +91,10 @@ test('product create and update refuse oversized names, commands, icons and pric
   const ok = await t.create({ name: '  Diamond  ', price: '9.999', action: ' lp user {player} parent set diamond ', icon: '' });
   assert.equal(ok.status, 201);
   assert.deepEqual(JSON.parse(JSON.stringify(t.writes[0][1])), { shopId: 'shop_1', name: 'Diamond', icon: null, action: 'lp user {player} parent set diamond', price: 10, categoryId: null });
+  const multi = await t.create({ name: 'Kit', price: 5, action: ' /give {player} diamond 64 \r\n\n  say {player} got {product}\n' });
+  assert.equal(multi.status, 201);
+  assert.equal(t.writes[1][1].action, 'give {player} diamond 64\nsay {player} got {product}');
+  t.writes.splice(1, 1);
   const patched = await t.update({ price: 100000 });
   assert.equal(patched.status, 200);
   assert.deepEqual(JSON.parse(JSON.stringify(t.writes[1][1])), { price: 100000 });
@@ -103,7 +110,11 @@ test('the product form uses the same limits and messages as the server', async (
   const form = await readFile(new URL('../src/components/dash/ProductForm.js', import.meta.url), 'utf8');
   assert.match(form, /from "@\/lib\/product-input"/);
   assert.match(form, /maxLength=\{PRODUCT_LIMITS\.name\}/);
-  assert.match(form, /maxLength=\{PRODUCT_LIMITS\.action\}/);
+  const editor = await readFile(new URL('../src/components/dash/CommandEditor.js', import.meta.url), 'utf8');
+  assert.match(form, /<CommandEditor/);
+  assert.match(form, /checkProductAction\(commandRowsAction\(commands\)\)/);
+  assert.match(editor, /maxLength=\{PRODUCT_LIMITS\.action\}/);
+  assert.match(editor, /PRODUCT_LIMITS\.commands/);
   assert.match(form, /max=\{PRODUCT_LIMITS\.priceMax\}/);
   const input = await load('lib/product-input.js');
   assert.equal(input.checkProductPrice('0.004').error, input.PRODUCT_MESSAGES.price);

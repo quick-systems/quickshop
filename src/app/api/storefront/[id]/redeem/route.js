@@ -4,6 +4,8 @@ import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
 import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 import { normaliseLocale } from "@/lib/locales";
 import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
+import { orderActions } from "@/lib/product-commands";
+import { newOrderId } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -35,8 +37,8 @@ export async function POST(request, { params }) {
     select: {
       id: true,
       redeemedAt: true,
-      product: { select: { id: true, name: true, action: true, category: { select: { internalIp: true } } } },
-      shop: { select: { currency: true, locale: true, game: true, onboardingCompleted: true } },
+      product: { select: { id: true, name: true, price: true, action: true, category: { select: { internalIp: true } } } },
+      shop: { select: { name: true, currency: true, locale: true, game: true, onboardingCompleted: true } },
     },
   });
 
@@ -66,10 +68,13 @@ export async function POST(request, { params }) {
   }
 
   const product = voucher.product;
-  const actions = product?.action ? JSON.stringify([{ type: "command", command: product.action }]) : null;
+  const orderId = newOrderId();
+  const commands = product ? orderActions([{ product, qty: 1 }], { shop: voucher.shop.name, currency: voucher.shop.currency, orderId }) : [];
+  const actions = commands.length ? JSON.stringify(commands) : null;
 
   await prisma.order.create({
     data: {
+      id: orderId,
       shopId,
       productId: product?.id ?? null,
       productName: product?.name ?? "Voucher",

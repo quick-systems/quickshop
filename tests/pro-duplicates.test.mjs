@@ -204,7 +204,7 @@ async function webhookRoute(prisma, stripe, logs = []) {
         constructWebhookEvent: () => event,
       },
       '@/lib/mail': { isMailConfigured: () => false, sendMail: async () => {} },
-      '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}` },
+      '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
       '@/lib/email-templates': { renderReceipt: () => '', renderOrderAlert: () => '' },
       '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
       '@/lib/order-routing': { cartServerIp: () => ({ mixed: false, serverIp: null }), heldServerIp: () => null },
