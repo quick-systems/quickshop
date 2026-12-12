@@ -60,7 +60,15 @@ test('manifest checks: ready, stale, incomplete, invalid, missing and legacy', (
   const check = (overrides = {}) => manifestLib.checkManifest(overrides.manifest === undefined ? manifest : overrides.manifest, { slug: 'dusk', sourceHash: overrides.sourceHash ?? sourceHash, paletteIds: overrides.paletteIds ?? ['ember', 'tide'], files: overrides.files ?? good, hasLegacyPreviews: overrides.legacy ?? false });
   assert.equal(check().status, 'ready');
   assert.equal(check({ sourceHash: 'f'.repeat(64) }).status, 'stale');
-  assert.equal(check({ paletteIds: ['ember', 'tide', 'moss'] }).status, 'incomplete');
+  const added = check({ paletteIds: ['ember', 'tide', 'moss'] });
+  assert.equal(added.status, 'stale', 'a palette added after the render waits for the next render instead of failing');
+  assert.match(added.problems[0].message, /palettes\/moss\.png is rendered with the next previews/);
+  const addedOnDisk = new Map(good);
+  addedOnDisk.set('palettes/moss.png', manifestLib.describePng(PNG));
+  assert.equal(check({ paletteIds: ['ember', 'tide', 'moss'], files: addedOnDisk }).status, 'incomplete', 'an image the renderer did not write is still refused');
+  assert.equal(check({ paletteIds: ['ember'] }).status, 'stale', 'a removed palette makes the set out of date');
+  assert.equal(check({ paletteIds: ['tide', 'ember'] }).status, 'stale');
+  assert.equal(check({ manifest: { ...manifest, palettes: undefined } }).status, 'stale');
   const missingFile = new Map(good);
   missingFile.set('palettes/tide.png', null);
   assert.equal(check({ files: missingFile }).status, 'incomplete');
