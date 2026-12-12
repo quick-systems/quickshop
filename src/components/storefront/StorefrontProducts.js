@@ -237,7 +237,7 @@ export default function StorefrontProducts({
         aria-orientation={navigation === "sidebar" ? "vertical" : "horizontal"}
       >
         <button role="tab" aria-selected={tab === "all"} className={`qs-tab${tab === "all" ? " active" : ""}`} onClick={() => setMode("all")}>
-          All items
+          {t("allItems")}
         </button>
         {modesWithItems.map((c) => (
           <button

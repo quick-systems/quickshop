@@ -224,7 +224,7 @@ export default function ThemeDrafts() {
               <label htmlFor="qs-draft-name" className="mb-1.5 block text-xs font-bold text-white/60">
                 Name
               </label>
-              <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? `${selected.name} remix` : "My theme"} onChange={(event) => setName(event.target.value)} className={inputBase} />
+              <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? `${selected.name} copy` : "My theme"} onChange={(event) => setName(event.target.value)} className={inputBase} />
             </div>
             <button type="submit" disabled={creating || full || loading || Boolean(selected?.locked)} className={`${primaryButton} h-[38px] px-5`}>
               <FontAwesomeIcon icon={faPlus} className="text-xs" />

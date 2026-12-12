@@ -1,3 +1,5 @@
+import { minorUnitFactor } from "@/lib/currencies";
+
 export const MAX_SHOPS_BASIC = 10;
 export const MAX_SHOP_NAME = 64;
 export const MAX_NETWORK_ADDRESS = 100;
@@ -40,4 +42,18 @@ export function validateSettings(draft) {
     errors.networkIp = `Use up to ${MAX_NETWORK_ADDRESS} characters`;
   }
   return errors;
+}
+
+/**
+ * A product's prices after the shop switches currency: both converted at the
+ * same rate and rounded to the new currency's smallest unit (whole yen for JPY).
+ * The price never rounds down to nothing, and an original price that no longer
+ * sits above it is dropped rather than shown as a sale that is not one.
+ */
+export function convertProductPrices(product, rate, currency) {
+  const unit = minorUnitFactor(currency);
+  const convert = (value) => Math.round(Number(value) * rate * unit) / unit;
+  const price = Math.max(1 / unit, convert(product?.price));
+  const was = product?.compareAtPrice == null ? null : convert(product.compareAtPrice);
+  return { price, compareAtPrice: was !== null && was > price ? was : null };
 }

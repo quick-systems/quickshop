@@ -71,10 +71,12 @@ export default async function Storefront({ params, searchParams }) {
     : null;
   const { theme } = resolveStoreTheme(themeRow, shop.owner?.accountType ?? "BASIC", shop.themePalette);
 
+  // Refunded orders (including lost disputes) are not spending, and totals are
+  // shown in the shop's currency, so orders from before a currency switch stay out.
   const topRows = await prisma.$queryRaw`
     SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total
     FROM "quicksystems"."orders"
-    WHERE "shopId" = ${id} AND nickname IS NOT NULL
+    WHERE "shopId" = ${id} AND nickname IS NOT NULL AND "refundedAt" IS NULL AND "currency"::text = ${shop.currency}
     GROUP BY LOWER(nickname)
     HAVING SUM(price) > 0
     ORDER BY total DESC

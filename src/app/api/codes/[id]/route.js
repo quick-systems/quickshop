@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { parseUsageLimit } from "@/lib/promo-code-form";
 
 /** Edits a promo code's discount and usage limit. */
 export async function PATCH(request, { params }) {
@@ -32,13 +33,9 @@ export async function PATCH(request, { params }) {
   }
 
   if (body?.usageLimit !== undefined) {
-    if (body.usageLimit === null || body.usageLimit === "") {
-      data.usageLimit = null;
-    } else {
-      const limit = Number(body.usageLimit);
-      if (!Number.isInteger(limit) || limit < 1) return fail("Usage limit must be a positive number");
-      data.usageLimit = limit;
-    }
+    const limit = parseUsageLimit(body.usageLimit);
+    if (limit.error) return fail(limit.error);
+    data.usageLimit = limit.usageLimit;
   }
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");

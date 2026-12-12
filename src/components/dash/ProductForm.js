@@ -197,7 +197,13 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
             const data = await res.json();
             if (!data.error) {
                 setDone(true);
-                toast(editing ? "Product saved" : "Product added", editing ? "Your changes are live in the store." : `${String(form.name).trim()} is now in your store.`, { type: "success" });
+                toast(
+                    editing ? "Product saved" : "Product added",
+                    form.hidden
+                        ? `${String(form.name).trim()} is saved and hidden from your store.`
+                        : editing ? "Your changes are live in the store." : `${String(form.name).trim()} is now in your store.`,
+                    { type: "success" }
+                );
                 router.push(back);
                 return;
             }

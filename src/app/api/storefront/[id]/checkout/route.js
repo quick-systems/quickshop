@@ -27,10 +27,6 @@ const MAX_QTY = 64;
 const SESSION_TTL_SECONDS = PROMO_HOLD_SECONDS;
 
 export async function POST(request, { params }) {
-  if (!isStripeConfigured()) {
-    return Response.json({ error: true, message: "Payments are not available right now" }, { status: 503 });
-  }
-
   const { id: shopId } = await params;
 
   const clientKey = getClientKey(request);
@@ -45,6 +41,9 @@ export async function POST(request, { params }) {
   }
   let locale = normaliseLocale(body?.locale);
   const say = (message) => storefrontMessage(locale, message);
+  if (!isStripeConfigured()) {
+    return Response.json({ error: true, message: say("Payments are not available right now") }, { status: 503 });
+  }
 
   const codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   const rawItems = Array.isArray(body?.items) ? body.items : [];

@@ -28,14 +28,14 @@ export function shopPluginConnection(lastPluginAt, hasKey = true) {
       return {
         state: "no-key",
         title: "No API key yet",
-        detail: "Create one on your account page, then paste it into the plugin config.",
+        detail: "Create a key for this shop above, or one on your account page, then paste it into the plugin config.",
       };
     }
     return {
       state: "never",
       title: "No plugin has connected yet",
       detail:
-        "Nothing has polled quickshop for this shop. Check shopId, apiKey and apiBaseUrl in the plugin config, then run /quickshop test on your server.",
+        "Nothing has polled quickshop for this shop. Check shopId and apiKey in plugins/quickshop/config.yml, run /quickshop reload, then /quickshop test on your server.",
     };
   }
 
@@ -83,7 +83,7 @@ export function pluginConnection(credentials) {
       state: "never",
       title: "No plugin has connected yet",
       detail:
-        "Nothing has used your API key. Check shopId, apiKey and apiBaseUrl in the plugin config, then run /quickshop test on your server.",
+        "Nothing has used your API key. Check shopId and apiKey in plugins/quickshop/config.yml, run /quickshop reload, then /quickshop test on your server.",
     };
   }
 

@@ -9,7 +9,7 @@ import { shopAccessWhere, shopOwnerPlan } from "@/lib/shop-access";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { pendingCheckouts } from "@/lib/pending-checkouts";
 import { isOffered } from "@/lib/theme-public";
-import { cleanShopName, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
+import { cleanShopName, convertProductPrices, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
 import { hasPalette, themeFromData } from "@/lib/theme-schema";
 import { isLocale } from "@/lib/locales";
 
@@ -181,6 +181,20 @@ export async function PATCH(request, { params }) {
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
+  // The rate is fetched before anything is written: switching the currency
+  // without converting would turn 100 PLN into 100 EUR.
+  let conversion = null;
+  if (convertFrom) {
+    const products = await prisma.product.findMany({ where: { shopId: id }, select: { id: true, price: true, compareAtPrice: true } });
+    if (products.length) {
+      const rate = await convertRate(convertFrom, data.currency);
+      if (!(rate > 0)) {
+        return fail("Today's exchange rate could not be loaded, so nothing was changed. Try again in a few minutes.", 503);
+      }
+      conversion = { products, rate };
+    }
+  }
+
   const shop = await prisma.shop.update({
     where: { id },
     data,
@@ -190,20 +204,16 @@ export async function PATCH(request, { params }) {
   if (oldLogo) await releaseShopUpload(oldLogo, id);
 
   let converted = 0;
-  if (convertFrom) {
-    const rate = await convertRate(convertFrom, data.currency);
-    if (rate && rate > 0 && rate !== 1) {
-      const products = await prisma.product.findMany({ where: { shopId: id }, select: { id: true, price: true } });
-      await Promise.all(
-        products.map((p) =>
-          prisma.product.update({
-            where: { id: p.id },
-            data: { price: Math.round(Number(p.price) * rate * 100) / 100 },
-          })
-        )
-      );
-      converted = products.length;
-    }
+  if (conversion) {
+    await Promise.all(
+      conversion.products.map((p) =>
+        prisma.product.update({
+          where: { id: p.id },
+          data: convertProductPrices(p, conversion.rate, data.currency),
+        })
+      )
+    );
+    converted = conversion.products.length;
   }
 
   return ok({ shop, converted });
