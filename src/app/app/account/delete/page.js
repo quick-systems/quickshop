@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { Skeleton } from '@/components/Skeleton';
-import { ErrorState, focusRing, secondaryButton } from '@/components/dash/ui';
+import { ErrorState, dangerSolidButton, focusRing, primaryButton, secondaryButton } from '@/components/dash/ui';
 
 const QUICKPAY_URL = process.env.NEXT_PUBLIC_QUICKPAY_URL || 'https://quickpay.kotelek.dev';
 
@@ -156,7 +156,7 @@ export default function DeletePage() {
         </span>
 
         <h1 className="mt-6 text-xl font-bold text-white">Delete account</h1>
-        <p className="mt-2 text-sm font-medium text-white/40">
+        <p className="mt-2 text-sm font-medium text-white/45">
           quickshop and quickpay share one account, so this closes both. This cannot be undone.
         </p>
 
@@ -229,10 +229,7 @@ export default function DeletePage() {
             <p className="text-sm font-medium text-purple-200">
               For your safety, sign in with Discord again and delete within 10 minutes.
             </p>
-            <button
-              onClick={reauthenticate}
-              className="mt-3 cursor-pointer rounded-xl bg-purple-600 px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-            >
+            <button type="button" onClick={reauthenticate} className={`${primaryButton} qs-press mt-3`}>
               Sign in again
             </button>
           </div>
@@ -254,11 +251,8 @@ export default function DeletePage() {
               className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-red-500/40 focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-40"
             />
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-              <button
-                onClick={remove}
-                disabled={!ready}
-                className={`cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
-              >
+              <button type="button" onClick={remove} disabled={!ready} className={`${dangerSolidButton} qs-press`}>
+                {busy && <span className="loader-sm" aria-hidden="true" />}
                 {busy ? 'Deleting...' : 'Delete forever'}
               </button>
               <Link href="/app/account" className={secondaryButton}>

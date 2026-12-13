@@ -4,6 +4,7 @@ import Image from "next/image";
 
 import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { secondaryButton } from "@/components/dash/ui";
 import { faUpload, faImage } from "@fortawesome/free-solid-svg-icons";
 
 const NOUN = { logos: "logo", products: "image", modes: "icon" };
@@ -61,12 +62,12 @@ export default function LogoUpload({ value, onChange, kind = "logos", shopId, on
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className={secondaryButton}
         >
           {uploading ? (
-            <span className="loader-sm mr-2" />
+            <span className="loader-sm" aria-hidden="true" />
           ) : (
-            <FontAwesomeIcon icon={faUpload} className="mr-2 text-xs" />
+            <FontAwesomeIcon icon={faUpload} className="text-xs" aria-hidden="true" />
           )}
           {uploading ? "Uploading..." : `${value ? "Replace" : "Upload"} ${NOUN[kind] ?? "image"}`}
         </button>
