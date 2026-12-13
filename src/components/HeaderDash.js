@@ -12,6 +12,7 @@ config.autoAddCss = false;
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
+import { focusRing, labelClass } from "@/components/dash/ui";
 
 const MAIN_LINKS = [
   { key: "shops", href: "/app", icon: faShop, label: "Shops" },
@@ -66,7 +67,7 @@ export default function HeaderWrapper() {
   };
 
   const linkClass = (active) =>
-    `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition-colors duration-200 ${
+    `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${
       active
         ? "border-purple-500/40 bg-purple/15 text-white"
         : "border-transparent text-white/60 hover:bg-white/5 hover:text-white"
@@ -77,7 +78,8 @@ export default function HeaderWrapper() {
       <button
         onClick={() => setMenuOpen(true)}
         aria-label="Open menu"
-        className={`fixed top-4 left-4 z-[1000] flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-lg text-white transition-[color,border-color,transform] duration-200 hover:border-purple-500/40 active:scale-95 md:hidden ${
+        aria-expanded={menuOpen}
+        className={`fixed top-4 left-4 z-[1000] flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-lg text-white transition-[color,border-color,transform,opacity] duration-200 hover:border-purple-500/40 active:scale-95 md:hidden ${focusRing} ${
           menuOpen ? "pointer-events-none opacity-0" : "opacity-100"
         }`}
       >
@@ -97,13 +99,13 @@ export default function HeaderWrapper() {
         }`}
       >
         <div className="relative mb-8 flex items-center justify-center">
-          <Link onClick={closeAll} href="/">
-            <Image src="/logo.png" width={56} height={56} alt="quickshop logo" />
+          <Link onClick={closeAll} href="/" className={`rounded-xl ${focusRing}`}>
+            <Image src="/logo.png" width={56} height={56} alt="quickshop home" />
           </Link>
           <button
             onClick={closeAll}
             aria-label="Close menu"
-            className="absolute right-0 flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-white transition-colors duration-200 hover:border-purple-500/40 md:hidden"
+            className={`absolute right-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-white transition-colors duration-200 hover:border-purple-500/40 md:hidden ${focusRing}`}
           >
             <FontAwesomeIcon icon={faXmark} />
           </button>
@@ -111,13 +113,14 @@ export default function HeaderWrapper() {
 
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto">
           {shopId && (
-            <div className="flex w-full flex-col gap-1">
-              <p className="px-4 pb-2 font-mono text-[10px] tracking-[0.3em] text-white/30">SHOP</p>
+            <nav aria-label="Shop" className="flex w-full flex-col gap-1">
+              <p className={`px-4 pb-2 ${labelClass}`}>SHOP</p>
               {SHOP_LINKS.map((link) => (
                 <Link
                   key={link.key}
                   onClick={closeAll}
                   href={`/app/shop/${shopId}${link.suffix}`}
+                  aria-current={activeShopMenu === link.key ? "page" : undefined}
                   className={linkClass(activeShopMenu === link.key)}
                 >
                   <FontAwesomeIcon
@@ -128,16 +131,17 @@ export default function HeaderWrapper() {
                   {link.label}
                 </Link>
               ))}
-            </div>
+            </nav>
           )}
 
-          <nav className="flex w-full flex-col gap-1">
-            <p className="px-4 pb-2 font-mono text-[10px] tracking-[0.3em] text-white/30">MENU</p>
+          <nav aria-label="Main" className="flex w-full flex-col gap-1">
+            <p className={`px-4 pb-2 ${labelClass}`}>MENU</p>
             {MAIN_LINKS.map((link) => (
               <Link
                 key={link.key}
                 onClick={closeAll}
                 href={link.href}
+                aria-current={activeMenu === link.key ? "page" : undefined}
                 className={linkClass(activeMenu === link.key)}
               >
                 <FontAwesomeIcon
@@ -154,7 +158,8 @@ export default function HeaderWrapper() {
         <div className="mt-4 w-full border-t border-white/5 pt-4">
           <button
             onClick={handleLoginBtn}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] px-3 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:border-purple-500/40"
+            aria-expanded={session ? profileMenuToggle : undefined}
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] px-3 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
           >
             {session ? (
               <>
@@ -168,7 +173,7 @@ export default function HeaderWrapper() {
                 <span className="min-w-0 flex-1 truncate text-left">{session.user?.name}</span>
                 <FontAwesomeIcon
                   icon={faChevronDown}
-                  className={`text-xs text-white/40 duration-300 ${profileMenuToggle ? "rotate-180" : "rotate-0"}`}
+                  className={`text-xs text-white/40 transition-transform duration-300 motion-reduce:transition-none ${profileMenuToggle ? "rotate-180" : "rotate-0"}`}
                 />
               </>
             ) : (
@@ -186,7 +191,8 @@ export default function HeaderWrapper() {
             <div className="overflow-hidden">
               <button
                 onClick={() => { closeAll(); signOut({ callbackUrl: '/' }); }}
-                className="mt-2 w-full cursor-pointer rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-white/70 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400"
+                tabIndex={profileMenuToggle && session ? 0 : -1}
+                className={`mt-2 w-full cursor-pointer rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-white/70 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 ${focusRing}`}
               >
                 Log out
               </button>

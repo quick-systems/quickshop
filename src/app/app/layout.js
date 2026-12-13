@@ -4,6 +4,7 @@ import "@/app/scroll-animations.css";
 import Link from "next/link";
 
 import HeaderDash from "@/components/HeaderDash";
+import { focusRing } from "@/components/dash/ui";
 import LegalReacceptBanner from "@/components/legal/LegalReacceptBanner";
 import { requireUser } from "@/lib/api";
 import { reacceptanceNeeded } from "@/lib/legal";
@@ -31,7 +32,7 @@ export default async function DashboardLayout({ children }) {
           <Link
             href="https://kotelek.dev"
             target="_blank"
-            className="font-bold text-purple-500 transition-colors duration-200 hover:text-white"
+            className={`rounded font-bold text-purple-400 transition-colors duration-200 hover:text-white ${focusRing}`}
           >
             xKotelek
           </Link>
