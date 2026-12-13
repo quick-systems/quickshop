@@ -30,7 +30,7 @@ export async function domainContext(params) {
 
 export function domainGuard(ctx) {
   if (!ctx.owned) return fail("Only the shop owner can change the custom domain", 403);
-  if (!ctx.allowed) return fail("Custom domains are part of Pro", 403);
+  if (!ctx.allowed) return fail("Custom domains come with the Pro and Network plans", 403);
   return null;
 }
 

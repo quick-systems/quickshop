@@ -56,12 +56,19 @@ test('a downgrade between the session read and the insert is honoured', { skip: 
   assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 10);
 });
 
-test('Pro accounts are not capped', { skip: dbSkip }, async () => {
-  const user = await makeUser(prisma, { accountType: 'PRO' });
+test('Pro keeps the ten shop limit and Network accounts are not capped', { skip: dbSkip }, async () => {
+  const pro = await makeUser(prisma, { accountType: 'PRO' });
+  users.push(pro.id);
+  for (let i = 0; i < 10; i++) await makeShop(prisma, pro.id);
+  const refused = await create(await shopsRoute(pro), 'Pro 11');
+  assert.equal(refused.status, 403);
+  assert.match((await refused.json()).message, /up to 10 shops\. Network has no limit/);
+
+  const user = await makeUser(prisma, { accountType: 'NETWORK' });
   users.push(user.id);
   for (let i = 0; i < 10; i++) await makeShop(prisma, user.id);
   const route = await shopsRoute(user);
-  const results = await Promise.all(Array.from({ length: 3 }, (_, i) => create(route, `Pro ${i}`)));
+  const results = await Promise.all(Array.from({ length: 3 }, (_, i) => create(route, `Network ${i}`)));
   assert.deepEqual(results.map((r) => r.status), [201, 201, 201]);
 });
 

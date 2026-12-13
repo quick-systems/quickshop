@@ -4,6 +4,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { escapeHtml } from "@/lib/utils";
 import { exportAccountData } from "@/lib/account-deletion";
+import { planName } from "@/lib/plans";
 
 const SMTP_HOST = process.env.SMTP_HOST;
 const SMTP_PORT = Number(process.env.SMTP_PORT ?? 465);
@@ -49,7 +50,7 @@ export async function POST() {
     ...exported,
     account: {
       ...exported.account,
-      plan: user.accountType === "PRO" ? "Pro" : "Basic",
+      plan: planName(user),
     },
     totals: { shops: shops.length, ...totals, withdrawals: withdrawals.length },
     shops,

@@ -296,5 +296,5 @@ test('the data export mails the data of both apps from the shared SQL function',
   const attachment = JSON.parse(sent[0].attachments[0].content);
   assert.equal(attachment.sales[0].id, 'sale_1');
   assert.equal(attachment.totals.orders, 2);
-  assert.equal(attachment.account.plan, 'Basic');
+  assert.equal(attachment.account.plan, 'Free');
 });

@@ -70,7 +70,7 @@ export function proxyIps(env = process.env) {
 }
 
 export function customDomainPlans(env = process.env) {
-  return ENABLED.has(String(env.CUSTOM_DOMAINS_BASIC ?? "").trim().toLowerCase()) ? ["BASIC", "PRO"] : ["PRO"];
+  return ENABLED.has(String(env.CUSTOM_DOMAINS_BASIC ?? "").trim().toLowerCase()) ? ["BASIC", "PRO", "NETWORK"] : ["PRO", "NETWORK"];
 }
 
 export function planAllowsCustomDomain(accountType, env = process.env) {

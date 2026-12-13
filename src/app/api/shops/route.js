@@ -3,7 +3,8 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { isCurrency } from "@/lib/currencies";
 import { shopAccessWhere } from "@/lib/shop-access";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
-import { cleanShopName, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
+import { cleanShopName } from "@/lib/shop-settings";
+import { shopLimitFor } from "@/lib/plans";
 import { isLocale, normaliseLocale } from "@/lib/locales";
 
 const CLOSED = Symbol("closed");
@@ -63,9 +64,10 @@ export async function POST(request) {
     });
     if (live.count === 0) return CLOSED;
     const owner = await tx.user.findUnique({ where: { id: user.id }, select: { accountType: true } });
-    if (owner?.accountType !== "PRO") {
+    const limit = shopLimitFor(owner);
+    if (limit != null) {
       const owned = await tx.shop.count({ where: { ownerId: user.id } });
-      if (owned >= MAX_SHOPS_BASIC) return null;
+      if (owned >= limit) return { limit };
     }
     return tx.shop.create({
       data: { ownerId: user.id, name, currency, locale, game: "MINECRAFT" },
@@ -73,7 +75,7 @@ export async function POST(request) {
     });
   });
   if (shop === CLOSED) return fail("This account is being deleted", 409);
-  if (!shop) return fail(`Free accounts can have up to ${MAX_SHOPS_BASIC} shops`, 403);
+  if (shop.limit != null) return fail(`Your plan includes up to ${shop.limit} shops. Network has no limit.`, 403);
 
   return ok({ shop, shop_id: shop.id }, { status: 201 });
 }
