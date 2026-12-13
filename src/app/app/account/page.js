@@ -10,6 +10,7 @@ import Image from "next/image";
 import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import GithubConnectionCard from "@/components/GithubConnectionCard";
+import BillingPanel from "@/components/dash/BillingPanel";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, dangerButton, iconButton, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
@@ -259,6 +260,8 @@ export default function Account() {
                         )}
                     </Panel>
                 )}
+
+                <BillingPanel index={1} />
 
                 <Panel
                     label="PLUGIN"

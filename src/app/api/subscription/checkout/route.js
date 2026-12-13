@@ -5,6 +5,7 @@ import { getProPriceId } from "@/lib/subscription";
 import { isQuickshopPro, LIVE_SUBSCRIPTION, PRO_CHECKOUT_APP } from "@/lib/pro-plan";
 import { returnUrlFor } from "@/lib/return-url";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
+import { proCheckoutBilling } from "@/lib/billing-documents";
 
 const ALREADY_SUBSCRIBED = "You already have a Pro subscription. Manage it from your account page.";
 const CHECKOUT_BUSY = "A Pro checkout is already starting. Try again in a moment.";
@@ -87,6 +88,7 @@ export async function POST(request) {
         metadata: { userId: user.id, plan: "pro", app: PRO_CHECKOUT_APP },
         subscription_data: { metadata: { userId: user.id, app: PRO_CHECKOUT_APP } },
         allow_promotion_codes: true,
+        ...proCheckoutBilling(),
         success_url: success.toString(),
         cancel_url: cancelUrl,
       });
