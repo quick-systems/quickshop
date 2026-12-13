@@ -5,9 +5,9 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faBagShopping, faChevronRight, faClock, faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import { faBagShopping, faChevronRight, faClock } from "@fortawesome/free-solid-svg-icons";
 import { RowSkeleton } from "@/components/Skeleton";
-import { EmptyState, ErrorState, focusRing, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, SearchField, chipClass, focusRing, labelClass, pageClass, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { ORDER_STATES, filterOrders, orderState, summariseOrders } from "@/lib/order-view";
 
@@ -20,11 +20,11 @@ const DOT = {
     refunded: "bg-white/30",
 };
 
-const PILL = {
-    delivered: "border-emerald-500/25 text-emerald-300",
-    pending: "border-amber-500/25 text-amber-300",
-    held: "border-red-500/30 text-red-300",
-    refunded: "border-white/15 text-white/40",
+const TONE = {
+    delivered: "success",
+    pending: "warning",
+    held: "danger",
+    refunded: "muted",
 };
 
 function formatUnixTimestamp(timestamp) {
@@ -122,26 +122,26 @@ export default function OrdersPage() {
         { key: "refunded", label: "REFUNDED", value: summary.counts.refunded },
     ];
 
+    if (status === "unauthenticated") return <RedirectingNotice status={status} />;
+
     return (
-        <div className="min-h-screen px-4 pb-16 pt-20 sm:px-6 md:pl-72 md:pt-10">
+        <main className={pageClass}>
             <div className="mx-auto w-full max-w-4xl">
-                <div className="qs-rise flex flex-wrap items-end justify-between gap-4">
-                    <div className="min-w-0">
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">ORDERS</p>
-                        <h1 className="mt-3 break-words text-2xl font-black text-white sm:text-3xl">{shopName || "Shop orders"}</h1>
-                        {!loading && !error && orders.length > 0 && (
-                            <p className="mt-2 text-sm font-medium text-white/45">
+                <PageHeader
+                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
+                    eyebrow="ORDERS"
+                    title={shopName || "Shop orders"}
+                    description={
+                        !loading && !error && orders.length > 0 ? (
+                            <>
                                 Kept revenue in this list:{" "}
                                 <span className="font-bold text-white">
                                     {summary.revenue.length ? summary.revenue.map((line) => formatMoney(line.amount, line.currency)).join(", ") : formatMoney(0, "PLN")}
                                 </span>
-                            </p>
-                        )}
-                    </div>
-                    <Link href={`/app/shop/${id}`} className={secondaryButton}>
-                        <FontAwesomeIcon icon={faArrowLeft} className="text-xs" /> Back
-                    </Link>
-                </div>
+                            </>
+                        ) : null
+                    }
+                />
 
                 {loading ? (
                     <div className="mt-8 grid gap-2" aria-busy="true">
@@ -176,42 +176,35 @@ export default function OrdersPage() {
                                     type="button"
                                     onClick={() => choose(tile.key)}
                                     aria-pressed={state === tile.key}
-                                    className={`cursor-pointer bg-[#0d0d0f] px-5 py-4 text-left transition-colors duration-200 hover:bg-white/[0.04] ${focusRing} ${
-                                        state === tile.key ? "bg-purple-500/[0.08]" : ""
+                                    className={`group relative cursor-pointer bg-[#0d0d0f] px-4 py-4 text-left outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-purple-500 after:transition-opacity after:duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:px-5 ${
+                                        state === tile.key ? "after:opacity-100" : "after:opacity-0"
                                     }`}
                                 >
-                                    <span className="block font-mono text-[10px] tracking-[0.25em] text-white/40">{tile.label}</span>
+                                    <span className={`block ${labelClass} transition-colors duration-200 group-hover:text-white/60`}>{tile.label}</span>
                                     <span className="mt-1 block text-2xl font-black tabular-nums text-white">{tile.value}</span>
                                 </button>
                             ))}
                         </div>
 
                         <div className="qs-rise mt-4 flex flex-col gap-3 sm:flex-row sm:items-center" style={{ "--i": 2 }}>
-                            <label className="relative flex-1">
-                                <span className="sr-only">Search orders</span>
-                                <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/30" />
-                                <input
-                                    type="search"
-                                    value={query}
-                                    maxLength={80}
-                                    onChange={(event) => {
-                                        setQuery(event.target.value);
-                                        setShown(PAGE);
-                                    }}
-                                    placeholder="Search by product, player or order id"
-                                    className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-3 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/60"
-                                />
-                            </label>
-                            <div role="group" aria-label="Order status" className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:pb-0">
+                            <SearchField
+                                label="Search orders"
+                                className="min-w-0 flex-1"
+                                value={query}
+                                onChange={(event) => {
+                                    setQuery(event.target.value);
+                                    setShown(PAGE);
+                                }}
+                                placeholder="Search by product, player or order id"
+                            />
+                            <div role="group" aria-label="Order status" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
                                 {["all", "delivered", "pending", "held", "refunded"].map((key) => (
                                     <button
                                         key={key}
                                         type="button"
                                         aria-pressed={state === key}
                                         onClick={() => choose(key)}
-                                        className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200 ${focusRing} ${
-                                            state === key ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/10 text-white/50 hover:text-white"
-                                        }`}
+                                        className={chipClass(state === key)}
                                     >
                                         {key !== "all" && <span className={`h-1.5 w-1.5 rounded-full ${DOT[key]}`} aria-hidden="true" />}
                                         {key === "all" ? "All" : ORDER_STATES[key].label}
@@ -226,7 +219,7 @@ export default function OrdersPage() {
                             {state !== "all" && ORDER_STATES[state] ? `. ${ORDER_STATES[state].hint}` : ""}
                         </p>
 
-                        <ul className="mt-3 grid gap-2">
+                        <ul className="mt-3 grid grid-cols-1 gap-2">
                             {visible.length === 0 && (
                                 <li className="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
                                     <p className="text-sm font-medium text-white/40">No orders match.</p>
@@ -245,28 +238,24 @@ export default function OrdersPage() {
                             {visible.slice(0, shown).map((order) => {
                                 const current = orderState(order);
                                 return (
-                                    <li key={order.id}>
+                                    <li key={order.id} className="min-w-0">
                                         <Link
                                             href={`/app/shop/${id}/orders/${order.id}`}
-                                            className={`group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing} ${
+                                            className={`group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 sm:gap-4 ${focusRing} ${
                                                 current === "refunded" ? "opacity-60" : ""
                                             }`}
                                         >
-                                            <span className="flex min-w-0 items-center gap-3">
+                                            <span className="flex min-w-0 flex-1 items-center gap-3">
                                                 <span title={ORDER_STATES[current].hint} className={`h-2 w-2 shrink-0 rounded-full ${DOT[current]}`} aria-hidden="true" />
-                                                <span className="min-w-0">
-                                                    <span className="flex flex-wrap items-center gap-2 font-bold text-white">
-                                                        <span className="truncate">{order.product}</span>
-                                                        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${PILL[current]}`}>
-                                                            {ORDER_STATES[current].label}
-                                                        </span>
-                                                        {order.dispute === "open" && current !== "held" && (
-                                                            <span className="shrink-0 rounded-full border border-amber-400/30 px-2 py-0.5 text-[10px] font-bold text-amber-300">DISPUTED</span>
-                                                        )}
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="flex min-w-0 flex-wrap items-center gap-2 font-bold text-white">
+                                                        <span className="min-w-0 max-w-full truncate">{order.product}</span>
+                                                        <Badge tone={TONE[current]}>{ORDER_STATES[current].label}</Badge>
+                                                        {order.dispute === "open" && current !== "held" && <Badge tone="warning">Disputed</Badge>}
                                                     </span>
-                                                    <span className="mt-0.5 flex items-center gap-2 font-mono text-xs text-white/40">
+                                                    <span className="mt-0.5 flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
                                                         {order.nickname && <span className="truncate text-white/60">{order.nickname}</span>}
-                                                        <FontAwesomeIcon icon={faClock} className="text-[10px]" />
+                                                        <FontAwesomeIcon icon={faClock} className="shrink-0 text-[10px]" aria-hidden="true" />
                                                         <span className="truncate">{formatUnixTimestamp(order.date)}</span>
                                                     </span>
                                                 </span>
@@ -275,7 +264,9 @@ export default function OrdersPage() {
                                                 <span className={`font-bold tabular-nums ${current === "refunded" ? "text-white/40 line-through" : "text-white"}`}>
                                                     {formatMoney(order.price, order.currency)}
                                                 </span>
-                                                <FontAwesomeIcon icon={faChevronRight} className="text-[10px] text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white/60 motion-reduce:transition-none" />
+                                                <span className="hidden sm:inline" aria-hidden="true">
+                                                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px] text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white/60 motion-reduce:transition-none" />
+                                                </span>
                                             </span>
                                         </Link>
                                     </li>
@@ -304,6 +295,6 @@ export default function OrdersPage() {
                     </>
                 )}
             </div>
-        </div>
+        </main>
     );
 }

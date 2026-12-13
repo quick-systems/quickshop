@@ -5,16 +5,17 @@ import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
 import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
+import { Badge, EmptyState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton } from "@/components/dash/ui";
 
 function Row({ label, children, mono }) {
     return (
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/5 py-3 last:border-b-0">
-            <span className="font-mono text-[10px] tracking-[0.2em] text-white/30">{label}</span>
-            <span className={`text-sm font-bold text-white ${mono ? "font-mono" : ""}`}>{children}</span>
+            <span className={labelClass}>{label}</span>
+            <span className={`min-w-0 break-all text-sm font-bold text-white ${mono ? "font-mono" : ""}`}>{children}</span>
         </div>
     );
 }
@@ -27,7 +28,6 @@ export default function OrderDetailPage() {
     const [order, setOrder] = useState(null);
     const [loadedId, setLoadedId] = useState(null);
     const loading = loadedId !== orderId;
-    const [mounted, setMounted] = useState(false);
     const [refunding, setRefunding] = useState(false);
     const [marking, setMarking] = useState(false);
 
@@ -110,43 +110,29 @@ export default function OrderDetailPage() {
         }
     }, [status, session?.user?.email, orderId]);
 
-    useEffect(() => {
-        if (order) {
-            const timer = setTimeout(() => setMounted(true), 60);
-            return () => clearTimeout(timer);
-        }
-    }, [order]);
-
     const formatUnixTimestamp = (timestamp) => {
         const date = new Date(Number(timestamp) * 1000);
         const pad = (n) => n.toString().padStart(2, '0');
         return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} at ${pad(date.getHours())}:${pad(date.getMinutes())}`;
     };
 
-    if (status === "loading" || loading) {
-        return (
-            <div className="flex h-screen items-center justify-center md:pl-72">
-                <div className="loader"></div>
-            </div>
-        );
-    }
+    if (status !== "authenticated" || loading) return <RedirectingNotice status={status === "unauthenticated" ? status : "loading"} />;
 
     if (!order) {
         return (
-            <div className="min-h-screen px-6 pt-20 md:pl-72 md:pt-10">
-                <div className="mx-auto max-w-2xl rounded-2xl border border-red-500/30 bg-[#0d0d0f] p-8">
-                    <h1 className="text-lg font-bold text-white">Order not found</h1>
-                    <p className="mt-2 text-sm font-medium text-white/40">
-                        This order does not exist, or it belongs to another account.
-                    </p>
-                    <Link
-                        href={`/app/shop/${id}/orders`}
-                        className="mt-6 inline-flex rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                    >
-                        Back to orders
-                    </Link>
+            <main className={pageClass}>
+                <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+                    <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title="Order not found" />
+                    <EmptyState
+                        title="This order does not exist, or it belongs to another account."
+                        action={
+                            <Link href={`/app/shop/${id}/orders`} className={secondaryButton}>
+                                Back to orders
+                            </Link>
+                        }
+                    />
                 </div>
-            </div>
+            </main>
         );
     }
 
@@ -155,46 +141,25 @@ export default function OrderDetailPage() {
     const items = Array.isArray(order.items) ? order.items : [];
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto w-full max-w-3xl transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">ORDER</p>
-                        <h1 className="mt-3 font-mono text-2xl font-black text-white">#{displayOrderId}</h1>
-                    </div>
-                    <Link
-                        href={`/app/shop/${id}/orders`}
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                    >
-                        <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-                    </Link>
-                </div>
+        <main className={pageClass}>
+            <div className="mx-auto w-full max-w-3xl">
+                <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title={<span className="font-mono">#{displayOrderId}</span>} />
 
                 <div className="mt-8 flex flex-col gap-4">
-                    <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                    <div className="qs-rise flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
                         <div>
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">PAID</p>
-                            <p className="mt-2 text-3xl font-black text-white">{formatMoney(order.price, order.currency)}</p>
+                            <p className={labelClass}>PAID</p>
+                            <p className="mt-2 text-2xl font-black tabular-nums text-white sm:text-3xl">{formatMoney(order.price, order.currency)}</p>
                         </div>
-                        <div
-                            className={`flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-bold ${
-                                delivered
-                                    ? "border-purple-500/40 text-purple-500"
-                                    : "border-white/10 text-white/40"
-                            }`}
-                        >
-                            <FontAwesomeIcon icon={delivered ? faCheck : faXmark} className="text-xs" />
+                        <Badge tone={delivered ? "success" : order.held ? "danger" : "warning"}>
+                            <FontAwesomeIcon icon={delivered ? faCheck : faXmark} aria-hidden="true" />
                             {delivered ? (order.manual ? "Delivered by hand" : "Delivered") : order.held ? "Held: disputed" : "Not delivered"}
-                        </div>
+                        </Badge>
                     </div>
 
                     {order.dispute && (
-                        <div className={`rounded-2xl border bg-[#0d0d0f] p-8 ${order.dispute === "open" ? "border-amber-400/30" : "border-white/10"}`}>
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/70">DISPUTE</p>
+                        <div className={`rounded-2xl border bg-[#0d0d0f] p-5 sm:p-8 ${order.dispute === "open" ? "border-amber-400/30" : "border-white/10"}`}>
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/80">DISPUTE</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 {order.dispute === "open"
                                     ? `The buyer disputed this payment${order.disputed_at ? ` on ${formatUnixTimestamp(order.disputed_at)}` : ""}.${order.held ? " The plugin will not deliver the order until Stripe closes the dispute." : ""} Respond to it in your Stripe Dashboard.`
@@ -210,8 +175,8 @@ export default function OrderDetailPage() {
                         </div>
                     )}
 
-                    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                        <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">
+                    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <p className={labelClass}>
                             ITEMS{items.length > 0 ? ` (${items.reduce((n, i) => n + (i.qty || 1), 0)})` : ""}
                         </p>
                         <div className="mt-4 flex flex-col gap-2">
@@ -231,7 +196,7 @@ export default function OrderDetailPage() {
                                         </div>
                                     );
                                     return it.productId ? (
-                                        <Link key={idx} href={`/app/shop/${id}/products/${it.productId}`} className="block transition-colors duration-200 hover:opacity-80">
+                                        <Link key={idx} href={`/app/shop/${id}/products/${it.productId}`} className={`block rounded-xl transition-opacity duration-200 hover:opacity-80 ${focusRing}`}>
                                             {line}
                                         </Link>
                                     ) : (
@@ -248,8 +213,8 @@ export default function OrderDetailPage() {
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">CUSTOMER</p>
+                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <p className={labelClass}>CUSTOMER</p>
                             <div className="mt-4">
                                 <Row label="IN-GAME NAME">{order.nickname || "-"}</Row>
                                 <Row label="EMAIL">{order.customer || "-"}</Row>
@@ -257,8 +222,8 @@ export default function OrderDetailPage() {
                             </div>
                         </div>
 
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DETAILS</p>
+                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <p className={labelClass}>DETAILS</p>
                             <div className="mt-4">
                                 <Row label="ORDERED" mono>{formatUnixTimestamp(order.date)}</Row>
                                 <Row label="DELIVERED" mono>{order.delivered_at ? formatUnixTimestamp(order.delivered_at) : "-"}</Row>
@@ -275,8 +240,8 @@ export default function OrderDetailPage() {
                     </div>
 
                     {Array.isArray(order.parts) && order.parts.length > 0 && (
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERIES</p>
+                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <p className={labelClass}>DELIVERIES</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 A server mode changed while the buyer was paying, so this order&apos;s products belong to different servers. Each server delivers its own part.
                             </p>
@@ -291,8 +256,8 @@ export default function OrderDetailPage() {
                     )}
 
                     {order.unroutable && !delivered && !order.refunded_at && (
-                        <div className="rounded-2xl border border-amber-400/30 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/70">DELIVER BY HAND</p>
+                        <div className="rounded-2xl border border-amber-400/30 bg-[#0d0d0f] p-5 sm:p-8">
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/80">DELIVER BY HAND</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 This order spans the servers {order.server_ip} and was recorded before quickshop split such orders, so no plugin delivers it. Run its commands yourself on the right servers, then mark it as delivered below.
                             </p>
@@ -313,9 +278,9 @@ export default function OrderDetailPage() {
                         }
 
                         return (
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
                                 <div className="flex items-center justify-between gap-4">
-                                    <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERY COMMANDS</p>
+                                    <p className={labelClass}>DELIVERY COMMANDS</p>
                                     {commands.length > 0 && (
                                         <span className="font-mono text-[10px] text-white/30">
                                             {commands.length} command{commands.length === 1 ? "" : "s"}
@@ -344,8 +309,8 @@ export default function OrderDetailPage() {
                     })()}
 
                     {order.manual ? (
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERY</p>
+                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <p className={labelClass}>DELIVERY</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 Marked as delivered by hand{order.manual.by_you ? " by you" : " by the shop owner"}
                                 {order.manual.at ? ` on ${formatUnixTimestamp(order.manual.at)}` : ""}. The plugin does not run it.
@@ -353,21 +318,17 @@ export default function OrderDetailPage() {
                         </div>
                     ) : (
                         order.owned && !delivered && !order.refunded_at && !order.held && (
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                                <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">DELIVERY</p>
+                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                                <p className={labelClass}>DELIVERY</p>
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                                     <p className="max-w-md text-sm font-medium text-white/40">
                                         Handed the items out yourself, or the plugin cannot deliver this order? Mark it as delivered and the plugin never runs it.
                                     </p>
-                                    <button
-                                        onClick={markDelivered}
-                                        disabled={marking}
-                                        className="shrink-0 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
+                                    <button type="button" onClick={markDelivered} disabled={marking} className={`${secondaryButton} shrink-0`}>
                                         {marking ? (
-                                            <><span className="loader-sm mr-2" /> Saving</>
+                                            <><span className="loader-sm" aria-hidden="true" /> Saving</>
                                         ) : (
-                                            <><FontAwesomeIcon icon={faCheckDouble} className="mr-2 text-xs" /> Mark as delivered</>
+                                            <><FontAwesomeIcon icon={faCheckDouble} className="text-xs" aria-hidden="true" /> Mark as delivered</>
                                         )}
                                     </button>
                                 </div>
@@ -376,26 +337,22 @@ export default function OrderDetailPage() {
                     )}
 
                     {order.price > 0 && (
-                        <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/70">REFUND</p>
+                        <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-5 sm:p-8">
+                            <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/80">REFUND</p>
                             {order.refunded_at ? (
                                 <p className="mt-4 text-sm font-medium text-white/50">
-                                    Refunded on {formatUnixTimestamp(order.refunded_at)} - {formatMoney(order.price, order.currency)} returned to the buyer.
+                                    Refunded on {formatUnixTimestamp(order.refunded_at)}. {formatMoney(order.price, order.currency)} returned to the buyer.
                                 </p>
                             ) : (
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                                     <p className="text-sm font-medium text-white/40">
                                         Return {formatMoney(order.price, order.currency)} to the buyer through Stripe.
                                     </p>
-                                    <button
-                                        onClick={doRefund}
-                                        disabled={refunding}
-                                        className="shrink-0 cursor-pointer rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-400 transition-colors duration-200 hover:border-red-500/60 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
+                                    <button type="button" onClick={doRefund} disabled={refunding} className={`${dangerButton} shrink-0`}>
                                         {refunding ? (
-                                            <><span className="loader-sm mr-2" /> Refunding</>
+                                            <><span className="loader-sm" aria-hidden="true" /> Refunding</>
                                         ) : (
-                                            <><FontAwesomeIcon icon={faRotateLeft} className="mr-2 text-xs" /> Refund order</>
+                                            <><FontAwesomeIcon icon={faRotateLeft} className="text-xs" aria-hidden="true" /> Refund order</>
                                         )}
                                     </button>
                                 </div>
@@ -404,6 +361,6 @@ export default function OrderDetailPage() {
                     )}
                 </div>
             </div>
-        </div>
+        </main>
     );
 }
