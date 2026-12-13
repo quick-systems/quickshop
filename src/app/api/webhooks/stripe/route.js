@@ -5,7 +5,9 @@ import { formatMoney } from "@/lib/currencies";
 import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
 import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
 import { cartServerIp, heldServerIp } from "@/lib/order-routing";
-import { isQuickshopPro, PRO_CHECKOUT_APP } from "@/lib/pro-plan";
+import { PRO_CHECKOUT_APP } from "@/lib/pro-plan";
+import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/plan-billing";
+import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
 import { orderActionLines, orderActions } from "@/lib/product-commands";
@@ -346,10 +348,13 @@ async function lockedOrder(tx, orderId) {
 
 async function handleRefund(event) {
   const charge = event.data.object;
-  if (charge?.refunded !== true) return;
-  const paymentIntentId = idOf(charge.payment_intent);
+  const paymentIntentId = idOf(charge?.payment_intent);
   if (!paymentIntentId) return;
 
+  if (charge?.refunded !== true) {
+    await creditPartialRefund(event, paymentIntentId);
+    return;
+  }
   const order = await connectedOrder(event, paymentIntentId, "refunded");
   if (!order) return;
   const creditNotes = await creditBuyerRefund(paymentIntentId, event.account);
@@ -371,6 +376,16 @@ async function handleRefund(event) {
   });
 }
 
+// A partial refund made in the Stripe Dashboard keeps the order, but its invoice still gets a credit note.
+async function creditPartialRefund(event, paymentIntentId) {
+  const order = await prisma.order.findUnique({
+    where: { paymentIntentId },
+    select: { id: true, shop: { select: { owner: { select: { stripeAccountId: true } } } } },
+  });
+  if (!order || order.shop?.owner?.stripeAccountId !== event.account) return;
+  await creditBuyerRefund(paymentIntentId, event.account);
+}
+
 async function creditBuyerRefund(paymentIntentId, stripeAccount) {
   try {
     return await creditRefunds(getStripe(), { paymentIntentId, stripeAccount });
@@ -383,7 +398,11 @@ async function creditBuyerRefund(paymentIntentId, stripeAccount) {
 async function creditProRefund(paymentIntentId) {
   if (!paymentIntentId) return;
   try {
-    await creditRefunds(getStripe(), { paymentIntentId, owns: (invoice) => invoiceApp(invoice) === PRO_CHECKOUT_APP });
+    await creditRefunds(getStripe(), {
+      paymentIntentId,
+      owns: (invoice) => invoiceApp(invoice) === PRO_CHECKOUT_APP,
+      memo: issuerFooter(),
+    });
   } catch (error) {
     console.error(`credit note for refunded Pro payment ${paymentIntentId} failed:`, error?.code ?? error?.message ?? error);
   }
@@ -514,7 +533,7 @@ async function handleDisputeClosed(event) {
 const TERMINAL_SUBSCRIPTION = new Set(["canceled", "incomplete_expired"]);
 
 function isActive(subscription) {
-  return subscription?.status === "active" || subscription?.status === "trialing";
+  return ACTIVE_SUBSCRIPTION.has(subscription?.status);
 }
 
 async function subscriptionUser(sub, checkoutUserId) {
@@ -525,7 +544,7 @@ async function subscriptionUser(sub, checkoutUserId) {
 
 async function closeTombstoneSubscription(sub, userId) {
   console.error(`subscription ${sub.id} event for deleted account ${userId} ignored`);
-  if (TERMINAL_SUBSCRIPTION.has(sub.status) || !isQuickshopPro(sub)) return;
+  if (TERMINAL_SUBSCRIPTION.has(sub.status) || !planOfSubscription(sub) || subscriptionApp(sub) !== PRO_CHECKOUT_APP) return;
   await getStripe().subscriptions.cancel(sub.id, {}, { idempotencyKey: `quickshop-tombstone-cancel-${sub.id}` });
 }
 
@@ -583,28 +602,36 @@ async function syncSubscription(sub, checkoutUserId, attempt = 0) {
     if (count) await clearProThemesFor(user.id);
     return;
   }
-  if (!isQuickshopPro(sub)) return;
+  const plan = planOfSubscription(sub);
+  if (!plan) return;
 
   if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id) {
     const current = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId).catch((error) => {
       if (error?.code === "resource_missing") return null;
       throw error;
     });
-    if (isActive(current) && isQuickshopPro(current)) {
-      await endDuplicate(sub, current.id);
+    if (isActive(current) && planOfSubscription(current)) {
+      if (subscriptionApp(sub) === PRO_CHECKOUT_APP) await endDuplicate(sub, current.id);
       return;
     }
   }
   const written = await prisma.user.updateMany({
     where: { id: user.id, stripeSubscriptionId: user.stripeSubscriptionId, deletedAt: null },
     data: {
-      accountType: "PRO",
+      accountType: plan,
       stripeSubscriptionId: sub.id,
       stripeSubscriptionStatus: shortText(sub.status),
       stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
     },
   });
-  if (written.count) return;
+  if (written.count) {
+    if (typeof sub.customer === "string" && subscriptionApp(sub) === PRO_CHECKOUT_APP) {
+      await ensureIssuerFooter(getStripe(), sub.customer).catch((error) =>
+        console.error(`issuer footer for ${sub.customer} failed:`, error?.code ?? error?.message ?? error)
+      );
+    }
+    return;
+  }
   if (attempt < 2) return syncSubscription(sub, user.id, attempt + 1);
   throw new Error(`subscription ${sub.id} kept racing another change for user ${user.id}; Stripe will retry`);
 }
@@ -615,7 +642,7 @@ async function handleSubscriptionStart(event) {
   if (!userId || typeof s.subscription !== "string") return;
 
   const subscription = await getStripe().subscriptions.retrieve(s.subscription);
-  if (!isActive(subscription) || !isQuickshopPro(subscription)) return;
+  if (!isActive(subscription) || !planOfSubscription(subscription)) return;
   await syncSubscription(subscription, userId);
 }
 
