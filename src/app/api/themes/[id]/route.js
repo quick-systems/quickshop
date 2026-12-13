@@ -16,5 +16,5 @@ export async function GET(request, { params }) {
     if (!using) return fail("Unknown theme", 404);
   }
 
-  return ok({ theme: publicTheme(theme, user.accountType) });
+  return ok({ theme: publicTheme(theme, user) });
 }

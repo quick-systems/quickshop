@@ -101,7 +101,17 @@ test('custom domains come with Pro and Network, and with Free only when the flag
   assert.equal(lib.planAllowsCustomDomain(undefined, ENV), false);
   assert.equal(lib.planAllowsCustomDomain('BASIC', { ...ENV, CUSTOM_DOMAINS_BASIC: '1' }), true);
   assert.equal(lib.planAllowsCustomDomain('BASIC', { ...ENV, CUSTOM_DOMAINS_BASIC: 'no' }), false);
+  assert.equal(lib.planAllowsCustomDomain({ accountType: 'BASIC', grantedPlan: 'PRO', grantedPlanUntil: null }, ENV), true);
+  assert.equal(lib.planAllowsCustomDomain({ accountType: 'BASIC', grantedPlan: 'PRO', grantedPlanUntil: new Date(Date.now() - 1000) }, ENV), false);
 });
+
+const ownerPlanMatches = (where, owner) =>
+  where.OR.some((branch) =>
+    branch.accountType
+      ? branch.accountType.in.includes(owner.accountType)
+      : branch.grantedPlan.in.includes(owner.grantedPlan) &&
+        branch.OR.some((until) => (until.grantedPlanUntil === null ? owner.grantedPlanUntil == null : owner.grantedPlanUntil > until.grantedPlanUntil.gt))
+  );
 
 function servingPrisma(rows, { count = 1 } = {}) {
   const lookups = [];
@@ -116,7 +126,7 @@ function servingPrisma(rows, { count = 1 } = {}) {
           row.onboardingCompleted &&
           !row.owner.deletedAt &&
           !row.owner.deletionRequestedAt &&
-          where.owner.accountType.in.includes(row.owner.accountType)
+          ownerPlanMatches(where.owner, row.owner)
         ) ?? null;
       },
     },
@@ -149,6 +159,11 @@ test('the Caddy ask endpoint approves only a verified domain of an active shop w
   const downgraded = [servedShop({ owner: { accountType: 'BASIC', deletedAt: null, deletionRequestedAt: null } })];
   assert.equal((await ask(DOMAIN, { rows: downgraded })).status, 404, 'a downgraded shop keeps the domain but loses the certificate');
   assert.equal((await ask(DOMAIN, { rows: downgraded, env: { ...ENV, CUSTOM_DOMAINS_BASIC: 'true' } })).status, 200);
+
+  const granted = (grantedPlanUntil) => [servedShop({ owner: { accountType: 'BASIC', grantedPlan: 'NETWORK', grantedPlanUntil, deletedAt: null, deletionRequestedAt: null } })];
+  assert.equal((await ask(DOMAIN, { rows: granted(null) })).status, 200, 'a granted plan serves the domain');
+  assert.equal((await ask(DOMAIN, { rows: granted(new Date(Date.now() + 86_400_000)) })).status, 200);
+  assert.equal((await ask(DOMAIN, { rows: granted(new Date(Date.now() - 1000)) })).status, 404, 'an expired grant does not');
 });
 
 test('the ask endpoint refuses junk without a lookup, is closed until the secret is set, and caps approvals', async () => {

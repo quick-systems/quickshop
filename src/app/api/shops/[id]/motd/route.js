@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PLAN_FIELDS, planOf } from "@/lib/plans";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
 import { MOTD_LIMITS, MOTD_TONES, readMotd, validateMotd } from "@/lib/motd";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
@@ -38,7 +39,7 @@ async function themePreview(shop) {
   const row = shop.theme
     ? await prisma.theme.findUnique({ where: { id: shop.theme }, select: { data: true, proOnly: true } })
     : null;
-  const { theme } = resolveStoreTheme(row, shop.owner?.accountType ?? "BASIC");
+  const { theme } = resolveStoreTheme(row, planOf(shop.owner));
   return { css: STOREFRONT_CSS + themeCss(theme), root: storeRootProps(theme) };
 }
 
@@ -51,7 +52,7 @@ export async function GET(request, { params }) {
     id: true,
     motd: true,
     theme: true,
-    owner: { select: { accountType: true } },
+    owner: { select: { ...PLAN_FIELDS } },
   });
   if (!shop) return fail("Unknown shop", 404);
 

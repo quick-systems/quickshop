@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 
 import { normalizeDomain } from "@/lib/custom-domain";
+import { planOf } from "@/lib/plans";
 
 export const PROXY_HEADERS = {
   domain: "x-qs-custom-domain",
@@ -73,8 +74,9 @@ export function customDomainPlans(env = process.env) {
   return ENABLED.has(String(env.CUSTOM_DOMAINS_BASIC ?? "").trim().toLowerCase()) ? ["BASIC", "PRO", "NETWORK"] : ["PRO", "NETWORK"];
 }
 
-export function planAllowsCustomDomain(accountType, env = process.env) {
-  return customDomainPlans(env).includes(accountType || "BASIC");
+/** Takes a plan id or the owner's user row, whose grant counts as well. */
+export function planAllowsCustomDomain(plan, env = process.env) {
+  return customDomainPlans(env).includes(planOf(plan));
 }
 
 export function validateCustomDomain(input, env = process.env) {
@@ -123,7 +125,7 @@ export function servesCustomDomain(shop, env = process.env) {
     customDomainsEnabled(env) &&
       shop?.customDomain &&
       shop.customDomainVerifiedAt &&
-      planAllowsCustomDomain(shop.owner?.accountType, env)
+      planAllowsCustomDomain(shop.owner, env)
   );
 }
 

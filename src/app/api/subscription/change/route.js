@@ -16,7 +16,7 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const plan = planFromKey(body?.plan);
   if (!isPaidPlan(plan ?? "")) return fail("Choose Pro or Network");
-  if (!isPaidPlan(user) || !user.stripeSubscriptionId || !user.stripeCustomerId) return fail("Start a plan first", 409);
+  if (!isPaidPlan(user.accountType) || !user.stripeSubscriptionId || !user.stripeCustomerId) return fail("Start a plan first", 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 

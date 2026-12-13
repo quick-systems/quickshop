@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { findAccountForUser } from "@/lib/stripe-accounts";
 import { ZERO_DECIMAL, formatMoney, minimumOrder } from "@/lib/currencies";
 import { rateLimit, tooMany, getClientKey } from "@/lib/ratelimit";
@@ -74,7 +75,7 @@ export async function POST(request, { params }) {
       ownerId: true,
       customDomain: true,
       customDomainVerifiedAt: true,
-      owner: { select: { accountType: true, feePercentOverride: true, deletedAt: true, deletionRequestedAt: true } },
+      owner: { select: { ...PLAN_FIELDS, feePercentOverride: true, deletedAt: true, deletionRequestedAt: true } },
     },
   });
   if (!shop) return Response.json({ error: true, message: say("Unknown shop") }, { status: 404 });

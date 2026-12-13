@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
+import { PLAN_FIELDS, planOf } from "@/lib/plans";
 import { formatMoney } from "@/lib/currencies";
 import { fetchPlayerCount } from "@/lib/mcstatus";
 import { resolveStoreTheme } from "@/lib/storefront-theme";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const shop = await prisma.shop.findUnique({
     where: { id },
-    select: { name: true, onboardingCompleted: true, locale: true, ...DOMAIN_FIELDS, owner: { select: { accountType: true } } },
+    select: { name: true, onboardingCompleted: true, locale: true, ...DOMAIN_FIELDS, owner: { select: { ...PLAN_FIELDS } } },
   });
   if (!shop || !shop.onboardingCompleted) return { title: "Shop" };
 
@@ -58,7 +59,7 @@ export default async function Storefront({ params, searchParams }) {
       motd: true,
       onboardingCompleted: true,
       ...DOMAIN_FIELDS,
-      owner: { select: { accountType: true } },
+      owner: { select: { ...PLAN_FIELDS } },
       categories: {
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
         select: { id: true, name: true, icon: true },
@@ -79,7 +80,7 @@ export default async function Storefront({ params, searchParams }) {
   const themeRow = shop.theme
     ? await prisma.theme.findUnique({ where: { id: shop.theme }, select: { data: true, proOnly: true } })
     : null;
-  const { theme } = resolveStoreTheme(themeRow, shop.owner?.accountType ?? "BASIC", shop.themePalette);
+  const { theme } = resolveStoreTheme(themeRow, planOf(shop.owner), shop.themePalette);
 
   const topRows = await prisma.$queryRaw`
     SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total

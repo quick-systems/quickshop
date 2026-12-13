@@ -4,7 +4,7 @@ import { isCurrency } from "@/lib/currencies";
 import { shopAccessWhere } from "@/lib/shop-access";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { cleanShopName } from "@/lib/shop-settings";
-import { shopLimitFor } from "@/lib/plans";
+import { PLAN_FIELDS, shopLimitFor } from "@/lib/plans";
 import { isLocale, normaliseLocale } from "@/lib/locales";
 
 const CLOSED = Symbol("closed");
@@ -63,7 +63,7 @@ export async function POST(request) {
       data: { updatedAt: new Date() },
     });
     if (live.count === 0) return CLOSED;
-    const owner = await tx.user.findUnique({ where: { id: user.id }, select: { accountType: true } });
+    const owner = await tx.user.findUnique({ where: { id: user.id }, select: { ...PLAN_FIELDS } });
     const limit = shopLimitFor(owner);
     if (limit != null) {
       const owned = await tx.shop.count({ where: { ownerId: user.id } });

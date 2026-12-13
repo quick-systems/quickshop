@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok } from "@/lib/api";
 import { keptOrdersForOwner } from "@/lib/orders";
-import { analyticsDaysFor, feePercentForUser, isPaidPlan, planOf, shopLimitFor } from "@/lib/plans";
+import { analyticsDaysFor, feePercentForUser, grantJson, isPaidPlan, planStatus, shopLimitFor } from "@/lib/plans";
 
 const WINDOW_DAYS = 30;
 
@@ -38,9 +38,12 @@ export async function GET() {
       .catch(() => []),
   ]);
 
+  const { plan, subscribed, grant } = planStatus(user);
   return ok({
-    account_type: isPaidPlan(user) ? "premium" : "basic",
-    plan: planOf(user),
+    account_type: isPaidPlan(plan) ? "premium" : "basic",
+    plan,
+    subscription_plan: subscribed,
+    grant: grantJson(grant),
     shop_limit: shopLimitFor(user),
     analytics_days: analyticsDaysFor(user),
     fee_percent: feePercentForUser(user),

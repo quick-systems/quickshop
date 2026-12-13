@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { customDomainHome, siteUrl } from "@/lib/custom-domain-server";
 
 const HEADERS = { "Cache-Control": "no-store" };
@@ -15,7 +16,7 @@ async function storefrontHome(request, id) {
       updatedAt: true,
       customDomain: true,
       customDomainVerifiedAt: true,
-      owner: { select: { accountType: true } },
+      owner: { select: { ...PLAN_FIELDS } },
     },
   });
   if (!shop?.onboardingCompleted) return null;

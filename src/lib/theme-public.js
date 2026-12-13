@@ -27,8 +27,9 @@ export function isListed(row) {
   return isOffered(row) && (row.visibility ?? "public") === "public" && hasPreviews(row);
 }
 
-export function canUseFullTheme(row, accountType) {
-  return !row.proOnly || hasProThemes(accountType);
+/** plan is a plan id or the user row, whose grant counts as well. */
+export function canUseFullTheme(row, plan) {
+  return !row.proOnly || hasProThemes(plan);
 }
 
 export function themePaletteList(data) {
@@ -37,7 +38,7 @@ export function themePaletteList(data) {
   return paletteSummary(definition);
 }
 
-export function publicTheme(row, accountType) {
+export function publicTheme(row, plan) {
   const data = isPlain(row.data) ? row.data : {};
   const meta = {
     author: typeof data.author === "string" ? data.author : row.author ?? null,
@@ -45,7 +46,7 @@ export function publicTheme(row, accountType) {
     description: typeof data.description === "string" ? data.description : null,
     tags: Array.isArray(data.tags) ? data.tags.filter((tag) => typeof tag === "string").slice(0, 8) : [],
   };
-  const full = canUseFullTheme(row, accountType);
+  const full = canUseFullTheme(row, plan);
   const palettes = themePaletteList(data);
   return {
     id: row.id,

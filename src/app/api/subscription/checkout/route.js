@@ -62,7 +62,7 @@ export async function POST(request) {
   const currency = planCurrency(body?.currency ?? "USD");
   if (!isPaidPlan(plan ?? "")) return fail("Choose Pro or Network");
   if (!currency) return fail("Choose PLN, EUR or USD");
-  if (isPaidPlan(user)) return fail(ALREADY_SUBSCRIBED, 409);
+  if (isPaidPlan(user.accountType)) return fail(ALREADY_SUBSCRIBED, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 

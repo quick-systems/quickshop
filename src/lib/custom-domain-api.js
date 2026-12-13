@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 
 import { prisma } from "@/lib/prisma";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { requireUser, fail } from "@/lib/api";
 import { shopAccessWhere } from "@/lib/shop-access";
 import { planAllowsCustomDomain, proxyHost, proxyIps } from "@/lib/custom-domain-server";
@@ -14,7 +15,7 @@ export const DOMAIN_SELECT = {
   ownerId: true,
   customDomain: true,
   customDomainVerifiedAt: true,
-  owner: { select: { accountType: true } },
+  owner: { select: { ...PLAN_FIELDS } },
 };
 
 const DNS_BUDGET_MS = 4000;
@@ -25,7 +26,7 @@ export async function domainContext(params) {
   const { id } = await params;
   const shop = await prisma.shop.findFirst({ where: { id, ...shopAccessWhere(user.id) }, select: DOMAIN_SELECT });
   if (!shop) return { error: fail("Unknown shop", 404) };
-  return { user, shop, owned: shop.ownerId === user.id, allowed: planAllowsCustomDomain(shop.owner?.accountType) };
+  return { user, shop, owned: shop.ownerId === user.id, allowed: planAllowsCustomDomain(shop.owner) };
 }
 
 export function domainGuard(ctx) {
