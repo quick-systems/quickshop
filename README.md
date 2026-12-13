@@ -89,9 +89,9 @@ was needed for any of this.
 | **Vouchers** | Single-use codes that grant a product for free, redeemed on the store page. |
 | **MOTD** | A message of the day with a highlight, text, notice and links at the top of the store. |
 | **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list, the theme and payouts stay with the owner. |
-| **Analytics** | Revenue and order charts per shop over 7, 30 or 90 days (30 days of history on Basic, 90 on Pro), plus the account's last 30 days. |
+| **Analytics** | Revenue and order charts per shop over 7, 30, 90 or 365 days (30 days of history on Free, 90 on Pro, 365 on Network), plus the account's last 30 days. |
 | **Refunds and disputes** | One click refunds on your own connected account; disputed orders are held until Stripe closes the dispute. |
-| **Receipts and invoices** | Buyer receipts linking Stripe's receipt, optional Stripe invoices for buyers with VAT ID collection, credit notes on refunds, and Pro invoices with PDFs on the Account page. |
+| **Receipts and invoices** | Buyer receipts linking Stripe's receipt, optional Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
 | **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
 
@@ -152,13 +152,13 @@ Every environment variable is documented in detail in
 | `NEXTAUTH_URL` | yes | Public site URL without a trailing slash. Used for sign-in callbacks, Stripe return links, invitation links and the sitemap. |
 | `NEXTAUTH_SECRET` | yes | Session secret, 32 random bytes or more. |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | yes | Discord OAuth app for sign-in. |
-| `STRIPE_SECRET_KEY` | for payments | Platform Stripe key. Without it checkout, Connect and Pro are switched off. |
+| `STRIPE_SECRET_KEY` | for payments | Platform Stripe key. Without it checkout, Connect and paid plans are switched off. |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT` | for payments | Signing secrets of the platform and the connected accounts webhook endpoints, both at `/api/webhooks/stripe`. The events each needs are listed under Release checks. |
-| `STRIPE_PRO_PRICE_ID` | no | Pins the Pro price; otherwise a monthly price is found or created by lookup key. |
+| `STRIPE_PRO_PRICE_ID` | no | The Pro price sold before Network existed; subscriptions on it stay Pro. New plan prices are found or created by lookup key `quicksystems_{pro,network}_monthly_{pln,eur,usd}`. |
 | `STRIPE_PORTAL_CONFIG_ID` | no | Pins the Billing Portal configuration behind Manage plan and Billing details. Turn on Customer information (name, email, address, tax ID) and Invoice history in it. |
-| `STRIPE_AUTOMATIC_TAX` | no | `1` turns on Stripe Tax (`automatic_tax`) for the Pro checkout and its subscription. Needs an active registration in Stripe Tax, or nothing is collected. Off by default. |
-| `NEXT_PUBLIC_PRO_PRICE_MONTHLY` | no | Pro price shown in the UI and used when the price is created. Default `4.99`. |
-| `NEXT_PUBLIC_PLATFORM_FEE_PERCENT` | no | Platform fee on Basic sales, in percent. Default `5`. Pro pays none. |
+| `NEXT_PUBLIC_PLAN_FEE_PERCENT_FREE`, `_PRO`, `_NETWORK` | no | Platform fee per plan, in percent. Defaults `5`, `1.5`, `0`. A per-account `feePercentOverride` wins. Keep equal to quickpay's `PLAN_FEE_PERCENT_*`. |
+| `NEXT_PUBLIC_PLAN_PRICE_PRO_PLN`, `_EUR`, `_USD`, `NEXT_PUBLIC_PLAN_PRICE_NETWORK_PLN`, `_EUR`, `_USD` | no | Monthly plan prices. Defaults 49 PLN, 12 EUR, 12 USD for Pro and 119 PLN, 29 EUR, 29 USD for Network. A new amount gets a new Stripe price at the next checkout. |
+| `ISSUER_NAME`, `ISSUER_ADDRESS`, `ISSUER_VAT_NOTE`, `ISSUER_ACTIVITY_NOTE` | no | Issuer lines on plan invoices and their credit notes. Empty uses the legal documents' name and address and the VAT exemption and działalność nierejestrowana notes. Keep equal to quickpay. |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | no | Cloudflare R2 for logos and product images. All five or uploads are off. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | no | Mail for buyer receipts, shop invitations, data exports, account deletion and deleted-shop notices. Host, user and password are required for any mail; the port defaults to 465 (TLS) when unset. |
 | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | no | The `/admin` panel. Without a password `/admin` is a 404. |
@@ -177,7 +177,7 @@ Every environment variable is documented in detail in
 | `CUSTOM_DOMAIN_PROXY_SECRET_PREVIOUS` | no | The old secret while you rotate it. Both are accepted until you clear this. |
 | `CUSTOM_DOMAIN_PROXY_HOST` | no | Host sellers point their CNAME at. Default `domains.quickshop.kotelek.dev`. |
 | `CUSTOM_DOMAIN_PROXY_IP` | for root domains | Public IP of the proxy server for sellers' A records, comma separated if it has several (IPv4 and IPv6). Empty = resolved from `CUSTOM_DOMAIN_PROXY_HOST`. |
-| `CUSTOM_DOMAINS_BASIC` | no | `1` opens custom domains to Basic. Pro only by default. |
+| `CUSTOM_DOMAINS_BASIC` | no | `1` opens custom domains to Free. Pro and Network only by default. |
 | `DOMAIN_CONNECT_PRIVATE_KEY` | for Connect with Cloudflare | Single line Base64 of the RSA private key PEM that signs Domain Connect apply URLs. Empty = sellers only get the manual DNS records. |
 | `DOMAIN_CONNECT_KEY_HOST` | no | Label of the public key TXT records under `quickshop.kotelek.dev`. Default `_dck1`; change it when rotating the key. |
 
@@ -192,7 +192,7 @@ match quickpay's `src/lib/database-config.mjs`.
 
 ## Custom domains
 
-Pro sellers can open their store on their own domain. Traffic goes through a
+Pro and Network sellers can open their store on their own domain. Traffic goes through a
 Caddy server you run, not through Vercel domains, so there is no per-project
 domain limit:
 
@@ -208,9 +208,9 @@ buyer -> shop.example.com (CNAME domains.quickshop.kotelek.dev)
   `CUSTOM_DOMAIN_PROXY_SECRET` (constant time). A wrong secret or an unknown
   domain gets a 404 and never another shop.
 - `/api/domains/check` answers 200 only for a verified domain of an open shop
-  whose owner is on a plan that allows it (Pro, or Basic too with
+  whose owner is on a plan that allows it (Pro or Network, or Free too with
   `CUSTOM_DOMAINS_BASIC=1`), at most 60 approvals a minute across all domains.
-  A downgraded shop keeps its domain, which comes back on Pro.
+  A downgraded shop keeps its domain, which comes back on a paid plan.
 - A domain is verified when it points at the proxy (CNAME to the proxy host, or
   A/AAAA records on its IPs) and `_quickshop.<domain>` has a TXT record
   `quickshop-verify=<token>`. The token is derived from the shop id and the
@@ -239,11 +239,12 @@ Domain Connect templates, key and onboarding steps in
 
 | Money flow | Merchant | Documents |
 |---|---|---|
-| A player buys in a store | The seller's connected account (direct charge, `application_fee_amount` on Basic) | quickshop's receipt email with a link to the Stripe receipt (`charge.receipt_url`). Stripe's own receipt email when the seller turned on Successful payments in their Stripe account. With Invoices for buyers on, Checkout runs with `invoice_creation`, `tax_id_collection` and `billing_address_collection: required`, and the receipt links the invoice PDF. |
+| A player buys in a store | The seller's connected account (direct charge, `application_fee_amount` by plan) | quickshop's receipt email with a link to the Stripe receipt (`charge.receipt_url`). Stripe's own receipt email when the seller turned on Successful payments in their Stripe account. With Invoices for buyers on, Checkout runs with `invoice_creation`, `tax_id_collection` and `billing_address_collection: required`, and the receipt links the invoice PDF. |
 | A seller refunds an order | The seller's connected account | A refund email to the buyer. A credit note linking each refund (`creditNotes.create` with `refunds`) when the payment has an invoice, for refunds from quickshop and from the Stripe Dashboard. |
-| A seller pays for Pro | The platform account (Stripe Billing) | A Stripe invoice per payment. The Pro checkout collects the billing address and, optionally, a business name and VAT ID (`customer_update` keeps them on the customer). Account, Invoices lists invoices and credit notes with PDF links from the Stripe API. |
-| A Pro payment is refunded | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
-| Platform fees, payouts, disputes | Stripe | Application fees and payouts show in the seller's Stripe Dashboard. quickshop issues no fee invoices. |
+| A seller pays for Pro or Network | The platform account (Stripe Billing) | A Stripe invoice per payment, in the PLN, EUR or USD the seller chose at checkout. The checkout collects the billing address and, optionally, a company name and tax ID (`customer_update` keeps them on the customer). Account, Invoices lists invoices and credit notes with PDF links from the Stripe API. |
+| A plan payment is refunded, fully or in part | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
+| Platform fees | The platform account (Stripe Invoicing) | quickpay's monthly cron issues one document per seller, month and currency, marked paid, listing quickshop and quickpay fees. It shows in the same Invoices list. |
+| Payouts, disputes | Stripe | Application fees and payouts also show in the seller's Stripe Dashboard. |
 
 Invoices for buyers is a per seller choice stored on the connected account as
 metadata `quicksystems_buyer_invoices=on`, so it needs no database column and is
@@ -251,8 +252,9 @@ shared with quickpay. Checkouts read it through a one minute cache; when Stripe
 cannot be read, the checkout goes ahead without an invoice. Stripe charges the
 seller for each post-payment invoice.
 
-Credit notes are best effort: a failure is logged and never fails a refund or a
-webhook, and every credit note uses the idempotency key `credit-note:<refund id>`
+Credit notes are best effort, for full refunds and for partial refunds made in
+the Stripe Dashboard alike (a partial refund keeps the order): a failure is
+logged and never fails a refund or a webhook, and every credit note uses the idempotency key `credit-note:<refund id>`
 after checking the invoice's existing credit notes, so retries and the two apps
 never issue one twice. quickshop only credits invoices whose subscription carries
 `app=quickshop`; quickpay credits the rest.
@@ -337,30 +339,36 @@ arrives for a deleted shop is acked, logged and mailed to the seller who owns
 the Stripe account, so they can refund or answer it in the Stripe Dashboard.
 
 Subscription events are never trusted as they arrive: the handler re-reads the
-subscription from Stripe, grants Pro only for an active or trialing quickshop
-Pro price, and downgrades only the subscription stored on the user. A subscription
-that is not active or trialing (past_due, unpaid, canceled) moves the account to
-Basic but keeps `stripeSubscriptionId` and records `stripeSubscriptionStatus`,
-so the shared deletion check keeps blocking until Stripe ends it. Before the
-deletion page lists blockers and again before it deletes, quickshop re-reads the
-stored subscription from Stripe and, when that one has ended, lists the
-customer's subscriptions and tracks any quickshop Pro subscription that has not
-ended, so a retrying past_due one still blocks the deletion. An event for a
-deleted account never writes to it; a quickshop Pro subscription that is still
-running on a deleted account is canceled in Stripe. Pro lives in
-the `users.accountType` column that quickshop shares with quickpay, so one Pro
-account covers both apps, as before. quickshop never grants Pro for a quickpay
-subscription; quickpay's own webhook does that.
+subscription from Stripe, grants the plan its price sells (Pro or Network, see
+`src/lib/plans.js` and `src/lib/plan-billing.js`, identical in quickpay) only
+while it is active or trialing, and downgrades only the subscription stored on
+the user. Pro sold before Network (`quickshop_pro_monthly`,
+`quickpay_pro_monthly`, `STRIPE_PRO_PRICE_ID`, or any subscription carrying our
+`userId`) stays Pro. A subscription that is not active or trialing (past_due,
+unpaid, canceled) moves the account to Free but keeps `stripeSubscriptionId` and
+records `stripeSubscriptionStatus`, so the shared deletion check keeps blocking
+until Stripe ends it. Before the deletion page lists blockers and again before
+it deletes, quickshop re-reads the stored subscription from Stripe and, when
+that one has ended, lists the customer's subscriptions and tracks any plan
+subscription that has not ended. An event for a deleted account never writes to
+it; a quickshop plan subscription still running on a deleted account is
+canceled in Stripe. The plan lives in the `users.accountType` column shared with
+quickpay (`BASIC`, `PRO`, `NETWORK`), so one plan covers both apps and both
+webhooks write the same value for any plan subscription.
 
-A Pro checkout first creates the user's Stripe customer (idempotently, stored
-only while the column is empty), refuses with 409 while that customer has an
-active, trialing or past_due quickshop Pro subscription, expires the user's
-other open quickshop Pro checkouts and holds a per user advisory lock, so a
-second tab or double click gets 409 instead of a second checkout. If a second
-quickshop Pro subscription still becomes active while the stored one is active,
-the webhook refunds its latest paid invoice and cancels it without proration,
-both with idempotency keys. quickpay subscriptions and checkouts on the shared
-customer are never expired, refunded or canceled by quickshop.
+A plan checkout takes the plan and a currency (PLN, EUR or USD, preselected from
+the browser language), first creates the user's Stripe customer (idempotently,
+stored only while the column is empty), refuses with 409 while that customer has
+any active, trialing or past_due subscription, expires the user's other open
+quickshop plan checkouts and holds a per user advisory lock, so a second tab or
+double click gets 409 instead of a second checkout. Switching between Pro and
+Network opens Stripe's confirmation page with the prorated amount
+(`subscription_update_confirm` on a portal configuration with plan switching).
+If a second quickshop plan subscription still becomes active while the stored
+one is active, the webhook refunds its latest paid invoice and cancels it
+without proration, both with idempotency keys. quickpay subscriptions and
+checkouts on the shared customer are never expired, refunded or canceled by
+quickshop.
 
 Discord sign-in adopts an existing `users` row by its verified, unique email
 only when that row has no linked account, API key or live session and its
