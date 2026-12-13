@@ -109,6 +109,8 @@ model User {
   adminRoles AdminRole[]
 
   themeDeletionRequests ThemeDeletionRequest[] @relation("ThemeDeletionRequester")
+
+  affiliateCookieDays Int @default(30)
   @@index([discordUsername])
   @@map("users")
 
@@ -433,6 +435,10 @@ model Sale {
 
   createdAt DateTime @default(now())
 
+  discountCodeId String?
+  discountCode   String?
+  discountAmount Decimal? @db.Decimal(12, 2)
+
   disputeId       String?
   disputeStatus   String?
   disputeReason   String?
@@ -501,6 +507,7 @@ model Website {
   name     String?
   redirectUrl String?
   locale      String @default("en")
+  linkOnly    Boolean @default(false)
 
   subscribed     Boolean @default(false)
   subscriptionId String?
@@ -525,6 +532,11 @@ model CheckoutButton {
   currency  Currency @default(PLN)
 
   redirectUrl String?
+
+  pageEnabled Boolean @default(false)
+  pageSlug    String? @unique
+  description String?
+  imageUrl    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
