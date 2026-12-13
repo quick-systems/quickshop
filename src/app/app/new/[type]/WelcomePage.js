@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { legalFetch } from "@/lib/legal-client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
-import Loader from "@/components/Loader";
+import { RedirectingNotice } from "@/components/dash/ui";
 
 const words = ["Creating", "your", "shop"];
 
@@ -76,17 +76,11 @@ export default function WelcomePage({ type }) {
         return () => clearInterval(interval);
     }, [status]);
 
-    if (status === "loading") {
-        return (
-            <div className="text-white text-center min-h-screen flex items-center justify-center md:pl-72">
-                <Loader />
-            </div>
-        );
-    }
+    if (status === "loading") return <RedirectingNotice status={status} />;
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center md:pl-72" role="status" aria-live="polite">
-            <div className="qs-pop w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] px-8 py-10">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center sm:px-6 md:pl-72" role="status" aria-live="polite">
+            <div className="qs-pop w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] px-6 py-10 sm:px-8">
                 <span className="relative mx-auto flex h-14 w-14 items-center justify-center" aria-hidden="true">
                     <span className="absolute inset-0 rounded-full border border-white/10" />
                     <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-purple-500 motion-reduce:animate-none" />
@@ -103,7 +97,7 @@ export default function WelcomePage({ type }) {
                 <div className="mx-auto mt-7 h-1 w-32 overflow-hidden rounded-full bg-white/5">
                     <div className="qs-indeterminate h-full w-1/3 rounded-full bg-purple-500" />
                 </div>
-                <p className="mt-6 text-sm font-medium text-white/35">
+                <p className="mt-6 text-sm font-medium text-white/45">
                     This only takes a moment. Do not close this tab.
                 </p>
             </div>

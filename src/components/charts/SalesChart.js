@@ -187,7 +187,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
         {active && (
           <div
-            className={`pointer-events-none absolute top-0 z-10 w-44 rounded-xl border border-white/10 bg-[#151519]/95 p-3 shadow-2xl backdrop-blur-sm ${
+            className={`pointer-events-none absolute top-0 z-10 w-44 rounded-xl border border-white/10 bg-[#141416]/95 p-3 shadow-2xl backdrop-blur-sm ${
               active.x < W / 2 ? "translate-x-3" : "-translate-x-[calc(100%+0.75rem)]"
             }`}
             style={{ left: `${(active.x / W) * 100}%` }}
@@ -264,7 +264,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
 function Legend({ swatch, label, value }) {
   return (
-    <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.15em] text-white/30">
+    <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.3em] text-white/35">
       {swatch}
       {label.toUpperCase()}
       {value && <span className="tracking-normal text-white/45">· {value}</span>}
@@ -275,9 +275,9 @@ function Legend({ swatch, label, value }) {
 function Stat({ label, value, hint }) {
   return (
     <div className="bg-[#0d0d0f] p-4">
-      <p className="font-mono text-[10px] tracking-[0.2em] text-white/25">{label}</p>
+      <p className="font-mono text-[10px] tracking-[0.3em] text-white/35">{label}</p>
       <p className="mt-1.5 truncate text-lg font-black text-white">{value}</p>
-      {hint && <p className="mt-0.5 truncate font-mono text-[10px] text-white/25">{hint}</p>}
+      {hint && <p className="mt-0.5 truncate font-mono text-[10px] text-white/40">{hint}</p>}
     </div>
   );
 }

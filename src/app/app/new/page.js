@@ -432,10 +432,10 @@ export default function NewShop() {
                                         <dl className="mt-6 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">
                                             {summary.map(([term, value, target], index) => (
                                                 <div key={term} style={{ "--i": index + 1 }} className="qs-rise flex items-center justify-between gap-4 px-4 py-3.5">
-                                                    <dt className="font-mono text-[10px] tracking-[0.25em] text-white/35">{term.toUpperCase()}</dt>
+                                                    <dt className={labelClass}>{term.toUpperCase()}</dt>
                                                     <dd className="flex min-w-0 items-center gap-3">
                                                         <span className="truncate text-sm font-bold text-white">{value}</span>
-                                                        <button type="button" onClick={() => goTo(target)} className={`rounded-md px-1.5 text-xs font-bold text-purple-300 transition-colors duration-200 hover:text-white ${focusRing}`}>
+                                                        <button type="button" onClick={() => goTo(target)} className={`rounded px-1.5 text-xs font-bold text-purple-300 transition-colors duration-200 hover:text-white ${focusRing}`}>
                                                             Edit<span className="sr-only"> {term}</span>
                                                         </button>
                                                     </dd>
@@ -477,8 +477,8 @@ export default function NewShop() {
 
                         <aside className="qs-rise lg:sticky lg:top-10 lg:self-start" style={{ "--i": 2 }}>
                             <div className="mb-3 flex items-center justify-between gap-3">
-                                <p className="font-mono text-[10px] tracking-[0.3em] text-white/35">LIVE PREVIEW</p>
-                                <p key={`${locale}-${currency}`} className="qs-swap font-mono text-[10px] uppercase tracking-[0.2em] text-white/30">
+                                <p className={labelClass}>LIVE PREVIEW</p>
+                                <p key={`${locale}-${currency}`} className="qs-swap font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
                                     {locale} · {currency}
                                 </p>
                             </div>

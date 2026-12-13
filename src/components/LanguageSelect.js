@@ -34,13 +34,13 @@ export default function LanguageSelect({ value, onChange, label = "Store languag
         aria-expanded={open}
         aria-label={`${label}: ${selected.label}`}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white outline-none transition-colors duration-200 hover:border-purple-500/40 focus:border-purple-500/40"
+        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white outline-none transition-colors duration-200 hover:border-purple-500/40 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30"
       >
         <span className="flex items-center gap-2">
           <span className="font-mono font-bold uppercase">{selected.code}</span>
           <span className="text-white/70">{selected.label}</span>
         </span>
-        <FontAwesomeIcon icon={faChevronDown} className={`text-xs text-white/40 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        <FontAwesomeIcon icon={faChevronDown} className={`text-xs text-white/40 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
