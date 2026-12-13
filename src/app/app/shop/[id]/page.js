@@ -17,6 +17,7 @@ import { CURRENCIES } from "@/lib/currencies";
 import { ANALYTICS_DAYS, ANALYTICS_RANGES } from "@/lib/config";
 import { rangeOptions, salesSummary } from "@/lib/analytics-view";
 import { ErrorState, TrendPill, focusRing } from "@/components/dash/ui";
+import { SetupChecklist } from "@/components/dash/flow";
 import { Skeleton } from "@/components/Skeleton";
 
 function Money({ amount, currency }) {
@@ -170,6 +171,8 @@ export default function ShopPage() {
         );
     }
 
+    const productCount = shop?._count?.products;
+
     const earnings = shop
         ? [
               { label: "LAST 24 HOURS", icon: faDollarSign, amount: shop.earned_today },
@@ -302,6 +305,46 @@ export default function ShopPage() {
                             </div>
                         </div>
 
+                        {(!onboardingCompleted || productCount === 0) && (
+                            <SetupChecklist
+                                id="shop-setup-title"
+                                eyebrow="SETUP"
+                                title="Get your shop ready"
+                                description={
+                                    onboardingCompleted
+                                        ? "Your store is live. A few more steps and players can buy from it."
+                                        : "Your store is not live until you pick a theme."
+                                }
+                                items={[
+                                    { key: "created", title: "Create your shop", done: true },
+                                    {
+                                        key: "theme",
+                                        title: "Pick a theme",
+                                        text: "Your store goes live once it has a look. You can change it any time.",
+                                        done: onboardingCompleted,
+                                        href: "/app/themes",
+                                        cta: "Browse themes",
+                                    },
+                                    {
+                                        key: "product",
+                                        title: "Add your first product",
+                                        text: "Set a price and the console commands that deliver it.",
+                                        done: productCount > 0,
+                                        href: `/app/shop/${shop.id}/products/new`,
+                                        cta: "Add product",
+                                    },
+                                    {
+                                        key: "server",
+                                        title: "Connect your server",
+                                        text: "Put the shop ID and an API key in the plugin config, then run /quickshop test.",
+                                        done: Boolean(shop.last_plugin_at),
+                                        href: `/app/shop/${shop.id}/setup`,
+                                        cta: "Open settings",
+                                    },
+                                ]}
+                            />
+                        )}
+
                         <section aria-labelledby="sales-title" aria-busy={salesState === "loading"} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div className="min-w-0">
@@ -407,24 +450,6 @@ export default function ShopPage() {
                                 </Link>
                             )}
                         </section>
-
-                        {!onboardingCompleted && (
-                            <Link
-                                href={`/app/shop/${shop.id}/setup`}
-                                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500"
-                            >
-                                <div>
-                                    <p className="font-bold text-white">Finish setting up your shop</p>
-                                    <p className="mt-1 text-sm font-medium text-white/40">
-                                        Your shop is not live until the configuration is complete.
-                                    </p>
-                                </div>
-                                <span className="flex items-center gap-2 text-sm font-bold text-purple-500">
-                                    Finish configuration
-                                    <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
-                                </span>
-                            </Link>
-                        )}
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                             {earnings.map((tile) => (

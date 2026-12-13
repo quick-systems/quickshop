@@ -9,7 +9,7 @@ import { faPlus, faPen, faTrash, faArrowLeft, faBox, faMagnifyingGlass, faTermin
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
-import { Badge, EmptyState, ErrorState, primaryButton } from "@/components/dash/ui";
+import { Badge, ErrorState, focusRing, primaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { splitCommands } from "@/lib/product-commands";
 
@@ -139,7 +139,7 @@ export default function Products() {
                         </Link>
                         <Link
                             href={`/app/shop/${id}/products/new`}
-                            className="rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
+                            className={`qs-press rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white hover:bg-purple-500 ${focusRing}`}
                         >
                             <FontAwesomeIcon icon={faPlus} className="mr-2 text-xs" /> Add product
                         </Link>
@@ -165,17 +165,22 @@ export default function Products() {
                         <ErrorState title="Products could not be loaded" text="Check your connection and try again." onRetry={retry} />
                     </div>
                 ) : products.length === 0 ? (
-                    <div className="mt-8">
-                        <EmptyState
-                            icon={faBox}
-                            title="No products yet"
-                            text="Add your first product to start selling. Players see it in your store right away."
-                            action={
-                                <Link href={`/app/shop/${id}/products/new`} className={primaryButton}>
-                                    <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
-                                </Link>
-                            }
-                        />
+                    <div className="qs-fade mt-8 flex flex-col items-center rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center sm:py-16">
+                        <div className="relative h-28 w-48" aria-hidden="true">
+                            <div className="absolute bottom-0 left-0 h-24 w-36 -rotate-6 rounded-xl border border-white/10 bg-white/[0.02]" />
+                            <div className="qs-pop absolute right-0 top-0 w-36 rounded-xl border border-purple-500/40 bg-[#0d0d0f] p-3 text-left" style={{ animationDelay: "120ms" }}>
+                                <div className="flex h-9 items-center justify-center rounded-md bg-purple-500/20 text-purple-300">
+                                    <FontAwesomeIcon icon={faBox} className="text-sm" />
+                                </div>
+                                <div className="mt-2.5 h-2 w-16 rounded-full bg-white/25" />
+                                <div className="mt-1.5 h-2 w-10 rounded-full bg-white/10" />
+                            </div>
+                        </div>
+                        <p className="mt-7 text-lg font-bold text-white">Add your first product</p>
+                        <p className="mt-1.5 max-w-sm text-sm font-medium text-white/40">Players see it in your store right away. A product is a price and the console commands that deliver it.</p>
+                        <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press mt-6 px-5 py-2.5`}>
+                            <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
+                        </Link>
                     </div>
                 ) : (
                     <>

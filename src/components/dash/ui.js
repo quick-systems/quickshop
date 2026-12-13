@@ -12,7 +12,7 @@ export const primaryButton = `inline-flex cursor-pointer items-center justify-ce
 
 export const smallButton = `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
-export const inputBase = "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
+export const inputBase = "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white outline-none transition-[color,background-color,border-color,box-shadow] duration-200 placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 export const pageClass = "min-h-screen px-4 pb-16 pt-20 sm:px-6 md:pl-72 md:pt-10";
 
@@ -21,6 +21,8 @@ export const dangerButton = `inline-flex cursor-pointer items-center justify-cen
 export const iconButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/45 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
 export const iconDangerButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/45 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+
+export const shakeClass = (attempt) => (attempt % 2 ? "qs-shake" : "qs-shake-again");
 
 export const labelClass = "font-mono text-[10px] tracking-[0.3em] text-white/35";
 
@@ -66,7 +68,7 @@ export function EmptyState({ title, text, action, icon }) {
   return (
     <div className="qs-fade flex flex-col items-center rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center">
       {icon && (
-        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm text-purple-400">
+        <span className="qs-pop flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-sm text-purple-400" style={{ animationDelay: "80ms" }}>
           <FontAwesomeIcon icon={icon} />
         </span>
       )}
@@ -156,7 +158,7 @@ export function StatCard({ label, icon, value, hint, children, index = 0 }) {
 export function FieldError({ id, children }) {
   if (!children) return null;
   return (
-    <p id={id} role="alert" className="mt-2 text-xs font-bold text-red-400">
+    <p id={id} role="alert" className="qs-error-in mt-2 text-xs font-bold text-red-400">
       {children}
     </p>
   );

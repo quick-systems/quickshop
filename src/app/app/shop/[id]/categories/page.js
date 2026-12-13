@@ -10,7 +10,8 @@ import { escapeHtml } from "@/lib/utils";
 import { RowSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faTrash, faLayerGroup, faPen, faNetworkWired } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faTrash, faLayerGroup, faPen, faNetworkWired, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { inputBase, primaryButton, shakeClass } from "@/components/dash/ui";
 
 export default function Categories() {
   const { data: session, status } = useSession();
@@ -27,6 +28,7 @@ export default function Categories() {
   const [icon, setIcon] = useState("");
   const [internalIp, setInternalIp] = useState("");
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const [editingId, setEditingId] = useState(null);
@@ -69,9 +71,11 @@ export default function Categories() {
         body: JSON.stringify({ name, icon, internalIp }),
       });
       const data = await res.json();
-      if (data.error) setError(data.message);
-      else {
-        setCategories((prev) => [...prev, data.category]);
+      if (data.error) {
+        setError(data.message);
+        setAttempt((value) => value + 1);
+      } else {
+        setCategories((prev) => [...prev, { ...data.category, fresh: true }]);
         setName("");
         setIcon("");
         setInternalIp("");
@@ -79,6 +83,7 @@ export default function Categories() {
       }
     } catch {
       setError("Could not add the mode.");
+      setAttempt((value) => value + 1);
     }
     setBusy(false);
   };
@@ -175,58 +180,60 @@ export default function Categories() {
           its waiting orders to the new address.
         </p>
 
-        <form onSubmit={create} className="mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+        <form onSubmit={create} className="qs-rise mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6" style={{ "--i": 1 }}>
           <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">NEW MODE</p>
           <div className="mt-4">
             <LogoUpload value={icon} onChange={setIcon} kind="modes" shopId={id} onError={(m) => setError(m)} />
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Mode name (e.g. SkyBlock)"
-              className={inputClass}
-            />
-            <input
-              value={internalIp}
-              onChange={(e) => setInternalIp(e.target.value)}
-              placeholder="Internal address (e.g. 10.0.0.5:25565)"
-              className={inputClass}
-            />
+          <div className={`mt-5 grid gap-3 sm:grid-cols-2 ${error ? shakeClass(attempt) : ""}`}>
+            <label className="block">
+              <span className="text-xs font-bold text-white/60">Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="SkyBlock"
+                className={`mt-1.5 ${inputBase} px-4 py-2.5`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-xs font-bold text-white/60">Internal address</span>
+              <input
+                value={internalIp}
+                onChange={(e) => setInternalIp(e.target.value)}
+                placeholder="10.0.0.5:25565"
+                spellCheck={false}
+                className={`mt-1.5 ${inputBase} px-4 py-2.5 font-mono`}
+              />
+            </label>
           </div>
-          <div className="mt-4 flex justify-end">
-            <button
-              type="submit"
-              disabled={busy}
-              className="shrink-0 cursor-pointer rounded-xl bg-purple px-5 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {busy ? <span className="loader-sm mr-2" /> : null}
+          {error && (
+            <p key={attempt} role="alert" className="qs-error-in mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+              {error}
+            </p>
+          )}
+          <div className="mt-5 flex justify-end">
+            <button type="submit" disabled={busy} className={`${primaryButton} qs-press px-5 py-2.5`}>
+              {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
               Add mode
             </button>
           </div>
         </form>
 
-        {error && (
-          <p className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
-            {error}
-          </p>
-        )}
-
         <div className="mt-6 grid gap-2">
           {loading ? (
             <><RowSkeleton /><RowSkeleton /></>
           ) : categories.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 px-4 py-12 text-center">
-              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-purple-500">
+            <div className="qs-fade rounded-xl border border-dashed border-white/10 px-4 py-12 text-center">
+              <span className="qs-pop mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-purple-500">
                 <FontAwesomeIcon icon={faLayerGroup} />
               </span>
-              <p className="mt-4 text-sm font-medium text-white/30">
+              <p className="mx-auto mt-4 max-w-sm text-sm font-medium text-white/35">
                 No modes yet. One shop with one server? You can skip this - products just show in one list.
               </p>
             </div>
           ) : (
             categories.map((c) => (
-              <div key={c.id} className="rounded-xl border border-white/10 bg-[#0d0d0f] p-4">
+              <div key={c.id} className={`${c.fresh ? "qs-pop border-purple-500/50" : "border-white/10"} rounded-xl border bg-[#0d0d0f] p-4 transition-colors duration-200`}>
                 {editingId === c.id ? (
                   <div>
                     <LogoUpload value={eIcon} onChange={setEIcon} kind="modes" shopId={id} onError={(m) => toast("Upload failed", m, { type: "error" })} />

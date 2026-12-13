@@ -13,7 +13,8 @@ import { LOCALES, isLocale, localeInfo } from "@/lib/locales";
 import { storefrontText } from "@/lib/storefront-i18n";
 import { cleanShopName, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 import { Skeleton } from "@/components/Skeleton";
-import { ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, focusRing, inputBase, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, focusRing, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
+import { ChoiceMark, StepProgress, SuccessMark } from "@/components/dash/flow";
 
 const STEPS = [
     { id: "name", label: "Name" },
@@ -35,12 +36,24 @@ function browserLocale() {
     return "en";
 }
 
-function StorePreview({ name, currency, locale }) {
+function Spotlight({ on, tight = false, children }) {
+    return (
+        <span className="relative block">
+            <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute rounded-lg border border-purple-400/35 bg-purple-500/[0.08] transition-opacity duration-300 ${tight ? "-inset-x-1.5 -inset-y-0.5" : "-inset-x-2 -inset-y-1.5"} ${on ? "opacity-100" : "opacity-0"}`}
+            />
+            <span className="relative block">{children}</span>
+        </span>
+    );
+}
+
+function StorePreview({ name, currency, locale, focus }) {
     const t = (key, vars) => storefrontText(locale, key, vars);
     const base = SAMPLE_PRICE[currency] ?? 9.99;
     const price = formatMoney(base, currency);
     return (
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#14101c] to-[#0a0a0c]" lang={localeInfo(locale).html} aria-label="Store preview">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0a0e]" lang={localeInfo(locale).html} aria-label="Store preview">
             <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-2.5" aria-hidden="true">
                 <span className="h-2 w-2 rounded-full bg-white/15" />
                 <span className="h-2 w-2 rounded-full bg-white/15" />
@@ -48,19 +61,29 @@ function StorePreview({ name, currency, locale }) {
                 <span className="ml-3 truncate font-mono text-[10px] text-white/30">quickshop.kotelek.dev/shop/...</span>
             </div>
             <div className="px-5 pb-5 pt-6">
-                <p className="truncate text-xl font-black text-white">{name.trim() || "My Minecraft shop"}</p>
-                <p className="mt-1 text-xs font-medium text-white/45">{t("tagline")}</p>
+                <Spotlight on={focus === "name"}>
+                    <span className="block truncate text-xl font-black text-white">{name.trim() || "My Minecraft shop"}</span>
+                </Spotlight>
+                <Spotlight on={focus === "language"} tight>
+                    <span key={locale} className="qs-swap mt-1 block text-xs font-medium text-white/45">{t("tagline")}</span>
+                </Spotlight>
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
                     {["VIP", "Crate key"].map((item, index) => (
                         <div key={item} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                             <div className={`h-10 rounded-lg ${index === 0 ? "bg-purple-500/25" : "bg-amber-400/20"}`} aria-hidden="true" />
                             <p className="mt-2 truncate text-xs font-bold text-white">{item}</p>
-                            <p className="text-[11px] font-medium text-white/50">{index === 0 ? price : formatMoney(base / 2, currency)}</p>
-                            <span className="mt-2 block truncate rounded-md bg-purple-500/80 px-2 py-1 text-center text-[10px] font-bold text-white">{t("addToCart")}</span>
+                            <Spotlight on={focus === "currency"} tight>
+                                <span key={currency} className="qs-swap block text-[11px] font-medium tabular-nums text-white/50">
+                                    {index === 0 ? price : formatMoney(base / 2, currency)}
+                                </span>
+                            </Spotlight>
+                            <span key={locale} className="qs-swap mt-2 block truncate rounded-md bg-purple-500/80 px-2 py-1 text-center text-[10px] font-bold text-white">
+                                {t("addToCart")}
+                            </span>
                         </div>
                     ))}
                 </div>
-                <p className="mt-4 text-[10px] font-medium text-white/30">{t("checkoutHint", { total: price })}</p>
+                <p key={`${locale}-${currency}`} className="qs-swap mt-4 text-[10px] font-medium text-white/30">{t("checkoutHint", { total: price })}</p>
             </div>
         </div>
     );
@@ -74,6 +97,7 @@ export default function NewShop() {
     const headingRef = useRef(null);
 
     const [step, setStep] = useState(0);
+    const [direction, setDirection] = useState(0);
     const [shopName, setShopName] = useState("");
     const [currency, setCurrency] = useState("PLN");
     const [locale, setLocale] = useState("en");
@@ -81,8 +105,10 @@ export default function NewShop() {
     const [limits, setLimits] = useState(null);
     const [limitsFailed, setLimitsFailed] = useState(false);
     const [nameError, setNameError] = useState(null);
+    const [nameAttempt, setNameAttempt] = useState(0);
     const [formError, setFormError] = useState(null);
     const [creating, setCreating] = useState(false);
+    const [created, setCreated] = useState(null);
 
     useEffect(() => {
         if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
@@ -126,8 +152,25 @@ export default function NewShop() {
         else headingRef.current?.focus();
     }, [step, status]);
 
+    useEffect(() => {
+        if (!created) return;
+        router.prefetch(created.href);
+        const timer = setTimeout(() => router.replace(created.href), 900);
+        return () => clearTimeout(timer);
+    }, [created, router]);
+
     const atLimit = Boolean(limits?.max) && limits.shops >= limits.max;
     const current = STEPS[step];
+
+    const goTo = (target) => {
+        setDirection(target >= step ? 1 : -1);
+        setStep(target);
+    };
+
+    const rejectName = (error) => {
+        setNameError(error);
+        setNameAttempt((value) => value + 1);
+    };
 
     const pickCurrency = (code) => {
         setCurrency(code);
@@ -143,27 +186,27 @@ export default function NewShop() {
         if (current.id === "name") {
             const cleaned = cleanShopName(shopName);
             if (cleaned.error) {
-                setNameError(cleaned.error);
+                rejectName(cleaned.error);
                 nameRef.current?.focus();
                 return;
             }
             setNameError(null);
         }
         setFormError(null);
-        setStep((value) => Math.min(STEPS.length - 1, value + 1));
+        goTo(Math.min(STEPS.length - 1, step + 1));
     };
 
     const back = () => {
         setFormError(null);
-        setStep((value) => Math.max(0, value - 1));
+        goTo(Math.max(0, step - 1));
     };
 
     const create = async () => {
         if (creating || atLimit) return;
         const cleaned = cleanShopName(shopName);
         if (cleaned.error) {
-            setNameError(cleaned.error);
-            setStep(0);
+            rejectName(cleaned.error);
+            goTo(0);
             return;
         }
         setFormError(null);
@@ -176,7 +219,7 @@ export default function NewShop() {
             });
             const data = await res.json();
             if (data?.shop_id) {
-                router.replace(`/app/shop/${encodeURIComponent(data.shop_id)}`);
+                setCreated({ name: cleaned.name, href: `/app/shop/${encodeURIComponent(data.shop_id)}` });
                 return;
             }
             setFormError(res.status === 409 && data?.code === "legal_acceptance_required"
@@ -197,8 +240,15 @@ export default function NewShop() {
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
     const choice = (active) =>
-        `flex cursor-pointer items-center rounded-xl border text-left transition-all duration-200 ${focusRing} ${
-            active ? "border-purple-500/60 bg-purple/15 text-white" : "border-white/10 bg-white/5 text-white/65 hover:-translate-y-px hover:border-purple-500/30 hover:text-white"
+        `qs-press relative flex w-full cursor-pointer items-center rounded-xl border text-left ${focusRing} ${
+            active
+                ? "border-purple-500/60 bg-purple-500/[0.08] text-white"
+                : "border-white/10 bg-white/[0.03] text-white/70 hover:-translate-y-px hover:border-white/20 hover:bg-white/[0.05] hover:text-white"
+        }`;
+
+    const chip = (active) =>
+        `flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border px-1.5 font-mono text-xs font-bold transition-colors duration-200 ${
+            active ? "border-purple-500/40 bg-purple-500/20 text-purple-100" : "border-white/10 bg-white/5 text-white/60"
         }`;
 
     const summary = [
@@ -208,8 +258,11 @@ export default function NewShop() {
         ["Language", localeInfo(locale).label, 3],
     ];
 
+    const stepClass = direction === 0 ? "qs-rise" : direction > 0 ? "qs-step-next" : "qs-step-back";
+    const headingClass = "mt-3 block text-xl font-black text-white outline-none sm:text-2xl";
+
     return (
-        <main className={pageClass}>
+        <main className={`${pageClass} overflow-x-clip`}>
             <div className="mx-auto w-full max-w-5xl">
                 <PageHeader
                     back={{ href: "/app", label: "Shops" }}
@@ -224,13 +277,25 @@ export default function NewShop() {
                     }
                 />
 
-                {limitsFailed && (
+                {limitsFailed && !created && (
                     <div className="mt-8">
                         <ErrorState title="Your shop limit could not be checked" text="You can still fill in the form. Try again to see how many shops you have left." onRetry={loadLimits} />
                     </div>
                 )}
 
-                {atLimit ? (
+                {created ? (
+                    <div className="mt-10 flex justify-center" role="status" aria-live="polite">
+                        <div className="qs-pop w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] px-6 py-10 text-center sm:px-10">
+                            <SuccessMark className="mx-auto h-16 w-16" />
+                            <p className="mt-7 font-mono text-[10px] tracking-[0.3em] text-purple-400">SHOP CREATED</p>
+                            <h2 className="mt-3 break-words text-2xl font-black text-white">{created.name} is ready</h2>
+                            <p className="mt-2 text-sm font-medium text-white/45">Opening your shop. Pick a theme and add a product to go live.</p>
+                            <div className="mx-auto mt-7 h-1 w-32 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
+                                <div className="qs-indeterminate h-full w-1/3 rounded-full bg-purple-500" />
+                            </div>
+                        </div>
+                    </div>
+                ) : atLimit ? (
                     <div className="qs-rise mt-8 max-w-2xl rounded-2xl border border-purple-500/30 bg-[#0d0d0f] p-6 sm:p-8" role="status">
                         <p className="flex items-center gap-2 text-lg font-bold text-white">
                             <FontAwesomeIcon icon={faGem} className="text-sm text-purple-400" aria-hidden="true" />
@@ -240,7 +305,7 @@ export default function NewShop() {
                             The Basic plan includes {limits.max} shops. Delete a shop you no longer need, or upgrade to Pro for unlimited shops.
                         </p>
                         <div className="mt-6 flex flex-wrap gap-2">
-                            <Link href="/app/account/change-plan" className={primaryButton}>
+                            <Link href="/app/account/change-plan" className={`${primaryButton} qs-press`}>
                                 See Pro
                                 <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
                             </Link>
@@ -250,39 +315,32 @@ export default function NewShop() {
                         </div>
                     </div>
                 ) : (
-                    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
                         <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-5">
-                            <ol className="flex items-center gap-1.5" aria-label="Setup steps">
-                                {STEPS.map((item, index) => {
-                                    const done = index < step;
-                                    const active = index === step;
-                                    return (
-                                        <li key={item.id} className="flex min-w-0 flex-1 flex-col gap-2" aria-current={active ? "step" : undefined}>
-                                            <span className={`h-1 rounded-full transition-colors duration-300 ${done || active ? "bg-purple-500" : "bg-white/10"}`} aria-hidden="true" />
-                                            <span className={`hidden truncate font-mono text-[10px] tracking-[0.2em] sm:block ${active ? "text-white" : done ? "text-white/50" : "text-white/25"}`}>
-                                                {done && <FontAwesomeIcon icon={faCheck} className="mr-1 text-[9px] text-purple-400" aria-hidden="true" />}
-                                                {item.label.toUpperCase()}
-                                            </span>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
+                            <StepProgress steps={STEPS} current={step} />
                             <p className="sr-only" aria-live="polite">{`Step ${step + 1} of ${STEPS.length}: ${current.label}`}</p>
 
-                            <Panel key={current.id} className="qs-rise">
+                            <Panel key={current.id} className={stepClass}>
+                                <p className={labelClass} aria-hidden="true">
+                                    STEP {step + 1} OF {STEPS.length}
+                                </p>
+
                                 {current.id === "name" && (
                                     <>
                                         <div className="flex items-baseline justify-between gap-3">
-                                            <label htmlFor={nameId} className="text-lg font-black text-white">What is your shop called?</label>
-                                            <span className="font-mono text-[11px] tabular-nums text-white/25" aria-hidden="true">
+                                            <label htmlFor={nameId} className={headingClass}>What is your shop called?</label>
+                                            <span
+                                                className={`font-mono text-[11px] tabular-nums transition-colors duration-200 ${shopName.length >= MAX_SHOP_NAME ? "text-amber-300/80" : "text-white/25"}`}
+                                                aria-hidden="true"
+                                            >
                                                 {shopName.length}/{MAX_SHOP_NAME}
                                             </span>
                                         </div>
-                                        <p className="mt-1 text-sm font-medium text-white/45">Players see it in your store header. You can change it later.</p>
+                                        <p className="mt-1.5 text-sm font-medium text-white/45">Players see it in your store header. You can change it later.</p>
                                         <input
                                             id={nameId}
                                             ref={nameRef}
-                                            className={`mt-5 ${inputBase} py-3 text-base ${nameError ? "border-red-500/50" : ""}`}
+                                            className={`mt-6 ${inputBase} px-4 py-3.5 text-base ${nameError ? `border-red-500/50 focus:border-red-500/60 focus-visible:ring-red-500/25 ${shakeClass(nameAttempt)}` : ""}`}
                                             placeholder="My Minecraft shop"
                                             value={shopName}
                                             maxLength={MAX_SHOP_NAME}
@@ -294,23 +352,24 @@ export default function NewShop() {
                                                 if (nameError) setNameError(null);
                                             }}
                                         />
-                                        <FieldError id={`${nameId}-error`}>{nameError}</FieldError>
+                                        <FieldError key={nameAttempt} id={`${nameId}-error`}>{nameError}</FieldError>
                                     </>
                                 )}
 
                                 {current.id === "game" && (
                                     <>
-                                        <h2 ref={headingRef} tabIndex={-1} className="text-lg font-black text-white outline-none">Which game do you sell for?</h2>
-                                        <p className="mt-1 text-sm font-medium text-white/45">The plugin delivers purchases on your server automatically.</p>
-                                        <div className="mt-5 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Game">
+                                        <h2 ref={headingRef} tabIndex={-1} className={headingClass}>Which game do you sell for?</h2>
+                                        <p className="mt-1.5 text-sm font-medium text-white/45">The plugin delivers purchases on your server automatically.</p>
+                                        <div className="mt-6 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Game">
                                             <button type="button" role="radio" aria-checked="true" className={`${choice(true)} gap-4 p-4`}>
                                                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5">
                                                     <Image src="/icons/mc.png" width={28} height={28} alt="" />
                                                 </span>
-                                                <span>
+                                                <span className="min-w-0 flex-1">
                                                     <span className="block font-bold">Minecraft</span>
                                                     <span className="block text-xs font-medium text-white/45">Java servers and networks</span>
                                                 </span>
+                                                <ChoiceMark on />
                                             </button>
                                             <div className="flex items-center gap-4 rounded-xl border border-dashed border-white/10 p-4 text-white/30">
                                                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/5 font-mono text-xs">soon</span>
@@ -322,18 +381,19 @@ export default function NewShop() {
 
                                 {current.id === "currency" && (
                                     <>
-                                        <h2 ref={headingRef} tabIndex={-1} className="text-lg font-black text-white outline-none">Which currency do your players pay in?</h2>
-                                        <p className="mt-1 text-sm font-medium text-white/45">Prices and checkout use it. Changing it later converts every product price.</p>
-                                        <div role="radiogroup" aria-label="Currency" className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                        <h2 ref={headingRef} tabIndex={-1} className={headingClass}>Which currency do your players pay in?</h2>
+                                        <p className="mt-1.5 text-sm font-medium text-white/45">Prices and checkout use it. Changing it later converts every product price.</p>
+                                        <div role="radiogroup" aria-label="Currency" className="mt-6 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                                             {CURRENCIES.map((option) => {
                                                 const active = currency === option.code;
                                                 return (
-                                                    <button key={option.code} type="button" role="radio" aria-checked={active} onClick={() => pickCurrency(option.code)} className={`${choice(active)} justify-between gap-2 px-3.5 py-3`}>
-                                                        <span className="min-w-0">
+                                                    <button key={option.code} type="button" role="radio" aria-checked={active} onClick={() => pickCurrency(option.code)} className={`${choice(active)} gap-3 px-3 py-2.5`}>
+                                                        <span className={chip(active)} aria-hidden="true">{option.symbol}</span>
+                                                        <span className="min-w-0 flex-1">
                                                             <span className="block font-mono text-sm font-bold">{option.code}</span>
                                                             <span className="block truncate text-[11px] font-medium text-white/40">{option.label}</span>
                                                         </span>
-                                                        <span className="font-mono text-xs text-white/40">{option.symbol}</span>
+                                                        <ChoiceMark on={active} />
                                                     </button>
                                                 );
                                             })}
@@ -343,20 +403,21 @@ export default function NewShop() {
 
                                 {current.id === "language" && (
                                     <>
-                                        <h2 ref={headingRef} tabIndex={-1} className="text-lg font-black text-white outline-none">Which language should your store speak?</h2>
-                                        <p className="mt-1 text-sm font-medium text-white/45">Buttons, cart, messages and the Stripe checkout use it. Product names stay as you write them.</p>
-                                        <div role="radiogroup" aria-label="Store language" className="mt-5 grid gap-2 sm:grid-cols-2">
+                                        <h2 ref={headingRef} tabIndex={-1} className={headingClass}>Which language should your store speak?</h2>
+                                        <p className="mt-1.5 text-sm font-medium text-white/45">Buttons, cart, messages and the Stripe checkout use it. Product names stay as you write them.</p>
+                                        <div role="radiogroup" aria-label="Store language" className="mt-6 grid gap-2 sm:grid-cols-2">
                                             {LOCALES.map((option) => {
                                                 const active = locale === option.code;
                                                 return (
-                                                    <button key={option.code} type="button" role="radio" aria-checked={active} onClick={() => pickLocale(option.code)} className={`${choice(active)} gap-3 px-3.5 py-3`}>
-                                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 font-mono text-xs font-bold uppercase">{option.code}</span>
-                                                        <span className="min-w-0">
+                                                    <button key={option.code} type="button" role="radio" aria-checked={active} onClick={() => pickLocale(option.code)} className={`${choice(active)} gap-3 px-3 py-2.5`}>
+                                                        <span className={`${chip(active)} uppercase`}>{option.code}</span>
+                                                        <span className="min-w-0 flex-1">
                                                             <span className="block font-bold" lang={option.html}>{option.label}</span>
                                                             <span className="block truncate text-[11px] font-medium text-white/40" lang={option.html}>
                                                                 {storefrontText(option.code, "addToCart")} · {storefrontText(option.code, "checkout")}
                                                             </span>
                                                         </span>
+                                                        <ChoiceMark on={active} />
                                                     </button>
                                                 );
                                             })}
@@ -366,15 +427,15 @@ export default function NewShop() {
 
                                 {current.id === "review" && (
                                     <>
-                                        <h2 ref={headingRef} tabIndex={-1} className="text-lg font-black text-white outline-none">Ready to open?</h2>
-                                        <p className="mt-1 text-sm font-medium text-white/45">You can change any of this later in the shop settings.</p>
-                                        <dl className="mt-5 divide-y divide-white/5 rounded-xl border border-white/10">
-                                            {summary.map(([term, value, target]) => (
-                                                <div key={term} className="flex items-center justify-between gap-4 px-4 py-3">
+                                        <h2 ref={headingRef} tabIndex={-1} className={headingClass}>Ready to open?</h2>
+                                        <p className="mt-1.5 text-sm font-medium text-white/45">You can change any of this later in the shop settings.</p>
+                                        <dl className="mt-6 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">
+                                            {summary.map(([term, value, target], index) => (
+                                                <div key={term} style={{ "--i": index + 1 }} className="qs-rise flex items-center justify-between gap-4 px-4 py-3.5">
                                                     <dt className="font-mono text-[10px] tracking-[0.25em] text-white/35">{term.toUpperCase()}</dt>
                                                     <dd className="flex min-w-0 items-center gap-3">
                                                         <span className="truncate text-sm font-bold text-white">{value}</span>
-                                                        <button type="button" onClick={() => setStep(target)} className={`rounded-md px-1.5 text-xs font-bold text-purple-300 hover:text-white ${focusRing}`}>
+                                                        <button type="button" onClick={() => goTo(target)} className={`rounded-md px-1.5 text-xs font-bold text-purple-300 transition-colors duration-200 hover:text-white ${focusRing}`}>
                                                             Edit<span className="sr-only"> {term}</span>
                                                         </button>
                                                     </dd>
@@ -386,31 +447,42 @@ export default function NewShop() {
                             </Panel>
 
                             {formError && (
-                                <p role="alert" className="qs-fade rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+                                <p role="alert" className="qs-error-in rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                                     {formError}
                                 </p>
                             )}
 
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 {step > 0 ? (
-                                    <button type="button" onClick={back} disabled={creating} className={secondaryButton}>
-                                        <FontAwesomeIcon icon={faArrowLeft} className="text-xs" aria-hidden="true" />
+                                    <button type="button" onClick={back} disabled={creating} className={`${secondaryButton} qs-press group`}>
+                                        <FontAwesomeIcon icon={faArrowLeft} className="text-xs transition-transform duration-300 group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                                         Back
                                     </button>
                                 ) : (
                                     <span />
                                 )}
-                                <button type="submit" disabled={creating} className={`${primaryButton} px-6 py-3`}>
+                                <button type="submit" disabled={creating} className={`${primaryButton} qs-press group min-w-36 px-6 py-3`}>
                                     {creating && <span className="loader-sm" aria-hidden="true" />}
                                     {current.id === "review" ? (creating ? "Creating your shop" : "Create shop") : "Continue"}
-                                    {!creating && <FontAwesomeIcon icon={current.id === "review" ? faCheck : faArrowRight} className="text-xs" aria-hidden="true" />}
+                                    {!creating && (
+                                        <FontAwesomeIcon
+                                            icon={current.id === "review" ? faCheck : faArrowRight}
+                                            className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                                            aria-hidden="true"
+                                        />
+                                    )}
                                 </button>
                             </div>
                         </form>
 
-                        <aside className="qs-rise lg:sticky lg:top-10 lg:self-start" style={{ "--i": 1 }}>
-                            <p className="mb-3 font-mono text-[10px] tracking-[0.3em] text-white/35">LIVE PREVIEW</p>
-                            <StorePreview name={shopName} currency={currency} locale={locale} />
+                        <aside className="qs-rise lg:sticky lg:top-10 lg:self-start" style={{ "--i": 2 }}>
+                            <div className="mb-3 flex items-center justify-between gap-3">
+                                <p className="font-mono text-[10px] tracking-[0.3em] text-white/35">LIVE PREVIEW</p>
+                                <p key={`${locale}-${currency}`} className="qs-swap font-mono text-[10px] uppercase tracking-[0.2em] text-white/30">
+                                    {locale} · {currency}
+                                </p>
+                            </div>
+                            <StorePreview name={shopName} currency={currency} locale={locale} focus={current.id} />
                             <p className="mt-3 text-xs font-medium text-white/35">This is how players will see the basics. Themes, logo and products come next.</p>
                         </aside>
                     </div>

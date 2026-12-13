@@ -85,18 +85,25 @@ export default function WelcomePage({ type }) {
     }
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center md:pl-72">
-            <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] p-10">
-                <div className="loader mx-auto"></div>
-                <p className="mt-8 font-mono text-xs tracking-[0.3em] text-purple-500">SETTING UP</p>
-                <div className="mt-4 text-xl font-black">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-black px-6 text-center md:pl-72" role="status" aria-live="polite">
+            <div className="qs-pop w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] px-8 py-10">
+                <span className="relative mx-auto flex h-14 w-14 items-center justify-center" aria-hidden="true">
+                    <span className="absolute inset-0 rounded-full border border-white/10" />
+                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-purple-500 motion-reduce:animate-none" />
+                    <span className="h-2 w-2 rounded-full bg-purple-500" />
+                </span>
+                <p className="mt-8 font-mono text-[10px] tracking-[0.3em] text-purple-400">SETTING UP</p>
+                <p className="mt-3 text-2xl font-black">
                     {words.map((word, index) => (
-                        <span key={index} className={`${wordIndex === index ? "text-white" : "text-white/30"} duration-300`}>
+                        <span key={index} className={`transition-colors duration-500 ${wordIndex === index ? "text-white" : "text-white/25"}`}>
                             {word}{" "}
                         </span>
                     ))}
+                </p>
+                <div className="mx-auto mt-7 h-1 w-32 overflow-hidden rounded-full bg-white/5">
+                    <div className="qs-indeterminate h-full w-1/3 rounded-full bg-purple-500" />
                 </div>
-                <p className="mt-4 text-sm font-medium text-white/30">
+                <p className="mt-6 text-sm font-medium text-white/35">
                     This only takes a moment. Do not close this tab.
                 </p>
             </div>
