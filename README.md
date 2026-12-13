@@ -91,6 +91,7 @@ was needed for any of this.
 | **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list, the theme and payouts stay with the owner. |
 | **Analytics** | Revenue and order charts per shop over 7, 30 or 90 days (30 days of history on Basic, 90 on Pro), plus the account's last 30 days. |
 | **Refunds and disputes** | One click refunds on your own connected account; disputed orders are held until Stripe closes the dispute. |
+| **Receipts and invoices** | Buyer receipts linking Stripe's receipt, optional Stripe invoices for buyers with VAT ID collection, credit notes on refunds, and Pro invoices with PDFs on the Account page. |
 | **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
 | **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
 
@@ -154,7 +155,8 @@ Every environment variable is documented in detail in
 | `STRIPE_SECRET_KEY` | for payments | Platform Stripe key. Without it checkout, Connect and Pro are switched off. |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT` | for payments | Signing secrets of the platform and the connected accounts webhook endpoints, both at `/api/webhooks/stripe`. The events each needs are listed under Release checks. |
 | `STRIPE_PRO_PRICE_ID` | no | Pins the Pro price; otherwise a monthly price is found or created by lookup key. |
-| `STRIPE_PORTAL_CONFIG_ID` | no | Pins the Billing Portal configuration behind Manage plan. |
+| `STRIPE_PORTAL_CONFIG_ID` | no | Pins the Billing Portal configuration behind Manage plan and Billing details. Turn on Customer information (name, email, address, tax ID) and Invoice history in it. |
+| `STRIPE_AUTOMATIC_TAX` | no | `1` turns on Stripe Tax (`automatic_tax`) for the Pro checkout and its subscription. Needs an active registration in Stripe Tax, or nothing is collected. Off by default. |
 | `NEXT_PUBLIC_PRO_PRICE_MONTHLY` | no | Pro price shown in the UI and used when the price is created. Default `4.99`. |
 | `NEXT_PUBLIC_PLATFORM_FEE_PERCENT` | no | Platform fee on Basic sales, in percent. Default `5`. Pro pays none. |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | no | Cloudflare R2 for logos and product images. All five or uploads are off. |
@@ -233,6 +235,34 @@ Server setup, DNS and secret rotation are in
 Domain Connect templates, key and onboarding steps in
 [`deploy/domain-connect/README.md`](deploy/domain-connect/README.md).
 
+## Invoices and receipts
+
+| Money flow | Merchant | Documents |
+|---|---|---|
+| A player buys in a store | The seller's connected account (direct charge, `application_fee_amount` on Basic) | quickshop's receipt email with a link to the Stripe receipt (`charge.receipt_url`). Stripe's own receipt email when the seller turned on Successful payments in their Stripe account. With Invoices for buyers on, Checkout runs with `invoice_creation`, `tax_id_collection` and `billing_address_collection: required`, and the receipt links the invoice PDF. |
+| A seller refunds an order | The seller's connected account | A refund email to the buyer. A credit note linking each refund (`creditNotes.create` with `refunds`) when the payment has an invoice, for refunds from quickshop and from the Stripe Dashboard. |
+| A seller pays for Pro | The platform account (Stripe Billing) | A Stripe invoice per payment. The Pro checkout collects the billing address and, optionally, a business name and VAT ID (`customer_update` keeps them on the customer). Account, Invoices lists invoices and credit notes with PDF links from the Stripe API. |
+| A Pro payment is refunded | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
+| Platform fees, payouts, disputes | Stripe | Application fees and payouts show in the seller's Stripe Dashboard. quickshop issues no fee invoices. |
+
+Invoices for buyers is a per seller choice stored on the connected account as
+metadata `quicksystems_buyer_invoices=on`, so it needs no database column and is
+shared with quickpay. Checkouts read it through a one minute cache; when Stripe
+cannot be read, the checkout goes ahead without an invoice. Stripe charges the
+seller for each post-payment invoice.
+
+Credit notes are best effort: a failure is logged and never fails a refund or a
+webhook, and every credit note uses the idempotency key `credit-note:<refund id>`
+after checking the invoice's existing credit notes, so retries and the two apps
+never issue one twice. quickshop only credits invoices whose subscription carries
+`app=quickshop`; quickpay credits the rest.
+
+Settings that live in the Stripe Dashboard and not in code: the platform's
+public business details, tax ID and invoice template, invoice numbering
+(sequential across the account), customer emails (successful payments, refunds,
+finalized invoices and credit notes), the Billing Portal's customer information,
+and Stripe Tax registrations. Each seller sets the same on their own account.
+
 ## Monitoring
 
 `GET /api/health` answers 200 `{"status":"ok"}` when a `SELECT 1` against the
@@ -266,8 +296,9 @@ npm run build
 
 Configure both Stripe webhook destinations at `/api/webhooks/stripe` to receive
 `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
-The platform destination also needs `customer.subscription.updated` and
-`customer.subscription.deleted`. Orders and Pro access wait for a paid checkout
+The platform destination also needs `customer.subscription.updated`,
+`customer.subscription.deleted` and `charge.refunded` (credit notes for refunded
+Pro invoices). Orders and Pro access wait for a paid checkout
 (or a no-payment-required subscription trial); delayed payments are fulfilled
 when Stripe confirms success.
 
