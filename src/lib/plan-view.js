@@ -1,45 +1,53 @@
-import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/config";
-import { MAX_SHOPS_BASIC } from "@/lib/shop-settings";
+import { DEFAULT_PLAN_CURRENCY, formatPercent, formatPlanAmount, planCatalog, planCurrency } from "@/lib/plans";
 
-export function formatPlanPrice(value) {
-  const amount = Number(value);
-  if (!Number.isFinite(amount) || amount < 0) return null;
-  return `$${amount.toFixed(2)}`;
+export function feeLabel(percent) {
+  return Number(percent) === 0 ? "No platform fee" : `${formatPercent(percent)} platform fee per sale`;
 }
 
-export function planCards({ feePercent = PLATFORM_FEE_PERCENT, proPrice = PRO_PRICE_MONTHLY, analytics = ANALYTICS_DAYS } = {}) {
-  return [
-    {
-      key: "basic",
-      name: "Basic",
-      price: "$0",
-      period: "forever",
+export function shopsLabel(maxShops) {
+  return maxShops == null ? "Unlimited shops" : `Up to ${maxShops} shops`;
+}
+
+const BLURB = {
+  BASIC: "Everything you need to open your first shop.",
+  PRO: "A lower fee, Pro themes and your own domain.",
+  NETWORK: "No platform fee and no shop limit, for bigger networks.",
+};
+
+export function planCards(currency = DEFAULT_PLAN_CURRENCY, catalog = planCatalog()) {
+  const code = planCurrency(currency) ?? DEFAULT_PLAN_CURRENCY;
+  return ["BASIC", "PRO", "NETWORK"].map((id) => {
+    const plan = catalog[id];
+    const paid = id !== "BASIC";
+    return {
+      id,
+      key: plan.key,
+      name: plan.name,
+      price: formatPlanAmount(plan.prices[code], code),
+      amount: plan.prices[code],
+      currency: code,
+      period: paid ? "per month" : "forever",
+      blurb: BLURB[id],
+      feePercent: plan.feePercent,
       features: [
-        { label: `${feePercent}% platform fee per sale`, on: feePercent === 0 },
+        { label: feeLabel(plan.feePercent), on: true },
         { label: "Unlimited items", on: true },
         { label: "Fast and secure checkout", on: true },
-        { label: `Up to ${MAX_SHOPS_BASIC} stores`, on: true },
-        { label: `${analytics.BASIC} days of sales history`, on: true },
-        { label: "Exclusive shop themes", on: false },
-        { label: "Early access to new features", on: false },
-        { label: "24/7 customer support", on: false },
+        { label: shopsLabel(plan.maxShops), on: true },
+        { label: `${plan.analyticsDays} days of sales history`, on: true },
+        { label: "Pro themes", on: plan.proThemes },
+        { label: "Custom domain", on: plan.customDomain },
+        { label: "Early access to new features", on: paid },
+        { label: "24/7 customer support", on: paid },
+        { label: "Priority support", on: plan.prioritySupport },
       ],
-    },
-    {
-      key: "premium",
-      name: "Pro",
-      price: formatPlanPrice(proPrice) ?? "$4.99",
-      period: "per month",
-      features: [
-        { label: "No platform fees", on: true },
-        { label: "Unlimited items", on: true },
-        { label: "Fast and secure checkout", on: true },
-        { label: "Unlimited stores", on: true },
-        { label: `${analytics.PRO} days of sales history`, on: true },
-        { label: "Exclusive shop themes", on: true },
-        { label: "Early access to new features", on: true },
-        { label: "24/7 customer support", on: true },
-      ],
-    },
-  ];
+    };
+  });
+}
+
+export function priceParts(amount, currency) {
+  const text = formatPlanAmount(amount, currency);
+  const match = /^([^\d]*)([\d.]+)(.*)$/.exec(text);
+  if (!match) return { prefix: "", value: 0, decimals: 0, suffix: text };
+  return { prefix: match[1], value: Number(match[2]), decimals: match[2].includes(".") ? 2 : 0, suffix: match[3] };
 }

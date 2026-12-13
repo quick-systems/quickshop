@@ -252,13 +252,32 @@ test('the account page no longer invents credential values on the client', async
   assert.ok(source.includes('createdCredential(data)'));
 });
 
-test('plan cards use the configured Pro price and platform fee', async () => {
-  const plans = await load('lib/plan-view.js', { env: { NEXT_PUBLIC_PRO_PRICE_MONTHLY: '6.5', NEXT_PUBLIC_PLATFORM_FEE_PERCENT: '7' } });
-  const cards = plans.planCards();
-  assert.equal(cards.find((card) => card.key === 'premium').price, '$6.50');
-  assert.ok(cards.find((card) => card.key === 'basic').features.some((feature) => feature.label === '7% platform fee per sale'));
-  assert.equal(plans.formatPlanPrice('nope'), null);
-  assert.equal(plans.formatPlanPrice(4.99), '$4.99');
+test('plan cards show Free, Pro and Network in the chosen currency with the configured prices and fees', async () => {
+  const view = await load('lib/plan-view.js', { env: { NEXT_PUBLIC_PLAN_PRICE_PRO_EUR: '15', NEXT_PUBLIC_PLAN_FEE_PERCENT_FREE: '7' } });
+  const card = (cards, key) => cards.find((item) => item.key === key);
+  const label = (item, text) => item.features.find((feature) => feature.label === text);
+
+  const eur = view.planCards('EUR');
+  same(eur.map((item) => item.key), ['free', 'pro', 'network']);
+  assert.equal(card(eur, 'pro').price, '€15');
+  assert.equal(card(eur, 'network').price, '€29');
+  assert.ok(label(card(eur, 'free'), '7% platform fee per sale'));
+  assert.ok(label(card(eur, 'pro'), '1.5% platform fee per sale'));
+  assert.ok(label(card(eur, 'network'), 'No platform fee'));
+  assert.ok(label(card(eur, 'pro'), 'Up to 10 shops'));
+  assert.ok(label(card(eur, 'network'), 'Unlimited shops'));
+  assert.ok(label(card(eur, 'network'), '365 days of sales history'));
+  assert.equal(label(card(eur, 'pro'), 'Priority support').on, false);
+  assert.equal(label(card(eur, 'network'), 'Priority support').on, true);
+  assert.equal(label(card(eur, 'free'), 'Pro themes').on, false);
+  assert.equal(label(card(eur, 'pro'), '24/7 customer support').on, true);
+
+  const pln = view.planCards('PLN');
+  assert.equal(card(pln, 'pro').price, '49 PLN');
+  assert.equal(card(pln, 'network').price, '119 PLN');
+  assert.equal(card(view.planCards('GBP'), 'pro').price, '$12');
+  same(view.priceParts(49, 'PLN'), { prefix: '', value: 49, decimals: 0, suffix: ' PLN' });
+  same(view.priceParts(12, 'USD'), { prefix: '$', value: 12, decimals: 0, suffix: '' });
 });
 
 test('the welcome page reads its route type from the params promise', async () => {
