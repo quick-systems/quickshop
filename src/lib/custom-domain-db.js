@@ -1,16 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { customDomainPlans, customDomainsEnabled } from "@/lib/custom-domain-server";
+import { planWhere } from "@/lib/plans";
 
 const TTL_MS = 30_000;
 const MAX_ENTRIES = 1000;
 const cache = new Map();
 
-export function servingShopWhere(domain, env = process.env) {
+export function servingShopWhere(domain, env = process.env, now = new Date()) {
   return {
     customDomain: domain,
     customDomainVerifiedAt: { not: null },
     onboardingCompleted: true,
-    owner: { deletedAt: null, deletionRequestedAt: null, accountType: { in: customDomainPlans(env) } },
+    owner: { deletedAt: null, deletionRequestedAt: null, ...planWhere(customDomainPlans(env), now) },
   };
 }
 

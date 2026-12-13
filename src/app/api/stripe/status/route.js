@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { isStripeConfigured } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { findAccountForUser, getAccountStatus } from "@/lib/stripe-accounts";
 
@@ -15,9 +16,9 @@ export async function GET() {
 
   const seller = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { accountType: true, feePercentOverride: true },
+    select: { ...PLAN_FIELDS, feePercentOverride: true },
   });
-  const feePercent = feePercentForUser(seller ?? session.user.accountType);
+  const feePercent = feePercentForUser(seller);
 
   if (!isStripeConfigured()) {
     return NextResponse.json({ configured: false, connected: false, feePercent });

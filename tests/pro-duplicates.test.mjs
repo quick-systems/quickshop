@@ -633,3 +633,36 @@ test('two Pro subscriptions activating at once against Postgres keep one and end
   assert.deepEqual(calls(log, 'subscriptions.cancel').map(([, id]) => id), [ended]);
   assert.deepEqual(calls(log, 'refunds.create').map(([, params]) => params.payment_intent), [`pi_${ended}`]);
 });
+
+test('subscription events never touch a granted plan, and the grant still applies after the subscription ends', async () => {
+  const plans = await load('lib/plans.js');
+  const world = memoryWorld(userRow({ stripeCustomerId: 'cus_1', grantedPlan: 'NETWORK', grantedPlanUntil: null, grantedPlanNote: 'owner' }));
+  const { stripe, subscriptions } = fakeStripe();
+  subscriptions.set('sub_1', subscription('sub_1'));
+  const send = await webhookRoute(world.prisma, stripe);
+  const writes = [];
+  const updateMany = world.prisma.user.updateMany;
+  world.prisma.user.updateMany = async (args) => {
+    writes.push(Object.keys(args.data));
+    return updateMany(args);
+  };
+
+  await send(completed('sub_1'));
+  assert.equal(world.row.accountType, 'PRO');
+  subscriptions.get('sub_1').status = 'canceled';
+  await send({ id: 'evt_gone', type: 'customer.subscription.deleted', account: null, data: { object: { id: 'sub_1', status: 'canceled', metadata: { userId: 'user_1' } } } });
+  assert.equal(world.row.accountType, 'BASIC');
+  assert.deepEqual([world.row.grantedPlan, world.row.grantedPlanUntil, world.row.grantedPlanNote], ['NETWORK', null, 'owner']);
+  assert.equal(plans.planOf(world.row), 'NETWORK');
+  assert.ok(writes.length >= 2);
+  assert.ok(writes.every((keys) => !keys.some((key) => key.startsWith('granted'))), JSON.stringify(writes));
+});
+
+test('a seller on a granted plan can still start a subscription', async () => {
+  const world = memoryWorld(userRow({ grantedPlan: 'NETWORK', grantedPlanUntil: null, grantedPlanNote: 'owner' }));
+  const { stripe, log } = fakeStripe();
+  const route = await checkoutRoute(world.prisma, stripe);
+  const response = await route.POST(jsonRequest('https://quickshop.test/api/subscription/checkout', { body: { plan: 'network' } }));
+  assert.equal(response.status, 200);
+  assert.equal(calls(log, 'checkout.sessions.create').length, 1);
+});

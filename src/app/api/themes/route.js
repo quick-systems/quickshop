@@ -14,7 +14,7 @@ export async function GET() {
   const inUse = new Set(shops.map((shop) => shop.theme).filter(Boolean));
   const themes = rows
     .filter((row) => isListed(row) || inUse.has(row.id))
-    .map((row) => publicTheme(row, user.accountType));
+    .map((row) => publicTheme(row, user));
 
   return ok({ themes });
 }

@@ -1,16 +1,16 @@
 import { requireUser, ok } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { subscriptionSummary } from "@/lib/plan-billing";
-import { isPaidPlan, planOf } from "@/lib/plans";
+import { grantJson, isPaidPlan, planStatus } from "@/lib/plans";
 
 export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
 
-  const plan = planOf(user);
+  const { plan, subscribed, grant } = planStatus(user);
   let cancelAt = null;
   let currency = null;
-  if (isPaidPlan(plan) && user.stripeSubscriptionId && isStripeConfigured()) {
+  if (isPaidPlan(subscribed) && user.stripeSubscriptionId && isStripeConfigured()) {
     try {
       const summary = await subscriptionSummary(getStripe(), user);
       cancelAt = summary?.cancelAt ?? null;
@@ -18,5 +18,5 @@ export async function GET() {
     } catch {}
   }
 
-  return ok({ plan, pro: isPaidPlan(plan), cancelAt, currency });
+  return ok({ plan, pro: isPaidPlan(plan), subscription_plan: subscribed, grant: grantJson(grant), cancelAt, currency });
 }

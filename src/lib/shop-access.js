@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PLAN_FIELDS, planOf } from "@/lib/plans";
 
 export function shopAccessWhere(userId) {
   return { OR: [{ ownerId: userId }, { members: { some: { userId } } }] };
@@ -25,7 +26,7 @@ export function findOwnedShop(shopId, userId, select) {
 export async function shopOwnerPlan(shopId) {
   const shop = await prisma.shop.findUnique({
     where: { id: shopId },
-    select: { owner: { select: { accountType: true } } },
+    select: { owner: { select: { ...PLAN_FIELDS } } },
   });
-  return shop?.owner?.accountType ?? "BASIC";
+  return planOf(shop?.owner);
 }

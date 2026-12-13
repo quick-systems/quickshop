@@ -61,7 +61,7 @@ export async function POST(request) {
     }
     base = await prisma.theme.findUnique({ where: { id: body.baseThemeId }, select: THEME_ROW_SELECT });
     if (!base || !isOffered(base)) return fail("Unknown base theme", 404);
-    if (!canUseFullTheme(base, user.accountType)) return fail("This base theme comes with the Pro and Network plans", 403);
+    if (!canUseFullTheme(base, user)) return fail("This base theme comes with the Pro and Network plans", 403);
   }
 
   const fallbackName = base ? `${base.name} copy`.slice(0, THEME_LIMITS.name) : "Untitled theme";
