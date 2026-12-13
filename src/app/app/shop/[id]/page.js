@@ -281,6 +281,16 @@ export default function ShopPage() {
                                         cta: "Open settings",
                                     },
                                 ]}
+                                action={
+                                    <>
+                                        {productCount === 0 && (
+                                            <Link href={`/app/shop/${shop.id}/products/import`} className={textLink}>
+                                                Moving from Tebex or CraftingStore? Import your packages
+                                            </Link>
+                                        )}
+                                        <Link href="/docs#healthy-stripe-account" className={textLink}>Read the seller guide</Link>
+                                    </>
+                                }
                             />
                         )}
 

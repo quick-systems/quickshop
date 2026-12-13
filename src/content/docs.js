@@ -10,6 +10,7 @@ import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-
 import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
+import { IMPORT_DOC, SELLER_GUIDE_DOCS } from "@/content/seller-guide";
 
 const FEE = `${PLATFORM_FEE_PERCENT}%`;
 const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
@@ -325,6 +326,7 @@ export const DOCS = [
       },
     ],
   },
+  IMPORT_DOC,
   {
     section: "Selling",
     slug: "commands",
@@ -789,6 +791,7 @@ export const DOCS = [
       { type: "p", text: "The tiles under the chart - last 24 hours, 7 days, 30 days and total earned - are not limited by plan. The dashboard home adds up all your shops: your shops, products sold, earned, and your last 30 days." },
     ],
   },
+  ...SELLER_GUIDE_DOCS,
 
   {
     section: "Account",

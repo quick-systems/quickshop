@@ -5,11 +5,11 @@ import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
 import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
-import { Badge, EmptyState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton, textLink } from "@/components/dash/ui";
 
 function Row({ label, children, mono }) {
     return (
@@ -171,6 +171,12 @@ export default function OrderDetailPage() {
                             </p>
                             {order.dispute_status && (
                                 <p className="mt-2 font-mono text-xs text-white/30">Stripe status: {order.dispute_status}</p>
+                            )}
+                            {order.dispute === "open" && (
+                                <Link href="/docs#disputes" className={`${textLink} mt-5`}>
+                                    How to answer a dispute
+                                    <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" aria-hidden="true" />
+                                </Link>
                             )}
                         </div>
                     )}
@@ -346,7 +352,8 @@ export default function OrderDetailPage() {
                             ) : (
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                                     <p className="text-sm font-medium text-white/40">
-                                        Return {formatMoney(order.price, order.currency)} to the buyer through Stripe.
+                                        Return {formatMoney(order.price, order.currency)} to the buyer through Stripe.{" "}
+                                        <Link href="/docs#minors-and-refunds" className="font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">When to refund</Link>
                                     </p>
                                     <button type="button" onClick={doRefund} disabled={refunding} className={`${dangerButton} shrink-0`}>
                                         {refunding ? (
