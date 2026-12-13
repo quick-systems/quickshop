@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { fromMinorUnits } from "@/lib/currencies";
-import { planCatalog } from "@/lib/plans";
+import { PLAN_FIELDS, planCatalog, planStatus } from "@/lib/plans";
 
 const DAY = 24 * 60 * 60 * 1000;
 const since = (days) => new Date(Date.now() - days * DAY);
@@ -21,11 +21,17 @@ const plainOrder = (order) => ({
     : null,
 });
 
+/** The plan a seller has now, and whether a grant is what gives it. */
+const planView = (user) => {
+  const status = planStatus(user);
+  return { plan: status.plan, granted: status.granted };
+};
+
 const plainUser = (user) => ({
   id: user.id,
   name: user.name,
   email: user.email,
-  accountType: user.accountType,
+  ...planView(user),
   createdAt: user.createdAt.toISOString(),
 });
 
@@ -79,7 +85,7 @@ export async function getAdminStats() {
           select: {
             id: true,
             name: true,
-            owner: { select: { id: true, name: true, email: true, accountType: true } },
+            owner: { select: { id: true, name: true, email: true, ...PLAN_FIELDS } },
           },
         },
       },
@@ -90,7 +96,7 @@ export async function getAdminStats() {
         id: true,
         name: true,
         email: true,
-        accountType: true,
+        ...PLAN_FIELDS,
         stripeAccountId: true,
         stripeSubscriptionId: true,
         feePercentOverride: true,
@@ -111,7 +117,7 @@ export async function getAdminStats() {
       _count: true,
     }),
     prisma.user.findMany({
-      select: { id: true, name: true, email: true, accountType: true, createdAt: true },
+      select: { id: true, name: true, email: true, ...PLAN_FIELDS, createdAt: true },
       orderBy: { createdAt: "desc" },
       take: 10,
     }),
@@ -133,7 +139,7 @@ export async function getAdminStats() {
       id: key,
       name: owner?.name ?? null,
       email: owner?.email ?? "unknown",
-      accountType: owner?.accountType ?? "BASIC",
+      ...planView(owner),
       count: 0,
       fees: 0,
       byCurrency: new Map(),
@@ -155,6 +161,7 @@ export async function getAdminStats() {
     .sort((a, b) => b.count - a.count);
 
   const catalog = planCatalog();
+  // Subscriptions only: a granted plan brings in nothing.
   const proUsers = users.filter((u) => u.accountType === "PRO");
   const networkUsers = users.filter((u) => u.accountType === "NETWORK");
   const paidUsers = [...proUsers, ...networkUsers];
@@ -197,6 +204,7 @@ export async function getAdminStats() {
       stripeConnected: connected.length,
       neverConnected: users.length - connected.length,
       withFeeOverride: users.filter((u) => u.feePercentOverride != null).length,
+      granted: users.filter((u) => planStatus(u).granted).length,
       new30: users.filter((u) => u.createdAt >= since(30)).length,
       new7: users.filter((u) => u.createdAt >= since(7)).length,
       recent: recentUsers.map(plainUser),

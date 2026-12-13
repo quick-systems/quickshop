@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { Badge, ErrorState, PageHeader, RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
 import { planCards } from "@/lib/plan-view";
-import { formatPercent, isPaidPlan, planCatalog, planCurrency, planFromKey, planName } from "@/lib/plans";
+import { formatPercent, formatPlanDate, grantCovers, grantNotice, isPaidPlan, planCatalog, planCurrency, planFromKey, planName } from "@/lib/plans";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faXmark, faGem } from "@fortawesome/free-solid-svg-icons";
 
@@ -30,7 +30,7 @@ function PlanSkeleton() {
     );
 }
 
-function confirmCopy(action, plan, current) {
+function confirmCopy(action, plan, current, grant) {
     if (action === "checkout") {
         return {
             title: `Upgrade to ${plan.name}?`,
@@ -60,7 +60,10 @@ function confirmCopy(action, plan, current) {
         label: "Open billing",
         body: (
             <>
-                You cancel the subscription on the Stripe billing page. {planName(current)} stays active until the end of the period you already paid for. After that, new sales pay the {formatPercent(CATALOG.BASIC.feePercent)} platform fee, Pro themes, custom domains and the longer sales history lock, and you cannot add shops above {CATALOG.BASIC.maxShops}.
+                You cancel the subscription on the Stripe billing page. {planName(current)} stays active until the end of the period you already paid for.{" "}
+                {grant
+                    ? `After that, your granted ${planName(grant.plan)} plan applies${grant.until ? ` until ${formatPlanDate(grant.until)}` : ""}.`
+                    : `After that, new sales pay the ${formatPercent(CATALOG.BASIC.feePercent)} platform fee, Pro themes, custom domains and the longer sales history lock, and you cannot add shops above ${CATALOG.BASIC.maxShops}.`}
             </>
         ),
     };
@@ -70,6 +73,8 @@ export default function ChangePlan() {
     const { data: session, status } = useSession();
     const { toast } = useToast();
     const [plan, setPlan] = useState(null);
+    const [subscribed, setSubscribed] = useState(null);
+    const [grant, setGrant] = useState(null);
     const [billing, setBilling] = useState(null);
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -92,7 +97,10 @@ export default function ChangePlan() {
             .then((res) => res.json())
             .then((data) => {
                 if (data.error || !data.account_type) throw new Error("stats");
-                setPlan(data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC"));
+                const current = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
+                setPlan(current);
+                setSubscribed(data.subscription_plan ?? current);
+                setGrant(data.grant ?? null);
             })
             .catch(() => setFailed(true));
     }, []);
@@ -138,7 +146,9 @@ export default function ChangePlan() {
         setConfirm(null);
     };
 
-    const paid = plan ? isPaidPlan(plan) : false;
+    const paid = subscribed ? isPaidPlan(subscribed) : false;
+    const granted = Boolean(grant) && plan !== subscribed;
+    const grantLine = plan ? grantNotice({ subscribed, grant, granted }) : null;
     const lockedCurrency = paid ? billing?.currency ?? null : null;
     const currency = lockedCurrency ?? chosenCurrency;
     const cards = planCards(currency, CATALOG);
@@ -158,7 +168,7 @@ export default function ChangePlan() {
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-    const copy = confirm && target ? confirmCopy(confirm.action, target, plan) : null;
+    const copy = confirm && target ? confirmCopy(confirm.action, target, subscribed, grant) : null;
 
     return (
         <main className={pageClass}>
@@ -178,9 +188,11 @@ export default function ChangePlan() {
                     }
                 />
 
+                {grantLine && <p className="qs-fade mt-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>}
+
                 {billing?.cancelAt && paid && (
                     <p className="qs-fade mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
-                        Your {planName(plan)} plan is set to cancel. It stays active until {new Date(billing.cancelAt).toLocaleDateString()}.
+                        Your {planName(subscribed)} {granted ? "subscription" : "plan"} is set to cancel. It stays active until {new Date(billing.cancelAt).toLocaleDateString()}.
                     </p>
                 )}
 
@@ -195,6 +207,21 @@ export default function ChangePlan() {
                             : cards.map((card, index) => {
                                   const current = card.id === plan;
                                   const highlight = card.id !== "BASIC";
+                                  const included = !current && card.id !== "BASIC" && grantCovers(grant, card.id);
+                                  const until = grant?.until ? formatPlanDate(grant.until) : null;
+                                  const note = current
+                                      ? granted
+                                          ? until
+                                              ? `Granted until ${until}`
+                                              : "Granted, no end date"
+                                          : "Your current plan"
+                                      : paid && card.id === subscribed
+                                        ? "Your subscription"
+                                        : card.id === subscribed
+                                          ? until
+                                              ? `Applies after ${until}`
+                                              : "Not in use while your grant lasts"
+                                          : null;
                                   return (
                                       <div
                                           key={card.id}
@@ -208,7 +235,7 @@ export default function ChangePlan() {
                                                   {highlight && <FontAwesomeIcon icon={faGem} className="text-sm text-purple-400" aria-hidden="true" />}
                                                   {card.name}
                                               </h2>
-                                              {current && <Badge tone="pro">Current plan</Badge>}
+                                              {current && <Badge tone="pro">{granted ? "Granted" : "Current plan"}</Badge>}
                                           </div>
 
                                           <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
@@ -230,17 +257,29 @@ export default function ChangePlan() {
                                           </ul>
 
                                           <div className="mt-auto pt-10">
-                                              {current ? (
-                                                  <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white/40">Your current plan</p>
-                                              ) : (
-                                                  <button
-                                                      type="button"
-                                                      onClick={() => choose(card)}
-                                                      disabled={busy}
-                                                      className={`${card.id === "BASIC" ? secondaryButton : primaryButton} w-full py-3`}
-                                                  >
-                                                      {card.id === "BASIC" ? "Switch to Free" : paid ? `Switch to ${card.name}` : `Upgrade to ${card.name}`}
-                                                  </button>
+                                              {note && (
+                                                  <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white/40">{note}</p>
+                                              )}
+                                              {card.id !== subscribed && (
+                                                  <>
+                                                      {included && <p className={`${note ? "mt-3" : ""} mb-3 text-center text-xs font-bold text-purple-300`}>Included in your grant</p>}
+                                                      <button
+                                                          type="button"
+                                                          onClick={() => choose(card)}
+                                                          disabled={busy}
+                                                          className={`${card.id === "BASIC" || included || current ? secondaryButton : primaryButton} w-full py-3 ${note && !included ? "mt-3" : ""}`}
+                                                      >
+                                                          {card.id === "BASIC"
+                                                              ? "Switch to Free"
+                                                              : included || current
+                                                                ? paid
+                                                                    ? `Switch subscription to ${card.name}`
+                                                                    : `Subscribe to ${card.name}`
+                                                                : paid
+                                                                  ? `Switch to ${card.name}`
+                                                                  : `Upgrade to ${card.name}`}
+                                                      </button>
+                                                  </>
                                               )}
                                           </div>
                                       </div>

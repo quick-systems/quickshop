@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
-import { isPaidPlan, planName } from "@/lib/plans";
+import { isPaidPlan, planLabel } from "@/lib/plans";
 import { Badge, PageHeader, StatCard, labelClass, panelClass, secondaryButton } from "@/components/dash/ui";
 
 const Card = ({ label, value, sub, accent = false }) => <StatCard label={label} value={accent ? <span className="text-purple-300">{value}</span> : value} hint={sub} />;
@@ -26,6 +26,8 @@ const STATUS = {
   delivered: { tone: "success", label: "Delivered" },
   pending: { tone: "warning", label: "Pending" },
 };
+
+const PlanBadge = ({ plan, granted }) => <Badge tone={isPaidPlan(plan) ? "pro" : "free"}>{planLabel({ plan, granted })}</Badge>;
 
 const orderStatus = (order) => STATUS[order.refundedAt ? "refunded" : order.delivered ? "delivered" : "pending"];
 
@@ -206,7 +208,7 @@ export default function AdminPanel({ stats }) {
                       <span className="ml-2 text-xs text-white/40">{seller.email}</span>
                     </td>
                     <td className="px-5 py-3">
-                      <Badge tone={isPaidPlan(seller.accountType) ? "pro" : "free"}>{planName(seller.accountType)}</Badge>
+                      <PlanBadge plan={seller.plan} granted={seller.granted} />
                     </td>
                     <td className="px-5 py-3 text-white/60">{seller.count}</td>
                     <td className="px-5 py-3 text-white/60">
@@ -323,7 +325,7 @@ export default function AdminPanel({ stats }) {
                   <td className="px-5 py-3 text-white">{user.name || "Unnamed"}</td>
                   <td className="px-5 py-3 text-xs text-white/40">{user.email}</td>
                   <td className="px-5 py-3">
-                    <Badge tone={isPaidPlan(user.accountType) ? "pro" : "free"}>{planName(user.accountType)}</Badge>
+                    <PlanBadge plan={user.plan} granted={user.granted} />
                   </td>
                 </tr>
               ))}
@@ -334,8 +336,8 @@ export default function AdminPanel({ stats }) {
 
       <p className="mt-14 text-xs font-medium text-white/30">
         Read only. Refunds, payouts and account changes happen in Stripe or the database, both of
-        which keep an audit trail this page would not. Accounts are shared with quickpay, so the
-        figures here cover quickshop orders only.
+        which keep an audit trail this page would not, and plans are granted in the quickpay admin.
+        Accounts are shared with quickpay, so the figures here cover quickshop orders only.
       </p>
     </div>
   );
