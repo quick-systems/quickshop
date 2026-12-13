@@ -18,7 +18,9 @@ const CODE_SHOPS = new Map([['promo_fixture', 'shop_fixture'], ['promo_other_sho
 
 const RANK = { id: 'product_fixture', name: 'Rank', price: 10, action: 'rank {nickname}', category: { internalIp: 'survival' } };
 
-async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [] } = {}) {
+async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map() } = {}) {
+  const stripeCalls = [];
+  const creditNotes = [];
   const orders = [];
   const shopUpdates = [];
   const users = [];
@@ -32,6 +34,24 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
       this.subscriptions = {
         retrieve: async (id) => { retrieved.push(id); return typeof subscription === 'function' ? subscription(id) : subscription; },
         cancel: async (id, params, options) => { canceled.push({ id, params, options }); return { id, status: 'canceled' }; },
+      };
+      this.paymentIntents = {
+        retrieve: async (id, params, options) => { stripeCalls.push(['paymentIntents.retrieve', id, options]); return { id, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}` } }; },
+      };
+      this.invoices = {
+        retrieve: async (id, params, options) => { stripeCalls.push(['invoices.retrieve', id, options]); return [...invoices.values()].find((invoice) => invoice.id === id); },
+      };
+      this.invoicePayments = {
+        list: async (params, options) => {
+          stripeCalls.push(['invoicePayments.list', params, options]);
+          const invoice = invoices.get(params.payment?.payment_intent);
+          return { data: invoice ? [{ invoice }] : [] };
+        },
+      };
+      this.refunds = { list: async (params) => ({ data: refunds.get(params.payment_intent) ?? [] }) };
+      this.creditNotes = {
+        list: async (params) => ({ data: creditNotes.filter((note) => note.params.invoice === params.invoice).map((note) => ({ status: 'issued', refunds: note.params.refunds })) }),
+        create: async (params, options) => { creditNotes.push({ params, options }); return { id: `cn_${creditNotes.length}`, ...params }; },
       };
     }
   }
@@ -75,6 +95,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   };
   const context = createContext({
     Response,
+    URL,
     console: { error() {}, warn() {}, info() {} },
     process: { env: { STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: platformSecret, STRIPE_WEBHOOK_SECRET_CONNECT: connectSecret } },
   });
@@ -84,14 +105,14 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
     '@/lib/prisma': { prisma },
     '@/lib/mail': { isMailConfigured: () => true, sendMail: async (mail) => { mails.push(mail); } },
     '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
-    '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: (alert) => JSON.stringify(alert) },
+    '@/lib/email-templates': { renderReceipt: (receipt) => JSON.stringify(receipt), renderOrderAlert: (alert) => JSON.stringify(alert), renderRefund: (refund) => JSON.stringify(refund) },
     '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
   };
   const cache = new Map();
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/product-commands', '@/lib/orders'].includes(specifier)) {
+    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/product-commands', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail'].includes(specifier)) {
       linkedModule = new SourceTextModule(await readFile(new URL(`../src/lib/${specifier.slice(6)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
@@ -115,7 +136,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   await route.link(link);
   await route.evaluate();
   return {
-    orders, users, mails, retrieved, canceled, account, shopUpdates,
+    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes,
     get codeUses() { return codeUses; },
     async send(event, secret = connectSecret) {
       const payload = JSON.stringify(event);
@@ -380,6 +401,53 @@ test('a new active subscription does not replace a different one that is still a
   await app.send(platformEvent('customer.subscription.updated', proSubscription({ id: 'sub_second' })), platformSecret);
   assert.equal(app.users.length, 0);
   assert.equal(app.account.stripeSubscriptionId, 'sub_current');
+});
+
+test('the receipt links the Stripe receipt and the invoice Checkout made, and only looks one up when there is one', async () => {
+  const invoice = { id: 'in_fixture', status: 'paid', number: 'SHOP-0042', hosted_invoice_url: 'https://invoice.stripe.com/i/fixture', invoice_pdf: 'https://pay.stripe.com/invoice/fixture/pdf' };
+  const app = await handler({ invoices: new Map([['pi_fixture', invoice]]) });
+  await app.send(checkout({ invoice: 'in_fixture' }));
+  const receipt = JSON.parse(app.mails[0].html);
+  assert.deepEqual(receipt.documents, {
+    receiptUrl: 'https://pay.stripe.com/receipts/pi_fixture',
+    invoiceUrl: 'https://invoice.stripe.com/i/fixture',
+    invoicePdf: 'https://pay.stripe.com/invoice/fixture/pdf',
+    invoiceNumber: 'SHOP-0042',
+  });
+  assert.ok(app.stripeCalls.every(([, , options]) => options?.stripeAccount === 'acct_fixture'));
+
+  const plain = await handler();
+  await plain.send(checkout({ payment_intent: 'pi_plain' }));
+  const documents = JSON.parse(plain.mails[0].html).documents;
+  assert.equal(documents.receiptUrl, 'https://pay.stripe.com/receipts/pi_plain');
+  assert.equal(documents.invoicePdf, null);
+  assert.deepEqual(plain.stripeCalls.map(([name]) => name), ['paymentIntents.retrieve']);
+});
+
+test('a platform refund of a quickshop Pro invoice gets one credit note, other invoices are left to their app', async () => {
+  const pro = (id, app) => ({ id, status: 'paid', parent: { subscription_details: { metadata: app ? { app, userId: 'user_fixture' } : { userId: 'user_fixture' } } } });
+  const app = await handler({
+    invoices: new Map([['pi_shop', pro('in_shop', 'quickshop')], ['pi_pay', pro('in_pay', null)]]),
+    refunds: new Map([['pi_shop', [{ id: 're_shop', status: 'succeeded', amount: 499, reason: 'duplicate' }]], ['pi_pay', [{ id: 're_pay', status: 'succeeded', amount: 499 }]]]),
+  });
+  const refund = (pi) => platformEvent('charge.refunded', { id: `ch_${pi}`, object: 'charge', refunded: true, payment_intent: pi });
+  assert.equal((await app.send(refund('pi_shop'), platformSecret)).status, 200);
+  assert.equal((await app.send(refund('pi_shop'), platformSecret)).status, 200);
+  assert.equal((await app.send(refund('pi_pay'), platformSecret)).status, 200);
+  assert.equal(app.creditNotes.length, 1);
+  const [{ params, options }] = app.creditNotes;
+  assert.equal(params.invoice, 'in_shop');
+  assert.equal(params.amount, 499);
+  assert.equal(params.reason, 'duplicate');
+  assert.equal(options.stripeAccount, undefined);
+  assert.equal(options.idempotencyKey, 'credit-note:re_shop');
+  assert.equal(app.orders.length, 0);
+});
+
+test('a failing credit note never fails the refund event', async () => {
+  const app = await handler({ invoices: new Map([['pi_shop', { id: 'in_shop', status: 'paid', parent: { subscription_details: { metadata: { app: 'quickshop' } } } }]]) });
+  const res = await app.send(platformEvent('charge.refunded', { id: 'ch_x', object: 'charge', refunded: true, payment_intent: 'pi_shop' }), platformSecret);
+  assert.equal(res.status, 200);
 });
 
 const pgUsers = [];

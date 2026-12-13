@@ -91,7 +91,24 @@ export function renderOrderAlert({ shopName, title, lead, details, link }) {
   });
 }
 
-export function renderReceipt({ shopName, orderId, nickname, items, total }) {
+function documentLinks({ receiptUrl, invoiceUrl, invoicePdf, invoiceNumber, creditNotePdf } = {}) {
+  const links = [
+    invoicePdf ? [invoicePdf, `Invoice${invoiceNumber ? ` ${invoiceNumber}` : ""} (PDF)`] : null,
+    !invoicePdf && invoiceUrl ? [invoiceUrl, `Invoice${invoiceNumber ? ` ${invoiceNumber}` : ""}`] : null,
+    creditNotePdf ? [creditNotePdf, "Credit note (PDF)"] : null,
+    receiptUrl ? [receiptUrl, "Stripe receipt"] : null,
+  ].filter(Boolean);
+  if (!links.length) return "";
+  return `<p style="margin:16px 0 0;font-size:13px;line-height:20px;color:#8a8a90;">${links
+    .map(([href, label]) => `<a href="${escapeHtml(href)}" style="color:${PURPLE};font-weight:600;">${escapeHtml(label)}</a>`)
+    .join(" &middot; ")}</p>`;
+}
+
+function sellerLine(shopName) {
+  return `<p style="margin:16px 0 0;font-size:12px;line-height:18px;color:#8a8a90;">Sold by <b style="color:#fff;">${escapeHtml(shopName)}</b>, paid to the shop's own Stripe account. For an invoice or any question about the order, contact the shop.</p>`;
+}
+
+export function renderReceipt({ shopName, orderId, nickname, items, total, documents }) {
   const list =
     items && items.length
       ? items
@@ -115,8 +132,23 @@ export function renderReceipt({ shopName, orderId, nickname, items, total }) {
       <table style="width:100%;border-collapse:collapse;font-size:14px;">${list}</table>
       <div style="margin-top:16px;padding-top:16px;border-top:1px solid #1c1c22;">
         ${rows([["Total paid", total]])}
-      </div>`,
+      </div>
+      ${documentLinks(documents)}
+      ${sellerLine(shopName)}`,
     note: `Order ${escapeHtml(orderId)}. Keep this email as your receipt.`,
+  });
+}
+
+export function renderRefund({ shopName, orderId, total, documents }) {
+  return layout({
+    eyebrow: shopName,
+    title: "Your order was refunded",
+    lead: `<b style="color:#fff;">${escapeHtml(shopName)}</b> refunded your order. The money goes back to the card or account you paid with, usually within 5 to 10 business days.`,
+    body: `
+      ${rows([["Order", orderId], ["Refunded", total]])}
+      ${documentLinks(documents)}
+      ${sellerLine(shopName)}`,
+    note: "Items that were already delivered in game may be removed by the shop.",
   });
 }
 

@@ -4,6 +4,8 @@ import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { findAccountForUser } from "@/lib/stripe-accounts";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { logRefundFailure, refundAlreadyDone, refundFailureMessage, refundPayment } from "@/lib/refunds";
+import { creditRefunds } from "@/lib/billing-documents";
+import { mailBuyerRefund } from "@/lib/buyer-mail";
 
 export const dynamic = "force-dynamic";
 
@@ -19,9 +21,11 @@ export async function POST(request, { params }) {
     select: {
       id: true,
       price: true,
+      currency: true,
+      customerEmail: true,
       paymentIntentId: true,
       refundedAt: true,
-      shop: { select: { ownerId: true } },
+      shop: { select: { ownerId: true, name: true } },
     },
   });
 
@@ -47,6 +51,11 @@ export async function POST(request, { params }) {
     }
   }
 
-  await prisma.order.updateMany({ where: { id: order.id, refundedAt: null }, data: { refundedAt: new Date() } });
+  const { count } = await prisma.order.updateMany({ where: { id: order.id, refundedAt: null }, data: { refundedAt: new Date() } });
+  const creditNotes = await creditRefunds(getStripe(), { paymentIntentId: order.paymentIntentId, stripeAccount: seller }).catch((e) => {
+    console.error(`credit note for order ${order.id} failed:`, e?.code ?? e?.message ?? e);
+    return [];
+  });
+  if (count) await mailBuyerRefund(getStripe(), { order, shopName: order.shop.name, stripeAccount: seller, creditNotes });
   return ok({ refunded: true });
 }

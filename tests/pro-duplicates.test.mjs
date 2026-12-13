@@ -18,6 +18,7 @@ function fakeStripe({ delay = 0 } = {}) {
   const invoicePayments = new Map();
   const openSessions = [];
   const refundKeys = new Map();
+  const creditNotes = [];
   const refundedPayments = new Set();
   const cancelKeys = new Map();
   const customerKeys = new Map();
@@ -63,7 +64,21 @@ function fakeStripe({ delay = 0 } = {}) {
       list: async (params) => {
         maybeFail('invoicePayments.list');
         log.push(['invoicePayments.list', params]);
+        const intent = params.payment?.payment_intent;
+        if (intent) {
+          const found = [...invoicePayments].find(([, entries]) => entries.some((entry) => entry.payment?.payment_intent === intent));
+          return { data: found ? [{ invoice: { id: found[0], status: 'paid', parent: { subscription_details: { metadata: { app: 'quickshop' } } } } }] : [] };
+        }
         return { data: invoicePayments.get(params.invoice) ?? [] };
+      },
+    },
+    creditNotes: {
+      list: async (params) => ({ data: creditNotes.filter((note) => note.invoice === params.invoice) }),
+      create: async (params, options) => {
+        log.push(['creditNotes.create', params, options]);
+        const note = { id: `cn_${creditNotes.length + 1}`, status: 'issued', ...params };
+        creditNotes.push(note);
+        return note;
       },
     },
     refunds: {
@@ -74,10 +89,11 @@ function fakeStripe({ delay = 0 } = {}) {
         if (refundedPayments.has(target)) throw stripeError('Charge has already been refunded.', 'charge_already_refunded');
         log.push(['refunds.create', params, options]);
         refundedPayments.add(target);
-        const refund = { id: `re_${refundKeys.size + 1}`, ...params };
+        const refund = { id: `re_${refundKeys.size + 1}`, status: 'succeeded', amount: 499, ...params };
         refundKeys.set(options?.idempotencyKey, refund);
         return refund;
       },
+      list: async (params) => ({ data: [...refundKeys.values()].filter((refund) => refund.payment_intent === params.payment_intent) }),
     },
     checkout: {
       sessions: {
@@ -205,7 +221,7 @@ async function webhookRoute(prisma, stripe, logs = []) {
       },
       '@/lib/mail': { isMailConfigured: () => false, sendMail: async () => {} },
       '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
-      '@/lib/email-templates': { renderReceipt: () => '', renderOrderAlert: () => '' },
+      '@/lib/email-templates': { renderReceipt: () => '', renderOrderAlert: () => '', renderRefund: () => '' },
       '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
       '@/lib/order-routing': { cartServerIp: () => ({ mixed: false, serverIp: null }), heldServerIp: () => null },
     },
@@ -243,6 +259,10 @@ test('the first Pro checkout creates and stores one Stripe customer, and a later
   assert.equal(session[1].customer_email, undefined);
   assert.deepEqual(plain(session[1].metadata), { userId: 'user_1', plan: 'pro', app: 'quickshop' });
   assert.deepEqual(plain(session[1].subscription_data), { metadata: { userId: 'user_1', app: 'quickshop' } });
+  assert.equal(session[1].billing_address_collection, 'required');
+  assert.deepEqual(plain(session[1].tax_id_collection), { enabled: true });
+  assert.deepEqual(plain(session[1].customer_update), { name: 'auto', address: 'auto' });
+  assert.equal(session[1].automatic_tax, undefined);
   assert.deepEqual(plain(calls(log, 'subscriptions.list')[0][1]), { customer: 'cus_1', status: 'all', limit: 100 });
 
   const second = await startCheckout(route);
@@ -391,6 +411,10 @@ test('a duplicate quickshop Pro subscription is refunded, then canceled without 
   assert.equal(refund[1].payment_intent, 'pi_2');
   assert.equal(refund[1].reason, 'duplicate');
   assert.deepEqual(plain(refund[2]), { idempotencyKey: 'quickshop-duplicate-pro-refund:pi_2' });
+  const notes = calls(log, 'creditNotes.create');
+  assert.equal(notes.length, 1);
+  assert.deepEqual(plain(notes[0][1]), { invoice: 'in_2', amount: 499, refunds: [{ refund: 're_1', amount_refunded: 499 }], reason: 'duplicate', metadata: { refund: 're_1' } });
+  assert.deepEqual(plain(notes[0][2]), { idempotencyKey: 'credit-note:re_1' });
   const [cancel] = calls(log, 'subscriptions.cancel');
   assert.equal(cancel[1], 'sub_2');
   assert.deepEqual(plain(cancel[2]), { prorate: false, invoice_now: false });

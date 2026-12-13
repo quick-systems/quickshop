@@ -15,15 +15,36 @@ let routes;
 let fakeStripe;
 
 function stripeFixture() {
-  const calls = { sessionsList: [], chargesRetrieve: [], refunds: [] };
+  const calls = { sessionsList: [], chargesRetrieve: [], refunds: [], creditNotes: [] };
+  const invoices = new Map();
+  const refundsOf = new Map();
+  const notes = [];
   return {
     calls,
+    invoices,
+    refundsOf,
+    notes,
     sessionsFor: new Map(),
     chargeIntents: new Map(),
     refundError: null,
     chargeFee: null,
     paymentIntents: {
-      retrieve: async (id) => ({ id, latest_charge: { id: `ch_${id}`, application_fee: fakeStripe.chargeFee ? "fee_1" : null, application_fee_amount: fakeStripe.chargeFee } }),
+      retrieve: async (id) => ({ id, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}`, application_fee: fakeStripe.chargeFee ? "fee_1" : null, application_fee_amount: fakeStripe.chargeFee } }),
+    },
+    invoicePayments: {
+      list: async (params) => {
+        const invoice = invoices.get(params.payment?.payment_intent);
+        return { data: invoice ? [{ invoice }] : [] };
+      },
+    },
+    creditNotes: {
+      list: async (params) => ({ data: notes.filter((note) => note.invoice === params.invoice) }),
+      create: async (params, options) => {
+        calls.creditNotes.push({ params, options });
+        const note = { id: uid('cn'), status: 'issued', pdf: 'https://pay.stripe.com/credit_notes/fixture.pdf', ...params };
+        notes.push(note);
+        return note;
+      },
     },
     checkout: {
       sessions: {
@@ -44,8 +65,11 @@ function stripeFixture() {
       create: async (params, options) => {
         calls.refunds.push({ params, options });
         if (fakeStripe.refundError) throw fakeStripe.refundError;
-        return { id: uid('re') };
+        const refund = { id: uid('re'), status: 'succeeded', amount: 500, reason: params.reason ?? null };
+        refundsOf.set(params.payment_intent, [...(refundsOf.get(params.payment_intent) ?? []), refund]);
+        return refund;
       },
+      list: async (params) => ({ data: refundsOf.get(params.payment_intent) ?? [] }),
     },
   };
 }
@@ -77,7 +101,7 @@ before(async () => {
         '@/lib/stripe': stripeMock,
         '@/lib/mail': { isMailConfigured: () => true, sendMail: async (mail) => { mails.push(mail); } },
         '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
-        '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: (alert) => JSON.stringify(alert) },
+        '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: (alert) => JSON.stringify(alert), renderRefund: (refund) => JSON.stringify({ refund }) },
       },
     }),
     complete: await load('app/api/plugin/orders/complete/route.js', { mocks }),
@@ -86,6 +110,8 @@ before(async () => {
       mocks: {
         ...mocks,
         '@/lib/stripe': stripeMock,
+        '@/lib/mail': { isMailConfigured: () => true, sendMail: async (mail) => { mails.push(mail); } },
+        '@/lib/email-templates': { renderRefund: (refund) => JSON.stringify({ refund }) },
         '@/lib/api': {
           requireUser: async () => ({ user: fx.owner }),
           ok: (data, init) => Response.json({ error: false, ...data }, init),
@@ -457,4 +483,55 @@ test('a deleted shop of a deleted seller is only logged', { skip: dbSkip }, asyn
   fakeStripe.sessionsFor.set(pi, shop.id);
   assert.equal((await send(dispute('charge.dispute.created', uid('dp'), pi, 'needs_response', owner.stripeAccountId))).status, 200);
   assert.equal(goneAlerts(shop.id).length, 0);
+});
+
+const buyerMails = (to) => mails.filter((mail) => mail.to === to && /^Your refund from/.test(mail.subject)).map((mail) => JSON.parse(mail.html).refund);
+const invoiced = (pi) => fakeStripe.invoices.set(pi, { id: uid('in'), status: 'paid', number: 'SHOP-0001', invoice_pdf: 'https://pay.stripe.com/invoice/fixture/pdf' });
+
+test('a refund made in Stripe gives an invoiced order one credit note and mails the buyer once', { skip: dbSkip }, async () => {
+  const email = `${uid('buyer')}@example.test`;
+  const order = await paidOrder({ customerEmail: email });
+  invoiced(order.paymentIntentId);
+  const refund = { id: uid('re'), status: 'succeeded', amount: 500, reason: 'requested_by_customer' };
+  fakeStripe.refundsOf.set(order.paymentIntentId, [refund]);
+  const before = fakeStripe.calls.creditNotes.length;
+
+  assert.equal((await send(refunded(order.paymentIntentId))).status, 200);
+  assert.equal((await send(refunded(order.paymentIntentId))).status, 200);
+
+  const created = fakeStripe.calls.creditNotes.slice(before);
+  assert.equal(created.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(created[0].params.refunds)), [{ refund: refund.id, amount_refunded: 500 }]);
+  assert.equal(created[0].params.amount, 500);
+  assert.equal(created[0].params.reason, undefined);
+  assert.equal(created[0].options.stripeAccount, fx.owner.stripeAccountId);
+  assert.equal(created[0].options.idempotencyKey, `credit-note:${refund.id}`);
+
+  const sent = buyerMails(email);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].orderId, order.id);
+  assert.equal(sent[0].documents.creditNotePdf, 'https://pay.stripe.com/credit_notes/fixture.pdf');
+  assert.equal(sent[0].documents.invoicePdf, 'https://pay.stripe.com/invoice/fixture/pdf');
+  assert.equal(sent[0].documents.receiptUrl, `https://pay.stripe.com/receipts/${order.paymentIntentId}`);
+});
+
+test('the in-app refund credits an invoiced order and mails the buyer, a payment without an invoice gets no credit note', { skip: dbSkip }, async () => {
+  const email = `${uid('buyer')}@example.test`;
+  const order = await paidOrder({ customerEmail: email });
+  invoiced(order.paymentIntentId);
+  const plain = await paidOrder({ customerEmail: email });
+  const before = fakeStripe.calls.creditNotes.length;
+
+  for (const target of [order, plain]) {
+    const res = await routes.refund.POST(jsonRequest(`http://localhost/api/orders/${target.id}/refund`, { body: {} }), { params: Promise.resolve({ id: target.id }) });
+    assert.equal(res.status, 200);
+  }
+  assert.equal((await send(refunded(order.paymentIntentId))).status, 200);
+
+  const created = fakeStripe.calls.creditNotes.slice(before);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].options.stripeAccount, fx.owner.stripeAccountId);
+  const sent = buyerMails(email);
+  assert.deepEqual(sent.map((mail) => mail.orderId).sort(), [order.id, plain.id].sort());
+  assert.equal(sent.find((mail) => mail.orderId === plain.id).documents.creditNotePdf, null);
 });
