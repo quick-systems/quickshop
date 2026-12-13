@@ -96,14 +96,29 @@ export default function BillingPanel({ index = 1 }) {
         setOpening(false);
     };
 
-    const invoices = data?.invoices ?? [];
+    const all = data?.invoices ?? [];
+    const invoices = all.filter((invoice) => invoice.kind !== "platform_fees");
+    const feeDocuments = all.filter((invoice) => invoice.kind === "platform_fees");
     const creditNotes = data?.creditNotes ?? [];
+
+    const invoiceRow = (invoice, i, badge) => (
+        <DocumentRow
+            key={invoice.id}
+            index={i}
+            title={invoice.description || "Invoice"}
+            badge={badge}
+            number={invoice.number}
+            date={day(invoice.created)}
+            amount={formatMoney(invoice.total, invoice.currency)}
+            links={<DocumentLinks name={`invoice ${invoice.number || invoice.id}`} pdf={invoice.pdf} url={invoice.url} />}
+        />
+    );
 
     return (
         <Panel
             label="BILLING"
             title="Invoices"
-            description="Invoices and credit notes for your Pro plan, issued by Stripe. Billing details sets the name, address and VAT ID printed on them."
+            description="Invoices for your plan, a monthly document for the platform fees you paid, and credit notes for refunds, issued by Stripe. Company name and tax ID are optional: without them, documents show your name and address only."
             className="qs-rise"
             style={{ "--i": index }}
             actions={
@@ -123,25 +138,31 @@ export default function BillingPanel({ index = 1 }) {
                         <Skeleton className="h-[74px] w-full rounded-xl" />
                         <Skeleton className="h-[74px] w-full rounded-xl" />
                     </div>
-                ) : invoices.length === 0 && creditNotes.length === 0 ? (
-                    <EmptyState icon={faFileInvoice} title="No invoices yet" text="Each Pro payment gets an invoice here, with a PDF for your records." />
+                ) : all.length === 0 && creditNotes.length === 0 ? (
+                    <EmptyState icon={faFileInvoice} title="No invoices yet" text="Plan payments and the monthly platform fee documents show up here, each with a PDF for your records." />
                 ) : (
                     <div className="flex flex-col gap-5">
                         {invoices.length > 0 && (
-                            <ul className="grid gap-2" aria-label="Invoices">
-                                {invoices.map((invoice, i) => (
-                                    <DocumentRow
-                                        key={invoice.id}
-                                        index={i}
-                                        title={invoice.description || "Invoice"}
-                                        badge={<Badge tone={TONE[invoice.status] ?? "free"}>{invoice.statusLabel}</Badge>}
-                                        number={invoice.number}
-                                        date={day(invoice.created)}
-                                        amount={formatMoney(invoice.total, invoice.currency)}
-                                        links={<DocumentLinks name={`invoice ${invoice.number || invoice.id}`} pdf={invoice.pdf} url={invoice.url} />}
-                                    />
-                                ))}
+                            <ul className="grid gap-2" aria-label="Plan invoices">
+                                {invoices.map((invoice, i) => invoiceRow(invoice, i, <Badge tone={TONE[invoice.status] ?? "free"}>{invoice.statusLabel}</Badge>))}
                             </ul>
+                        )}
+                        {feeDocuments.length > 0 && (
+                            <div>
+                                <p className={labelClass}>PLATFORM FEES</p>
+                                <ul className="mt-3 grid gap-2" aria-label="Platform fee documents">
+                                    {feeDocuments.map((invoice, i) =>
+                                        invoiceRow(
+                                            invoice,
+                                            invoices.length + i,
+                                            <>
+                                                <Badge tone="free">Fees</Badge>
+                                                <Badge tone={TONE[invoice.status] ?? "free"}>{invoice.statusLabel}</Badge>
+                                            </>
+                                        )
+                                    )}
+                                </ul>
+                            </div>
                         )}
                         {creditNotes.length > 0 && (
                             <div>
@@ -150,7 +171,7 @@ export default function BillingPanel({ index = 1 }) {
                                     {creditNotes.map((note, i) => (
                                         <DocumentRow
                                             key={note.id}
-                                            index={invoices.length + i}
+                                            index={all.length + i}
                                             title={note.invoice ? `Credit note for ${note.invoice}` : "Credit note"}
                                             badge={<Badge tone="info">Refund</Badge>}
                                             number={note.number}

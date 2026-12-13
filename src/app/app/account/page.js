@@ -16,6 +16,7 @@ import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, da
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
 import { createdCredential, keyScope, maskSecret, maskedKey } from "@/lib/credential-view";
 import { copyText } from "@/lib/clipboard";
+import { feePercentForUser, formatPercent, isPaidPlan, planFromKey, planName } from "@/lib/plans";
 
 const DOT = {
     connected: "bg-emerald-400",
@@ -93,7 +94,13 @@ export default function Account() {
             .then((res) => res.json())
             .then((data) => {
                 if (data.error || !data.account_type || !data.user_id) throw new Error("stats");
-                setProfile({ accountType: data.account_type, userId: data.user_id, shops: data.stats?.shops ?? 0 });
+                const plan = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
+                setProfile({
+                    plan,
+                    feePercent: data.fee_percent != null && Number.isFinite(Number(data.fee_percent)) ? Number(data.fee_percent) : feePercentForUser(plan),
+                    userId: data.user_id,
+                    shops: data.stats?.shops ?? 0,
+                });
             })
             .catch(() => setProfileFailed(true));
     }, []);
@@ -127,11 +134,14 @@ export default function Account() {
 
     useEffect(() => {
         const url = new URL(window.location.href);
-        if (url.searchParams.get("pro") === "1") {
-            toast("Checkout complete", "Your Pro plan will activate after payment is confirmed.", { type: "success" });
-            url.searchParams.delete("pro");
-            window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-        }
+        const checkout = planFromKey(url.searchParams.get("checkout"));
+        const switched = planFromKey(url.searchParams.get("switched"));
+        if (!checkout && !switched) return;
+        if (checkout) toast("Checkout complete", `Your ${planName(checkout)} plan will activate after payment is confirmed.`, { type: "success" });
+        else toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
+        url.searchParams.delete("checkout");
+        url.searchParams.delete("switched");
+        window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }, [toast]);
 
     const addCredential = async () => {
@@ -204,7 +214,8 @@ export default function Account() {
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-    const isPro = profile?.accountType === "premium";
+    const isPro = profile ? isPaidPlan(profile.plan) : false;
+    const feeText = profile?.feePercent == null ? null : profile.feePercent === 0 ? "No platform fee" : `${formatPercent(profile.feePercent)} per sale`;
     const connection = pluginConnection(credentials);
 
     return (
@@ -236,7 +247,7 @@ export default function Account() {
                         actions={
                             profile && (
                                 <Link href="/app/account/change-plan" className={isPro ? secondaryButton : primaryButton}>
-                                    {isPro ? "Manage plan" : "Upgrade to Pro"}
+                                    {isPro ? "Manage plan" : "See plans"}
                                     <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
                                 </Link>
                             )
@@ -246,16 +257,16 @@ export default function Account() {
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                                 <span className="flex items-center gap-2 text-xl font-bold text-white">
                                     <FontAwesomeIcon icon={faGem} className={`text-sm ${isPro ? "text-purple-400" : "text-white/30"}`} aria-hidden="true" />
-                                    {isPro ? "Pro" : "Basic"}
+                                    {planName(profile.plan)}
                                 </span>
-                                <Badge tone={isPro ? "pro" : "free"}>{isPro ? "No platform fee" : "Free plan"}</Badge>
+                                {feeText && <Badge tone={isPro ? "pro" : "free"}>{feeText}</Badge>}
                             </div>
                         ) : (
                             <Skeleton className="mt-3 h-6 w-32" />
                         )}
                         {planNotice && (
                             <p className="qs-fade mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
-                                Your Pro plan is set to cancel. It stays active until {planNotice}.
+                                Your {profile ? planName(profile.plan) : "paid"} plan is set to cancel. It stays active until {planNotice}.
                             </p>
                         )}
                     </Panel>
