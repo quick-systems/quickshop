@@ -9,6 +9,7 @@ import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
+import { domainConnectConfig } from "@/lib/domain-connect";
 
 const FEE = `${PLATFORM_FEE_PERCENT}%`;
 const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
@@ -18,6 +19,7 @@ const MAX_USES = MAX_USAGE_LIMIT.toLocaleString("en-US");
 const PROXY_HOST = proxyHost();
 const DOMAINS = customDomainsEnabled();
 const DOMAINS_ON_BASIC = customDomainPlans().includes("BASIC");
+const DOMAIN_CONNECT = DOMAINS && Boolean(domainConnectConfig());
 const CURRENCY_ROWS = CURRENCIES.map((currency) => {
   const { min, max } = productPriceLimits(currency.code);
   return [
@@ -38,8 +40,11 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Open the shop's Settings, find Custom domain, enter the domain and click Add domain.",
-        "Sign in where you manage DNS for that domain (your registrar, Cloudflare, OVH and so on) and create the records the dashboard shows, exactly as shown.",
+        "Open the shop's Settings, find Custom domain, enter the domain and click Add domain. The dashboard shows where the DNS for that domain is managed, for example Cloudflare.",
+        DOMAIN_CONNECT
+          ? "If it offers Connect with Cloudflare, click it, sign in to Cloudflare if asked and approve the change. Cloudflare adds both records set to DNS only and sends you back to Settings, which checks DNS on its own. Otherwise, or if you prefer, click Add records by hand."
+          : "Sign in where you manage DNS for that domain (your registrar, Cloudflare, OVH and so on).",
+        `${DOMAIN_CONNECT ? "To add the records by hand, create" : "Create"} each one exactly as the dashboard's table shows: type, name, value and, on Cloudflare, Proxy status set to DNS only.`,
         "Wait a few minutes, then click Check DNS. When both checks pass the domain shows Live.",
         "Open the domain. The first visit can take a few seconds while its HTTPS certificate is issued.",
       ],
@@ -47,20 +52,21 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "The records" },
     {
       type: "table",
-      columns: ["Your domain", "Record", "Value"],
+      columns: ["Your domain", "Record", "Value", "Proxy"],
       rows: [
-        ["A subdomain, like shop.example.com", "CNAME named shop", PROXY_HOST],
-        ["A root domain, like example.com", "A record named @", "The IP address shown in the dashboard"],
-        ["Either", "TXT named _quickshop.shop (or _quickshop for a root domain)", "quickshop-verify= and the code shown in the dashboard"],
+        ["A subdomain, like shop.example.com", "CNAME named shop", PROXY_HOST, "DNS only"],
+        ["A root domain, like example.com", "A record named @", "The IP address shown in the dashboard", "DNS only"],
+        ["Either", "TXT named _quickshop.shop (or _quickshop for a root domain)", "quickshop-verify= and the code shown in the dashboard", "Not proxied"],
       ],
     },
-    { type: "p", text: "The TXT record proves the domain is yours and ties it to this shop, so nobody else can connect it. Keep it in place. Some DNS providers want the full name, like _quickshop.shop.example.com, others only the part before your domain; the dashboard shows both." },
+    { type: "p", text: "The TXT record proves the domain is yours and ties it to this shop, so nobody else can connect it. Keep it in place. Names are relative to your domain, the way most DNS providers want them: shop, @ or _quickshop.shop. If yours asks for the full name, like _quickshop.shop.example.com, use the grey one the dashboard shows under each name." },
+    { type: "note", text: "On Cloudflare, the CNAME or A record must be DNS only (grey cloud), never Proxied (orange cloud). The orange cloud hides quickshop's address, so Check DNS fails and your domain cannot get its HTTPS certificate. The dashboard says DNS only next to every record that has a proxy switch." },
     { type: "note", text: `A subdomain is the easiest. A root domain cannot have a CNAME at most providers, so it uses an A record. ALIAS, ANAME or CNAME flattening at the root, pointed at ${PROXY_HOST}, works too.` },
     { type: "heading", text: "How long it takes" },
     { type: "p", text: "Most providers publish new records within minutes, some take a few hours, and in rare cases it takes up to 48 hours. Check DNS looks the records up fresh every time, so click it again later if it does not pass yet. A changed record can stay cached for as long as its old TTL, so a TTL of 300 seconds while you set up helps." },
     { type: "heading", text: "Plans and team" },
     { type: "p", text: DOMAINS_ON_BASIC ? "Custom domains work on every plan." : "Custom domains are part of Pro. If the shop owner goes back to Basic, the domain stops opening the store but stays saved, and it works again as soon as the owner is on Pro." },
-    { type: "p", text: "Only the shop owner can add, check or remove the domain. Signing in, the dashboard and the legal pages always open on quickshop itself." },
+    { type: "p", text: "Only the shop owner can add, connect, check or remove the domain. Signing in, the dashboard and the legal pages always open on quickshop itself." },
     { type: "heading", text: "Remove a domain" },
     { type: "p", text: "Click Remove in Settings. The store stops loading on that domain right away; then delete the records at your DNS provider." },
     { type: "heading", text: "Troubleshooting" },
@@ -68,10 +74,12 @@ const CUSTOM_DOMAIN = {
       type: "table",
       columns: ["What you see", "Fix"],
       rows: [
-        ["No CNAME record found / No A record found", "The record is missing or not published yet. Check its name and wait a few minutes."],
-        ["... points to ..., not quickshop", "The record points somewhere else. On Cloudflare, set it to DNS only (grey cloud): the orange cloud proxy hides our address and blocks the certificate."],
-        ["Remove the AAAA (IPv6) record", "An IPv6 record points elsewhere, so some visitors would miss your store. Delete it."],
-        ["The TXT record has a different value", "Copy the value from the dashboard again, without quotes or spaces."],
+        ["Not pointing to quickshop yet: No CNAME record / No A record", "The record is missing or not published yet. Check its name and wait a few minutes."],
+        ["Proxied by Cloudflare", "The record is set to Proxied (orange cloud). In Cloudflare, edit it and set Proxy status to DNS only (grey cloud)."],
+        ["Points somewhere else", "The CNAME or A record has another value. Change it to the value the dashboard shows."],
+        ["Another record is in the way", "An extra A record, or an AAAA (IPv6) record, points elsewhere, so some visitors would miss your store. Delete the one the message names."],
+        ["Ownership TXT not found yet", "Create the TXT record with the name and value from the dashboard, then wait a few minutes."],
+        ["Ownership TXT has another value", "Copy the value from the dashboard again, without quotes or spaces."],
         ["This domain is connected to another quickshop store", "Someone added it first. If it is yours, add the TXT record shown, wait a few minutes and add the domain again: it moves to your shop."],
         ["Root domains are not available yet", "Use a subdomain, like shop.example.com."],
         ["A certificate or privacy warning in the browser", "Wait a minute and reload; the certificate is issued on the first visit. If it stays, click Check DNS: the domain must show Live."],

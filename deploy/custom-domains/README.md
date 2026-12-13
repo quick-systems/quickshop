@@ -77,6 +77,9 @@ Redeploy). Environment changes only reach new deployments. Until
 Custom domain section, the docs do not mention it, the ask endpoint answers 404
 and the `X-QS-*` headers are ignored.
 
+One-click setup for sellers on Cloudflare (Domain Connect) has its own key and
+onboarding steps in [`../domain-connect/README.md`](../domain-connect/README.md).
+
 ## 4. Install on the server
 
 ```bash

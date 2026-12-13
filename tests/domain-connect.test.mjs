@@ -344,3 +344,13 @@ test('the connect endpoint hands the owner a signed URL that returns to the shop
   assert.equal((await route({ template: 404 })).status, 409, 'not offered until Cloudflare onboards the template');
   assert.equal((await route({ domain: null })).status, 400);
 });
+
+test('the docs explain the Connect with Cloudflare flow only once a signing key is configured', async () => {
+  const base = { CUSTOM_DOMAIN_PROXY_SECRET: 'x'.repeat(40) };
+  const without = JSON.stringify((await load('content/docs.js', { env: base })).DOCS.find((article) => article.slug === 'custom-domain'));
+  assert.doesNotMatch(without, /Connect with Cloudflare/);
+  assert.match(without, /DNS only \(grey cloud\)/);
+  const withKey = JSON.stringify((await load('content/docs.js', { env: { ...base, ...KEY_ENV } })).DOCS.find((article) => article.slug === 'custom-domain'));
+  assert.match(withKey, /Connect with Cloudflare/);
+  assert.match(withKey, /Add records by hand/);
+});
