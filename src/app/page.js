@@ -11,8 +11,11 @@ import "./homepage.css";
 
 import HowItWorks from "@/components/HowItWorks";
 import Footer from "@/components/Footer";
-import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
+import { PLATFORM_FEE_PERCENT } from "@/lib/config";
+import { planCards, priceParts } from "@/lib/plan-view";
+import { formatPercent, planCatalog } from "@/lib/plans";
 import CountUp from "@/components/CountUp";
+import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
 import { Badge, primaryButton, secondaryButton, textLink } from "@/components/dash/ui";
 
 const fontClasses = [
@@ -35,7 +38,7 @@ const FEATURES = [
     icon: faTags,
     side: "card-right",
     title: "Your money, your account",
-    text: `Payments land in your own Stripe account, not ours. No setup cost, no monthly fee, just ${PLATFORM_FEE_PERCENT}% per sale plus Stripe's fees.`,
+    text: `Payments land in your own Stripe account, not ours. The Free plan has no setup cost and no monthly fee, just ${formatPercent(PLATFORM_FEE_PERCENT)} per sale plus Stripe's fees.`,
     href: "#pricing",
     cta: "See pricing",
   },
@@ -57,50 +60,17 @@ const FEATURES = [
   },
 ];
 
-const PLANS = [
-  {
-    side: "card-left",
-    name: "Basic",
-    price: "$0",
-    period: "per month",
-    blurb: `Everything you need to open your first shop. ${PLATFORM_FEE_PERCENT}% per sale plus Stripe's fees.`,
-    cta: "Start for free",
-    href: "/app/new",
-    primary: false,
-    features: [
-      { label: "No platform fees", on: false },
-      { label: "Unlimited items", on: true },
-      { label: "Fast & secure checkout", on: true },
-      { label: "Up to 10 stores", on: true },
-      { label: "Exclusive shop themes", on: false },
-      { label: `${ANALYTICS_DAYS.BASIC} days of sales history`, on: true },
-      { label: "Early access to new features", on: false },
-      { label: "24/7 customer support", on: false },
-    ],
-  },
-  {
-    side: "card-right",
-    name: "Pro",
-    price: "$4.99",
-    period: "per month",
-    blurb: `Keep every sale: 0% platform fees, unlimited stores and exclusive themes. Only Stripe's fees apply.`,
-    cta: "Go Pro",
-    href: "/app/new",
-    primary: true,
-    features: [
-      { label: "No platform fees", on: true },
-      { label: "Unlimited items", on: true },
-      { label: "Fast & secure checkout", on: true },
-      { label: "Unlimited stores", on: true },
-      { label: "Exclusive shop themes", on: true },
-      { label: `${ANALYTICS_DAYS.PRO} days of sales history`, on: true },
-      { label: "Early access to new features", on: true },
-      { label: "24/7 customer support", on: true },
-    ],
-  },
-];
+const PLAN_CTA = {
+  BASIC: { label: "Start for free", href: "/app/new" },
+  PRO: { label: "Go Pro", href: "/app/account/change-plan" },
+  NETWORK: { label: "Go Network", href: "/app/account/change-plan" },
+};
+
+const CATALOG = planCatalog();
 
 export default function Home() {
+  const [currency, setCurrency] = usePlanCurrency();
+  const plans = planCards(currency, CATALOG);
   const [fontCycle, setFontCycle] = useState({ index: 0, prev: null });
   const [enableFontChange, setEnableFontChange] = useState(false);
 
@@ -257,63 +227,66 @@ export default function Home() {
       <HowItWorks />
 
       <div className="bg-black flex flex-col items-center justify-center min-h-screen scroll-mt-28 px-6 py-24" id="pricing">
-        <div className="w-full max-w-4xl">
+        <div className="w-full max-w-6xl">
           <div className="features-title text-center">
             <p className="font-mono text-xs tracking-[0.3em] text-purple-500">PRICING</p>
-            <h2 className="mt-4 text-4xl md:text-5xl font-black text-white">Start free. Go Pro for 0% fees.</h2>
+            <h2 className="mt-4 text-4xl md:text-5xl font-black text-white">Start free. Upgrade when you grow.</h2>
             <p className="mx-auto mt-4 max-w-xl text-lg font-medium text-white/50">
-              No card needed to open a shop. You get paid into your own Stripe account. Basic takes {PLATFORM_FEE_PERCENT}% per sale, Pro takes nothing.
+              No card needed to open a shop. You get paid into your own Stripe account. Free takes {formatPercent(CATALOG.BASIC.feePercent)} per sale, Pro {formatPercent(CATALOG.PRO.feePercent)} and Network {formatPercent(CATALOG.NETWORK.feePercent)}.
             </p>
+            <PlanCurrencySwitch value={currency} onChange={setCurrency} className="mt-8" />
           </div>
-          <div className="mt-14 grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {PLANS.map((plan) => (
-              <div
-                key={plan.name}
-                className={`${plan.side} lift flex flex-col rounded-2xl border bg-[#0d0d0f] p-5 text-left sm:p-8 ${
-                  plan.primary ? "border-purple-500/40 hover:border-purple-500" : "border-white/10 hover:border-purple-500/40"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                  {plan.primary && <Badge tone="pro">Most popular</Badge>}
-                </div>
-                <div className="mt-6 flex items-baseline gap-2">
-                  <div className="text-4xl font-black text-white">
-                    {plan.price.startsWith("$") ? (
-                      <>
-                        $<CountUp value={Number(plan.price.slice(1))} decimals={plan.price.includes(".") ? 2 : 0} />
-                      </>
-                    ) : (
-                      plan.price
-                    )}
+          <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {plans.map((plan) => {
+              const primary = plan.id === "PRO";
+              const price = priceParts(plan.amount, plan.currency);
+              return (
+                <div
+                  key={plan.id}
+                  className={`lift flex flex-col rounded-2xl border bg-[#0d0d0f] p-5 text-left sm:p-8 ${
+                    primary ? "border-purple-500/40 hover:border-purple-500" : "border-white/10 hover:border-purple-500/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+                    {primary && <Badge tone="pro">Most popular</Badge>}
                   </div>
-                  <div className="text-sm font-medium text-white/40">{plan.period}</div>
+                  <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
+                    <div className="text-4xl font-black tabular-nums text-white">
+                      {price.prefix}
+                      <CountUp value={price.value} decimals={price.decimals} suffix={price.suffix} />
+                    </div>
+                    <div className="text-sm font-medium text-white/40">{plan.period}</div>
+                  </div>
+                  <p className="mt-3 text-base font-medium text-white/50">{plan.blurb}</p>
+                  <ul className="mt-8 flex flex-col gap-3">
+                    {plan.features.map((f) => (
+                      <li
+                        key={f.label}
+                        className={`flex items-center gap-3 text-base font-medium ${f.on ? "text-white/80" : "text-white/25"}`}
+                      >
+                        <FontAwesomeIcon
+                          icon={f.on ? faCheck : faXmark}
+                          className={`w-3.5 shrink-0 text-sm ${f.on ? "text-purple-500" : "text-white/25"}`}
+                          aria-hidden="true"
+                        />
+                        {f.label}
+                        {!f.on && <span className="sr-only">(not included)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-auto pt-10">
+                    <Link href={PLAN_CTA[plan.id].href} className={`${primary ? primaryButton : secondaryButton} qs-press w-full py-3`}>
+                      {PLAN_CTA[plan.id].label}
+                    </Link>
+                  </div>
                 </div>
-                <p className="mt-3 text-base font-medium text-white/50">{plan.blurb}</p>
-                <ul className="mt-8 flex flex-col gap-3">
-                  {plan.features.map((f) => (
-                    <li
-                      key={f.label}
-                      className={`flex items-center gap-3 text-base font-medium ${f.on ? "text-white/80" : "text-white/25"}`}
-                    >
-                      <FontAwesomeIcon
-                        icon={f.on ? faCheck : faXmark}
-                        className={`text-sm ${f.on ? "text-purple-500" : "text-white/25"}`}
-                        aria-hidden="true"
-                      />
-                      {f.label}
-                      {!f.on && <span className="sr-only">(not included)</span>}
-                    </li>
-                  ))}
-                </ul>
-                <div className="mt-auto pt-10">
-                  <Link href={plan.href} className={`${plan.primary ? primaryButton : secondaryButton} qs-press w-full py-3`}>
-                    {plan.cta}
-                  </Link>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
+          <p className="mt-6 text-center text-sm font-medium text-white/40">
+            Stripe&apos;s own processing fees apply on every plan. Paid plans renew monthly and can be switched or cancelled at any time.
+          </p>
         </div>
       </div>
 
