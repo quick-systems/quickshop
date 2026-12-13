@@ -20,6 +20,7 @@ import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 import { orderActions } from "@/lib/product-commands";
 import { newOrderId } from "@/lib/orders";
 import { customDomainHome } from "@/lib/custom-domain-server";
+import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 
 export const dynamic = "force-dynamic";
 
@@ -238,6 +239,7 @@ export async function POST(request, { params }) {
   }
 
   const feePercent = feePercentForUser(shop.owner.accountType);
+  const invoices = await buyerInvoicesFor(getStripe(), seller);
 
   const reserved = await reserveCode();
   if (!reserved.ok) return refused(reserved);
@@ -254,6 +256,7 @@ export async function POST(request, { params }) {
         payment_intent_data: {
           application_fee_amount: Math.round((totalAmount * feePercent) / 100),
         },
+        ...buyerInvoiceParams(invoices, { shop_id: shopId }),
         metadata: {
           shop_id: shopId,
           nickname,

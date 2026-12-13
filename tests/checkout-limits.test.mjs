@@ -48,18 +48,21 @@ function checkoutPrisma({ currency, price, locale = 'en' }) {
   };
 }
 
-async function checkout({ currency, price, quantity = 1, locale, stripeError = null }) {
+async function checkout({ currency, price, quantity = 1, locale, stripeError = null, invoices = undefined }) {
   const sessions = [];
   const route = await load('app/api/storefront/[id]/checkout/route.js', { mocks: {
     '@/lib/prisma': { prisma: checkoutPrisma({ currency, price, locale }) },
     '@/lib/stripe': {
       isStripeConfigured: () => true,
       getBaseUrl: () => 'http://localhost',
-      getStripe: () => ({ checkout: { sessions: { create: async (params) => {
-        if (stripeError) throw stripeError;
-        sessions.push(params);
-        return { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' };
-      } } } }),
+      getStripe: () => ({
+        checkout: { sessions: { create: async (params) => {
+          if (stripeError) throw stripeError;
+          sessions.push(params);
+          return { id: 'cs_1', url: 'https://checkout.stripe.test/cs_1' };
+        } } },
+        ...(invoices === undefined ? {} : { accounts: { retrieve: async (id) => ({ id, metadata: invoices ? { quicksystems_buyer_invoices: 'on' } : {} }) } }),
+      }),
     },
     '@/lib/stripe-accounts': { findAccountForUser: async () => 'acct_1' },
   } });
@@ -248,4 +251,19 @@ test('SMTP_PORT has one default, 465, in the code and in .env.example', async ()
   const example = await source('.env.example');
   assert.match(mail, /Number\(process\.env\.SMTP_PORT \?\? 465\)/);
   assert.match(example, /^SMTP_PORT=465$/m);
+});
+
+test('a seller who turned on buyer invoices gets a Stripe invoice, billing address and VAT ID on every checkout, others keep the plain checkout', async () => {
+  const on = await checkout({ currency: 'PLN', price: 20, invoices: true });
+  assert.equal(on.status, 200);
+  assert.deepEqual(JSON.parse(JSON.stringify(on.sessions[0].invoice_creation)), { enabled: true, invoice_data: { metadata: { shop_id: 'shop_1' } } });
+  assert.deepEqual(JSON.parse(JSON.stringify(on.sessions[0].tax_id_collection)), { enabled: true });
+  assert.equal(on.sessions[0].billing_address_collection, 'required');
+  assert.equal(on.sessions[0].payment_intent_data.application_fee_amount, 100);
+
+  for (const invoices of [false, undefined]) {
+    const off = await checkout({ currency: 'PLN', price: 20, invoices });
+    assert.equal(off.status, 200);
+    for (const key of ['invoice_creation', 'tax_id_collection', 'billing_address_collection']) assert.equal(off.sessions[0][key], undefined, key);
+  }
 });
