@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
+import { isPaidPlan, planName } from "@/lib/plans";
 import { Badge, PageHeader, StatCard, labelClass, panelClass, secondaryButton } from "@/components/dash/ui";
 
 const Card = ({ label, value, sub, accent = false }) => <StatCard label={label} value={accent ? <span className="text-purple-300">{value}</span> : value} hint={sub} />;
@@ -100,28 +101,24 @@ export default function AdminPanel({ stats }) {
 
       <Section
         title="Subscription income"
-        note="Pro is billed in USD, so this is the one figure that sums platform-wide"
+        note="An estimate at PLN list prices. Plans are billed in PLN, EUR or USD, so Stripe has the exact figures"
       >
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <Card
-            label="MRR"
-            value={`$${subscriptions.mrr.toFixed(2)}`}
-            sub={`${subscriptions.proCount} x $${subscriptions.pricePerMonth}/mo`}
+            label="MRR, ESTIMATE"
+            value={formatMoney(subscriptions.mrrEstimatePln, "PLN")}
+            sub={`${subscriptions.proCount} x ${subscriptions.pricesPln.pro} + ${subscriptions.networkCount} x ${subscriptions.pricesPln.network} PLN`}
             accent
           />
           <Card label="PRO ACCOUNTS" value={subscriptions.proCount} />
+          <Card label="NETWORK ACCOUNTS" value={subscriptions.networkCount} />
           <Card
-            label="ANNUALISED"
-            value={`$${(subscriptions.mrr * 12).toFixed(0)}`}
-            sub="MRR x 12, at today's count"
-          />
-          <Card
-            label="PRO WITHOUT SUB ID"
+            label="PAID WITHOUT SUB ID"
             value={subscriptions.withoutSubscriptionId}
             sub={
               subscriptions.withoutSubscriptionId
                 ? "Comped, or a webhook was missed"
-                : "All Pro accounts traced to Stripe"
+                : "All paid accounts traced to Stripe"
             }
           />
         </div>
@@ -209,7 +206,7 @@ export default function AdminPanel({ stats }) {
                       <span className="ml-2 text-xs text-white/40">{seller.email}</span>
                     </td>
                     <td className="px-5 py-3">
-                      <Badge tone={seller.accountType === "PRO" ? "pro" : "free"}>{seller.accountType}</Badge>
+                      <Badge tone={isPaidPlan(seller.accountType) ? "pro" : "free"}>{planName(seller.accountType)}</Badge>
                     </td>
                     <td className="px-5 py-3 text-white/60">{seller.count}</td>
                     <td className="px-5 py-3 text-white/60">
@@ -228,7 +225,7 @@ export default function AdminPanel({ stats }) {
       <Section title="Accounts">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-6">
           <Card label="TOTAL" value={users.total} />
-          <Card label="PRO" value={users.pro} accent />
+          <Card label="PAID" value={users.pro + users.network} sub={`${users.pro} Pro, ${users.network} Network`} accent />
           <Card label="FREE" value={users.basic} />
           <Card
             label="STRIPE READY"
@@ -326,7 +323,7 @@ export default function AdminPanel({ stats }) {
                   <td className="px-5 py-3 text-white">{user.name || "Unnamed"}</td>
                   <td className="px-5 py-3 text-xs text-white/40">{user.email}</td>
                   <td className="px-5 py-3">
-                    <Badge tone={user.accountType === "PRO" ? "pro" : "free"}>{user.accountType}</Badge>
+                    <Badge tone={isPaidPlan(user.accountType) ? "pro" : "free"}>{planName(user.accountType)}</Badge>
                   </td>
                 </tr>
               ))}
