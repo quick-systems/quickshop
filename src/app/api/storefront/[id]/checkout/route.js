@@ -21,6 +21,7 @@ import { orderActions } from "@/lib/product-commands";
 import { newOrderId } from "@/lib/orders";
 import { customDomainHome } from "@/lib/custom-domain-server";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
+import { checkoutPaymentMethodParams } from "@/lib/payment-methods";
 
 export const dynamic = "force-dynamic";
 
@@ -252,6 +253,7 @@ export async function POST(request, { params }) {
         locale: stripeLocale(locale),
         expires_at: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
         line_items: lineItems,
+        ...checkoutPaymentMethodParams(),
         ...(discount?.usageLimit != null ? { excluded_payment_method_types: DELAYED_PAYMENT_METHODS } : {}),
         payment_intent_data: {
           application_fee_amount: Math.round((totalAmount * feePercent) / 100),
