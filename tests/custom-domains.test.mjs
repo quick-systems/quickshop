@@ -45,19 +45,19 @@ test('hostnames are normalised and anything that is not a public domain is refus
 });
 
 test('apex domains get A records, subdomains a CNAME, and both an ownership TXT', async () => {
-  const { dnsRecords, isApexDomain } = await load('lib/custom-domain.js');
+  const { dnsRecords, isApexDomain } = await load('lib/custom-domain-zone.js');
   assert.equal(isApexDomain('example.com'), true);
   assert.equal(isApexDomain('example.co.uk'), true);
   assert.equal(isApexDomain('sklep.com.pl'), true);
   assert.equal(isApexDomain('shop.example.com'), false);
   assert.deepEqual(plain(dnsRecords('shop.example.com', { host: 'domains.quickshop.kotelek.dev', ips: ['198.51.100.10'], token: 'abc' })), [
-    { type: 'CNAME', name: 'shop', host: 'shop.example.com', value: 'domains.quickshop.kotelek.dev' },
-    { type: 'TXT', name: '_quickshop.shop', host: '_quickshop.shop.example.com', value: 'quickshop-verify=abc' },
+    { type: 'CNAME', name: 'shop', host: 'shop.example.com', value: 'domains.quickshop.kotelek.dev', proxiable: true },
+    { type: 'TXT', name: '_quickshop.shop', host: '_quickshop.shop.example.com', value: 'quickshop-verify=abc', proxiable: false },
   ]);
   assert.deepEqual(plain(dnsRecords('example.com', { host: 'domains.quickshop.kotelek.dev', ips: ['198.51.100.10', '2001:db8::10'], token: 'abc' })), [
-    { type: 'A', name: '@', host: 'example.com', value: '198.51.100.10' },
-    { type: 'AAAA', name: '@', host: 'example.com', value: '2001:db8::10' },
-    { type: 'TXT', name: '_quickshop', host: '_quickshop.example.com', value: 'quickshop-verify=abc' },
+    { type: 'A', name: '@', host: 'example.com', value: '198.51.100.10', proxiable: true },
+    { type: 'AAAA', name: '@', host: 'example.com', value: '2001:db8::10', proxiable: true },
+    { type: 'TXT', name: '_quickshop', host: '_quickshop.example.com', value: 'quickshop-verify=abc', proxiable: false },
   ]);
 });
 
@@ -369,8 +369,11 @@ test('the ownership token is per shop and per domain', async () => {
   assert.notEqual(domainToken('shop_a', DOMAIN), domainToken('shop_a', 'example.com'));
 });
 
-function domainApi({ shops, user = 'user_1', ownership = [], check = { ok: true, routing: { ok: true }, ownership: { ok: true } }, env = ENV }) {
+const CLOUDFLARE_HOST = { provider: { id: 'cloudflare', name: 'Cloudflare', proxy: true }, nameservers: ['javon.ns.cloudflare.com', 'teresa.ns.cloudflare.com'], failed: false };
+
+function domainApi({ shops, user = 'user_1', ownership = [], check = { ok: true, routing: { ok: true }, ownership: { ok: true } }, env = ENV, host = CLOUDFLARE_HOST }) {
   const writes = [];
+  const checks = [];
   const prisma = {
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
     $transaction: async (fn) => fn(prisma),
@@ -407,10 +410,15 @@ function domainApi({ shops, user = 'user_1', ownership = [], check = { ok: true,
       '@/lib/custom-domain-dns': {
         proxyAddresses: async ({ ips }) => ips,
         ownershipValues: async () => ({ failed: false, values: ownership }),
-        checkDomainDns: async () => check,
+        checkDomainDns: async (domain, options) => {
+          checks.push(options);
+          return check;
+        },
+        dnsHost: async () => host,
+        publicResolver: () => ({}),
       },
     },
-  }).then((route) => ({ route, writes }));
+  }).then((route) => ({ route, writes, checks }));
 }
 
 const ownedShop = (patch = {}) => ({ id: 'shop_mine', ownerId: 'user_1', customDomain: null, customDomainVerifiedAt: null, owner: { accountType: 'PRO' }, ...patch });
@@ -422,12 +430,19 @@ const call = async (route, method, body) => {
 
 test('the dashboard API validates, gates on Pro and the owner, and lists the exact records', async () => {
   const shops = [ownedShop()];
-  const { route, writes } = await domainApi({ shops });
+  const { route, writes, checks } = await domainApi({ shops });
   const added = await call(route, 'PUT', { domain: 'Shop.Example.com' });
   assert.equal(added.status, 200);
   assert.equal(added.body.domain.name, DOMAIN);
   assert.equal(added.body.domain.verified, false);
   assert.deepEqual(added.body.domain.records.map((r) => r.type), ['CNAME', 'TXT']);
+  assert.deepEqual(added.body.domain.dns, {
+    zone: 'example.com',
+    host: 'shop',
+    provider: { id: 'cloudflare', name: 'Cloudflare', proxy: true },
+    nameservers: ['javon.ns.cloudflare.com', 'teresa.ns.cloudflare.com'],
+    connect: null,
+  });
   assert.deepEqual(writes, [{ id: 'shop_mine', customDomain: DOMAIN, customDomainVerifiedAt: null }]);
 
   assert.equal((await call(route, 'PUT', { domain: '10.0.0.1' })).status, 400);
@@ -436,6 +451,7 @@ test('the dashboard API validates, gates on Pro and the owner, and lists the exa
   const checked = await call(route, 'POST');
   assert.equal(checked.body.domain.verified, true);
   assert.equal(checked.body.domain.live, true);
+  assert.equal(checks[0].cloudflare, true, 'the check knows the zone is on Cloudflare');
 
   const basic = await domainApi({ shops: [ownedShop({ owner: { accountType: 'BASIC' } })] });
   assert.equal((await call(basic.route, 'PUT', { domain: DOMAIN })).status, 403);

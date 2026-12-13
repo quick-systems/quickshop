@@ -12,34 +12,6 @@ const RESERVED_TLDS = new Set([
 ]);
 const RESERVED_SUFFIXES = ["vercel.app", "vercel.com", "now.sh"];
 
-const SECOND_LEVEL = new Set([
-  "co.uk", "org.uk", "me.uk", "ltd.uk", "plc.uk", "net.uk", "ac.uk", "gov.uk", "sch.uk",
-  "com.au", "net.au", "org.au", "edu.au", "id.au", "asn.au",
-  "co.nz", "net.nz", "org.nz",
-  "co.jp", "ne.jp", "or.jp", "ac.jp", "go.jp",
-  "com.br", "net.br", "org.br",
-  "com.pl", "net.pl", "org.pl", "info.pl", "biz.pl", "edu.pl", "gov.pl", "waw.pl", "krakow.pl", "wroclaw.pl", "gda.pl", "poznan.pl", "lodz.pl",
-  "com.tr", "net.tr", "org.tr",
-  "co.za", "org.za", "net.za",
-  "com.mx", "org.mx", "net.mx",
-  "com.ar", "com.co", "com.pe", "com.uy", "com.ec", "com.ve",
-  "com.cn", "net.cn", "org.cn", "com.hk", "com.tw", "com.sg", "com.my", "com.ph", "com.vn", "com.pk",
-  "co.in", "net.in", "org.in", "firm.in", "gen.in",
-  "co.kr", "or.kr", "co.id", "co.th", "in.th", "co.il",
-  "com.ua", "org.ua", "net.ua", "com.ru", "com.es", "com.pt", "co.at", "or.at", "com.gr", "com.cy",
-  "com.sa", "com.eg", "com.ng", "co.ke",
-]);
-
-export function registrableDomain(domain) {
-  const labels = String(domain).split(".");
-  const size = SECOND_LEVEL.has(labels.slice(-2).join(".")) ? 3 : 2;
-  return labels.slice(-size).join(".");
-}
-
-export function isApexDomain(domain) {
-  return registrableDomain(domain) === domain;
-}
-
 function isReserved(domain, blocked) {
   const labels = domain.split(".");
   if (RESERVED_TLDS.has(labels[labels.length - 1])) return true;
@@ -86,26 +58,4 @@ export function normalizeDomain(input, { blocked = [] } = {}) {
 
 export function txtHost(domain) {
   return `${TXT_LABEL}.${domain}`;
-}
-
-function relativeName(host, zone) {
-  if (host === zone) return "@";
-  return host.slice(0, -(zone.length + 1));
-}
-
-export function dnsRecords(domain, { host, ips = [], token }) {
-  const zone = registrableDomain(domain);
-  const records = [];
-  if (isApexDomain(domain)) {
-    for (const ip of ips) {
-      records.push({ type: ip.includes(":") ? "AAAA" : "A", name: "@", host: domain, value: ip });
-    }
-  } else {
-    records.push({ type: "CNAME", name: relativeName(domain, zone), host: domain, value: host });
-  }
-  if (token) {
-    const name = txtHost(domain);
-    records.push({ type: "TXT", name: relativeName(name, zone), host: name, value: `${TXT_PREFIX}${token}` });
-  }
-  return records;
 }

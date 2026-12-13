@@ -94,7 +94,7 @@ export async function load(path, { mocks = {}, env = {}, globals = {}, jsx = fal
       }
       return cache.get(file.href);
     }
-    if (specifier.startsWith('node:') || ['fs', 'path', 'crypto', 'net', 'fs/promises'].includes(specifier)) {
+    if (specifier.startsWith('node:') || ['fs', 'path', 'crypto', 'net', 'fs/promises', 'tldts'].includes(specifier)) {
       if (!cache.has(specifier)) {
         const host = await import(specifier);
         cache.set(specifier, synthetic({ ...host }));
