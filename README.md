@@ -171,6 +171,11 @@ Every environment variable is documented in detail in
 | `QUICKPAY_DISCORD_CLIENT_ID`, `QUICKPAY_DISCORD_CLIENT_SECRET` | no | Lets account deletion revoke quickpay's Discord authorization too. |
 | `NEXT_PUBLIC_QUICKPAY_URL`, `NEXT_PUBLIC_DISCORD_INVITE` | no | Links to quickpay and to the Discord server behind `/discord`. |
 | `LEGAL_V2_PUBLISHED`, `LEGAL_V2_ALLOW_DRAFT`, `LEGAL_PREVIEW_USER_IDS` | no | Publish the legal documents (and require their acceptance), allow publishing drafts on purpose, and who may preview them. |
+| `CUSTOM_DOMAIN_PROXY_SECRET` | for custom domains | Shared secret the custom domain proxy sends as `X-QS-Proxy-Secret`, at least 32 characters (`openssl rand -hex 32`). Empty or shorter = custom domains are off: the `X-QS-*` headers are ignored, `/api/domains/check` answers 404 and the dashboard hides the section. |
+| `CUSTOM_DOMAIN_PROXY_SECRET_PREVIOUS` | no | The old secret while you rotate it. Both are accepted until you clear this. |
+| `CUSTOM_DOMAIN_PROXY_HOST` | no | Host sellers point their CNAME at. Default `domains.quickshop.kotelek.dev`. |
+| `CUSTOM_DOMAIN_PROXY_IP` | for root domains | Public IP of the proxy server for sellers' A records, comma separated if it has several (IPv4 and IPv6). Empty = resolved from `CUSTOM_DOMAIN_PROXY_HOST`. |
+| `CUSTOM_DOMAINS_BASIC` | no | `1` opens custom domains to Basic. Pro only by default. |
 
 R2 and SMTP are optional: leaving them blank disables uploads and email.
 
@@ -180,6 +185,41 @@ verification for a non-local host, whatever `sslmode` the URL carries. Set
 CA. `DATABASE_SSL=disable` is the only opt-out and is meant for a trusted
 private network. Local hosts and Unix sockets connect as the URL says. The rules
 match quickpay's `src/lib/database-config.mjs`.
+
+## Custom domains
+
+Pro sellers can open their store on their own domain. Traffic goes through a
+Caddy server you run, not through Vercel domains, so there is no per-project
+domain limit:
+
+```
+buyer -> shop.example.com (CNAME domains.quickshop.kotelek.dev)
+      -> Caddy, on-demand TLS, asks GET /api/domains/check?domain=...
+      -> https://quickshop.kotelek.dev with Host quickshop.kotelek.dev and
+         X-QS-Custom-Domain, X-QS-Client-IP, X-QS-Proxy-Secret
+      -> src/proxy.js rewrites / to /shop/<id>
+```
+
+- The headers are trusted only when `X-QS-Proxy-Secret` matches
+  `CUSTOM_DOMAIN_PROXY_SECRET` (constant time). A wrong secret or an unknown
+  domain gets a 404 and never another shop.
+- `/api/domains/check` answers 200 only for a verified domain of an open shop
+  whose owner is on a plan that allows it (Pro, or Basic too with
+  `CUSTOM_DOMAINS_BASIC=1`), at most 60 approvals a minute across all domains.
+  A downgraded shop keeps its domain, which comes back on Pro.
+- A domain is verified when it points at the proxy (CNAME to the proxy host, or
+  A/AAAA records on its IPs) and `_quickshop.<domain>` has a TXT record
+  `quickshop-verify=<token>`. The token is derived from the shop id and the
+  domain, so a leftover DNS record cannot hand the domain to another shop.
+- On a custom domain the storefront, `/_next`, public files, the shop's own
+  `/api/storefront/<id>/**`, avatars and the OG image pass through; the
+  dashboard, sign-in, admin, docs and legal pages redirect to
+  `NEXTAUTH_URL`. Stripe return URLs, canonical, Open Graph, `robots.txt` and
+  `sitemap.xml` use the custom domain, and rate limits key on
+  `X-QS-Client-IP`.
+
+Server setup, DNS and secret rotation are in
+[`deploy/custom-domains/README.md`](deploy/custom-domains/README.md).
 
 ## Monitoring
 

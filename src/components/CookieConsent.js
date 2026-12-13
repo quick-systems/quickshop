@@ -1,8 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import { useSelectedLayoutSegments } from "next/navigation";
 
 import { useCookieChoice } from "@/components/legal/useCookieChoice";
 
@@ -22,8 +21,8 @@ function subscribe(onChange) {
 const serverConsent = () => false;
 
 export default function CookieConsent({ choice = false, version = null }) {
-  const pathname = usePathname();
-  if (pathname.startsWith("/admin") || pathname.startsWith("/shop/theme-preview/")) return null;
+  const [first, second] = useSelectedLayoutSegments();
+  if (first === "admin" || (first === "shop" && second === "theme-preview")) return null;
   return choice ? <CookieChoice version={version} /> : <CookieNotice />;
 }
 
@@ -40,9 +39,9 @@ function CookieChoice({ version }) {
       <p className="text-sm font-medium text-white/70">
         We use essential cookies to keep you signed in. With your consent we also use Vercel Analytics to count visits.
         Nothing is loaded for analytics until you accept. See the{" "}
-        <Link href="/cookies?lang=en" className="font-bold text-purple-500 hover:text-white">
+        <a href="/cookies?lang=en" className="font-bold text-purple-500 hover:text-white">
           cookie policy
-        </Link>
+        </a>
         .
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
@@ -82,9 +81,9 @@ function CookieNotice() {
     <div className="fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 shadow-2xl">
       <p className="text-sm font-medium text-white/70">
         We only use essential cookies to keep you signed in. See our{" "}
-        <Link href="/privacy" className="font-bold text-purple-500 hover:text-white">
+        <a href="/privacy" className="font-bold text-purple-500 hover:text-white">
           privacy policy
-        </Link>
+        </a>
         .
       </p>
       <div className="mt-3 flex justify-end">

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 
 import { prisma } from "@/lib/prisma";
+import { trustedClientIp } from "@/lib/custom-domain-server";
 
 const MAX_KEY_LENGTH = 200;
 
@@ -38,6 +39,8 @@ export function ipKey(ip) {
 
 export function getClientIp(request) {
   const headers = request.headers;
+  const proxied = trustedClientIp(headers);
+  if (proxied) return proxied;
   const vercel = validIp(String(headers.get("x-vercel-forwarded-for") ?? "").split(",")[0]);
   if (vercel) return vercel;
   const real = validIp(headers.get("x-real-ip"));

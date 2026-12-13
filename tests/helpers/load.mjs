@@ -56,6 +56,10 @@ export function nextServer() {
   };
 }
 
+const DEFAULT_MOCKS = {
+  'next/headers': { headers: async () => new Headers() },
+};
+
 export async function load(path, { mocks = {}, env = {}, globals = {}, jsx = false } = {}) {
   const context = createContext({
     ...HOST_GLOBALS,
@@ -76,8 +80,8 @@ export async function load(path, { mocks = {}, env = {}, globals = {}, jsx = fal
 
   async function link(specifier, referencing) {
     const parent = referencing?.identifier ? new URL(referencing.identifier) : SRC;
-    if (Object.hasOwn(mocks, specifier)) {
-      if (!cache.has(`mock:${specifier}`)) cache.set(`mock:${specifier}`, synthetic(mocks[specifier]));
+    if (Object.hasOwn(mocks, specifier) || Object.hasOwn(DEFAULT_MOCKS, specifier)) {
+      if (!cache.has(`mock:${specifier}`)) cache.set(`mock:${specifier}`, synthetic(mocks[specifier] ?? DEFAULT_MOCKS[specifier]));
       return cache.get(`mock:${specifier}`);
     }
     if (specifier.startsWith('@/') || specifier.startsWith('.')) {

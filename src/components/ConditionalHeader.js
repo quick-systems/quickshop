@@ -1,16 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
+
+const WITHOUT_HEADER = new Set(["app", "docs", "shop", "admin"]);
 
 export default function ConditionalHeader({ children }) {
-  const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
 
-  if (
-    pathname.startsWith("/app") ||
-    pathname.startsWith("/docs") ||
-    pathname.startsWith("/shop/") ||
-    pathname.startsWith("/admin")
-  ) {
+  if (WITHOUT_HEADER.has(segment)) {
     return <></>;
   }
 

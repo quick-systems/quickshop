@@ -85,9 +85,12 @@ test('the auth, plugin, webhook and public storefront routes keep working cross-
   await blocked(run(apiRequest('/api/account/deletion', cross)));
 });
 
-test('the proxy only runs on API routes', async () => {
+test('the proxy runs on API routes, and elsewhere only for requests carrying the custom domain header', async () => {
   const { config } = await proxy();
-  assert.deepEqual([...config.matcher], ['/api/:path*']);
+  assert.deepEqual(JSON.parse(JSON.stringify(config.matcher)), [
+    '/api/:path*',
+    { source: '/:path*', has: [{ type: 'header', key: 'x-qs-custom-domain' }] },
+  ]);
 });
 
 async function routeFiles(dir) {
