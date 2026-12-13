@@ -1,10 +1,12 @@
+import { pageClass } from "@/components/dash/ui";
+
 export function Skeleton({ className = "" }) {
   return <div className={`skeleton ${className}`} />;
 }
 
 export function StatTileSkeleton() {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
       <Skeleton className="h-2.5 w-20" />
       <Skeleton className="mt-4 h-8 w-24" />
       <Skeleton className="mt-4 h-1 w-full" />
@@ -30,16 +32,17 @@ export function RowSkeleton() {
 
 export function PageSkeleton({ rows = 3, wide = false }) {
   return (
-    <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
+    <div className={pageClass} aria-busy="true">
       <div className={`mx-auto w-full ${wide ? "max-w-5xl" : "max-w-3xl"}`}>
-        <div className="flex items-end justify-between gap-4">
+        <Skeleton className="h-3 w-16" />
+        <div className="mt-5 flex items-end justify-between gap-4">
           <div>
             <Skeleton className="h-2.5 w-24" />
             <Skeleton className="mt-3 h-8 w-56 max-w-full" />
           </div>
           <Skeleton className="h-9 w-20 rounded-xl" />
         </div>
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-4 flex flex-col gap-4">
           {Array.from({ length: rows }).map((_, i) => (
             <Skeleton key={i} className="h-28 w-full rounded-2xl" />
           ))}
@@ -52,7 +55,7 @@ export function PageSkeleton({ rows = 3, wide = false }) {
 export function ShopHomeSkeleton() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+      <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <Skeleton className="h-16 w-16 rounded-full" />
@@ -76,13 +79,13 @@ export function ShopHomeSkeleton() {
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+          <div key={i} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
             <Skeleton className="h-2.5 w-20" />
             <Skeleton className="mt-4 h-7 w-24" />
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+      <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
         <div className="min-w-0 flex-1">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="mt-3 h-3 w-64 max-w-full" />

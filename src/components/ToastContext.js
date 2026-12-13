@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
+import { focusRing } from "@/components/dash/ui";
+
 const ToastContext = createContext(null);
 
 let nextId = 0;
@@ -35,7 +37,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[9998] flex w-full max-w-xs flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-4 right-4 z-[9999] flex w-[calc(100%-2rem)] max-w-xs flex-col gap-2">
         {toasts.map((t) => (
           <Toast key={t.id} toast={t} onClose={() => dismiss(t.id)} />
         ))}
@@ -65,7 +67,7 @@ function Toast({ toast, onClose }) {
         <button
           onClick={onClose}
           aria-label="Dismiss"
-          className="shrink-0 cursor-pointer text-white/30 transition-colors duration-200 hover:text-white"
+          className={`-m-1 shrink-0 cursor-pointer rounded p-1 text-white/30 transition-colors duration-200 hover:text-white ${focusRing}`}
         >
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">
             <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
