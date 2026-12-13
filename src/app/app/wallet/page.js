@@ -12,7 +12,7 @@ import { Badge, ErrorState, PageHeader, Panel, RedirectingNotice, StatCard, Tren
 import { earnedByCurrency, readStripeStatus, stripeChecklist, stripeState, stripeStateView } from "@/lib/wallet-view";
 import { periodChange } from "@/lib/analytics-view";
 import { formatMoney } from "@/lib/currencies";
-import { PLATFORM_FEE_PERCENT } from "@/lib/config";
+import { feePercentForUser, formatPercent, planName } from "@/lib/plans";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare, faCircleCheck, faCircle, faRotate, faBagShopping, faPercent, faCoins } from "@fortawesome/free-solid-svg-icons";
@@ -155,7 +155,8 @@ export default function Wallet() {
     const state = stripeState(stripeStatus, { failed: stripeFailed && !stripeStatus });
     const view = stripeStateView(state);
     const checklist = stripeChecklist(stripeStatus);
-    const feePercent = stripeStatus?.feePercent ?? (stats ? (stats.account_type === "premium" ? 0 : PLATFORM_FEE_PERCENT) : null);
+    const plan = stats ? stats.plan ?? (stats.account_type === "premium" ? "PRO" : "BASIC") : null;
+    const feePercent = stripeStatus?.feePercent ?? stats?.fee_percent ?? (plan ? feePercentForUser(plan) : null);
     const earned = earnedByCurrency(stats?.stats);
     const last30 = stats?.last30;
     const last30Change = last30?.currency ? periodChange(last30.revenue, last30.previousRevenue ?? null) : null;
@@ -338,8 +339,14 @@ export default function Wallet() {
                             index={3}
                             label="PLATFORM FEE"
                             icon={faPercent}
-                            value={feePercent === null ? <Skeleton className="h-7 w-14" /> : `${feePercent}%`}
-                            hint={feePercent === 0 ? "Pro plan, only Stripe's fees apply" : "Per sale, plus Stripe's fees"}
+                            value={feePercent == null ? <Skeleton className="h-7 w-14" /> : formatPercent(feePercent)}
+                            hint={
+                                plan && feePercent != null && Number(feePercent) !== feePercentForUser(plan)
+                                    ? "A custom rate for your account, plus Stripe's fees"
+                                    : Number(feePercent) === 0
+                                      ? `${plan ? `${planName(plan)} plan, only` : "Only"} Stripe's fees apply`
+                                      : `Per sale on ${plan ? planName(plan) : "your plan"}, plus Stripe's fees`
+                            }
                         />
                     </div>
                 )}
@@ -348,7 +355,7 @@ export default function Wallet() {
                     <ol className="mt-6 flex flex-col gap-4">
                         {[
                             "A player pays in your shop. The payment is created directly on your Stripe account.",
-                            `Stripe takes its processing fee${feePercent ? ` and quickshop takes ${feePercent}%` : ""}. The rest stays in your balance.`,
+                            `Stripe takes its processing fee${feePercent ? ` and quickshop takes ${formatPercent(feePercent)}` : ""}. The rest stays in your balance.`,
                             "Stripe pays your balance out to your bank account automatically. No payout requests, no waiting on us.",
                         ].map((text, index) => (
                             <li key={index} className="flex gap-4">

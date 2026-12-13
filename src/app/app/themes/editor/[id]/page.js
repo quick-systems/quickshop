@@ -453,7 +453,7 @@ export default function ThemeEditor() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.theme) throw new Error("missing");
         if (data.theme.locked) {
-          toast("Base theme unavailable", "This base theme needs quickshop Pro.", { type: "error" });
+          toast("Base theme unavailable", "This base theme needs the Pro or Network plan.", { type: "error" });
           return;
         }
         base = themeFromData(data.theme.data);

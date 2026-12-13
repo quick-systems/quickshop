@@ -12,6 +12,7 @@ import { faStripe } from "@fortawesome/free-brands-svg-icons";
 import { StatTileSkeleton, RowSkeleton } from "@/components/Skeleton";
 import SalesChart from "@/components/charts/SalesChart";
 import { formatMoney } from "@/lib/currencies";
+import { planName, shopLimitFor } from "@/lib/plans";
 import { SetupChecklist } from "@/components/dash/flow";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, StatCard, TrendPill, focusRing, pageClass, primaryButton, smallButton, textLink } from "@/components/dash/ui";
 
@@ -43,6 +44,7 @@ export default function App() {
 
   const [shops, setShops] = useState([]);
   const [maxShops, setMaxShops] = useState(0);
+  const [plan, setPlan] = useState("BASIC");
   const [loadingShops, setLoadingShops] = useState(true);
 
   const [stripeReady, setStripeReady] = useState(true);
@@ -62,7 +64,9 @@ export default function App() {
         .then((data) => {
           if (!data.error && data.stats && typeof data.stats === "object") {
             setStats(data.stats);
-            setMaxShops(data.account_type === "basic" ? 10 : 500);
+            const current = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
+            setPlan(current);
+            setMaxShops(data.shop_limit !== undefined ? data.shop_limit : shopLimitFor(current));
             setLast30(data.last30 ?? null);
           }
           setLoadingStats(false);
@@ -198,13 +202,13 @@ export default function App() {
             <StatCard
               index={0}
               label="YOUR SHOPS"
-              value={`${stats.shops ?? 0}/${maxShops}`}
+              value={maxShops == null ? `${stats.shops ?? 0}` : `${stats.shops ?? 0}/${maxShops}`}
               hint={
                 stats.shared_shops
                   ? `+ ${stats.shared_shops} shared with you`
-                  : maxShops === 10
-                    ? "Upgrade to Pro for unlimited shops"
-                    : "Pro plan"
+                  : maxShops == null
+                    ? `${planName(plan)} plan, no shop limit`
+                    : `${planName(plan)} plan, Network has no shop limit`
               }
             >
               <Meter ratio={maxShops ? (stats.shops ?? 0) / maxShops : 0} />
@@ -269,7 +273,7 @@ export default function App() {
             className="lg:col-span-3"
             title={
               <>
-                Your shops <span className="ml-1 font-mono text-sm font-normal text-white/35">{stats.shops ?? 0}/{maxShops}</span>
+                Your shops <span className="ml-1 font-mono text-sm font-normal text-white/35">{maxShops == null ? stats.shops ?? 0 : `${stats.shops ?? 0}/${maxShops}`}</span>
               </>
             }
           >

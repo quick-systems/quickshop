@@ -222,7 +222,7 @@ export default function ThemeDrafts() {
             </ScrollRail>
             {bases.some((theme) => theme.locked) && (
               <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/35">
-                <FontAwesomeIcon icon={faLock} className="text-[9px]" /> Pro themes can be used as a starting point on quickshop Pro.
+                <FontAwesomeIcon icon={faLock} className="text-[9px]" /> Pro themes can be used as a starting point on the Pro and Network plans.
               </p>
             )}
           </fieldset>

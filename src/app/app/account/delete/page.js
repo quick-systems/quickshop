@@ -33,8 +33,8 @@ function blockerLines(blocker) {
       };
     case 'pro_subscription':
       return {
-        title: 'Your Pro plan is still active',
-        hint: 'Cancel Pro from your account page. You can delete the account once the subscription has ended.',
+        title: 'Your paid plan is still active',
+        hint: 'Cancel your Pro or Network plan from your account page. You can delete the account once the subscription has ended.',
         links: [{ href: '/app/account', label: 'Manage plan' }],
       };
     case 'open_disputes':
