@@ -1,19 +1,25 @@
-import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT, PRO_PRICE_MONTHLY } from "@/lib/config";
+import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
 import { MOTD_LIMITS } from "@/lib/motd";
-import { formatPlanPrice } from "@/lib/plan-view";
 import { COMMAND_PRESETS, COMMAND_VARIABLES } from "@/lib/product-commands";
 import { PRODUCT_LIMITS, productPriceLimits } from "@/lib/product-input";
 import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
-import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
+import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME } from "@/lib/shop-settings";
+import { PLAN_CURRENCIES, formatPercent, formatPlanAmount, planCatalog } from "@/lib/plans";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { IMPORT_DOC, SELLER_GUIDE_DOCS } from "@/content/seller-guide";
 
-const FEE = `${PLATFORM_FEE_PERCENT}%`;
-const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
+const PLANS = planCatalog();
+const FEE = formatPercent(PLATFORM_FEE_PERCENT);
+const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
+const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
+const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
+const planFee = (id) => (PLANS[id].feePercent === 0 ? "None" : formatPercent(PLANS[id].feePercent));
+const planShops = (id) => (PLANS[id].maxShops == null ? "Unlimited" : `Up to ${PLANS[id].maxShops}`);
+const SHOP_LIMIT = PLANS.BASIC.maxShops;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currency.label})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => locale.english).join(", ");
 const MAX_USES = MAX_USAGE_LIMIT.toLocaleString("en-US");
@@ -66,7 +72,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "How long it takes" },
     { type: "p", text: "Most providers publish new records within minutes, some take a few hours, and in rare cases it takes up to 48 hours. Check DNS looks the records up fresh every time, so click it again later if it does not pass yet. A changed record can stay cached for as long as its old TTL, so a TTL of 300 seconds while you set up helps." },
     { type: "heading", text: "Plans and team" },
-    { type: "p", text: DOMAINS_ON_BASIC ? "Custom domains work on every plan." : "Custom domains are part of Pro. If the shop owner goes back to Basic, the domain stops opening the store but stays saved, and it works again as soon as the owner is on Pro." },
+    { type: "p", text: DOMAINS_ON_BASIC ? "Custom domains work on every plan." : "Custom domains come with the Pro and Network plans. If the shop owner goes back to Free, the domain stops opening the store but stays saved, and it works again as soon as the owner is on Pro or Network." },
     { type: "p", text: "Only the shop owner can add, connect, check or remove the domain. Signing in, the dashboard and the legal pages always open on quickshop itself." },
     { type: "heading", text: "Remove a domain" },
     { type: "p", text: "Click Remove in Settings. The store stops loading on that domain right away; then delete the records at your DNS provider." },
@@ -84,7 +90,7 @@ const CUSTOM_DOMAIN = {
         ["This domain is connected to another quickshop store", "Someone added it first. If it is yours, add the TXT record shown, wait a few minutes and add the domain again: it moves to your shop."],
         ["Root domains are not available yet", "Use a subdomain, like shop.example.com."],
         ["A certificate or privacy warning in the browser", "Wait a minute and reload; the certificate is issued on the first visit. If it stays, click Check DNS: the domain must show Live."],
-        ["A plain Not found page on the domain", "The domain is not Live: it is not verified yet, the shop is not open yet, or the owner is not on Pro."],
+        ["A plain Not found page on the domain", "The domain is not Live: it is not verified yet, the shop is not open yet, or the owner is not on Pro or Network."],
       ],
     },
   ],
@@ -99,7 +105,7 @@ export const DOCS = [
     blocks: [
       { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft Java Edition servers and BungeeCord or Waterfall networks are supported today, with more games coming." },
       { type: "p", text: "There are three parts. The dashboard is where you set up shops, products and payments. Your store page is where players buy. The quickshop plugin on your server picks up paid orders and runs their commands in the console." },
-      { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. Start free. Go Pro for 0% fees." },
+      { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. Start free, and move to Pro or Network when a lower fee or more shops help." },
       { type: "note", text: "You will need a Discord account to sign in, a Stripe account that can accept payments in your country, and a Minecraft server where you can install plugins." },
       { type: "p", text: "New here? Read Create a shop, Connect Stripe and Go live checklist in that order. Troubleshooting lists the common error messages and what to do about each." },
     ],
@@ -127,7 +133,7 @@ export const DOCS = [
       { type: "p", text: "You land on the shop's page. It shows the total earned, a sales chart, takings for the last 24 hours, 7 days and 30 days, and a Manage grid: Products, Server modes, Promo codes, Vouchers, Orders, Team, MOTD and Settings. Edit opens Settings and View opens your store page in a new tab." },
       { type: "note", text: "A new shop is not open yet. Its store page answers \"not found\" and checkout is refused until you install a theme - the Finish setting up your shop banner leads there. See Go live checklist." },
       { type: "heading", text: "How many shops" },
-      { type: "p", text: `The Basic plan includes up to ${MAX_SHOPS_BASIC} shops you own; Pro has no limit. Shops other people share with you do not count. One shop per server or network is the usual setup.` },
+      { type: "p", text: `The Free and Pro plans include up to ${SHOP_LIMIT} shops you own; Network has no limit. Shops other people share with you do not count. One shop per server or network is the usual setup.` },
       { type: "p", text: "If quickshop asks you to accept the current terms first, read the listed documents, tick the box and continue. Reading, exporting your data and deleting your account never need this." },
     ],
   },
@@ -473,11 +479,11 @@ export const DOCS = [
           "Installing the first theme is what opens a new shop to players.",
           "Only the shop owner can install a theme or change the palette. Team members can preview but not install.",
           `A palette is an alternative color set for the same layout. A theme has its default palette and up to ${MAX_PALETTES} more. Switch palettes any time in the shop's Settings.`,
-          "Themes marked Pro need the Pro plan on the shop owner's account. Basic accounts can still preview them.",
+          "Themes marked Pro come with the Pro and Network plans on the shop owner's account. Free accounts can still preview them.",
           "A Retired theme keeps working where it is installed, but once you switch away you cannot switch back.",
         ],
       },
-      { type: "note", text: "If a shop loses its theme - the owner leaves Pro while using a Pro theme, or a theme is removed from the store - the shop stays open with the default look. Install another theme whenever you like." },
+      { type: "note", text: "If a shop loses its theme - the owner moves to Free while using a Pro theme, or a theme is removed from the store - the shop stays open with the default look. Install another theme whenever you like." },
     ],
   },
   {
@@ -486,7 +492,7 @@ export const DOCS = [
     title: "Design your own theme",
     summary: "Build a theme and submit it to the theme store.",
     blocks: [
-      { type: "p", text: "Click Design your own in the theme store. Drafts are private to you and never change a live shop; you can keep up to 20. Start from Blank or from an existing theme (Pro themes can be a starting point on Pro)." },
+      { type: "p", text: "Click Design your own in the theme store. Drafts are private to you and never change a live shop; you can keep up to 20. Start from Blank or from an existing theme (Pro themes can be a starting point on Pro and Network)." },
       { type: "p", text: "The editor groups every option: Details (name, slug, description, version, tags), Colors, Palettes, Typography, Layout (header, hero, product layout and columns, section order), Components (buttons, inputs, cards, corners, motion), Responsive and Custom CSS. The preview beside it uses sample products at desktop, tablet and mobile widths. Changes save on their own, Ctrl+S / Cmd+S saves at once, and Reset to base starts over from the theme you began with." },
       { type: "heading", text: "Custom CSS rules" },
       {
@@ -723,8 +729,8 @@ export const DOCS = [
     title: "Fees and payouts",
     summary: "What you pay and how you get paid.",
     blocks: [
-      { type: "p", text: `Opening a shop is free. On the Basic plan quickshop takes a ${FEE} platform fee from each sale; on Pro there is no platform fee. Stripe charges its own processing fee on top, taken from your Stripe balance. The Wallet page shows the platform fee that applies to you.` },
-      { type: "p", text: "Stripe takes the platform fee at the moment of the sale, so there is nothing to pay later. Refunding an order returns the platform fee to the buyer too. Free orders carry no fees." },
+      { type: "p", text: `Opening a shop is free. quickshop takes a platform fee from each sale that depends on the shop owner's plan: ${FEE} on Free, ${PRO_FEE} on Pro and ${PLANS.NETWORK.feePercent === 0 ? "none" : NETWORK_FEE} on Network. Stripe charges its own processing fee on top, taken from your Stripe balance. The Wallet page shows the platform fee that applies to you, including a custom rate if one was agreed with you.` },
+      { type: "p", text: "Stripe takes the platform fee at the moment of the sale, so there is nothing to pay later. Refunding an order returns the platform fee to the buyer too. Free orders carry no fees. Each month you get one document listing the platform fees you paid; see Invoices and receipts." },
       { type: "p", text: "Stripe pays your balance out to your bank automatically on its normal schedule. There are no payout requests and no waiting on quickshop. Wallet shows what you earned per currency, after refunds, and your last 30 days." },
       { type: "note", text: "You are the seller of record for everything sold through your shop, so taxes, refunds and chargebacks are handled on your side and in your Stripe dashboard." },
     ],
@@ -735,7 +741,7 @@ export const DOCS = [
     title: "Invoices and receipts",
     summary: "Which documents you and your buyers get.",
     blocks: [
-      { type: "p", text: "Two kinds of payments get documents: what players pay your shops, where you are the seller, and what you pay for Pro, where quickshop is." },
+      { type: "p", text: "Three kinds of payments get documents: what players pay your shops, where you are the seller, and what you pay for your plan and the platform fees taken from your sales, where quickshop is." },
       { type: "heading", text: "Receipts for buyers" },
       {
         type: "list",
@@ -759,16 +765,27 @@ export const DOCS = [
         ],
       },
       { type: "heading", text: "Refunds and credit notes" },
-      { type: "p", text: "A refund emails the buyer that the money is on its way back, with Stripe's receipt. When the payment has an invoice, quickshop gives every refund a credit note on your Stripe account, also refunds made in the Stripe Dashboard, and the refund email links it. A credit note that fails is logged and can be issued from the invoice in your Stripe Dashboard." },
-      { type: "heading", text: "Invoices for your Pro plan" },
+      { type: "p", text: "A refund emails the buyer that the money is on its way back, with Stripe's receipt. When the payment has an invoice, quickshop gives every refund a credit note on your Stripe account, also refunds made in the Stripe Dashboard, and the refund email links it. Partial refunds get a credit note for the refunded amount. A credit note that fails is logged and can be issued from the invoice in your Stripe Dashboard." },
+      { type: "heading", text: "Invoices for your plan" },
       {
         type: "list",
         items: [
-          "Every Pro payment gets an invoice. Account, Invoices lists them with a PDF and a link to Stripe's invoice page, plus a credit note for anything refunded.",
-          "The Pro checkout asks for your billing address and offers a business name and VAT ID, which your invoices carry. Billing details opens Stripe's billing page, where you change them for later invoices.",
-          "Pro is billed in US dollars.",
+          "Every Pro or Network payment gets an invoice in the currency you chose at checkout: PLN, EUR or USD. Account, Invoices lists them with a PDF and a link to Stripe's invoice page, plus a credit note for anything refunded, also partly.",
+          "Switching between Pro and Network is prorated by Stripe, and the invoice shows it.",
+          "The checkout asks for your name and billing address. Company name and tax ID are optional: as a private person you leave them empty, and your documents show your name and address only. Billing details opens Stripe's billing page, where you change them for later documents.",
         ],
       },
+      { type: "heading", text: "Platform fee documents" },
+      {
+        type: "list",
+        items: [
+          "On the 2nd of each month, every seller who paid platform fees the month before gets a document listing them per app, quickshop and quickpay, and per currency.",
+          "The fees were already taken from each sale, so the document is issued as paid. There is nothing to pay.",
+          "A Stripe document holds one currency, so if you sold in more than one currency you get one document for each.",
+          "They show under Invoices on the Account page, below your plan invoices, with a PDF.",
+        ],
+      },
+      { type: "p", text: "Plan invoices, platform fee documents and their credit notes carry the issuer's name and address and a note that the issuer is exempt from VAT under art. 113 ust. 1 of the Polish VAT Act, so they show no VAT and none is charged." },
       { type: "note", text: "You are the seller of record for your shops, so VAT and other taxes on your sales are yours, and quickshop does not add tax to your checkouts. The platform fee shows on each payment in your Stripe Dashboard as an application fee." },
     ],
   },
@@ -778,14 +795,14 @@ export const DOCS = [
     title: "Sales and analytics",
     summary: "Read your sales charts.",
     blocks: [
-      { type: "p", text: "A shop's page charts its sales over the last 7, 30 or 90 days, with revenue, paid orders and how both changed compared with the same number of days before. Refunded orders are left out everywhere." },
+      { type: "p", text: "A shop's page charts its sales over the last 7, 30, 90 or 365 days, with revenue, paid orders and how both changed compared with the same number of days before. Refunded orders are left out everywhere." },
       {
         type: "table",
-        columns: ["", "Basic", "Pro"],
+        columns: ["", "Free", "Pro", "Network"],
         rows: [
-          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`],
-          ["Ranges", "7d and 30d (90d is locked)", "7d, 30d and 90d"],
-          ["Compared with the period before", "7d", "7d and 30d"],
+          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
+          ["Ranges", "7d and 30d", "7d, 30d and 90d", "7d, 30d, 90d and 365d"],
+          ["Compared with the period before", "7d", "7d and 30d", "7d, 30d and 90d"],
         ],
       },
       { type: "p", text: "The tiles under the chart - last 24 hours, 7 days, 30 days and total earned - are not limited by plan. The dashboard home adds up all your shops: your shops, products sold, earned, and your last 30 days." },
@@ -796,29 +813,33 @@ export const DOCS = [
   {
     section: "Account",
     slug: "plans",
-    title: "Plans: Basic and Pro",
-    summary: "Start free. Go Pro for 0% fees.",
+    title: "Plans: Free, Pro and Network",
+    summary: "Start free and upgrade when you grow.",
     blocks: [
       {
         type: "table",
-        columns: ["", "Basic", "Pro"],
+        columns: ["", "Free", "Pro", "Network"],
         rows: [
-          ["Price", "$0, forever", `${PRO_PRICE} per month`],
-          ["Platform fee per sale", FEE, "None"],
-          ["Shops you own", `Up to ${MAX_SHOPS_BASIC}`, "Unlimited"],
-          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`],
-          ["Exclusive shop themes", "No", "Yes"],
-          ...(DOMAINS ? [["Custom domain", DOMAINS_ON_BASIC ? "Yes" : "No", "Yes"]] : []),
-          ["Early access to new features", "No", "Yes"],
-          ["24/7 customer support", "No", "Yes"],
+          ["Price per month", "Free, forever", planPrices("PRO"), planPrices("NETWORK")],
+          ["Platform fee per sale", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
+          ["Shops you own", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
+          ["Pro themes", "No", "Yes", "Yes"],
+          ...(DOMAINS ? [["Custom domain", DOMAINS_ON_BASIC ? "Yes" : "No", "Yes", "Yes"]] : []),
+          ["Early access to new features", "No", "Yes", "Yes"],
+          ["24/7 customer support", "No", "Yes", "Yes"],
+          ["Priority support", "No", "No", "Yes"],
         ],
       },
-      { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD and teams work the same on both plans." },
+      { type: "p", text: "You pay a paid plan in PLN, EUR or USD. The checkout suggests the currency from your browser's language and you can switch it; the subscription and its invoices stay in that currency. Stripe's processing fees apply on every plan, and a custom platform fee agreed with you replaces the plan's rate." },
+      { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD and teams work the same on every plan." },
       { type: "heading", text: "Changing plan" },
-      { type: "p", text: "Open Account, then Upgrade to Pro or Manage plan. Upgrading opens a Stripe checkout, which asks for your billing address and, if you buy as a business, its name and VAT ID; your plan switches to Pro once the payment is confirmed and renews every month until you cancel. Switch to Basic opens Stripe's billing page, where you cancel - Pro stays active until the end of the period you paid for, and your Account page says until when." },
+      { type: "p", text: "Open Account, then See plans or Manage plan. From Free, choosing Pro or Network opens a Stripe checkout, which asks for your billing address; company name and tax ID are optional. Your plan switches once the payment is confirmed and renews every month until you cancel." },
+      { type: "p", text: "On a paid plan, Switch to Pro or Switch to Network opens a Stripe page that shows the prorated amount for the rest of the billing period before you confirm. The subscription keeps its currency; to pay in another one, cancel and start a new plan once the old one has ended." },
+      { type: "p", text: "Switch to Free opens Stripe's billing page, where you cancel. Your plan stays active until the end of the period you paid for, and your Account page says until when." },
       { type: "p", text: "Each payment gets an invoice, listed under Invoices on the Account page with its PDF. See Invoices and receipts." },
-      { type: "p", text: `Back on Basic, the platform fee applies to new sales, the 90 day history locks${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store" : ""}, and shops using a Pro theme switch to the default look. Shops above the Basic limit keep working, but you cannot create new ones while you are over it.` },
-      { type: "note", text: "quickshop and quickpay share one account, so one Pro plan covers both." },
+      { type: "p", text: `Back on Free, the ${FEE} platform fee applies to new sales, the longer sales history locks${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store" : ""}, and shops using a Pro theme switch to the default look. Moving down from Network keeps all your shops working, but you cannot create new ones while you are over the plan's limit of ${SHOP_LIMIT}.` },
+      { type: "note", text: "quickshop and quickpay share one account, so one plan covers both." },
     ],
   },
   {
@@ -827,9 +848,9 @@ export const DOCS = [
     title: "Your account",
     summary: "Sign in, credentials, data export and deletion.",
     blocks: [
-      { type: "p", text: "You sign in with Discord; there is no password. The Account page holds your plan, your Pro invoices and credit notes under Invoices, your API keys under Credentials, Request your data and Delete account." },
+      { type: "p", text: "You sign in with Discord; there is no password. The Account page holds your plan, your plan invoices, platform fee documents and credit notes under Invoices, your API keys under Credentials, Request your data and Delete account." },
       { type: "heading", text: "Invoices" },
-      { type: "p", text: "Invoices lists your latest 24 Pro invoices with their number, date, total and status (Paid, Due, Void or Unpaid), each with a PDF and a link to Stripe's page, and credit notes below them. Billing details opens Stripe's billing page to change the name, address, VAT ID or email on later invoices. It shows once you have started a Pro checkout." },
+      { type: "p", text: "Invoices lists your latest 24 documents: plan invoices with their number, date, total and status (Paid, Due, Void or Unpaid), the monthly documents under Platform fees, and credit notes below them, each with a PDF. Billing details opens Stripe's billing page to change the name, address, tax ID or email on later documents; company name and tax ID are optional. It shows once you have a billing profile, after your first plan checkout or platform fee document." },
       { type: "heading", text: "Request your data" },
       { type: "p", text: "Email me my data sends a file with everything stored about your account on quickshop and quickpay - shops, products, orders, servers, websites, sales and purchases - to your Discord email. You can ask twice an hour." },
       { type: "heading", text: "Delete account" },
@@ -838,7 +859,7 @@ export const DOCS = [
         type: "list",
         items: [
           "Delete your shops first. That permanently deletes their orders, so request your data before.",
-          "Cancel Pro and wait for the subscription to end.",
+          "Cancel your Pro or Network plan and wait for the subscription to end.",
           "quickpay items such as Discord server payouts, website subscriptions, open disputes and pending payout requests are settled on quickpay.",
         ],
       },
@@ -851,7 +872,7 @@ export const DOCS = [
     title: "Terms, privacy and cookies",
     summary: "The documents and choices that apply to you and your buyers.",
     blocks: [
-      { type: "p", text: "The Terms of service, Seller terms, Data processing agreement, Privacy policy and Cookie policy are published in English and Polish. Creating a shop, connecting Stripe and buying Pro ask you to accept the current versions when they have changed." },
+      { type: "p", text: "The Terms of service, Seller terms, Data processing agreement, Privacy policy and Cookie policy are published in English and Polish. Creating a shop, connecting Stripe and buying a plan ask you to accept the current versions when they have changed." },
       { type: "p", text: "You are the seller of record: your buyers buy from you, and quickshop runs the checkout on your Stripe account. Your store tells buyers this next to the checkout button." },
       { type: "p", text: "quickshop uses essential cookies to keep you signed in. Visit counting with Vercel Analytics loads only after you click Accept analytics; Reject analytics keeps it off. Change your choice any time with Cookie settings on the Cookie policy page." },
       { type: "note", text: "quickshop is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft. Make sure what you sell follows the Minecraft EULA and Mojang's commercial usage guidelines." },
@@ -903,10 +924,10 @@ export const DOCS = [
         rows: [
           ["Couldn't connect. Check your shopId and apiKey. (in game)", "Copy both again from Settings. A deleted key, or a shop key used for another shop, fails too. Running the test more than 20 times a minute is refused for a minute."],
           ["No plugin has connected yet", "The plugin has never polled this shop. Check the config, reload, then test."],
-          [`Free accounts can have up to ${MAX_SHOPS_BASIC} shops`, "Delete a shop you no longer need, or go Pro."],
+          [`Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.`, "Delete a shop you no longer need, or switch to Network."],
           ["Today's exchange rate could not be loaded", "Saving a new currency needs the rate. Try again in a few minutes."],
           ["... have an open Stripe dispute / are not delivered yet / are still open", "The shop cannot be deleted yet. See Shop settings."],
-          ["This theme is available on the Pro plan", "Pro themes need Pro on the shop owner's account."],
+          ["This theme comes with the Pro and Network plans", "Pro themes need Pro or Network on the shop owner's account."],
           ["Only the shop owner can change the theme", "Ask the owner to install it."],
           ["You can keep at most 10 credentials", "Delete a key you no longer use on the Account page."],
         ],

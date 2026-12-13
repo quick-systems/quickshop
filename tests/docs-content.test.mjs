@@ -6,7 +6,7 @@ import { load } from './helpers/load.mjs';
 
 const BLOCKS = new Set(['p', 'note', 'code', 'steps', 'list', 'heading', 'table']);
 
-const { DOCS } = await load('content/docs.js', { env: { NEXT_PUBLIC_PLATFORM_FEE_PERCENT: '5', NEXT_PUBLIC_PRO_PRICE_MONTHLY: '4.99' } });
+const { DOCS } = await load('content/docs.js');
 const text = JSON.stringify(DOCS);
 
 test('every docs article has a unique slug and only blocks the docs shell can render', () => {
@@ -32,7 +32,7 @@ test('every docs article has a unique slug and only blocks the docs shell can re
 test('the docs state the limits the code enforces', async () => {
   const input = await load('lib/product-input.js');
   const promo = await load('lib/promo-code-form.js');
-  const settings = await load('lib/shop-settings.js');
+  const { planCatalog } = await load('lib/plans.js');
   const { COMMAND_VARIABLES } = await load('lib/product-commands.js');
   const { LOCALES } = await load('lib/locales.js');
   const { CURRENCIES } = await load('lib/currencies.js');
@@ -41,7 +41,7 @@ test('the docs state the limits the code enforces', async () => {
   assert.match(text, new RegExp(`up to ${input.PRODUCT_LIMITS.name} characters`));
   assert.match(text, new RegExp(`1 to ${promo.MAX_USAGE_LIMIT.toLocaleString('en-US')}`));
   assert.match(text, new RegExp(`Up to ${promo.MAX_CODE_LENGTH} characters`));
-  assert.match(text, new RegExp(`up to ${settings.MAX_SHOPS_BASIC} shops you own`));
+  assert.match(text, new RegExp(`up to ${planCatalog().BASIC.maxShops} shops you own`));
   for (const variable of COMMAND_VARIABLES) assert.ok(text.includes(`{${variable.name}}`), variable.name);
   for (const locale of LOCALES) assert.ok(text.includes(locale.english), locale.english);
   for (const currency of CURRENCIES) assert.ok(text.includes(currency.code), currency.code);
@@ -52,7 +52,10 @@ test('the docs state the limits the code enforces', async () => {
   assert.match(text, /Load older orders/);
   assert.match(text, /<order id>~<part>/);
   assert.match(text, /moves its waiting orders to the new address/);
-  assert.match(text, /\$4\.99 per month/);
+  assert.ok(text.includes('49 PLN / €12 / $12'), 'Pro prices');
+  assert.ok(text.includes('119 PLN / €29 / $29'), 'Network prices');
+  assert.match(text, /1\.5%/);
+  assert.match(text, /Priority support/);
 });
 
 test('the docs do not promise what the code does not do', () => {
@@ -60,7 +63,8 @@ test('the docs do not promise what the code does not do', () => {
   assert.doesNotMatch(text, /pays for itself|break[- ]even|from \$\d+ a month in sales/i, 'Pro is sold on its merits');
   assert.doesNotMatch(text, /redeems? it in game/, 'vouchers are redeemed on the store page');
   assert.doesNotMatch(text, /at least 2\.00 in the shop's currency|Changing a mode's address affects new orders only|100 most recent orders/, 'old limits are gone');
-  assert.match(text, /Start free\. Go Pro for 0% fees\./);
+  assert.match(text, /Start free and upgrade when you grow\./);
+  assert.doesNotMatch(text, /Basic plan|Pro is billed in US dollars|0% fees/, 'old plan copy is gone');
 });
 
 test('docs articles open from the URL hash so they can be linked', async () => {
