@@ -23,6 +23,8 @@ Files:
 - `install.sh`: installs Caddy from the official apt repository, writes
   `/etc/caddy/Caddyfile`, opens ports 80 and 443 with ufw and enables the
   `caddy` systemd service. Safe to run again.
+- `behind-nginx/`: the variant for a server where nginx already serves other
+  sites on 80 and 443. See [Server that already runs nginx](#server-that-already-runs-nginx).
 
 ## What you need
 
@@ -135,6 +137,67 @@ Logs:
 journalctl -u caddy -f                      # certificates, ask results, upstream errors
 sudo tail -f /var/log/caddy/custom-domains.log
 ```
+
+## Server that already runs nginx
+
+`behind-nginx/` is what runs in production: one home server whose nginx
+already serves several `*.kotelek.dev` sites. Caddy, built with the
+[layer4](https://github.com/mholt/caddy-l4) module, takes port 443 and routes
+each connection by its TLS server name without decrypting it:
+
+| Server name | Goes to |
+|---|---|
+| `domains.quickshop.kotelek.dev` | Caddy on `127.0.0.1:19443` |
+| `kotelek.dev`, `*.kotelek.dev` | nginx, moved to `127.0.0.1:18443` |
+| anything else | Caddy on `127.0.0.1:19443`, on-demand TLS |
+
+Both hops carry PROXY protocol v2, so nginx and Caddy still log the real client
+IP. nginx keeps port 80 for certbot; a catch-all server block hands plain HTTP
+for other hosts to Caddy on `127.0.0.1:19080` (HTTP-01 challenges and the
+redirect to HTTPS).
+
+Build Caddy on any machine with Go (cross-compiling from macOS works):
+
+```bash
+go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 "$(go env GOPATH)/bin/xcaddy" build \
+  --with github.com/mholt/caddy-l4 --output caddy
+scp caddy behind-nginx/Caddyfile behind-nginx/setup.sh server:~/qs-domains/
+```
+
+Then on the server, inside tmux:
+
+```bash
+sudo bash ~/qs-domains/setup.sh   # asks for CUSTOM_DOMAIN_PROXY_SECRET
+```
+
+`setup.sh` backs up `/etc/nginx`, records the HTTP status of every
+`*.kotelek.dev` site, installs Caddy as the `caddy-qs` service (user `caddyqs`,
+config in `/etc/caddy-qs`), moves nginx's TLS listeners to `127.0.0.1:18443`
+with `proxy_protocol`, and waits for the proxy host certificate. If any site
+answers differently afterwards, or the certificate does not arrive, it restores
+nginx and disables `caddy-qs`; a second run after such a rollback reuses the
+secret saved in `/etc/caddy-qs/env`. Change `kotelek.dev` in both files if your
+sites live elsewhere.
+
+On Ubuntu 26.04 (OpenSSL 3.5) behind Cloudflare, also add
+`/etc/nginx/conf.d/tls-groups.conf`:
+
+```nginx
+ssl_ecdh_curve "X25519MLKEM768:X25519:prime256v1/secp384r1";
+```
+
+OpenSSL 3.5 prefers the post-quantum X25519MLKEM768 group. Cloudflare's
+connections to the origin list it but only send an X25519 key share, so the
+server asks for a second ClientHello, which fails with `bad cipher` and
+Cloudflare shows error 525. With the groups in one preference tuple the server
+uses the share it already has.
+
+Logs: `journalctl -u caddy-qs -f` and `/var/log/caddy-qs/custom-domains.log`.
+This variant has no upstream health checks. To update Caddy, rebuild the binary,
+then `sudo install -m 0755 caddy /usr/local/bin/caddy-qs && sudo systemctl
+restart caddy-qs`. To rotate the secret, change `QS_PROXY_SECRET` in
+`/etc/caddy-qs/env` instead of running `install.sh`, then restart `caddy-qs`.
 
 ## Rotating the secret
 
