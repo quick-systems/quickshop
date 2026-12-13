@@ -1,5 +1,6 @@
 import { publicPaletteCovers, publicPreviews } from "@/lib/theme-previews";
 import { paletteSummary } from "@/lib/theme-schema";
+import { hasProThemes } from "@/lib/plans";
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -27,7 +28,7 @@ export function isListed(row) {
 }
 
 export function canUseFullTheme(row, accountType) {
-  return !row.proOnly || accountType === "PRO";
+  return !row.proOnly || hasProThemes(accountType);
 }
 
 export function themePaletteList(data) {

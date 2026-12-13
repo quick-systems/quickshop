@@ -9,6 +9,7 @@ import { shopAccessWhere, shopOwnerPlan } from "@/lib/shop-access";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { pendingCheckouts } from "@/lib/pending-checkouts";
 import { isOffered } from "@/lib/theme-public";
+import { hasProThemes } from "@/lib/plans";
 import { cleanShopName, convertProductPrices, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
 import { hasPalette, themeFromData } from "@/lib/theme-schema";
 import { isLocale } from "@/lib/locales";
@@ -140,8 +141,8 @@ export async function PATCH(request, { params }) {
       });
       if (!theme) return fail("Unknown theme", 404);
       if (!isOffered(theme) && current.theme !== themeId) return fail("Unknown theme", 404);
-      if (theme.proOnly && (await shopOwnerPlan(id)) !== "PRO") {
-        return fail("This theme is available on the Pro plan", 403);
+      if (theme.proOnly && !hasProThemes(await shopOwnerPlan(id))) {
+        return fail("This theme comes with the Pro and Network plans", 403);
       }
     }
 
