@@ -12,7 +12,7 @@ import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { useToast } from "@/components/ToastContext";
 import { Skeleton } from "@/components/Skeleton";
 import CommandEditor, { commandRowsAction, createCommandRows, firstCommandProblem } from "@/components/dash/CommandEditor";
-import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, inputBase, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
+import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, inputBase, pageClass, primaryButton, secondaryButton, shakeClass, Switch, labelClass } from "@/components/dash/ui";
 import { formatMoney, minimumOrder } from "@/lib/currencies";
 import { localeInfo } from "@/lib/locales";
 import { storefrontText } from "@/lib/storefront-i18n";
@@ -95,7 +95,7 @@ function ProductPreview({ form, currency, locale }) {
 
 function FormSkeleton() {
     return (
-        <div className="mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-8" aria-hidden="true">
+        <div className="mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8" aria-hidden="true">
             {[0, 1, 2, 3].map((index) => (
                 <div key={index} className={index ? "mt-6" : ""}>
                     <Skeleton className="h-3.5 w-24" />
@@ -481,21 +481,12 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                                     : "Players can see and buy it."}
                                             </p>
                                         </div>
-                                        <button
-                                            type="button"
-                                            role="switch"
-                                            aria-checked={!form.hidden}
+                                        <Switch
+                                            checked={!form.hidden}
+                                            onChange={(visible) => setForm((prev) => ({ ...prev, hidden: !visible }))}
                                             aria-labelledby="visible-label"
                                             aria-describedby="visible-help"
-                                            onClick={() => setForm((prev) => ({ ...prev, hidden: !prev.hidden }))}
-                                            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0d0f] ${
-                                                form.hidden ? "border-white/10 bg-white/5" : "border-purple-500/60 bg-purple"
-                                            }`}
-                                        >
-                                            <span
-                                                className={`absolute left-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${form.hidden ? "translate-x-0" : "translate-x-5"}`}
-                                            />
-                                        </button>
+                                        />
                                     </div>
                                 </div>
 
@@ -520,7 +511,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                         </form>
                         {!editing && (
                             <aside className="qs-rise mt-8 hidden lg:sticky lg:top-10 lg:block" style={{ "--i": 2 }}>
-                                <p className="mb-3 font-mono text-[10px] tracking-[0.3em] text-white/35">STORE PREVIEW</p>
+                                <p className={`mb-3 ${labelClass}`}>STORE PREVIEW</p>
                                 <ProductPreview form={form} currency={currency} locale={locale} />
                             </aside>
                         )}
