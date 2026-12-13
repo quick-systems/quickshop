@@ -518,3 +518,103 @@ input[type="number"] {
     transition: none;
   }
 }
+
+@keyframes qsStepNext {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes qsStepBack {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes qsSwap {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes qsErrorIn {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes qsShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+@keyframes qsShakeAgain {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+@keyframes qsFill {
+  from { transform: scaleX(0); }
+}
+@keyframes qsMarkIn {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes qsHalo {
+  from { opacity: 0.6; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes qsDraw {
+  to { stroke-dashoffset: 0; }
+}
+.qs-step-next {
+  animation: qsStepNext 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qs-step-back {
+  animation: qsStepBack 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qs-swap {
+  animation: qsSwap 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qs-error-in {
+  animation: qsErrorIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qs-shake {
+  animation: qsShake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.qs-shake-again {
+  animation: qsShakeAgain 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.qs-fill {
+  transform-origin: left center;
+  animation: qsFill 0.9s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qs-press {
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease,
+    translate 0.25s cubic-bezier(0.16, 1, 0.3, 1), scale 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.qs-press:active:not(:disabled) {
+  scale: 0.97;
+}
+.qs-mark {
+  animation: qsMarkIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.qs-halo {
+  animation: qsHalo 0.9s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.qs-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: qsDraw 0.42s 0.22s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-step-next,
+  .qs-step-back,
+  .qs-swap,
+  .qs-error-in,
+  .qs-shake,
+  .qs-shake-again,
+  .qs-fill,
+  .qs-mark,
+  .qs-halo { animation: none; }
+  .qs-halo { opacity: 0; }
+  .qs-draw { animation: none; stroke-dashoffset: 0; }
+  .qs-press { transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease; }
+  .qs-press:active:not(:disabled) { scale: none; }
+}

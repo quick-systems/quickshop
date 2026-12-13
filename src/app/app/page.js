@@ -8,9 +8,12 @@ import { usePopup } from "@/components/PopUpContext";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faArrowTrendDown, faArrowTrendUp, faClock, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faStripe } from "@fortawesome/free-brands-svg-icons";
 import { StatTileSkeleton, RowSkeleton } from "@/components/Skeleton";
 import SalesChart from "@/components/charts/SalesChart";
 import { formatMoney } from "@/lib/currencies";
+import { SetupChecklist } from "@/components/dash/flow";
+import { focusRing, primaryButton } from "@/components/dash/ui";
 
 function StatTile({ label, value, hint, progress }) {
   const pct = Math.max(0, Math.min(100, progress * 100));
@@ -60,6 +63,7 @@ export default function App() {
   const [loadingShops, setLoadingShops] = useState(true);
 
   const [stripeReady, setStripeReady] = useState(true);
+  const [stripeKnown, setStripeKnown] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setMounted(true), 60);
@@ -100,7 +104,10 @@ export default function App() {
       fetch("/api/stripe/status")
         .then((res) => res.json())
         .then((data) => {
-          if (data.configured !== false) setStripeReady(Boolean(data.ready));
+          if (data.configured !== false) {
+            setStripeReady(Boolean(data.ready));
+            setStripeKnown(true);
+          }
         })
         .catch(() => {});
 
@@ -143,6 +150,7 @@ export default function App() {
   }
 
   const earned = Number(stats.earned || 0);
+  const firstRun = !loadingShops && shops.length === 0;
   const earnedLines = Array.isArray(stats.earned_by_currency) ? stats.earned_by_currency : [];
 
   return (
@@ -161,26 +169,59 @@ export default function App() {
           </div>
           <Link
             href="/app/new"
-            className="rounded-xl bg-purple px-4 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
+            className={`qs-press rounded-xl bg-purple px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-500 ${focusRing}`}
           >
             <FontAwesomeIcon icon={faPlus} className="mr-2 text-xs" /> New shop
           </Link>
         </div>
 
-        {!stripeReady && (
+        {firstRun && (
+          <SetupChecklist
+            id="first-run-title"
+            eyebrow="GET STARTED"
+            title="Open your first shop"
+            description="Four steps from here to your first sale. The first one takes about a minute."
+            items={[
+              { key: "shop", title: "Create your shop", text: "Name it, then pick a currency and a store language." },
+              { key: "products", title: "Add what you sell", text: "Ranks, keys or kits, each with the console commands that deliver it." },
+              {
+                key: "stripe",
+                title: "Connect Stripe",
+                text: "Payments go straight to your own Stripe account.",
+                done: stripeKnown && stripeReady,
+                href: "/app/wallet",
+                cta: "Connect",
+              },
+              { key: "plugin", title: "Install the plugin", text: "Purchases are delivered on your server, even when you are offline." },
+            ]}
+            action={
+              <Link href="/app/new" className={`${primaryButton} qs-press group px-5 py-2.5`}>
+                Create your shop
+                <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+              </Link>
+            }
+          />
+        )}
+
+        {!stripeReady && !loadingShops && !firstRun && (
           <Link
             href="/app/wallet"
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500"
+            className={`qs-rise qs-press group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 bg-[#0d0d0f] p-6 hover:border-purple-500 ${focusRing}`}
           >
-            <div>
-              <p className="font-bold text-white">Connect Stripe to start getting paid</p>
-              <p className="mt-1 text-sm font-medium text-white/40">
-                Your shops cannot take payments until your Stripe account is connected.
-              </p>
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-2xl text-white" aria-hidden="true">
+                <FontAwesomeIcon icon={faStripe} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-bold text-white">Connect Stripe to start getting paid</p>
+                <p className="mt-1 text-sm font-medium text-white/40">
+                  Your shops cannot take payments until your Stripe account is connected.
+                </p>
+              </div>
             </div>
-            <span className="flex items-center gap-2 text-sm font-bold text-purple-500">
+            <span className="flex items-center gap-2 text-sm font-bold text-purple-400 transition-colors duration-200 group-hover:text-white">
               Set up payments
-              <FontAwesomeIcon icon={faArrowRight} className="text-xs" />
+              <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </span>
           </Link>
         )}
@@ -287,9 +328,12 @@ export default function App() {
                 </>
               )}
               {!loadingShops && shops.length === 0 && (
-                <p className="rounded-xl border border-dashed border-white/10 px-4 py-8 text-center text-sm font-medium text-white/30">
-                  You have no shops yet.
-                </p>
+                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/10 px-4 py-8 text-center">
+                  <p className="text-sm font-medium text-white/30">You have no shops yet.</p>
+                  <Link href="/app/new" className={`rounded text-xs font-bold text-purple-300 transition-colors duration-200 hover:text-white ${focusRing}`}>
+                    Create your first shop
+                  </Link>
+                </div>
               )}
               {shops.map((shop) => (
                 <Link

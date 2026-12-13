@@ -8,7 +8,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faPen, faCheck, faXmark, faTags, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { RowSkeleton } from "@/components/Skeleton";
-import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, iconButton, iconDangerButton, inputBase, pageClass, primaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
 import { MAX_CODE_LENGTH, parseNewCode, promoStatus, usagePercent } from "@/lib/promo-code-form";
 import { copyText } from "@/lib/clipboard";
 
@@ -33,6 +33,7 @@ export default function Codes() {
     const [limit, setLimit] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
+    const [attempt, setAttempt] = useState(0);
     const [editingId, setEditingId] = useState(null);
     const [editDiscount, setEditDiscount] = useState("");
     const [editLimit, setEditLimit] = useState("");
@@ -72,6 +73,7 @@ export default function Codes() {
         const parsed = parseNewCode({ code, discount: discount === "" ? NaN : Number(discount), usageLimit: limit === "" ? undefined : Number(limit) });
         if (parsed.error) {
             setError(parsed.error);
+            setAttempt((value) => value + 1);
             return;
         }
         setBusy(true);
@@ -85,6 +87,7 @@ export default function Codes() {
             const data = await res.json();
             if (data.error) {
                 setError(data.message || "The code could not be created.");
+                setAttempt((value) => value + 1);
             } else {
                 setCodes((prev) => [
                     ...prev,
@@ -175,8 +178,19 @@ export default function Codes() {
                     description="A code takes a percentage off the whole basket at checkout. Set a usage limit to keep it exclusive."
                 />
 
-                <Panel title="New code" className="qs-rise mt-4">
-                    <form id={formId} onSubmit={createCode} noValidate className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_7rem_10rem_auto] sm:items-end">
+                <Panel
+                    title="New code"
+                    className="qs-rise mt-4"
+                    actions={
+                        <span className="inline-flex items-center gap-2 rounded-lg border border-dashed border-purple-500/40 bg-purple-500/[0.06] px-3 py-1.5" aria-hidden="true">
+                            <span className={`max-w-40 truncate font-mono text-sm font-bold transition-colors duration-200 ${code ? "text-white" : "text-white/30"}`}>{code || "SUMMER20"}</span>
+                            <span key={discount} className={`qs-swap inline-block rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums ${discount ? "bg-purple-500/25 text-purple-100" : "bg-white/5 text-white/30"}`}>
+                                -{discount || "20"}%
+                            </span>
+                        </span>
+                    }
+                >
+                    <form id={formId} onSubmit={createCode} noValidate className={`mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_7rem_10rem_auto] sm:items-end ${error ? shakeClass(attempt) : ""}`}>
                         <label className="col-span-2 sm:col-span-1">
                             <span className="text-xs font-bold text-white/60">Code</span>
                             <input
@@ -212,13 +226,13 @@ export default function Codes() {
                                 className={`mt-1.5 ${inputBase} py-2.5`}
                             />
                         </label>
-                        <button type="submit" disabled={busy} className={`${primaryButton} col-span-2 py-2.5 sm:col-span-1`}>
-                            <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />
+                        <button type="submit" disabled={busy} className={`${primaryButton} qs-press col-span-2 py-2.5 sm:col-span-1`}>
+                            {busy && !editingId ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
                             Add code
                         </button>
                     </form>
                     {error && (
-                        <p role="alert" className="qs-fade mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+                        <p key={attempt} role="alert" className="qs-error-in mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                             {error}
                         </p>
                     )}

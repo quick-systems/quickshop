@@ -12,7 +12,7 @@ import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { RowSkeleton } from "@/components/Skeleton";
-import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, iconButton, iconDangerButton, inputBase, pageClass, primaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
 import { copyText } from "@/lib/clipboard";
 
 function PersonRow({ name, email, image, badge, action, index = 0 }) {
@@ -47,6 +47,7 @@ export default function TeamPage() {
   const [identifier, setIdentifier] = useState("");
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [confirm, setConfirm] = useState(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
 
@@ -80,6 +81,7 @@ export default function TeamPage() {
     if (inviting) return;
     if (!identifier.trim()) {
       setInviteError("Enter an email address or a Discord username.");
+      setAttempt((value) => value + 1);
       return;
     }
     setInviting(true);
@@ -95,6 +97,7 @@ export default function TeamPage() {
 
       if (data.error) {
         setInviteError(data.message || "The invitation could not be sent. Please try again.");
+        setAttempt((value) => value + 1);
       } else {
         setIdentifier("");
         if (data.emailed) {
@@ -108,6 +111,7 @@ export default function TeamPage() {
       }
     } catch {
       setInviteError("The invitation could not be sent. Please try again.");
+      setAttempt((value) => value + 1);
     }
 
     setInviting(false);
@@ -190,15 +194,15 @@ export default function TeamPage() {
                     placeholder="teammate@example.com or username"
                     aria-invalid={Boolean(inviteError)}
                     aria-describedby={inviteError ? `${inputId}-error` : undefined}
-                    className={`${inputBase} py-2.5 sm:flex-1`}
+                    className={`${inputBase} py-2.5 sm:flex-1 ${inviteError ? `border-red-500/50 ${shakeClass(attempt)}` : ""}`}
                   />
-                  <button type="submit" disabled={inviting} className={primaryButton}>
+                  <button type="submit" disabled={inviting} className={`${primaryButton} qs-press`}>
                     {inviting ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faUserPlus} className="text-xs" aria-hidden="true" />}
                     {inviting ? "Sending..." : "Invite"}
                   </button>
                 </form>
                 {inviteError && (
-                  <p id={`${inputId}-error`} role="alert" className="mt-3 text-xs font-bold text-red-400">
+                  <p key={attempt} id={`${inputId}-error`} role="alert" className="qs-error-in mt-3 text-xs font-bold text-red-400">
                     {inviteError}
                   </p>
                 )}

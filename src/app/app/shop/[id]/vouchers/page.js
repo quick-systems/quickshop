@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { RowSkeleton } from "@/components/Skeleton";
-import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
 import { copyText } from "@/lib/clipboard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faTicket, faBox, faPlus } from "@fortawesome/free-solid-svg-icons";
@@ -32,6 +32,7 @@ export default function Vouchers() {
   const [quantity, setQuantity] = useState("1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [filter, setFilter] = useState("all");
   const [freshCodes, setFreshCodes] = useState([]);
   const [confirm, setConfirm] = useState(null);
@@ -68,10 +69,12 @@ export default function Vouchers() {
     const count = Number(quantity);
     if (!productId) {
       setError("Pick a product first.");
+      setAttempt((value) => value + 1);
       return;
     }
     if (!Number.isInteger(count) || count < 1 || count > MAX_VOUCHERS) {
       setError(`Generate between 1 and ${MAX_VOUCHERS} vouchers at a time.`);
+      setAttempt((value) => value + 1);
       return;
     }
     setBusy(true);
@@ -85,6 +88,7 @@ export default function Vouchers() {
       const data = await res.json();
       if (data.error) {
         setError(data.message || "Vouchers could not be generated.");
+        setAttempt((value) => value + 1);
       } else {
         setFreshCodes(Array.isArray(data.codes) ? data.codes : []);
         const v = await fetch(`/api/shops/${id}/vouchers`, { cache: "no-store" }).then((r) => r.json()).catch(() => ({ error: true }));
@@ -157,7 +161,7 @@ export default function Vouchers() {
         ) : (
           <>
             <Panel title="Generate vouchers" className="qs-rise mt-4">
-              <form onSubmit={create} noValidate className="mt-5 grid grid-cols-[1fr_6rem] gap-3 sm:grid-cols-[1fr_7rem_auto] sm:items-end">
+              <form onSubmit={create} noValidate className={`mt-5 grid grid-cols-[1fr_6rem] gap-3 sm:grid-cols-[1fr_7rem_auto] sm:items-end ${error ? shakeClass(attempt) : ""}`}>
                 <label className="col-span-2 sm:col-span-1">
                   <span className="text-xs font-bold text-white/60">Product</span>
                   <select value={productId} onChange={(e) => setProductId(e.target.value)} className={`mt-1.5 ${inputBase} py-2.5`}>
@@ -176,19 +180,19 @@ export default function Vouchers() {
                     className={`mt-1.5 ${inputBase} py-2.5`}
                   />
                 </label>
-                <button type="submit" disabled={busy} className={`${primaryButton} py-2.5`}>
+                <button type="submit" disabled={busy} className={`${primaryButton} qs-press py-2.5`}>
                   {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
                   Generate
                 </button>
               </form>
               <p id="voucher-max" className="mt-2 text-xs font-medium text-white/30">Up to {MAX_VOUCHERS} at a time.</p>
               {error && (
-                <p role="alert" className="qs-fade mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
+                <p key={attempt} role="alert" className="qs-error-in mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                   {error}
                 </p>
               )}
               {freshCodes.length > 1 && (
-                <button type="button" onClick={() => copy(freshCodes.join("\n"), `${freshCodes.length} new codes`)} className={`mt-4 inline-flex items-center gap-2 rounded text-xs font-bold text-purple-300 hover:text-white ${focusRing}`}>
+                <button key={freshCodes[0]} type="button" onClick={() => copy(freshCodes.join("\n"), `${freshCodes.length} new codes`)} className={`qs-swap mt-4 inline-flex items-center gap-2 rounded text-xs font-bold text-purple-300 hover:text-white ${focusRing}`}>
                   <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
                   Copy all {freshCodes.length} new codes
                 </button>

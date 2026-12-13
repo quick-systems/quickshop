@@ -210,16 +210,32 @@ export default function Wallet() {
                                     : STATE_TEXT[state]}
                             </p>
 
+                            {state === "disconnected" && (
+                                <ol className="mt-6 grid gap-2 sm:grid-cols-3" aria-label="What connecting involves">
+                                    {[
+                                        "Open Stripe, then sign in or create an account.",
+                                        "Add your business and bank details on Stripe.",
+                                        "Come back here. Stripe usually finishes its review within a day.",
+                                    ].map((text, index) => (
+                                        <li key={index} style={{ "--i": index + 1 }} className="qs-rise flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+                                            <span className="mt-px font-mono text-xs text-purple-400" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                                            <span className="text-xs font-medium leading-5 text-white/55">{text}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            )}
+
                             {checklist.length > 0 && (
                                 <ul className="mt-6 grid gap-2 sm:grid-cols-3" aria-label="Stripe setup steps">
-                                    {checklist.map((item) => (
+                                    {checklist.map((item, index) => (
                                         <li
                                             key={item.key}
-                                            className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-bold ${
+                                            style={{ "--i": index + 1 }}
+                                            className={`qs-rise flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors duration-300 ${
                                                 item.done ? "border-emerald-500/25 bg-emerald-500/5 text-emerald-200" : "border-white/10 bg-white/5 text-white/50"
                                             }`}
                                         >
-                                            <FontAwesomeIcon icon={item.done ? faCircleCheck : faCircle} className={item.done ? "text-emerald-400" : "text-[8px] text-white/25"} aria-hidden="true" />
+                                            <FontAwesomeIcon icon={item.done ? faCircleCheck : faCircle} className={item.done ? "qs-mark text-emerald-400" : "text-[8px] text-white/25"} aria-hidden="true" />
                                             {item.label}
                                             <span className="sr-only">{item.done ? "done" : "not done yet"}</span>
                                         </li>
@@ -246,7 +262,7 @@ export default function Wallet() {
                                             type="button"
                                             onClick={() => openStripe("/api/stripe/connect", "Could not open Stripe")}
                                             disabled={Boolean(busy)}
-                                            className={`${primaryButton} px-6 py-2.5`}
+                                            className={`${primaryButton} qs-press px-6 py-2.5`}
                                         >
                                             {busy === "/api/stripe/connect" && <span className="loader-sm" aria-hidden="true" />}
                                             {state === "incomplete" ? "Finish Stripe setup" : "Connect Stripe"}
@@ -257,7 +273,7 @@ export default function Wallet() {
                                             type="button"
                                             onClick={() => openStripe("/api/stripe/dashboard", "Could not open your dashboard")}
                                             disabled={Boolean(busy)}
-                                            className={`${secondaryButton} px-6 py-2.5`}
+                                            className={`${secondaryButton} qs-press px-6 py-2.5`}
                                         >
                                             {busy === "/api/stripe/dashboard" ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" />}
                                             Stripe dashboard

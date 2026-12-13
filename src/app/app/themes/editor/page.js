@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEye, faLock, faPaintbrush, faPaperPlane, faPen, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faEye, faLock, faPaintbrush, faPaperPlane, faPen, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
 import ScrollRail from "@/components/dash/ScrollRail";
@@ -26,10 +26,18 @@ function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
   const cover = theme ? coverPreview(theme) : null;
   return (
     <label
-      className={`group relative flex w-40 shrink-0 snap-start cursor-pointer flex-col overflow-hidden rounded-xl border transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 sm:w-44 ${
+      className={`group relative flex w-40 shrink-0 snap-start cursor-pointer flex-col overflow-hidden rounded-xl border has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 sm:w-44 ${
         checked ? "border-purple-500 bg-purple-500/10" : "border-white/10 bg-white/[0.03] hover:border-white/25"
-      } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
+      } ${disabled ? "cursor-not-allowed opacity-50 transition-colors duration-200" : "qs-press"}`}
     >
+      <span
+        aria-hidden="true"
+        className={`absolute right-2 top-2 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-purple-500 text-[9px] text-white shadow-md transition-[opacity,scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${
+          checked ? "scale-100 opacity-100" : "scale-50 opacity-0"
+        }`}
+      >
+        <FontAwesomeIcon icon={faCheck} />
+      </span>
       <input type="radio" name="qs-draft-base" value={id} checked={checked} disabled={disabled} onChange={() => onChange(id)} className="sr-only" />
       {theme ? (
         <PreviewImage item={cover} alt="" sizes="176px" frameClassName="border-b border-white/10" />
@@ -184,7 +192,7 @@ export default function ThemeDrafts() {
                 {drafts.length} of {limit} drafts
               </p>
               <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/5" role="progressbar" aria-label="Drafts used" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={drafts.length}>
-                <div className={`h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none ${full ? "bg-amber-400" : "bg-purple-500"}`} style={{ width: `${usage}%` }} />
+                <div className={`qs-fill h-full w-full origin-left rounded-full ${full ? "bg-amber-400" : "bg-purple-500"}`} style={{ transform: `scaleX(${usage / 100})` }} />
               </div>
             </div>
           </div>
@@ -226,8 +234,8 @@ export default function ThemeDrafts() {
               </label>
               <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? `${selected.name} copy` : "My theme"} onChange={(event) => setName(event.target.value)} className={inputBase} />
             </div>
-            <button type="submit" disabled={creating || full || loading || Boolean(selected?.locked)} className={`${primaryButton} h-[38px] px-5`}>
-              <FontAwesomeIcon icon={faPlus} className="text-xs" />
+            <button type="submit" disabled={creating || full || loading || Boolean(selected?.locked)} className={`${primaryButton} qs-press h-[38px] px-5`}>
+              {creating ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" />}
               {creating ? "Creating..." : "Create draft"}
             </button>
           </div>
