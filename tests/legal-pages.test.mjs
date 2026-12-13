@@ -88,8 +88,8 @@ test('flag on: every route renders v2 with the version, date and a PL/EN switch'
   ]) {
     const polish = await render(route.default({ searchParams: query() }));
     assert.ok(texts(polish).includes(pl), slug);
-    assert.match(texts(polish), /Wersja\s*:\s*2026-12-05/);
-    assert.match(texts(polish), /Data\s*:\s*2026-12-05/);
+    assert.match(texts(polish), /Wersja\s*:\s*2026-12-13/);
+    assert.match(texts(polish), /Data\s*:\s*2026-12-13/);
     assert.doesNotMatch(texts(polish), /PROJEKT: dokument nie jest jeszcze obowiązujący/);
     assert.ok(hrefs(polish).includes(`/${slug}?lang=en`), slug);
     assert.ok(hrefs(polish).includes('/cookies?lang=pl'), slug);
