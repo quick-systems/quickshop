@@ -400,7 +400,7 @@ export default function SetupShopPage() {
 
                         <Panel label="THEME" className="qs-rise" style={{ "--i": 1 }}>
                             {shop.theme ? (
-                                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+                                <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
                                     <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/10 sm:w-44">
                                         {themeMeta ? (
                                             <PreviewImage
@@ -431,7 +431,7 @@ export default function SetupShopPage() {
                                     </Link>
                                 </div>
                             ) : (
-                                <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+                                <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
                                     <p className="text-sm font-medium text-white/55">
                                         {shop.onboarding_completed
                                             ? "Your store is live with the default look. Pick a theme from the store to change it."
