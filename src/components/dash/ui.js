@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faArrowTrendDown, faArrowTrendUp, faMinus, faRotate, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faArrowTrendDown, faArrowTrendUp, faMagnifyingGlass, faMinus, faRotate, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 
 export const panelClass = "rounded-2xl border border-white/10 bg-[#0d0d0f]";
 
@@ -18,6 +18,22 @@ export const pageClass = "min-h-screen px-4 pb-16 pt-20 sm:px-6 md:pl-72 md:pt-1
 
 export const dangerButton = `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-bold text-red-300 transition-colors duration-200 hover:border-red-500/60 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
+export const dangerSolidButton = `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-500 px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
+
+export const textLink = `inline-flex items-center gap-2 rounded text-sm font-bold text-white/50 transition-colors duration-200 hover:text-white ${focusRing}`;
+
+export const chipClass = (active) =>
+  `inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+    active ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/10 bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
+  }`;
+
+export const segmentGroup = "inline-flex shrink-0 rounded-xl border border-white/10 bg-white/5 p-1";
+
+export const segmentClass = (active) =>
+  `inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+    active ? "bg-purple text-white" : "text-white/50 hover:text-white"
+  }`;
+
 export const iconButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/45 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
 export const iconDangerButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-sm text-white/45 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
@@ -25,6 +41,8 @@ export const iconDangerButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer ite
 export const shakeClass = (attempt) => (attempt % 2 ? "qs-shake" : "qs-shake-again");
 
 export const labelClass = "font-mono text-[10px] tracking-[0.3em] text-white/35";
+
+export const fieldLabel = "text-xs font-bold text-white/60";
 
 const TONES = {
   pro: "border-purple-500/40 bg-purple-500/10 text-purple-300",
@@ -152,6 +170,16 @@ export function StatCard({ label, icon, value, hint, children, index = 0 }) {
       {children}
       {hint && <p className="mt-2 text-xs font-medium text-white/35">{hint}</p>}
     </div>
+  );
+}
+
+export function SearchField({ label, className = "", inputClassName = "", ...props }) {
+  return (
+    <label className={`relative block ${className}`}>
+      <span className="sr-only">{label}</span>
+      <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/30" aria-hidden="true" />
+      <input type="search" maxLength={80} className={`${inputBase} py-2.5 pl-10 ${inputClassName}`} {...props} />
+    </label>
   );
 }
 
