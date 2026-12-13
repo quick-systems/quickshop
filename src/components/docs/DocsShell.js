@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { SearchField, focusRing, labelClass, secondaryButton } from "@/components/dash/ui";
+
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
   for (const name of HASH_EVENTS) window.addEventListener(name, onChange);
@@ -71,7 +73,7 @@ function Block({ block, accent }) {
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-3 text-sm font-medium leading-relaxed text-white/60">
               <span
-                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] font-bold"
+                className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
                 style={{ background: `${accent}22`, color: accent }}
               >
                 {i + 1}
@@ -138,16 +140,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
   const NavContent = (
     <>
-      <div className="relative">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search docs"
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25"
-          style={{ caretColor: accent }}
-        />
-      </div>
+      <SearchField label="Search docs" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search docs" />
 
       <nav className="mt-6 flex flex-col gap-6">
         {sections.length === 0 && (
@@ -155,16 +148,17 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
         )}
         {sections.map(([section, articles]) => (
           <div key={section}>
-            <p className="px-2 font-mono text-[10px] tracking-[0.25em] text-white/30">{section.toUpperCase()}</p>
+            <p className={`px-3 ${labelClass}`}>{section.toUpperCase()}</p>
             <div className="mt-2 flex flex-col gap-0.5">
               {articles.map((article) => {
                 const on = article.slug === active?.slug;
                 return (
                   <button
                     key={article.slug}
+                    type="button"
                     onClick={() => go(article.slug)}
                     aria-current={on ? "page" : undefined}
-                    className={`rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors duration-150 ${
+                    className={`cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors duration-200 ${focusRing} ${
                       on ? "text-white" : "text-white/50 hover:bg-white/5 hover:text-white"
                     }`}
                     style={on ? { background: `${accent}1f` } : undefined}
@@ -184,26 +178,22 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/70 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Link href={homeHref} className="flex items-center gap-3">
+          <Link href={homeHref} className={`flex items-center gap-3 rounded-lg ${focusRing}`}>
             {logo}
             <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
               {name}<span style={{ color: accent }}>/docs</span>
             </span>
           </Link>
 
-          <button
-            onClick={() => setNavOpen((v) => !v)}
-            className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white/70 lg:hidden"
-          >
+          <button type="button" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} className={`${secondaryButton} px-3 lg:hidden`}>
             {navOpen ? "Close" : "Menu"}
           </button>
 
-          <Link
-            href={homeHref}
-            className="hidden rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/70 transition-colors duration-200 hover:text-white lg:inline"
-          >
-            Back to site
-          </Link>
+          <div className="hidden lg:block">
+            <Link href={homeHref} className={secondaryButton}>
+              Back to site
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -222,7 +212,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
               <p className="font-mono text-xs tracking-[0.3em]" style={{ color: accent }}>
                 {active.section.toUpperCase()}
               </p>
-              <h1 className="mt-3 text-4xl font-black text-white">{active.title}</h1>
+              <h1 className="mt-3 break-words text-3xl font-black text-white sm:text-4xl">{active.title}</h1>
               <p className="mt-3 text-base font-medium text-white/50">{active.summary}</p>
 
               <div className="mt-8">
@@ -231,14 +221,14 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 ))}
               </div>
 
-              <DocsPager docs={docs} active={active} onGo={go} accent={accent} />
+              <DocsPager docs={docs} active={active} onGo={go} />
             </article>
           )}
 
           <footer className="mt-16 border-t border-white/10 pt-8">
             <p className="text-sm font-medium text-white/40">
               Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-              <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className="font-bold hover:text-white" style={{ color: accent }}>
+              <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className={`rounded font-bold transition-colors duration-200 hover:text-white! ${focusRing}`} style={{ color: accent }}>
                 xKotelek
               </a>
             </p>
@@ -249,7 +239,9 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
   );
 }
 
-function DocsPager({ docs, active, onGo, accent }) {
+const pagerClass = `cursor-pointer rounded-xl border bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/60 ${focusRing}`;
+
+function DocsPager({ docs, active, onGo }) {
   const index = docs.findIndex((a) => a.slug === active.slug);
   const prev = docs[index - 1];
   const next = docs[index + 1];
@@ -257,23 +249,16 @@ function DocsPager({ docs, active, onGo, accent }) {
   return (
     <div className="mt-14 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2">
       {prev ? (
-        <button
-          onClick={() => onGo(prev.slug)}
-          className="rounded-xl border border-white/10 bg-white/5 p-4 text-left transition-colors duration-200 hover:border-white/25"
-        >
-          <span className="text-xs font-medium text-white/30">Previous</span>
+        <button type="button" onClick={() => onGo(prev.slug)} className={`${pagerClass} border-white/10 text-left`}>
+          <span className="text-xs font-medium text-white/40">Previous</span>
           <span className="mt-1 block font-bold text-white">{prev.title}</span>
         </button>
       ) : (
         <span />
       )}
       {next && (
-        <button
-          onClick={() => onGo(next.slug)}
-          className="rounded-xl border border-white/10 bg-white/5 p-4 text-right transition-colors duration-200 hover:border-white/25 sm:col-start-2"
-          style={{ borderColor: `${accent}33` }}
-        >
-          <span className="text-xs font-medium text-white/30">Next</span>
+        <button type="button" onClick={() => onGo(next.slug)} className={`${pagerClass} border-purple-500/30 text-right sm:col-start-2`}>
+          <span className="text-xs font-medium text-white/40">Next</span>
           <span className="mt-1 block font-bold text-white">{next.title}</span>
         </button>
       )}

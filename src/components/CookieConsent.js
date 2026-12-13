@@ -3,7 +3,10 @@
 import { useSyncExternalStore } from "react";
 import { useSelectedLayoutSegments } from "next/navigation";
 
+import { focusRing, primaryButton } from "@/components/dash/ui";
 import { useCookieChoice } from "@/components/legal/useCookieChoice";
+
+const linkClass = `rounded font-bold text-purple-500 transition-colors duration-200 hover:text-white ${focusRing}`;
 
 const KEY = "qs-cookie-consent";
 
@@ -39,24 +42,16 @@ function CookieChoice({ version }) {
       <p className="text-sm font-medium text-white/70">
         We use essential cookies to keep you signed in. With your consent we also use Vercel Analytics to count visits.
         Nothing is loaded for analytics until you accept. See the{" "}
-        <a href="/cookies?lang=en" className="font-bold text-purple-500 hover:text-white">
+        <a href="/cookies?lang=en" className={linkClass}>
           cookie policy
         </a>
         .
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => choose(false)}
-          className="cursor-pointer rounded-xl bg-purple px-5 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-        >
+        <button type="button" onClick={() => choose(false)} className={`${primaryButton} qs-press`}>
           Reject analytics
         </button>
-        <button
-          type="button"
-          onClick={() => choose(true)}
-          className="cursor-pointer rounded-xl bg-purple px-5 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-        >
+        <button type="button" onClick={() => choose(true)} className={`${primaryButton} qs-press`}>
           Accept analytics
         </button>
       </div>
@@ -81,16 +76,13 @@ function CookieNotice() {
     <div className="fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 shadow-2xl">
       <p className="text-sm font-medium text-white/70">
         We only use essential cookies to keep you signed in. See our{" "}
-        <a href="/privacy" className="font-bold text-purple-500 hover:text-white">
+        <a href="/privacy" className={linkClass}>
           privacy policy
         </a>
         .
       </p>
       <div className="mt-3 flex justify-end">
-        <button
-          onClick={accept}
-          className="cursor-pointer rounded-xl bg-purple px-5 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-        >
+        <button type="button" onClick={accept} className={`${primaryButton} qs-press`}>
           Got it
         </button>
       </div>

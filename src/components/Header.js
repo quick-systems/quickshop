@@ -13,6 +13,7 @@ import { faBars, faXmark, faChevronDown } from "@fortawesome/free-solid-svg-icon
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
 import ConditionalHeader from "./ConditionalHeader";
+import { focusRing, primaryButton } from "@/components/dash/ui";
 
 const NAV_LINKS = [
   { href: "/", label: "Homepage" },
@@ -25,8 +26,11 @@ const ACCOUNT_LINKS = [
   { href: "/app", label: "Dashboard" },
 ];
 
-const menuItemClass =
-  "flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:bg-white/5 hover:text-white";
+const menuItemBase = `flex w-full cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:bg-white/5 ${focusRing}`;
+const menuItemClass = `${menuItemBase} hover:text-white`;
+
+const mobileItemBase = `inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#0d0d0f] px-4 py-3 text-sm font-semibold text-white/70 transition-colors duration-200 ${focusRing}`;
+const mobileItemClass = `${mobileItemBase} hover:border-purple-500/40 hover:text-white`;
 
 export default function HeaderWrapper() {
   const { data: session } = useSession();
@@ -92,7 +96,7 @@ export default function HeaderWrapper() {
         } ${mounted ? "opacity-100" : "opacity-0"}`}
       >
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-3">
-          <Link href="/" onClick={closeAll} className="shrink-0">
+          <Link href="/" onClick={closeAll} className={`shrink-0 rounded-xl ${focusRing}`}>
             <Image src="/logo.png" width={52} height={52} alt="quickshop logo" />
           </Link>
 
@@ -102,7 +106,7 @@ export default function HeaderWrapper() {
                 key={link.label}
                 href={link.href}
                 onClick={closeAll}
-                className="rounded-lg px-4 py-2 text-sm font-semibold text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white"
+                className={`rounded-lg px-4 py-2 text-sm font-semibold text-white/60 transition-colors duration-200 hover:bg-white/5 hover:text-white ${focusRing}`}
               >
                 {link.label}
               </Link>
@@ -112,19 +116,24 @@ export default function HeaderWrapper() {
               {session ? (
                 <>
                   <button
+                    type="button"
                     onClick={() => setAccountOpen((open) => !open)}
-                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white duration-300 hover:bg-purple-500"
+                    aria-expanded={accountOpen}
+                    aria-haspopup="menu"
+                    className={`${primaryButton} qs-press w-full`}
                   >
                     <Image className="rounded-full" src={session.user?.image} width={20} height={20} alt="" />
                     {session.user?.name}
                     <FontAwesomeIcon
                       icon={faChevronDown}
-                      className={`text-xs duration-300 ${accountOpen ? "rotate-180" : "rotate-0"}`}
+                      className={`text-xs transition-transform duration-300 motion-reduce:transition-none ${accountOpen ? "rotate-180" : "rotate-0"}`}
+                      aria-hidden="true"
                     />
                   </button>
 
                   <div
-                    className={`absolute left-0 right-0 top-[calc(100%+8px)] origin-top rounded-xl border border-white/10 bg-[#0d0d0f] p-1 transition-[opacity,transform] duration-200 ${
+                    inert={!accountOpen}
+                    className={`absolute left-0 right-0 top-[calc(100%+8px)] origin-top rounded-xl border border-white/10 bg-[#0d0d0f] p-1 shadow-2xl transition-[opacity,transform] duration-200 ${
                       accountOpen
                         ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
                         : "pointer-events-none -translate-y-1 scale-95 opacity-0"
@@ -136,37 +145,39 @@ export default function HeaderWrapper() {
                       </Link>
                     ))}
                     <button
+                      type="button"
                       onClick={() => signOut({ callbackUrl: "/" })}
-                      className={`${menuItemClass} cursor-pointer hover:text-purple-500`}
+                      className={`${menuItemBase} hover:text-red-400`}
                     >
                       Log out
                     </button>
                   </div>
                 </>
               ) : (
-                <button
-                  onClick={() => signIn("discord")}
-                  className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white duration-300 hover:bg-purple-500"
-                >
-                  <FontAwesomeIcon icon={faDiscord} /> Login
+                <button type="button" onClick={() => signIn("discord")} className={`${primaryButton} qs-press`}>
+                  <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> Login
                 </button>
               )}
             </div>
           </nav>
 
           <button
+            type="button"
             onClick={() => { setAccountOpen(false); setMenuOpen((open) => !open); }}
-            aria-label="Toggle menu"
-            className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-lg text-white transition-[color,border-color,transform] duration-200 hover:border-purple-500/40 active:scale-95 md:hidden"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            className={`qs-press flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-lg text-white hover:border-purple-500/40 md:hidden ${focusRing}`}
           >
             <FontAwesomeIcon
               icon={menuOpen ? faXmark : faBars}
-              className={`duration-300 ${menuOpen ? "rotate-90" : "rotate-0"}`}
+              className={`transition-transform duration-300 motion-reduce:transition-none ${menuOpen ? "rotate-90" : "rotate-0"}`}
+              aria-hidden="true"
             />
           </button>
         </div>
 
         <div
+          inert={!menuOpen}
           className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out md:hidden ${
             menuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
           }`}
@@ -174,12 +185,7 @@ export default function HeaderWrapper() {
           <div className="overflow-hidden">
             <div className="flex flex-col gap-1 px-5 pb-5">
               {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  onClick={closeAll}
-                  className="rounded-xl border border-white/10 bg-[#0d0d0f] px-4 py-3 text-center text-sm font-semibold text-white/70 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                >
+                <Link key={link.label} href={link.href} onClick={closeAll} className={mobileItemClass}>
                   {link.label}
                 </Link>
               ))}
@@ -187,35 +193,22 @@ export default function HeaderWrapper() {
               {session ? (
                 <>
                   {ACCOUNT_LINKS.map((link) => (
-                    <Link
-                      key={link.label}
-                      href={link.href}
-                      onClick={closeAll}
-                      className="rounded-xl border border-white/10 bg-[#0d0d0f] px-4 py-3 text-center text-sm font-semibold text-white/70 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                    >
+                    <Link key={link.label} href={link.href} onClick={closeAll} className={mobileItemClass}>
                       {link.label}
                     </Link>
                   ))}
                   <button
+                    type="button"
                     onClick={() => signOut({ callbackUrl: "/" })}
-                    className="cursor-pointer rounded-xl bg-purple px-4 py-3 text-center text-sm font-bold text-white duration-300 hover:bg-purple-500"
+                    className={`${mobileItemBase} cursor-pointer hover:border-red-500/40 hover:text-red-400`}
                   >
-                    <Image
-                      className="mr-2 inline rounded-full align-text-bottom"
-                      src={session.user?.image}
-                      width={18}
-                      height={18}
-                      alt=""
-                    />
+                    <Image className="rounded-full" src={session.user?.image} width={18} height={18} alt="" />
                     Log out
                   </button>
                 </>
               ) : (
-                <button
-                  onClick={() => { setMenuOpen(false); signIn("discord"); }}
-                  className="cursor-pointer rounded-xl bg-purple px-4 py-3 text-center text-sm font-bold text-white duration-300 hover:bg-purple-500"
-                >
-                  <FontAwesomeIcon className="mr-2" icon={faDiscord} /> Login
+                <button type="button" onClick={() => { setMenuOpen(false); signIn("discord"); }} className={`${primaryButton} qs-press py-3`}>
+                  <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> Login
                 </button>
               )}
             </div>
