@@ -7,6 +7,7 @@ import { finishGithubRevoke, prepareGithubRevoke } from "@/lib/github-revoke";
 import {
   confirmationPhrase,
   deletionBlockers,
+  deletionWarnings,
   detachStripeAccount,
   discordAccountsFor,
   discordApps,
@@ -38,7 +39,7 @@ export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
   if (isStripeConfigured()) await refreshSubscriptionStatus(user.id, getStripe());
-  return ok({ blockers: await deletionBlockers(user.id), phrase: confirmationPhrase(user) });
+  return ok({ blockers: await deletionBlockers(user.id), warnings: await deletionWarnings(user.id), phrase: confirmationPhrase(user) });
 }
 
 export async function POST(request) {

@@ -45,6 +45,7 @@ async function deletion({ connection = null, github = { status: 204 }, executeRe
         return [{ result: executeResult }];
       }
       if (sql.includes('account_deletion_record_failure')) return [{ id: 'adel_failed' }];
+      if (sql.includes('"quicksystems"."role_subscriptions"')) return [];
       throw new Error(`unexpected sql ${sql} ${values.length}`);
     },
   };

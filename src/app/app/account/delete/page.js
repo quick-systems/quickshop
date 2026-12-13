@@ -43,6 +43,12 @@ function blockerLines(blocker) {
         hint: 'Wait until Stripe closes the dispute.',
         links: [{ href: `${QUICKPAY_URL}/dash/sales`, label: 'Open quickpay sales' }],
       };
+    case 'role_subscriptions':
+      return {
+        title: `${blocker.count ?? 'Some'} member(s) still pay you for a role subscription on quickpay`,
+        hint: "Stripe keeps charging them until the subscriptions end. Cancel them now in each server's Subscriptions tab on quickpay, or at the period end and come back once they have ended.",
+        links: items.map((item) => ({ href: `${QUICKPAY_URL}/dash/guilds/${encodeURIComponent(item.id)}?tab=subscriptions`, label: `${item.name || item.id} (${item.count})` })),
+      };
     case 'pending_withdrawals':
       return {
         title: `${blocker.count ?? 'Some'} payout request(s) are still pending`,
@@ -59,6 +65,7 @@ export default function DeletePage() {
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [blockers, setBlockers] = useState([]);
+  const [warnings, setWarnings] = useState([]);
   const [phrase, setPhrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
@@ -85,6 +92,7 @@ export default function DeletePage() {
         } else {
           setLoadFailed(false);
           setBlockers(Array.isArray(data.blockers) ? data.blockers : []);
+          setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
           setPhrase(data.phrase || '');
         }
         setLoaded(true);
@@ -222,6 +230,14 @@ export default function DeletePage() {
               })}
             </ul>
           </div>
+        )}
+
+        {loaded && !loadFailed && warnings.some((warning) => warning?.code === 'buyer_subscriptions') && (
+          <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm font-medium text-white/60">
+            You pay for {warnings.find((warning) => warning?.code === 'buyer_subscriptions').count} role subscription(s) in
+            Discord servers. Deleting your account does not cancel them: they keep renewing with the seller until you cancel
+            them with /subscriptions in each server.
+          </p>
         )}
 
         {reauth && (

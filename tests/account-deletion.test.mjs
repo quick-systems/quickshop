@@ -49,6 +49,7 @@ async function route({
       }
       if (sql.includes('account_deletion_record_failure')) return [{ id: 'adel_failed' }];
       if (sql.includes('UPDATE "quicksystems"."account_deletions"')) return [{ id: values[1] }];
+      if (sql.includes('"quicksystems"."role_subscriptions"')) return [];
       throw new Error(`unexpected sql ${sql}`);
     },
   };
@@ -119,7 +120,7 @@ test('deletion requires a signed-in account', async () => {
 test('GET returns the blockers and the confirmation phrase', async () => {
   const blockers = [{ code: 'guild_payouts', items: [{ id: '1', name: 'Server' }] }];
   const { mod } = await route({ blockers });
-  assert.deepEqual(await (await mod.GET()).json(), { error: false, blockers, phrase: PHRASE });
+  assert.deepEqual(await (await mod.GET()).json(), { error: false, blockers, warnings: [], phrase: PHRASE });
 });
 
 test('only the exact phrase is accepted', async () => {
