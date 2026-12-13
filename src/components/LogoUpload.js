@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUpload, faImage } from "@fortawesome/free-solid-svg-icons";
 
+const NOUN = { logos: "logo", products: "image", modes: "icon" };
+
 export default function LogoUpload({ value, onChange, kind = "logos", shopId, onError }) {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -66,7 +68,7 @@ export default function LogoUpload({ value, onChange, kind = "logos", shopId, on
           ) : (
             <FontAwesomeIcon icon={faUpload} className="mr-2 text-xs" />
           )}
-          {uploading ? "Uploading..." : value ? "Replace logo" : "Upload logo"}
+          {uploading ? "Uploading..." : `${value ? "Replace" : "Upload"} ${NOUN[kind] ?? "image"}`}
         </button>
         <p className="mt-2 text-xs font-medium text-white/30">PNG, JPG, WEBP or GIF, up to 2 MB.</p>
       </div>
