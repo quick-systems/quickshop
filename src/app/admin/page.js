@@ -15,8 +15,18 @@ export const metadata = {
 export default async function AdminPage() {
   if (!isAdminConfigured()) notFound();
 
-  if (!(await isAdmin())) return <AdminLogin />;
+  if (!(await isAdmin())) {
+    return (
+      <div className="qs-ui">
+        <AdminLogin />
+      </div>
+    );
+  }
 
   const stats = await getAdminStats();
-  return <AdminPanel stats={stats} />;
+  return (
+    <div className="qs-ui">
+      <AdminPanel stats={stats} />
+    </div>
+  );
 }
