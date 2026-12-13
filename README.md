@@ -243,7 +243,7 @@ Domain Connect templates, key and onboarding steps in
 | A seller refunds an order | The seller's connected account | A refund email to the buyer. A credit note linking each refund (`creditNotes.create` with `refunds`) when the payment has an invoice, for refunds from quickshop and from the Stripe Dashboard. |
 | A seller pays for Pro or Network | The platform account (Stripe Billing) | A Stripe invoice per payment, in the PLN, EUR or USD the seller chose at checkout. The checkout collects the billing address and, optionally, a company name and tax ID (`customer_update` keeps them on the customer). Account, Invoices lists invoices and credit notes with PDF links from the Stripe API. |
 | A plan payment is refunded, fully or in part | The platform account | A credit note linking the refund: for duplicate subscriptions at once, for any other refund through the platform `charge.refunded` event. |
-| Platform fees | The platform account (Stripe Invoicing) | quickpay's monthly cron issues one document per seller, month and currency, marked paid, listing quickshop and quickpay fees. It shows in the same Invoices list. |
+| Platform fees | The platform account (Stripe Invoicing) | quickpay's monthly cron issues one document per seller, month and currency, marked paid, listing quickshop and quickpay fees. It goes on a separate fee customer, linked from the billing customer's `quicksystems_fee_customer` metadata, so plan credit is never spent on it. The Invoices list merges both customers' invoices and credit notes, newest first. |
 | Payouts, disputes | Stripe | Application fees and payouts also show in the seller's Stripe Dashboard. |
 
 Invoices for buyers is a per seller choice stored on the connected account as
