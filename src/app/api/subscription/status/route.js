@@ -1,21 +1,22 @@
 import { requireUser, ok } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { subscriptionSummary } from "@/lib/plan-billing";
+import { isPaidPlan, planOf } from "@/lib/plans";
 
 export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
 
+  const plan = planOf(user);
   let cancelAt = null;
-  if (user.accountType === "PRO" && user.stripeSubscriptionId && isStripeConfigured()) {
+  let currency = null;
+  if (isPaidPlan(plan) && user.stripeSubscriptionId && isStripeConfigured()) {
     try {
-      const sub = await getStripe().subscriptions.retrieve(user.stripeSubscriptionId);
-      const endTs = sub.cancel_at || sub.current_period_end || sub.items?.data?.[0]?.current_period_end;
-      const scheduled = sub.cancel_at_period_end || (sub.cancel_at != null && sub.status !== "canceled");
-      if (scheduled && endTs && endTs * 1000 > Date.now()) {
-        cancelAt = endTs * 1000;
-      }
+      const summary = await subscriptionSummary(getStripe(), user);
+      cancelAt = summary?.cancelAt ?? null;
+      currency = summary?.currency ?? null;
     } catch {}
   }
 
-  return ok({ pro: user.accountType === "PRO", cancelAt });
+  return ok({ plan, pro: isPaidPlan(plan), cancelAt, currency });
 }

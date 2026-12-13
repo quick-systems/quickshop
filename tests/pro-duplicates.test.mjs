@@ -38,6 +38,11 @@ function fakeStripe({ delay = 0 } = {}) {
         customerKeys.set(options?.idempotencyKey, customer);
         return customer;
       },
+      retrieve: async (id) => ({ id, invoice_settings: { footer: null } }),
+      update: async (id, params) => {
+        log.push(['customers.update', id, params]);
+        return { id };
+      },
     },
     subscriptions: {
       list: async (params) => {
@@ -197,7 +202,7 @@ async function checkoutRoute(prisma, stripe, userId = 'user_1') {
       '@/lib/api': api(prisma, userId),
       '@/lib/prisma': { prisma },
       '@/lib/stripe': { getStripe: () => stripe, isStripeConfigured: () => true, getBaseUrl: () => 'https://quickshop.test' },
-      '@/lib/subscription': { getProPriceId: async () => 'price_shop' },
+      '@/lib/plan-billing': { ...(await load('lib/plan-billing.js')), planPriceId: async () => 'price_shop' },
       '@/lib/return-url': { returnUrlFor: (_value, base, fallback) => `${base}${fallback}` },
       '@/lib/legal': { legalGate: async () => null, PRO_DOCUMENTS: ['terms'] },
     },
@@ -258,9 +263,9 @@ test('the first Pro checkout creates and stores one Stripe customer, and a later
   assert.equal(session[1].customer, 'cus_1');
   assert.equal(session[1].customer_email, undefined);
   assert.deepEqual(plain(session[1].metadata), { userId: 'user_1', plan: 'pro', app: 'quickshop' });
-  assert.deepEqual(plain(session[1].subscription_data), { metadata: { userId: 'user_1', app: 'quickshop' } });
+  assert.deepEqual(plain(session[1].subscription_data), { metadata: { userId: 'user_1', plan: 'pro', app: 'quickshop' } });
   assert.equal(session[1].billing_address_collection, 'required');
-  assert.deepEqual(plain(session[1].tax_id_collection), { enabled: true });
+  assert.deepEqual(plain(session[1].tax_id_collection), { enabled: true, required: 'never' });
   assert.deepEqual(plain(session[1].customer_update), { name: 'auto', address: 'auto' });
   assert.equal(session[1].automatic_tax, undefined);
   assert.deepEqual(plain(calls(log, 'subscriptions.list')[0][1]), { customer: 'cus_1', status: 'all', limit: 100 });
@@ -300,7 +305,7 @@ test('a Pro checkout is refused while the customer has a live quickshop Pro subs
     const route = await checkoutRoute(world.prisma, stripe);
     const response = await startCheckout(route);
     assert.equal(response.status, 409, status);
-    assert.match((await response.json()).message, /already have a Pro subscription/);
+    assert.match((await response.json()).message, /already have a plan/);
     assert.equal(calls(log, 'checkout.sessions.create').length, 0);
     assert.equal(calls(log, 'customers.create').length, 0);
   }
@@ -313,23 +318,31 @@ test('a Pro checkout is refused while the customer has a live quickshop Pro subs
   assert.equal(calls(log, 'checkout.sessions.create').length, 1);
 });
 
-test('a quickpay Pro subscription or checkout on the shared customer is never touched by a quickshop checkout', async () => {
+test('a quickpay plan on the shared customer blocks a second plan, and its subscription and checkout are never touched', async () => {
   const world = memoryWorld(userRow({ stripeCustomerId: 'cus_1' }));
   const { stripe, log, subscriptions, openSessions } = fakeStripe();
   subscriptions.set('sub_pay', subscription('sub_pay', { status: 'past_due', items: PAY_ITEMS }));
   openSessions.push({ id: 'cs_pay', status: 'open', mode: 'subscription', customer: 'cus_1', metadata: { userId: 'user_1', plan: 'pro' } });
   const route = await checkoutRoute(world.prisma, stripe);
 
-  assert.equal((await startCheckout(route)).status, 200);
+  const blocked = await startCheckout(route);
+  assert.equal(blocked.status, 409);
+  assert.match((await blocked.json()).message, /already have a plan/);
   assert.equal(calls(log, 'checkout.sessions.expire').length, 0);
+  assert.equal(calls(log, 'checkout.sessions.create').length, 0);
   assert.equal(openSessions.find((row) => row.id === 'cs_pay').status, 'open');
   assert.equal(subscriptions.get('sub_pay').status, 'past_due');
 
-  const shared = memoryWorld(userRow({ accountType: 'PRO', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_pay' }));
+  subscriptions.delete('sub_pay');
+  assert.equal((await startCheckout(route)).status, 200);
+  assert.equal(calls(log, 'checkout.sessions.expire').length, 0);
+  assert.equal(openSessions.find((row) => row.id === 'cs_pay').status, 'open');
+
+  const shared = memoryWorld(userRow({ accountType: 'NETWORK', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_pay' }));
   const other = fakeStripe();
   const refused = await (await checkoutRoute(shared.prisma, other.stripe)).POST(jsonRequest('https://quickshop.test/api/subscription/checkout', { body: {} }));
-  assert.equal(refused.status, 400);
-  assert.match((await refused.json()).message, /already on Pro/);
+  assert.equal(refused.status, 409);
+  assert.match((await refused.json()).message, /already have a plan/);
   assert.equal(other.log.length, 0);
 });
 
@@ -365,7 +378,7 @@ test('an account being deleted cannot start a Pro checkout and never stores a cu
   const pending = memoryWorld(userRow({ deletionRequestedAt: new Date() }));
   const first = fakeStripe();
   assert.equal((await startCheckout(await checkoutRoute(pending.prisma, first.stripe))).status, 409);
-  assert.equal(first.log.length, 0);
+  assert.deepEqual(first.log.map(([call]) => call), []);
 
   const racing = memoryWorld();
   const second = fakeStripe();
@@ -413,7 +426,10 @@ test('a duplicate quickshop Pro subscription is refunded, then canceled without 
   assert.deepEqual(plain(refund[2]), { idempotencyKey: 'quickshop-duplicate-pro-refund:pi_2' });
   const notes = calls(log, 'creditNotes.create');
   assert.equal(notes.length, 1);
-  assert.deepEqual(plain(notes[0][1]), { invoice: 'in_2', amount: 499, refunds: [{ refund: 're_1', amount_refunded: 499 }], reason: 'duplicate', metadata: { refund: 're_1' } });
+  const { memo, ...note } = plain(notes[0][1]);
+  assert.deepEqual(note, { invoice: 'in_2', amount: 499, refunds: [{ refund: 're_1', amount_refunded: 499 }], reason: 'duplicate', metadata: { refund: 're_1' } });
+  assert.match(memo, /^Wystawca \/ Issuer: Karolina Kotecka/);
+  assert.match(memo, /art\. 113 ust\. 1 ustawy o VAT/);
   assert.deepEqual(plain(notes[0][2]), { idempotencyKey: 'credit-note:re_1' });
   const [cancel] = calls(log, 'subscriptions.cancel');
   assert.equal(cancel[1], 'sub_2');
@@ -522,7 +538,7 @@ test('a lost concurrent write is retried and the loser is ended as a duplicate, 
   assert.equal(calls(racing.log, 'subscriptions.cancel').length, 0);
 });
 
-test('quickshop never cancels or refunds a quickpay Pro subscription', async () => {
+test('quickshop never cancels or refunds a quickpay plan, and ends its own second subscription for the shared plan', async () => {
   const keepsShop = memoryWorld(userRow({ accountType: 'PRO', stripeCustomerId: 'cus_1', stripeSubscriptionId: 'sub_shop' }));
   const first = fakeStripe();
   first.subscriptions.set('sub_shop', subscription('sub_shop'));
@@ -535,7 +551,7 @@ test('quickshop never cancels or refunds a quickpay Pro subscription', async () 
   ]) {
     assert.equal((await sendFirst(event)).status, 200);
   }
-  assert.equal(first.log.length, 0);
+  assert.deepEqual(first.log.map(([call]) => call), []);
   assert.equal(first.subscriptions.get('sub_pay').status, 'active');
   assert.equal(keepsShop.row.stripeSubscriptionId, 'sub_shop');
 
@@ -546,9 +562,10 @@ test('quickshop never cancels or refunds a quickpay Pro subscription', async () 
   second.invoicePayments.set('in_pay', [{ id: 'inpay_pay', status: 'paid', amount_paid: 499, payment: { type: 'payment_intent', payment_intent: 'pi_pay' } }]);
   const sendSecond = await webhookRoute(keepsPay.prisma, second.stripe);
   assert.equal((await sendSecond(completed('sub_shop'))).status, 200);
-  assert.equal(calls(second.log, 'subscriptions.cancel').length, 0);
-  assert.equal(calls(second.log, 'refunds.create').length, 0);
+  assert.deepEqual(calls(second.log, 'subscriptions.cancel').map(([, id]) => id), ['sub_shop']);
+  assert.equal(calls(second.log, 'refunds.create').filter(([, params]) => params.payment_intent === 'pi_pay').length, 0);
   assert.equal(second.subscriptions.get('sub_pay').status, 'active');
+  assert.equal(keepsPay.row.stripeSubscriptionId, 'sub_pay');
 
   const closed = memoryWorld(userRow({ deletedAt: new Date(), stripeSubscriptionId: 'sub_pay' }));
   const third = fakeStripe();
