@@ -7,7 +7,6 @@ import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-    faArrowLeft,
     faArrowUpRightFromSquare,
     faBold,
     faDesktop,
@@ -21,7 +20,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
 import { PageSkeleton } from "@/components/Skeleton";
-import { ErrorState } from "@/components/dash/ui";
+import { ErrorState, PageHeader, Switch, dangerButton, focusRing, iconButton, iconDangerButton, inputBase, labelClass, pageClass, primaryButton, secondaryButton, segmentClass, segmentGroup } from "@/components/dash/ui";
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { MOTD_LIMITS, MOTD_TONES, hasMotdContent } from "@/lib/motd";
@@ -31,7 +30,7 @@ const FRAME_DOC =
 
 const TONES = {
     info: { label: "Info", active: "border-purple-500/60 bg-purple-500/15 text-purple-300" },
-    success: { label: "Success", active: "border-green-500/60 bg-green-500/15 text-green-300" },
+    success: { label: "Success", active: "border-emerald-500/60 bg-emerald-500/15 text-emerald-300" },
     warning: { label: "Warning", active: "border-amber-500/60 bg-amber-500/15 text-amber-300" },
     danger: { label: "Danger", active: "border-red-500/60 bg-red-500/15 text-red-300" },
 };
@@ -134,7 +133,6 @@ export default function MotdEditor() {
     const [loadedId, setLoadedId] = useState(null);
     const loading = loadedId !== id;
     const [loadError, setLoadError] = useState(null);
-    const [mounted, setMounted] = useState(false);
     const [attempt, setAttempt] = useState(0);
 
     const [draft, setDraft] = useState(emptyDraft);
@@ -148,10 +146,6 @@ export default function MotdEditor() {
     const bodyRef = useRef(null);
     const noticeRef = useRef(null);
 
-    useEffect(() => {
-        const timer = setTimeout(() => setMounted(true), 60);
-        return () => clearTimeout(timer);
-    }, []);
 
     useEffect(() => {
         if (status === "unauthenticated") {
@@ -281,45 +275,25 @@ export default function MotdEditor() {
         );
     };
 
-    const inputClass =
-        "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/40";
-    const toolClass =
-        "flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-white/10 text-xs text-white/50 transition-colors duration-200 hover:border-purple-500/40 hover:text-white";
-    const labelClass = "font-mono text-[10px] tracking-[0.3em] text-white/30";
+    const inputClass = `${inputBase} px-4 py-2.5`;
+    const toolClass = `${iconButton} h-8 w-8 text-xs`;
 
     if (loading) return <PageSkeleton rows={3} wide />;
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto w-full max-w-6xl transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">MESSAGE OF THE DAY</p>
-                        <h1 className="mt-3 text-3xl font-black text-white">Talk to your players</h1>
-                        <p className="mt-2 text-sm font-medium text-white/40">
-                            Shown on your store in the MOTD section of your theme.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Link
-                            href={`/shop/${id}`}
-                            target="_blank"
-                            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                        >
-                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="mr-2 text-xs" /> View store
+        <main className={pageClass}>
+            <div className="mx-auto w-full max-w-6xl">
+                <PageHeader
+                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
+                    eyebrow="MESSAGE OF THE DAY"
+                    title="Talk to your players"
+                    description="Shown on your store in the MOTD section of your theme."
+                    actions={
+                        <Link href={`/shop/${id}`} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> View store
                         </Link>
-                        <Link
-                            href={`/app/shop/${id}`}
-                            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                        >
-                            <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
-                        </Link>
-                    </div>
-                </div>
+                    }
+                />
 
                 {loadError ? (
                     <div className="mt-8">
@@ -336,7 +310,7 @@ export default function MotdEditor() {
                 ) : (
                     <div className="mt-8 grid gap-6 lg:grid-cols-2">
                         <div className="flex flex-col gap-4">
-                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
                                 <div>
                                     <h2 className="text-sm font-bold text-white">Show on my store</h2>
                                     <p className="mt-1 text-xs font-medium text-white/40">
@@ -345,25 +319,10 @@ export default function MotdEditor() {
                                             : "Not saved yet"}
                                     </p>
                                 </div>
-                                <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={draft.enabled}
-                                    aria-label="Show the MOTD on my store"
-                                    onClick={() => update("enabled", !draft.enabled)}
-                                    className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0d0d0f] ${
-                                        draft.enabled ? "border-purple-500/60 bg-purple" : "border-white/10 bg-white/5"
-                                    }`}
-                                >
-                                    <span
-                                        className={`absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white transition-[left] duration-200 ${
-                                            draft.enabled ? "left-6" : "left-1"
-                                        }`}
-                                    />
-                                </button>
+                                <Switch checked={draft.enabled} onChange={(value) => update("enabled", value)} aria-label="Show the MOTD on my store" />
                             </div>
 
-                            <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+                            <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
                                 <div>
                                     <div className="flex items-center justify-between">
                                         <label htmlFor="motd-highlight" className={labelClass}>HIGHLIGHT</label>
@@ -384,8 +343,8 @@ export default function MotdEditor() {
                                                 type="button"
                                                 onClick={() => updateHighlight({ tone })}
                                                 aria-pressed={draft.highlight.tone === tone}
-                                                className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-bold transition-colors duration-200 ${
-                                                    draft.highlight.tone === tone ? TONES[tone].active : "border-white/10 text-white/40 hover:text-white"
+                                                className={`inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200 ${focusRing} ${
+                                                    draft.highlight.tone === tone ? TONES[tone].active : "border-white/10 bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                                                 }`}
                                             >
                                                 {TONES[tone].label}
@@ -437,7 +396,7 @@ export default function MotdEditor() {
                                         placeholder="Tell players what is new on the server."
                                         className={`${inputClass} mt-2 resize-y`}
                                     />
-                                    <p className="mt-2 text-xs font-medium text-white/30">
+                                    <p className="mt-2 text-xs font-medium text-white/40">
                                         **bold**, *italic*, [label](https://example.com) and line breaks. Everything else shows as plain text.
                                     </p>
                                 </div>
@@ -470,7 +429,7 @@ export default function MotdEditor() {
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
                                 <div className="flex items-center justify-between">
                                     <p className={labelClass}>LINKS</p>
                                     <span className="font-mono text-[10px] text-white/30">
@@ -506,7 +465,7 @@ export default function MotdEditor() {
                                                 type="button"
                                                 onClick={() => removeLink(link.key)}
                                                 aria-label={`Remove link ${index + 1}`}
-                                                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center self-end rounded-lg border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500 sm:self-auto"
+                                                className={`${iconDangerButton} self-end sm:self-center`}
                                             >
                                                 <FontAwesomeIcon icon={faTrash} />
                                             </button>
@@ -517,15 +476,15 @@ export default function MotdEditor() {
                                     type="button"
                                     onClick={addLink}
                                     disabled={draft.links.length >= MOTD_LIMITS.links}
-                                    className="mt-3 cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                    className={`${secondaryButton} mt-3`}
                                 >
-                                    <FontAwesomeIcon icon={faPlus} className="mr-2 text-xs" /> Add link
+                                    <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> Add link
                                 </button>
-                                <p className="mt-2 text-xs font-medium text-white/30">Only https links are accepted.</p>
+                                <p className="mt-2 text-xs font-medium text-white/40">Only https links are accepted.</p>
                             </div>
 
                             {error && (
-                                <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
+                                <p role="alert" className="qs-error-in rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                                     {error}
                                 </p>
                             )}
@@ -542,15 +501,16 @@ export default function MotdEditor() {
                                     title="Save (Ctrl or Cmd + S)"
                                     onClick={save}
                                     disabled={busy || !dirty}
-                                    className="cursor-pointer rounded-xl bg-purple px-5 py-2.5 text-sm font-bold text-white outline-none transition-colors duration-200 hover:bg-purple-500 focus-visible:ring-2 focus-visible:ring-purple-500/60 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className={`${primaryButton} qs-press px-5 py-2.5`}
                                 >
+                                    {busy && <span className="loader-sm" aria-hidden="true" />}
                                     {busy ? "Saving..." : "Save"}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => setDraft(saved)}
                                     disabled={busy || !dirty}
-                                    className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                                    className={`${secondaryButton} py-2.5`}
                                 >
                                     Discard changes
                                 </button>
@@ -558,7 +518,7 @@ export default function MotdEditor() {
                                     type="button"
                                     onClick={clearAll}
                                     disabled={busy}
-                                    className="ml-auto cursor-pointer rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500 disabled:opacity-40"
+                                    className={`${dangerButton} ml-auto py-2.5`}
                                 >
                                     Clear
                                 </button>
@@ -566,10 +526,10 @@ export default function MotdEditor() {
                         </div>
 
                         <div className="lg:sticky lg:top-10 lg:self-start">
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <p className={labelClass}>PREVIEW</p>
-                                    <div className="flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+                                    <div role="group" aria-label="Preview width" className={segmentGroup}>
                                         {[
                                             { value: false, label: "Desktop", icon: faDesktop },
                                             { value: true, label: "Mobile", icon: faMobileScreen },
@@ -579,11 +539,9 @@ export default function MotdEditor() {
                                                 type="button"
                                                 onClick={() => setMobile(option.value)}
                                                 aria-pressed={mobile === option.value}
-                                                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-200 ${
-                                                    mobile === option.value ? "bg-purple text-white" : "text-white/40 hover:text-white"
-                                                }`}
+                                                className={segmentClass(mobile === option.value)}
                                             >
-                                                <FontAwesomeIcon icon={option.icon} className="mr-1.5" />
+                                                <FontAwesomeIcon icon={option.icon} aria-hidden="true" />
                                                 {option.label}
                                             </button>
                                         ))}
@@ -595,14 +553,14 @@ export default function MotdEditor() {
                                     </p>
                                 )}
                                 {previewEmpty && (
-                                    <p className="mt-3 rounded-xl border border-dashed border-white/10 px-4 py-2 text-xs font-medium text-white/30">
+                                    <p className="mt-3 rounded-xl border border-dashed border-white/10 px-4 py-2 text-xs font-medium text-white/40">
                                         Fill in a field to see the preview.
                                     </p>
                                 )}
                                 <div className="mt-4">
                                     <PreviewFrame preview={preview} motd={previewMotd} mobile={mobile} />
                                 </div>
-                                <p className="mt-3 text-xs font-medium text-white/30">
+                                <p className="mt-3 text-xs font-medium text-white/40">
                                     Rendered with your store&apos;s current theme.
                                 </p>
                             </div>
@@ -621,6 +579,6 @@ export default function MotdEditor() {
             >
                 <p>Your MOTD changes are not saved yet. If you leave now they are lost.</p>
             </ConfirmDialog>
-        </div>
+        </main>
     );
 }

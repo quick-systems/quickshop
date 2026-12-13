@@ -129,7 +129,7 @@ function RecordTable({ records, cloudflare }) {
           <thead>
             <tr className="border-b border-white/10 bg-white/[0.03]">
               {COLUMNS.map((column) => (
-                <th key={column} scope="col" className="px-3 py-2.5 font-mono first:pl-4 text-[10px] font-medium tracking-[0.2em] text-white/40">
+                <th key={column} scope="col" className="px-3 py-2.5 font-mono first:pl-4 text-[10px] font-medium tracking-[0.3em] text-white/40">
                   {column.toUpperCase()}
                 </th>
               ))}

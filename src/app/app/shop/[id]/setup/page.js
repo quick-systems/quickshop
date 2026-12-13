@@ -35,7 +35,7 @@ function SettingsSkeleton() {
     return (
         <div className="mt-8 flex flex-col gap-4" aria-hidden="true">
             {[0, 1, 2].map((index) => (
-                <div key={index} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                <div key={index} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
                     <Skeleton className="h-2.5 w-24" />
                     <Skeleton className="mt-6 h-3.5 w-28" />
                     <Skeleton className="mt-3 h-11 w-full rounded-xl" />
@@ -540,10 +540,10 @@ export default function SetupShopPage() {
                     }`}
                     aria-hidden={!dirty}
                 >
-                    <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#121216]/95 p-3 pl-5 shadow-2xl backdrop-blur">
+                    <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#141416]/95 p-3 pl-5 shadow-2xl backdrop-blur">
                         <p className="text-sm font-bold text-white" role="status">
                             {dirty ? `Unsaved changes (${changed.length})` : "All changes saved"}
-                            <span className="ml-2 hidden font-mono text-[11px] font-medium text-white/30 sm:inline">Ctrl+S</span>
+                            <span className="ml-2 hidden font-mono text-[11px] font-medium text-white/40 sm:inline">Ctrl+S</span>
                         </p>
                         <div className="flex gap-2">
                             <button

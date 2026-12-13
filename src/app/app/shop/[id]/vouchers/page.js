@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { RowSkeleton } from "@/components/Skeleton";
-import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, chipClass, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
 import { copyText } from "@/lib/clipboard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faTicket, faBox, faPlus } from "@fortawesome/free-solid-svg-icons";
@@ -213,9 +213,7 @@ export default function Vouchers() {
                           type="button"
                           aria-pressed={filter === option.key}
                           onClick={() => setFilter(option.key)}
-                          className={`rounded-full border px-3 py-1 text-xs font-bold transition-colors duration-200 ${focusRing} ${
-                            filter === option.key ? "border-purple-500/50 bg-purple/15 text-white" : "border-white/10 text-white/50 hover:text-white"
-                          }`}
+                          className={chipClass(filter === option.key)}
                         >
                           {option.label} <span className="tabular-nums text-white/40">{count}</span>
                         </button>
