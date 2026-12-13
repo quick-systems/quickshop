@@ -151,10 +151,13 @@ export default function App() {
               { key: "plugin", title: "Install the plugin", text: "Purchases are delivered on your server, even when you are offline." },
             ]}
             action={
-              <Link href="/app/new" className={`${primaryButton} qs-press group px-5 py-2.5`}>
-                Create your shop
-                <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-              </Link>
+              <>
+                <Link href="/app/new" className={`${primaryButton} qs-press group px-5 py-2.5`}>
+                  Create your shop
+                  <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                </Link>
+                <Link href="/docs#healthy-stripe-account" className={textLink}>Read the seller guide</Link>
+              </>
             }
           />
         )}
