@@ -108,7 +108,7 @@ export function themeActionConfirm(theme, body) {
       return { title: `Restore ${name}?`, text: "It becomes available in the theme store again with its current visibility.", confirm: "Restore theme", danger: false };
     case "set_premium":
       return body.proOnly
-        ? { title: `Make ${name} Pro only?`, text: `Only Pro accounts can choose it.${shops ? " Shops on the free plan that use it fall back to the default look until they upgrade." : ""}`, confirm: "Make Pro only", danger: true }
+        ? { title: `Make ${name} Pro only?`, text: `Only Pro and Network accounts can choose it.${shops ? " Shops on the Free plan that use it fall back to the default look until they upgrade." : ""}`, confirm: "Make Pro only", danger: true }
         : { title: `Make ${name} free?`, text: "Every account can choose it.", confirm: "Make free", danger: false };
     case "set_visibility":
       if (body.visibility === "hidden") return { title: `Hide ${name} from everyone?`, text: `It is no longer offered, even by direct link.${inUse}`, confirm: "Set hidden", danger: true };

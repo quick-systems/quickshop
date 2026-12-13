@@ -343,8 +343,8 @@ export default function ShopPage() {
                                             <Link
                                                 key={range}
                                                 href="/app/account/change-plan"
-                                                title={`Pro shows up to ${ANALYTICS_DAYS.PRO} days`}
-                                                aria-label={`${range} days, available on Pro`}
+                                                title={`${range <= ANALYTICS_DAYS.PRO ? "Pro" : "Network"} shows up to ${range <= ANALYTICS_DAYS.PRO ? ANALYTICS_DAYS.PRO : ANALYTICS_DAYS.NETWORK} days`}
+                                                aria-label={`${range} days, available on ${range <= ANALYTICS_DAYS.PRO ? "Pro and Network" : "Network"}`}
                                                 className={segmentClass(false)}
                                             >
                                                 <FontAwesomeIcon icon={faLock} className="text-[9px]" aria-hidden="true" />
@@ -385,13 +385,15 @@ export default function ShopPage() {
                                 </div>
                             )}
 
-                            {sales && sales.plan !== "PRO" && salesState !== "error" && (
+                            {sales && sales.plan !== "NETWORK" && salesState !== "error" && (
                                 <Link
                                     href="/app/account/change-plan"
                                     className={`mt-5 flex items-center justify-between gap-4 rounded-xl border border-purple-500/25 bg-purple-500/5 px-4 py-3 transition-colors duration-200 hover:border-purple-500/60 ${focusRing}`}
                                 >
                                     <span className="text-sm font-medium text-white/60">
-                                        Pro keeps {ANALYTICS_DAYS.PRO} days of history, not {ANALYTICS_DAYS.BASIC}, and compares each period with the one before.
+                                        {sales.plan === "PRO"
+                                            ? `Network keeps ${ANALYTICS_DAYS.NETWORK} days of sales history, not ${ANALYTICS_DAYS.PRO}.`
+                                            : `Pro keeps ${ANALYTICS_DAYS.PRO} days of sales history and Network ${ANALYTICS_DAYS.NETWORK}, not ${ANALYTICS_DAYS.BASIC}.`}
                                     </span>
                                     <span className="whitespace-nowrap text-sm font-bold text-purple-300">Upgrade</span>
                                 </Link>

@@ -11,7 +11,8 @@ import { legalFetch } from "@/lib/legal-client";
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 import { LOCALES, isLocale, localeInfo } from "@/lib/locales";
 import { storefrontText } from "@/lib/storefront-i18n";
-import { cleanShopName, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
+import { cleanShopName, MAX_SHOP_NAME } from "@/lib/shop-settings";
+import { planName, shopLimitFor } from "@/lib/plans";
 import { Skeleton } from "@/components/Skeleton";
 import { ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, focusRing, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
 import { ChoiceMark, StepProgress, SuccessMark } from "@/components/dash/flow";
@@ -125,7 +126,8 @@ export default function NewShop() {
             .then((res) => res.json())
             .then((data) => {
                 if (data.error || !data.stats) throw new Error("stats");
-                setLimits({ shops: data.stats.shops ?? 0, max: data.account_type === "basic" ? MAX_SHOPS_BASIC : null });
+                const plan = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
+                setLimits({ shops: data.stats.shops ?? 0, max: data.shop_limit !== undefined ? data.shop_limit : shopLimitFor(plan), plan });
             })
             .catch(() => setLimitsFailed(true));
     }, []);
@@ -270,7 +272,7 @@ export default function NewShop() {
                     title="Set up your shop"
                     description={
                         limits ? (
-                            limits.max ? `You are using ${limits.shops} of ${limits.max} shops on the Basic plan.` : "Your Pro plan has no shop limit."
+                            limits.max ? `You are using ${limits.shops} of ${limits.max} shops on the ${planName(limits.plan)} plan.` : `Your ${planName(limits.plan)} plan has no shop limit.`
                         ) : limitsFailed ? null : (
                             <Skeleton className="h-3.5 w-56" />
                         )
@@ -302,11 +304,11 @@ export default function NewShop() {
                             Shop limit reached
                         </p>
                         <p className="mt-2 text-sm font-medium text-white/50">
-                            The Basic plan includes {limits.max} shops. Delete a shop you no longer need, or upgrade to Pro for unlimited shops.
+                            The {planName(limits.plan)} plan includes {limits.max} shops. Delete a shop you no longer need, or switch to Network for unlimited shops.
                         </p>
                         <div className="mt-6 flex flex-wrap gap-2">
                             <Link href="/app/account/change-plan" className={`${primaryButton} qs-press`}>
-                                See Pro
+                                See plans
                                 <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
                             </Link>
                             <Link href="/app" className={`inline-flex items-center rounded-xl px-4 py-2 text-sm font-bold text-white/60 hover:text-white ${focusRing}`}>

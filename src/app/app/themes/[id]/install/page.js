@@ -409,9 +409,9 @@ export default function ThemeInstallPage() {
                     <p className="flex items-center gap-2 text-sm font-bold text-amber-200">
                       <FontAwesomeIcon icon={faCrown} className="text-xs" /> Pro theme
                     </p>
-                    <p className="mt-1 text-xs font-medium text-white/55">Upgrade your account to Pro to install this theme on your shops.</p>
+                    <p className="mt-1 text-xs font-medium text-white/55">Pro themes come with the Pro and Network plans. Upgrade your account to install this theme on your shops.</p>
                     <Link href="/app/account/change-plan" className={`${primaryButton} mt-3`}>
-                      See the Pro plan
+                      See plans
                     </Link>
                   </div>
                 )}

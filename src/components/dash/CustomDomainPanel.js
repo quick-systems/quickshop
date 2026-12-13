@@ -422,7 +422,7 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
       label="CUSTOM DOMAIN"
       className="qs-rise scroll-mt-24"
       style={{ "--i": index }}
-      actions={<Badge tone="pro">Pro</Badge>}
+      actions={<Badge tone="pro">Pro and Network</Badge>}
       description="Open this store on your own domain, like shop.example.com, instead of a quickshop link."
     >
       {state.phase === "loading" && <Skeleton className="mt-6 h-24 w-full rounded-xl" />}
@@ -436,8 +436,8 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
 
       {state.phase === "ready" && !domain && !data.allowed && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-purple-500/30 bg-purple-500/5 p-4">
-          <p className="text-sm font-medium text-white/60">Custom domains are part of Pro.</p>
-          <Link href="/app/account/change-plan" className={primaryButton}>See Pro</Link>
+          <p className="text-sm font-medium text-white/60">Custom domains come with the Pro and Network plans.</p>
+          <Link href="/app/account/change-plan" className={primaryButton}>See plans</Link>
         </div>
       )}
 
@@ -518,8 +518,8 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
 
           {domain.verified && !data.allowed && (
             <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm font-medium text-amber-200/90">
-              This store is on Basic, so the domain is not served right now. It stays saved and comes back when you{" "}
-              <Link href="/app/account/change-plan" className="font-bold text-white underline-offset-4 hover:underline">upgrade to Pro</Link>.
+              This store is on the Free plan, so the domain is not served right now. It stays saved and comes back when you{" "}
+              <Link href="/app/account/change-plan" className="font-bold text-white underline-offset-4 hover:underline">upgrade to Pro or Network</Link>.
             </p>
           )}
 

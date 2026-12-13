@@ -104,7 +104,7 @@ export function installState(shop, theme) {
   if (shop.theme === theme.id) return { action: "installed", label: "Installed", hint: "This shop already uses this theme." };
   if (shop.owned === false) return { action: "owner-only", label: "Owner only", hint: "Only the shop owner can change the theme." };
   if (theme.retired) return { action: "unavailable", label: "Retired", hint: "Retired themes cannot be installed on another shop." };
-  if (theme.locked) return { action: "needs-pro", label: "Needs Pro", hint: "Pro themes need the Pro plan on the shop owner account." };
+  if (theme.locked) return { action: "needs-pro", label: "Needs Pro", hint: "Pro themes come with the Pro and Network plans on the shop owner account." };
   return { action: "install", label: "Install", hint: null };
 }
 
