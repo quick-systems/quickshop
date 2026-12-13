@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faDollarSign, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn } from "@fortawesome/free-solid-svg-icons";
-import Loader from "@/components/Loader";
+import Dialog from "@/components/Dialog";
 import { ShopHomeSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
 import { useToast } from "@/components/ToastContext";
@@ -16,7 +16,7 @@ import SalesChart from "@/components/charts/SalesChart";
 import { CURRENCIES } from "@/lib/currencies";
 import { ANALYTICS_DAYS, ANALYTICS_RANGES } from "@/lib/config";
 import { rangeOptions, salesSummary } from "@/lib/analytics-view";
-import { ErrorState, TrendPill, focusRing } from "@/components/dash/ui";
+import { Badge, ErrorState, Panel, RedirectingNotice, StatCard, TrendPill, focusRing, labelClass, pageClass, primaryButton, secondaryButton, segmentClass, segmentGroup, textLink } from "@/components/dash/ui";
 import { SetupChecklist } from "@/components/dash/flow";
 import { Skeleton } from "@/components/Skeleton";
 
@@ -51,8 +51,6 @@ export default function ShopPage() {
     const [logoError, setLogoError] = useState(false);
     const [shopLogo, setShopLogo] = useState("");
     const [logoPopupShown, setLogoPopupShown] = useState(false);
-
-    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
         if (status === "unauthenticated") {
@@ -130,22 +128,6 @@ export default function ShopPage() {
         }
     }, [loading, notFound, router]);
 
-    useEffect(() => {
-        if (shop) {
-            const timer = setTimeout(() => setMounted(true), 60);
-            return () => clearTimeout(timer);
-        }
-    }, [shop]);
-
-    useEffect(() => {
-        if (!logoPopupShown) return;
-        const handleKey = (event) => {
-            if (event.key === "Escape") setLogoPopupShown(false);
-        };
-        document.addEventListener("keydown", handleKey);
-        return () => document.removeEventListener("keydown", handleKey);
-    }, [logoPopupShown]);
-
     const submitLogoUpdate = () => {
         fetch(`/api/shops/${shop.id}`, {
             method: "PATCH",
@@ -163,13 +145,7 @@ export default function ShopPage() {
             });
     };
 
-    if (status === "loading" || !session?.user?.email) {
-        return (
-            <div className="flex items-center justify-center h-screen md:pl-72">
-                <Loader />
-            </div>
-        );
-    }
+    if (status !== "authenticated" || !session?.user?.email) return <RedirectingNotice status={status} />;
 
     const productCount = shop?._count?.products;
 
@@ -183,65 +159,41 @@ export default function ShopPage() {
 
     return (
         <>
-            <div
-                onClick={() => setLogoPopupShown(false)}
-                className={`fixed inset-0 z-[9999] flex items-center justify-center p-6 duration-300 ${
-                    logoPopupShown
-                        ? "pointer-events-auto bg-black/70 opacity-100 backdrop-blur-md"
-                        : "pointer-events-none bg-black/0 opacity-0 backdrop-blur-none"
-                }`}
-            >
-                <div
-                    onClick={(event) => event.stopPropagation()}
-                    className={`w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 shadow-2xl duration-300 ease-out ${
-                        logoPopupShown ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-95 opacity-0"
-                    }`}
-                >
-                    <h2 className="text-xl font-bold text-white">Shop logo</h2>
-                    <p className="mt-2 text-sm font-medium text-white/40">
-                        Upload an image to use as your shop logo.
-                    </p>
-                    <div className="mt-5">
-                        <LogoUpload
-                            value={shopLogo}
-                            onChange={(url) => { setShopLogo(url); setLogoError(false); }}
-                            kind="logos"
-                            shopId={id}
-                            onError={(msg) => toast("Upload failed", msg, { type: "error" })}
-                        />
-                    </div>
-                    <div className="mt-6 flex justify-end gap-2">
-                        <button
-                            onClick={() => setLogoPopupShown(false)}
-                            className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-white/25 hover:text-white"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={submitLogoUpdate}
-                            className="cursor-pointer rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-                        >
-                            Update
-                        </button>
-                    </div>
+            <Dialog open={logoPopupShown} onClose={() => setLogoPopupShown(false)} labelledBy="shop-logo-title" className="max-w-sm">
+                <h2 id="shop-logo-title" className="text-lg font-bold text-white">Shop logo</h2>
+                <p className="mt-2 text-sm font-medium text-white/60">Upload an image to use as your shop logo.</p>
+                <div className="mt-5">
+                    <LogoUpload
+                        value={shopLogo}
+                        onChange={(url) => { setShopLogo(url); setLogoError(false); }}
+                        kind="logos"
+                        shopId={id}
+                        onError={(msg) => toast("Upload failed", msg, { type: "error" })}
+                    />
                 </div>
-            </div>
+                <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <button type="button" onClick={() => setLogoPopupShown(false)} className={secondaryButton}>
+                        Cancel
+                    </button>
+                    <button type="button" onClick={submitLogoUpdate} className={`${primaryButton} qs-press`}>
+                        Update
+                    </button>
+                </div>
+            </Dialog>
 
-            <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
+            <main className={pageClass}>
                 {loading && <ShopHomeSkeleton />}
                 {!loading && shop && (
-                    <div
-                        className={`mx-auto flex w-full max-w-5xl flex-col gap-4 transition-[opacity,transform] duration-500 ${
-                            mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                        }`}
-                    >
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
+                    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+                        <section className="qs-rise rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
                             <div className="flex flex-wrap items-start justify-between gap-4">
-                                <div className="flex items-center gap-4">
+                                <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1">
                                     <button
+                                        type="button"
                                         onClick={() => setLogoPopupShown(true)}
                                         title="Change logo"
-                                        className="h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-full border border-white/10 transition-colors duration-200 hover:border-purple-500/50"
+                                        aria-label="Change shop logo"
+                                        className={`h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-full border border-white/10 transition-colors duration-200 hover:border-purple-500/50 ${focusRing}`}
                                     >
                                         {!logoError && shopLogo ? (
                                             <Image
@@ -260,50 +212,37 @@ export default function ShopPage() {
                                         )}
                                     </button>
                                     <div className="min-w-0">
-                                        <h1 className="truncate text-2xl font-black text-white">{shop.name}</h1>
-                                        <p className="mt-1 font-mono text-xs text-white/30">{shop.id}</p>
+                                        <h1 className="break-words text-2xl font-black text-white sm:text-3xl">{shop.name}</h1>
+                                        <p className="mt-1 truncate font-mono text-xs text-white/35">{shop.id}</p>
                                         {shop.owned === false && (
-                                            <p className="mt-2 inline-block rounded-full border border-white/10 px-3 py-1 text-xs font-bold text-white/40">
-                                                Shared with you
-                                            </p>
+                                            <Badge tone="muted" className="mt-2">Shared with you</Badge>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className="flex gap-2">
-                                    <Link
-                                        href={`/app/shop/${shop.id}/setup`}
-                                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                                    >
-                                        <FontAwesomeIcon icon={faGear} className="mr-2 text-xs" /> Edit
+                                <div className="flex flex-wrap gap-2">
+                                    <Link href={`/app/shop/${shop.id}/setup`} className={secondaryButton}>
+                                        <FontAwesomeIcon icon={faGear} className="text-xs" aria-hidden="true" /> Edit
                                     </Link>
-                                    <Link
-                                        href={`/shop/${shop.id}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                                    >
-                                        <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="mr-2 text-xs" /> View
+                                    <Link href={`/shop/${shop.id}`} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+                                        <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> View
                                     </Link>
                                 </div>
                             </div>
 
-                            <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-t border-white/5 pt-6">
+                            <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/5 pt-6 sm:mt-8">
                                 <div>
-                                    <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">TOTAL EARNED</p>
-                                    <p className="mt-2 text-3xl font-black text-white">
+                                    <p className={labelClass}>TOTAL EARNED</p>
+                                    <p className="mt-2 text-2xl font-black tabular-nums text-white sm:text-3xl">
                                         <Money amount={shop.total_earned} currency={shop.currency} />
                                     </p>
                                 </div>
-                                <Link
-                                    href={`/app/shop/${shop.id}/orders`}
-                                    className="group flex items-center gap-2 text-sm font-bold text-white/50 transition-colors duration-200 hover:text-purple-500"
-                                >
+                                <Link href={`/app/shop/${shop.id}/orders`} className={`${textLink} group`}>
                                     See orders
-                                    <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-[color,translate] duration-300 group-hover:translate-x-1" />
+                                    <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                                 </Link>
                             </div>
-                        </div>
+                        </section>
 
                         {(!onboardingCompleted || productCount === 0) && (
                             <SetupChecklist
@@ -345,10 +284,10 @@ export default function ShopPage() {
                             />
                         )}
 
-                        <section aria-labelledby="sales-title" aria-busy={salesState === "loading"} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <section aria-labelledby="sales-title" aria-busy={salesState === "loading"} className="qs-rise rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8" style={{ "--i": 1 }}>
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div className="min-w-0">
-                                    <h2 id="sales-title" className="font-mono text-[10px] tracking-[0.3em] text-white/35">
+                                    <h2 id="sales-title" className={labelClass}>
                                         SALES, LAST {salesDays} DAYS
                                     </h2>
                                     {sales && salesState !== "error" ? (
@@ -388,7 +327,7 @@ export default function ShopPage() {
                                     ) : null}
                                 </div>
 
-                                <div role="group" aria-label="Sales range" className="flex rounded-lg border border-white/10 p-0.5">
+                                <div role="group" aria-label="Sales range" className={segmentGroup}>
                                     {rangeOptions(ANALYTICS_RANGES, sales?.maxDays ?? ANALYTICS_DAYS.BASIC).map(({ days: range, locked }) =>
                                         locked ? (
                                             <Link
@@ -396,7 +335,7 @@ export default function ShopPage() {
                                                 href="/app/account/change-plan"
                                                 title={`Pro shows up to ${ANALYTICS_DAYS.PRO} days`}
                                                 aria-label={`${range} days, available on Pro`}
-                                                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-[11px] text-white/30 transition-colors duration-200 hover:text-purple-300 ${focusRing}`}
+                                                className={segmentClass(false)}
                                             >
                                                 <FontAwesomeIcon icon={faLock} className="text-[9px]" aria-hidden="true" />
                                                 {range}d
@@ -407,9 +346,7 @@ export default function ShopPage() {
                                                 type="button"
                                                 onClick={() => pickRange(range)}
                                                 aria-pressed={salesDays === range}
-                                                className={`rounded-md px-3 py-1.5 font-mono text-[11px] transition-colors duration-200 ${focusRing} ${
-                                                    salesDays === range ? "bg-purple-600 text-white" : "text-white/55 hover:text-white"
-                                                }`}
+                                                className={segmentClass(salesDays === range)}
                                             >
                                                 {range}d
                                             </button>
@@ -452,21 +389,12 @@ export default function ShopPage() {
                         </section>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            {earnings.map((tile) => (
-                                <div key={tile.label} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
-                                    <div className="flex items-center justify-between">
-                                        <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">{tile.label}</p>
-                                        <FontAwesomeIcon icon={tile.icon} className="text-xs text-white/20" />
-                                    </div>
-                                    <p className="mt-4 text-2xl font-black text-white">
-                                        <Money amount={tile.amount} currency={shop.currency} />
-                                    </p>
-                                </div>
+                            {earnings.map((tile, index) => (
+                                <StatCard key={tile.label} index={index + 2} label={tile.label} icon={tile.icon} value={<Money amount={tile.amount} currency={shop.currency} />} />
                             ))}
                         </div>
 
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-white/30">MANAGE</p>
+                        <Panel label="MANAGE" className="qs-rise" style={{ "--i": 5 }}>
                             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                                 {[
                                     { href: `/app/shop/${shop.id}/products`, label: "Products", icon: faBoxOpen },
@@ -481,33 +409,29 @@ export default function ShopPage() {
                                     <Link
                                         key={l.href}
                                         href={l.href}
-                                        className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40"
+                                        className={`flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
                                     >
-                                        <FontAwesomeIcon icon={l.icon} className="text-purple-500" />
-                                        <span className="text-sm font-bold text-white">{l.label}</span>
+                                        <FontAwesomeIcon icon={l.icon} fixedWidth className="shrink-0 text-purple-400" aria-hidden="true" />
+                                        <span className="min-w-0 text-sm font-bold text-white">{l.label}</span>
                                     </Link>
                                 ))}
                             </div>
-                        </div>
+                        </Panel>
 
-                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-                            <div>
-                                <h2 className="text-lg font-bold text-white">Minecraft plugin</h2>
-                                <p className="mt-2 text-sm font-medium text-white/40">
-                                    Install it on your server so purchased items get delivered automatically.
-                                </p>
-                            </div>
-                            <Link
-                                href="https://github.com/quick-systems/minecraft-plugin/releases/latest"
-                                target="_blank"
-                                className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                            >
-                                <FontAwesomeIcon icon={faDownload} className="mr-2 text-xs" /> Download
-                            </Link>
-                        </div>
+                        <Panel
+                            className="qs-rise"
+                            style={{ "--i": 6 }}
+                            title="Minecraft plugin"
+                            description="Install it on your server so purchased items get delivered automatically."
+                            actions={
+                                <Link href="https://github.com/quick-systems/minecraft-plugin/releases/latest" target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+                                    <FontAwesomeIcon icon={faDownload} className="text-xs" aria-hidden="true" /> Download
+                                </Link>
+                            }
+                        />
                     </div>
                 )}
-            </div>
+            </main>
         </>
     );
 }
