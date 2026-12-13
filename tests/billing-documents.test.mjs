@@ -54,6 +54,7 @@ test('the buyer invoice setting is read once a minute per account, saved on the 
 
 test('invoices and credit notes become plain rows with only Stripe hosted links', async () => {
   const stripe = {
+    customers: { retrieve: async (id) => ({ id, metadata: {} }) },
     invoices: {
       list: async (params) => {
         assert.deepEqual(plain(params), { customer: 'cus_1', limit: 24 });
@@ -77,13 +78,49 @@ test('invoices and credit notes become plain rows with only Stripe hosted links'
   const result = plain(await docs.billingDocuments(stripe, 'cus_1'));
   assert.deepEqual(result.invoices, [
     { id: 'in_1', kind: 'plan', number: 'QS-0001', created: 1765584000000, status: 'paid', statusLabel: 'Paid', total: 4.99, currency: 'USD', description: 'quickshop Pro', url: 'https://invoice.stripe.com/i/acct/in_1', pdf: 'https://pay.stripe.com/invoice/acct/in_1/pdf' },
-    { id: 'in_4', kind: 'platform_fees', number: 'QS-0003', created: 1764633600000, status: 'paid', statusLabel: 'Paid', total: 12.34, currency: 'PLN', description: 'Platform fees, November 2026', url: null, pdf: 'https://pay.stripe.com/invoice/acct/in_4/pdf' },
     { id: 'in_3', kind: 'plan', number: 'QS-0002', created: 1765584000000, status: 'open', statusLabel: 'Due', total: 500, currency: 'JPY', description: null, url: null, pdf: null },
+    { id: 'in_4', kind: 'platform_fees', number: 'QS-0003', created: 1764633600000, status: 'paid', statusLabel: 'Paid', total: 12.34, currency: 'PLN', description: 'Platform fees, November 2026', url: null, pdf: 'https://pay.stripe.com/invoice/acct/in_4/pdf' },
   ]);
   assert.deepEqual(result.creditNotes, [
     { id: 'cn_1', number: 'QS-0001-CN-01', created: 1765670400000, total: 4.99, currency: 'USD', invoice: 'QS-0001', pdf: 'https://pay.stripe.com/credit_notes/acct/cn_1/pdf' },
   ]);
   assert.deepEqual(plain(await docs.billingDocuments(stripe, null)), { invoices: [], creditNotes: [] });
+});
+
+test('billing history merges the billing customer\'s and the fee customer\'s documents, newest first, within the limit', async () => {
+  const invoice = (id, customer, created, extra = {}) => ({ id, customer, number: id.toUpperCase(), status: 'paid', created, total: 100, currency: 'pln', ...extra });
+  const rows = {
+    invoices: [
+      invoice('in_plan3', 'cus_1', 1767225600),
+      invoice('in_fee2', 'cus_fees', 1764662400, { description: 'Platform fees, November 2026', metadata: { quicksystems_kind: 'platform_fees' } }),
+      invoice('in_plan2', 'cus_1', 1764547200),
+      invoice('in_fee1', 'cus_fees', 1762070400, { description: 'Platform fees, October 2026', metadata: { quicksystems_kind: 'platform_fees' } }),
+      invoice('in_plan1', 'cus_1', 1761955200),
+    ],
+    notes: [
+      { id: 'cn_fee', customer: 'cus_fees', status: 'issued', invoice: 'in_fee1', created: 1765000000, total: 50, currency: 'pln' },
+      { id: 'cn_plan', customer: 'cus_1', status: 'issued', invoice: 'in_plan2', created: 1764600000, total: 100, currency: 'pln' },
+    ],
+  };
+  const calls = [];
+  const newest = (list, params) => (calls.push([list, params.customer, params.limit]), { data: rows[list].filter((row) => row.customer === params.customer).slice(0, params.limit) });
+  const stripe = (metadata) => ({
+    customers: { retrieve: async (id) => ({ id, metadata }) },
+    invoices: { list: async (params) => newest('invoices', params) },
+    creditNotes: { list: async (params) => newest('notes', params) },
+  });
+
+  const merged = plain(await docs.billingDocuments(stripe({ quicksystems_fee_customer: 'cus_fees' }), 'cus_1', { limit: 3 }));
+  assert.deepEqual(merged.invoices.map((row) => [row.id, row.kind]), [['in_plan3', 'plan'], ['in_fee2', 'platform_fees'], ['in_plan2', 'plan']]);
+  assert.deepEqual(merged.creditNotes.map((row) => [row.id, row.invoice]), [['cn_fee', 'IN_FEE1'], ['cn_plan', 'IN_PLAN2']]);
+  assert.deepEqual(calls.map(([list, customer, limit]) => `${list}:${customer}:${limit}`).sort(), ['invoices:cus_1:3', 'invoices:cus_fees:3', 'notes:cus_1:3', 'notes:cus_fees:3']);
+
+  calls.length = 0;
+  const plan = plain(await docs.billingDocuments(stripe({}), 'cus_1'));
+  assert.deepEqual(plan.invoices.map((row) => row.id), ['in_plan3', 'in_plan2', 'in_plan1']);
+  assert.deepEqual(calls.map(([, customer]) => customer), ['cus_1', 'cus_1']);
+  assert.equal(docs.feeCustomerOf({ id: 'cus_1', deleted: true }), null);
+  assert.equal(docs.feeCustomerOf({ id: 'cus_1', metadata: { quicksystems_fee_customer: 'cus_1' } }), null);
 });
 
 test('only succeeded or pending refunds without a credit note get one, on the account that owns the payment', async () => {
@@ -133,6 +170,7 @@ test('a payment without an invoice, or an unpaid invoice, gets no credit note', 
 test('the invoices route lists the signed in seller\'s documents and nothing without a Stripe customer', async () => {
   const listed = [];
   const stripe = {
+    customers: { retrieve: async (id) => ({ id, metadata: { quicksystems_fee_customer: 'cus_fees_2' } }) },
     invoices: { list: async (params) => { listed.push(params.customer); return { data: [] }; } },
     creditNotes: { list: async () => ({ data: [] }) },
   };
@@ -151,7 +189,7 @@ test('the invoices route lists the signed in seller\'s documents and nothing wit
   assert.deepEqual(await none.json(), { error: false, customer: false, invoices: [], creditNotes: [] });
   const some = await (await route({ id: 'user_2', stripeCustomerId: 'cus_2' })).GET();
   assert.equal((await some.json()).customer, true);
-  assert.deepEqual(listed, ['cus_2']);
+  assert.deepEqual(listed, ['cus_2', 'cus_fees_2']);
 });
 
 test('the buyer invoice route saves a boolean on the seller\'s own connected account', async () => {
