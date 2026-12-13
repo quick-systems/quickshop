@@ -50,7 +50,7 @@ async function webhookRoute() {
       '@/lib/prisma': { prisma: bridge(prisma) },
       '@/lib/mail': { isMailConfigured: () => false, sendMail: async () => {} },
       '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
-      '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: () => 'Alert' },
+      '@/lib/email-templates': { renderReceipt: () => 'Receipt', renderOrderAlert: () => 'Alert', renderRefund: () => 'Refund' },
     },
   });
 }

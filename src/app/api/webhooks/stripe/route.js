@@ -5,7 +5,9 @@ import { formatMoney } from "@/lib/currencies";
 import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
 import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
 import { cartServerIp, heldServerIp } from "@/lib/order-routing";
-import { isQuickshopPro } from "@/lib/pro-plan";
+import { isQuickshopPro, PRO_CHECKOUT_APP } from "@/lib/pro-plan";
+import { creditRefunds, invoiceApp, paymentDocuments } from "@/lib/billing-documents";
+import { mailBuyerRefund } from "@/lib/buyer-mail";
 import { orderActionLines, orderActions } from "@/lib/product-commands";
 import { splitActions } from "@/lib/order-delivery";
 import { newOrderId } from "@/lib/orders";
@@ -27,6 +29,7 @@ const ORDER_NOTICE = {
   nickname: true,
   price: true,
   currency: true,
+  customerEmail: true,
 };
 
 const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
@@ -75,6 +78,8 @@ export async function POST(request) {
       await handleSubscriptionChange(event);
     } else if (event.account && event.type === "charge.refunded") {
       await handleRefund(event);
+    } else if (!event.account && event.type === "charge.refunded") {
+      await creditProRefund(idOf(event.data.object?.payment_intent));
     } else if (
       event.account && (
         event.type === "charge.dispute.created" ||
@@ -200,6 +205,9 @@ async function recordOrder(event) {
 
   const buyerEmail = s.customer_details?.email ?? null;
   if (buyerEmail && isMailConfigured()) {
+    const documents = event.account
+      ? await paymentDocuments(getStripe(), { paymentIntentId, invoiceId: idOf(s.invoice), stripeAccount: event.account })
+      : null;
     try {
       await sendMail({
         to: buyerEmail,
@@ -211,6 +219,7 @@ async function recordOrder(event) {
           items: orderItems,
           total: formatMoney(price, currency),
           currency,
+          documents,
         }),
       });
     } catch (e) {
@@ -342,13 +351,16 @@ async function handleRefund(event) {
   if (!paymentIntentId) return;
 
   const order = await connectedOrder(event, paymentIntentId, "refunded");
-  if (!order || order.refundedAt) return;
+  if (!order) return;
+  const creditNotes = await creditBuyerRefund(paymentIntentId, event.account);
+  if (order.refundedAt) return;
 
   const { count } = await prisma.order.updateMany({
     where: { id: order.id, refundedAt: null },
     data: { refundedAt: new Date() },
   });
   if (!count) return;
+  await mailBuyerRefund(getStripe(), { order: { ...order, paymentIntentId }, shopName: order.shop?.name, stripeAccount: event.account, creditNotes });
   if (order.delivered) console.error(`order ${order.id} was refunded in Stripe after it was delivered`);
   await notifySeller(order, {
     subject: `An order of ${order.shop?.name || "your shop"} was refunded in Stripe`,
@@ -357,6 +369,24 @@ async function handleRefund(event) {
       ? "The payment was refunded outside quickshop after the order was delivered. The order stays delivered and is marked refunded."
       : "The payment was refunded outside quickshop. The order is marked refunded and the plugin will not deliver it.",
   });
+}
+
+async function creditBuyerRefund(paymentIntentId, stripeAccount) {
+  try {
+    return await creditRefunds(getStripe(), { paymentIntentId, stripeAccount });
+  } catch (error) {
+    console.error(`credit note for refunded payment ${paymentIntentId} failed:`, error?.code ?? error?.message ?? error);
+    return [];
+  }
+}
+
+async function creditProRefund(paymentIntentId) {
+  if (!paymentIntentId) return;
+  try {
+    await creditRefunds(getStripe(), { paymentIntentId, owns: (invoice) => invoiceApp(invoice) === PRO_CHECKOUT_APP });
+  } catch (error) {
+    console.error(`credit note for refunded Pro payment ${paymentIntentId} failed:`, error?.code ?? error?.message ?? error);
+  }
 }
 
 async function notifySeller(order, { subject, title, lead }) {
@@ -517,6 +547,7 @@ async function refundLatestInvoice(sub) {
     } catch (error) {
       if (error?.code !== "charge_already_refunded") throw error;
     }
+    if (intent) await creditProRefund(intent);
     refunded = invoiceId;
   }
   return refunded;
