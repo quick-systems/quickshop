@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/ratelimit";
 import { getStripe, PLATFORM_FEE_PERCENT } from "@/lib/stripe";
+import { buyerInvoicesOn } from "@/lib/billing-documents";
 
 const METADATA_KEY = "quickshop_user";
 const METADATA_ID_KEY = "quickshop_user_id";
@@ -192,6 +193,7 @@ export async function getAccountStatus(accountId) {
     disabledReason: requirements.disabled_reason || null,
     country: account.country || null,
     defaultCurrency: account.default_currency || null,
+    buyerInvoices: buyerInvoicesOn(account),
   };
 }
 
