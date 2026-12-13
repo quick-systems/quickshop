@@ -516,7 +516,7 @@ export const DOCS = [
     title: "Install the plugin",
     summary: "Connect your server to quickshop.",
     blocks: [
-      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper and their forks from Minecraft 1.8 to the latest version. Get it with Download on the shop page, or from the plugin's GitHub releases." },
+      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper, Folia and their forks from Minecraft 1.8 to the latest version, and on a Velocity proxy, version 3.3 or newer. Get it with Download on the shop page, or from the plugin's GitHub releases." },
       {
         type: "steps",
         items: [
@@ -532,6 +532,18 @@ export const DOCS = [
       { type: "p", text: "/quickshop test needs the quickshop.test permission, which operators have by default, and also works from the console. \"Couldn't connect. Check your shopId and apiKey.\" means quickshop refused the pair: the key is wrong or deleted, the shop ID is mistyped, or the key belongs to another shop." },
       { type: "p", text: "Settings and the Account page show when the plugin last reached quickshop: Plugin connected, last seen ..., Last contact ... (more than a day ago, so the server is probably off) or No plugin has connected yet. A key that still reads Never used has never reached quickshop." },
       { type: "note", text: "Keep your API key secret. quickshop stores only a fingerprint of it, so the full key is shown once. If you lose it, delete it on your Account page and create a new one." },
+      { type: "heading", text: "On a Velocity proxy" },
+      { type: "p", text: "The same jar also runs on the proxy, for products whose commands are proxy commands, such as lpv user {player} parent add vip for LuckPerms on Velocity. Backend servers still deliver their own orders with the jar in their own plugins folder." },
+      {
+        type: "steps",
+        items: [
+          "Drop the jar into the proxy's plugins folder and start the proxy once, so it writes plugins/quickshop/config.yml.",
+          "Fill in shopId and apiKey the same way. The proxy can use the same key as the backends.",
+          "Run /quickshopv reload, then /quickshopv test.",
+        ],
+      },
+      { type: "p", text: "The proxy runs each command on its own console. When backends deliver too, give the proxy a server mode of its own, see Server modes and networks." },
+      { type: "note", text: "On Folia there is nothing extra to set up: the plugin finds Folia and uses its region schedulers. Folia runs every console command on its global region, so a product command that changes a player has to support Folia itself." },
     ],
   },
   {
@@ -540,17 +552,17 @@ export const DOCS = [
     title: "Plugin configuration",
     summary: "Every config.yml option and command.",
     blocks: [
-      { type: "p", text: "The config lives in plugins/quickshop/config.yml. Missing or mistyped keys go back to their defaults on start and on /quickshop reload, which also applies a new poll interval straight away." },
+      { type: "p", text: "The config lives in plugins/quickshop/config.yml. Missing or mistyped keys go back to their defaults on start and on /quickshop reload, which also applies a new poll interval straight away. On Velocity the plugin never rewrites config.yml, so your comments stay: a missing or mistyped key is logged on start and on /quickshopv reload, and its default is used." },
       {
         type: "table",
         columns: ["Key", "What it does", "Default"],
         rows: [
           ["shopId", "The shop this server delivers for. Copy it from the shop's Settings.", "empty"],
           ["apiKey", "An API key for that shop. Nothing is polled while either is empty.", "empty"],
-          ["serverInternalIp", "Networks only: this backend's internal address, exactly as on its server mode. Leave blank on a single server.", "empty"],
+          ["serverInternalIp", "Networks only: the internal address of this server's mode, exactly as set on it, such as 10.0.0.5:25565, or proxy on a Velocity proxy that delivers. Leave blank on a single server.", "empty"],
           ["checkIntervalSeconds", "How often to ask for new orders, in seconds.", "5, minimum 3"],
-          ["deliverToOfflinePlayers", "true delivers even when the buyer is offline; false keeps the order waiting until they are online.", "true"],
-          ["broadcastBoughtMessage", "true announces the sale to everyone; false tells only the buyer, and no one if they are offline.", "true"],
+          ["deliverToOfflinePlayers", "true delivers even when the buyer is offline; false keeps the order waiting until they are online. On Velocity, online means on any server of the network.", "true"],
+          ["broadcastBoughtMessage", "true announces the sale to everyone, on Velocity to every player on the network; false tells only the buyer, and no one if they are offline.", "true"],
           ["boughtMessage", "The lines sent on a sale. %player% is the buyer and %item% the product. An empty list sends nothing.", "a 4 line message"],
           ["debug", "Extra detail in the server log.", "false"],
           ["update-check.enabled", "Look for a newer plugin release on GitHub. Results go to the console only.", "true"],
@@ -566,9 +578,10 @@ export const DOCS = [
           ["/quickshop help", "Lists the commands. /qs is a short alias of /quickshop.", "none"],
           ["/quickshop test", "Checks that shopId and apiKey are a valid pair.", "quickshop.test (operators)"],
           ["/quickshop reload", "Reads config.yml again.", "quickshop.reload (operators)"],
+          ["/quickshopv help, test, reload", "The same commands on a Velocity proxy, so they never hide /quickshop of the backends. /qsv is a short alias.", "the same permissions"],
         ],
       },
-      { type: "p", text: "quickshop.admin grants both permissions. The plugin always talks to https://quickshop.kotelek.dev; there is no address to configure, and an old apiBaseUrl key is removed from the config." },
+      { type: "p", text: "quickshop.admin grants both permissions. Velocity has no operators, so grant them there with a permissions plugin such as LuckPerms; the proxy console can always run the commands. The plugin always talks to https://quickshop.kotelek.dev; there is no address to configure, and an old apiBaseUrl key is removed from the config." },
     ],
   },
   {
@@ -585,6 +598,7 @@ export const DOCS = [
           "Buyer offline: delivered anyway by default. With deliverToOfflinePlayers: false the order waits and is delivered on the first poll after the buyer joins.",
           "Every command of every product runs once per unit bought, in order, at most 50 commands per server tick. A failing command is logged and the rest still run.",
           "After a sale the plugin sends boughtMessage to everyone, or only to the buyer.",
+          "On a Velocity proxy the orders run one after another on the proxy console, and a command still running after 30 seconds is logged before the next one starts.",
           "An order whose username is not a valid Minecraft name is never run and stays undelivered; it is logged once.",
           "Refunded orders are never delivered. An order with an open dispute is held until Stripe closes the dispute.",
         ],
@@ -599,9 +613,9 @@ export const DOCS = [
     section: "The plugin",
     slug: "server-modes",
     title: "Server modes and networks",
-    summary: "Route orders across a BungeeCord or Waterfall network.",
+    summary: "Route orders across a BungeeCord, Waterfall or Velocity network.",
     blocks: [
-      { type: "p", text: "Running a proxy network with several backend servers - SkyBlock, BedWars and so on? Open Server modes in the shop (Modes in the shop menu) and add a mode for each: a logo, a Mode name and the Internal address of that backend server." },
+      { type: "p", text: "Running a proxy network with several backend servers - SkyBlock, BedWars and so on - behind BungeeCord, Waterfall or Velocity? Open Server modes in the shop (Modes in the shop menu) and add a mode for each: a logo, a Mode name and the Internal address of that backend server." },
       {
         type: "steps",
         items: [
@@ -613,6 +627,9 @@ export const DOCS = [
       },
       { type: "p", text: "Each order is routed to the address of its products' mode, and a backend runs only the orders routed to it. On your store, players pick a mode and see its products; modes without products are not listed. A checkout cannot mix modes with different addresses." },
       { type: "p", text: "If a mode changes while a buyer is paying, the paid order can end up with products for several servers. quickshop then splits it: every server gets only its own products' commands, as a delivery of its own, and the order shows Delivered once every part is. Its page lists the parts under Deliveries. This works with every plugin version." },
+      { type: "heading", text: "Delivering on a Velocity proxy" },
+      { type: "p", text: "On Velocity the plugin can also run on the proxy itself, for products whose commands are proxy commands, such as lpv user {player} parent add vip. Add a mode for the proxy with an internal address such as proxy, set serverInternalIp: 'proxy' in the proxy's config.yml and give every product a mode. Without that, the proxy can claim an order meant for a backend, and a command such as give does not exist on the proxy console." },
+      { type: "p", text: "The proxy runs only the orders of its own mode and orders without a mode, and counts a buyer as online while they are on any server of the network. Backends keep their own modes as above." },
       { type: "heading", text: "Rules worth knowing" },
       {
         type: "list",
@@ -889,7 +906,7 @@ export const DOCS = [
       {
         type: "list",
         items: [
-          "Is the server online, and do the shop's Settings show Plugin connected? If not, check shopId and apiKey and run /quickshop test.",
+          "Is the server online, and do the shop's Settings show Plugin connected? If not, check shopId and apiKey and run /quickshop test, or /quickshopv test on Velocity.",
           "On a network: does the order's SERVER match a backend's serverInternalIp exactly? Orders keep the address their mode had when they were placed.",
           "Is deliverToOfflinePlayers false and the buyer offline? It is delivered when they join.",
           "Is it Held? A disputed payment waits for Stripe.",
