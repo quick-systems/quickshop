@@ -1,17 +1,18 @@
 import { requireUser, ok, fail } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
-import { getProPriceId } from "@/lib/subscription";
-import { isQuickshopPro, LIVE_SUBSCRIPTION, PRO_CHECKOUT_APP } from "@/lib/pro-plan";
+import { liveSubscriptions, planCheckoutParams, planPriceId } from "@/lib/plan-billing";
+import { PRO_CHECKOUT_APP } from "@/lib/pro-plan";
+import { isPaidPlan, planCurrency, planFromKey, planKey } from "@/lib/plans";
+import { ensureIssuerFooter } from "@/lib/issuer";
 import { returnUrlFor } from "@/lib/return-url";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
-import { proCheckoutBilling } from "@/lib/billing-documents";
 
-const ALREADY_SUBSCRIBED = "You already have a Pro subscription. Manage it from your account page.";
-const CHECKOUT_BUSY = "A Pro checkout is already starting. Try again in a moment.";
+const ALREADY_SUBSCRIBED = "You already have a plan. Switch or cancel it from your account page.";
+const CHECKOUT_BUSY = "A checkout is already starting. Try again in a moment.";
 const CLOSED = "This account is being deleted";
 
-async function proCustomer(stripe, user) {
+async function billingCustomer(stripe, user) {
   if (user.stripeCustomerId) return user.stripeCustomerId;
   const customer = await stripe.customers.create(
     { email: user.email || undefined, metadata: { userId: user.id } },
@@ -30,16 +31,11 @@ async function proCustomer(stripe, user) {
   return current.stripeCustomerId || null;
 }
 
-async function hasLiveProSubscription(stripe, customer) {
-  const list = await stripe.subscriptions.list({ customer, status: "all", limit: 100 });
-  return (list?.data ?? []).some((sub) => LIVE_SUBSCRIPTION.has(sub?.status) && isQuickshopPro(sub));
-}
-
 async function expireOpenCheckouts(stripe, customer, userId) {
   const list = await stripe.checkout.sessions.list({ customer, status: "open", limit: 100 });
   for (const open of list?.data ?? []) {
     const meta = open?.metadata ?? {};
-    if (open?.mode !== "subscription" || meta.app !== PRO_CHECKOUT_APP || meta.plan !== "pro" || meta.userId !== userId) continue;
+    if (open?.mode !== "subscription" || meta.app !== PRO_CHECKOUT_APP || !planFromKey(meta.plan) || meta.userId !== userId) continue;
     await stripe.checkout.sessions.expire(open.id).catch(() => null);
   }
 }
@@ -60,39 +56,34 @@ export async function POST(request) {
   if (error) return error;
   if (!isStripeConfigured()) return fail("Payments are not configured", 503);
   if (user.deletionRequestedAt) return fail(CLOSED, 409);
-  if (user.accountType === "PRO") return fail("You are already on Pro");
+
+  const body = await request.json().catch(() => null);
+  const plan = planFromKey(body?.plan ?? "pro");
+  const currency = planCurrency(body?.currency ?? "USD");
+  if (!isPaidPlan(plan ?? "")) return fail("Choose Pro or Network");
+  if (!currency) return fail("Choose PLN, EUR or USD");
+  if (isPaidPlan(user)) return fail(ALREADY_SUBSCRIBED, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 
   const base = getBaseUrl();
-
-  const body = await request.json().catch(() => null);
   const cancelUrl = returnUrlFor(body?.return_to, base, "/app/account/change-plan");
   const success = new URL(cancelUrl);
-  success.searchParams.set("pro", "1");
+  success.searchParams.set("checkout", planKey(plan));
 
   try {
     return await withCheckoutLock(user.id, async () => {
       const stripe = getStripe();
-      const customer = await proCustomer(stripe, user);
+      const customer = await billingCustomer(stripe, user);
       if (!customer) return fail(CLOSED, 409);
-      if (await hasLiveProSubscription(stripe, customer)) return fail(ALREADY_SUBSCRIBED, 409);
+      if ((await liveSubscriptions(stripe, customer)).length) return fail(ALREADY_SUBSCRIBED, 409);
       await expireOpenCheckouts(stripe, customer, user.id);
+      await ensureIssuerFooter(stripe, customer);
 
-      const price = await getProPriceId();
-      const checkout = await stripe.checkout.sessions.create({
-        mode: "subscription",
-        line_items: [{ price, quantity: 1 }],
-        customer,
-        client_reference_id: user.id,
-        metadata: { userId: user.id, plan: "pro", app: PRO_CHECKOUT_APP },
-        subscription_data: { metadata: { userId: user.id, app: PRO_CHECKOUT_APP } },
-        allow_promotion_codes: true,
-        ...proCheckoutBilling(),
-        success_url: success.toString(),
-        cancel_url: cancelUrl,
-      });
-
+      const price = await planPriceId(stripe, plan, currency);
+      const checkout = await stripe.checkout.sessions.create(
+        planCheckoutParams({ plan, price, customer, userId: user.id, app: PRO_CHECKOUT_APP, successUrl: success.toString(), cancelUrl })
+      );
       return ok({ url: checkout.url });
     });
   } catch (err) {
