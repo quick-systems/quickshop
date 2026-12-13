@@ -63,9 +63,9 @@ export function Badge({ tone = "free", children, className = "" }) {
   );
 }
 
-export function PageHeader({ eyebrow, title, description, actions, back }) {
+export function PageHeader({ eyebrow, title, description, actions, back, className = "" }) {
   return (
-    <header className="qs-rise flex flex-wrap items-end justify-between gap-4">
+    <header className={`qs-rise flex flex-wrap items-end justify-between gap-4 ${className}`}>
       <div className="min-w-0">
         {back && (
           <Link href={back.href} className={`mb-5 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
@@ -180,6 +180,29 @@ export function SearchField({ label, className = "", inputClassName = "", ...pro
       <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/30" aria-hidden="true" />
       <input type="search" maxLength={80} className={`${inputBase} py-2.5 pl-10 ${inputClassName}`} {...props} />
     </label>
+  );
+}
+
+export function Switch({ checked, onChange, disabled = false, ...rest }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+        checked ? "border-purple-500/60 bg-purple" : "border-white/10 bg-white/5"
+      }`}
+      {...rest}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute left-1 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${
+          checked ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </button>
   );
 }
 
