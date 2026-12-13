@@ -7,12 +7,13 @@ import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, ErrorState, PageHeader, RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
 import { planCards } from "@/lib/plan-view";
+import { formatPercent, isPaidPlan, planCatalog, planCurrency, planFromKey, planName } from "@/lib/plans";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faXmark, faGem } from "@fortawesome/free-solid-svg-icons";
 
-const PLANS = planCards();
-const PRO = PLANS.find((plan) => plan.key === "premium");
+const CATALOG = planCatalog();
 
 function PlanSkeleton() {
     return (
@@ -20,7 +21,7 @@ function PlanSkeleton() {
             <Skeleton className="h-5 w-24" />
             <Skeleton className="mt-6 h-10 w-32" />
             <div className="mt-8 flex flex-col gap-3">
-                {Array.from({ length: 6 }).map((_, index) => (
+                {Array.from({ length: 8 }).map((_, index) => (
                     <Skeleton key={index} className="h-3.5 w-48 max-w-full" />
                 ))}
             </div>
@@ -29,13 +30,51 @@ function PlanSkeleton() {
     );
 }
 
+function confirmCopy(action, plan, current) {
+    if (action === "checkout") {
+        return {
+            title: `Upgrade to ${plan.name}?`,
+            label: "Continue to checkout",
+            body: (
+                <>
+                    {plan.name} costs <b className="text-white">{plan.price} per month</b> and renews every month until you cancel. You pay on a secure Stripe checkout page, and your plan switches to {plan.name} once the payment is confirmed. Company name and tax ID are optional there; as a private person you leave them empty.
+                </>
+            ),
+        };
+    }
+    if (action === "change") {
+        const limit = CATALOG[plan.id].maxShops;
+        return {
+            title: `Switch to ${plan.name}?`,
+            label: "Review on Stripe",
+            body: (
+                <>
+                    {plan.name} costs <b className="text-white">{plan.price} per month</b>. Stripe shows the prorated amount for the rest of this billing period before you confirm, and your plan changes once you do.
+                    {limit != null && ` ${plan.name} includes up to ${limit} shops: the ones you have stay open, but you cannot add more above that.`}
+                </>
+            ),
+        };
+    }
+    return {
+        title: "Switch to Free?",
+        label: "Open billing",
+        body: (
+            <>
+                You cancel the subscription on the Stripe billing page. {planName(current)} stays active until the end of the period you already paid for. After that, new sales pay the {formatPercent(CATALOG.BASIC.feePercent)} platform fee, Pro themes, custom domains and the longer sales history lock, and you cannot add shops above {CATALOG.BASIC.maxShops}.
+            </>
+        ),
+    };
+}
+
 export default function ChangePlan() {
     const { data: session, status } = useSession();
     const { toast } = useToast();
-    const [accountType, setAccountType] = useState(null);
+    const [plan, setPlan] = useState(null);
+    const [billing, setBilling] = useState(null);
     const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(null);
+    const [chosenCurrency, setCurrency] = usePlanCurrency();
 
     useEffect(() => {
         if (status === "unauthenticated") signIn("discord", { callbackUrl: window.location.href });
@@ -43,11 +82,17 @@ export default function ChangePlan() {
 
     const load = useCallback(() => {
         setFailed(false);
+        fetch("/api/subscription/status", { cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (!data.error) setBilling({ currency: planCurrency(data.currency), cancelAt: data.cancelAt ?? null });
+            })
+            .catch(() => {});
         return fetch("/api/account/stats", { cache: "no-store" })
             .then((res) => res.json())
             .then((data) => {
                 if (data.error || !data.account_type) throw new Error("stats");
-                setAccountType(data.account_type);
+                setPlan(data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC"));
             })
             .catch(() => setFailed(true));
     }, []);
@@ -60,13 +105,17 @@ export default function ChangePlan() {
 
     useEffect(() => {
         const url = new URL(window.location.href);
-        if (url.searchParams.get("pro") !== "1") return;
-        toast("Checkout complete", "Your Pro plan will activate after payment is confirmed.", { type: "success" });
-        url.searchParams.delete("pro");
+        const checkout = planFromKey(url.searchParams.get("checkout"));
+        const switched = planFromKey(url.searchParams.get("switched"));
+        if (!checkout && !switched) return;
+        if (checkout) toast("Checkout complete", `Your ${planName(checkout)} plan will activate after payment is confirmed.`, { type: "success" });
+        else toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
+        url.searchParams.delete("checkout");
+        url.searchParams.delete("switched");
         window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }, [toast]);
 
-    const goStripe = async (endpoint, failTitle) => {
+    const goStripe = async (endpoint, body, failTitle) => {
         if (busy) return;
         setBusy(true);
         try {
@@ -74,7 +123,7 @@ export default function ChangePlan() {
             const res = await legalFetch(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ return_to: returnTo }),
+                body: JSON.stringify({ ...body, return_to: returnTo }),
             });
             const data = await res.json();
             if (data.url) {
@@ -89,60 +138,89 @@ export default function ChangePlan() {
         setConfirm(null);
     };
 
+    const paid = plan ? isPaidPlan(plan) : false;
+    const lockedCurrency = paid ? billing?.currency ?? null : null;
+    const currency = lockedCurrency ?? chosenCurrency;
+    const cards = planCards(currency, CATALOG);
+    const target = confirm ? cards.find((card) => card.id === confirm.plan) : null;
+
     const runConfirm = () => {
-        if (confirm === "premium") goStripe("/api/subscription/checkout", "Could not start checkout");
-        else if (confirm === "basic") goStripe("/api/subscription/portal", "Could not open billing");
+        if (!confirm || !target) return;
+        if (confirm.action === "checkout") goStripe("/api/subscription/checkout", { plan: target.key, currency }, "Could not start checkout");
+        else if (confirm.action === "change") goStripe("/api/subscription/change", { plan: target.key }, "Could not switch plans");
+        else goStripe("/api/subscription/portal", {}, "Could not open billing");
+    };
+
+    const choose = (card) => {
+        if (card.id === "BASIC") setConfirm({ action: "cancel", plan: card.id });
+        else setConfirm({ action: paid ? "change" : "checkout", plan: card.id });
     };
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-    const isPro = accountType === "premium";
+    const copy = confirm && target ? confirmCopy(confirm.action, target, plan) : null;
 
     return (
         <main className={pageClass}>
-            <div className="mx-auto w-full max-w-4xl">
+            <div className="mx-auto w-full max-w-6xl">
                 <PageHeader
                     back={{ href: "/app/account", label: "Account" }}
                     eyebrow="PLAN"
-                    title={accountType ? `You are on ${isPro ? "Pro" : "Basic"}` : "Your plan"}
-                    description="Pro removes the platform fee on every sale and unlocks the longer sales history and exclusive themes."
+                    title={plan ? `You are on ${planName(plan)}` : "Your plan"}
+                    description={`Pro lowers the platform fee to ${formatPercent(CATALOG.PRO.feePercent)} and adds Pro themes, a custom domain and ${CATALOG.PRO.analyticsDays} days of sales history. Network removes the fee and the shop limit and keeps ${CATALOG.NETWORK.analyticsDays} days of history.`}
+                    actions={
+                        plan && (
+                            <div className="flex flex-col items-start gap-2 sm:items-end">
+                                <PlanCurrencySwitch value={currency} onChange={setCurrency} disabled={Boolean(lockedCurrency)} />
+                                {lockedCurrency && <p className="text-xs font-medium text-white/40">Your subscription is billed in {lockedCurrency}.</p>}
+                            </div>
+                        )
+                    }
                 />
+
+                {billing?.cancelAt && paid && (
+                    <p className="qs-fade mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
+                        Your {planName(plan)} plan is set to cancel. It stays active until {new Date(billing.cancelAt).toLocaleDateString()}.
+                    </p>
+                )}
 
                 {failed ? (
                     <div className="mt-8">
                         <ErrorState title="Your plan could not be loaded" text="Check your connection and try again." onRetry={load} />
                     </div>
                 ) : (
-                    <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        {!accountType
-                            ? [0, 1].map((index) => <PlanSkeleton key={index} />)
-                            : PLANS.map((plan, index) => {
-                                  const current = plan.key === accountType;
+                    <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                        {!plan
+                            ? [0, 1, 2].map((index) => <PlanSkeleton key={index} />)
+                            : cards.map((card, index) => {
+                                  const current = card.id === plan;
+                                  const highlight = card.id !== "BASIC";
                                   return (
                                       <div
-                                          key={plan.key}
+                                          key={card.id}
                                           style={{ "--i": index }}
                                           className={`qs-rise flex flex-col rounded-2xl border bg-[#0d0d0f] p-6 transition-colors duration-200 sm:p-8 ${
-                                              current ? "border-purple-500/50" : plan.key === "premium" ? "border-purple-500/25" : "border-white/10"
+                                              current ? "border-purple-500/50" : highlight ? "border-purple-500/25" : "border-white/10"
                                           }`}
                                       >
                                           <div className="flex items-center justify-between gap-3">
                                               <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-                                                  {plan.key === "premium" && <FontAwesomeIcon icon={faGem} className="text-sm text-purple-400" aria-hidden="true" />}
-                                                  {plan.name}
+                                                  {highlight && <FontAwesomeIcon icon={faGem} className="text-sm text-purple-400" aria-hidden="true" />}
+                                                  {card.name}
                                               </h2>
                                               {current && <Badge tone="pro">Current plan</Badge>}
                                           </div>
 
-                                          <div className="mt-6 flex items-baseline gap-2">
-                                              <div className="text-4xl font-black tabular-nums text-white">{plan.price}</div>
-                                              <div className="text-sm font-medium text-white/40">{plan.period}</div>
+                                          <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
+                                              <div className="text-4xl font-black tabular-nums text-white">{card.price}</div>
+                                              <div className="text-sm font-medium text-white/40">{card.period}</div>
                                           </div>
+                                          <p className="mt-3 text-sm font-medium text-white/50">{card.blurb}</p>
 
                                           <ul className="mt-8 flex flex-col gap-3">
-                                              {plan.features.map((feature) => (
+                                              {card.features.map((feature) => (
                                                   <li key={feature.label} className={`flex items-center gap-3 text-sm font-medium ${feature.on ? "text-white/80" : "text-white/30"}`}>
-                                                      <FontAwesomeIcon icon={feature.on ? faCheck : faXmark} className={`w-3 text-xs ${feature.on ? "text-purple-400" : "text-white/25"}`} aria-hidden="true" />
+                                                      <FontAwesomeIcon icon={feature.on ? faCheck : faXmark} className={`w-3 shrink-0 text-xs ${feature.on ? "text-purple-400" : "text-white/25"}`} aria-hidden="true" />
                                                       <span>
                                                           {feature.label}
                                                           {!feature.on && <span className="sr-only"> (not included)</span>}
@@ -157,11 +235,11 @@ export default function ChangePlan() {
                                               ) : (
                                                   <button
                                                       type="button"
-                                                      onClick={() => setConfirm(plan.key)}
+                                                      onClick={() => choose(card)}
                                                       disabled={busy}
-                                                      className={`${plan.key === "premium" ? primaryButton : secondaryButton} w-full py-3`}
+                                                      className={`${card.id === "BASIC" ? secondaryButton : primaryButton} w-full py-3`}
                                                   >
-                                                      {plan.key === "premium" ? `Upgrade to Pro for ${plan.price} a month` : "Switch to Basic"}
+                                                      {card.id === "BASIC" ? "Switch to Free" : paid ? `Switch to ${card.name}` : `Upgrade to ${card.name}`}
                                                   </button>
                                               )}
                                           </div>
@@ -170,31 +248,25 @@ export default function ChangePlan() {
                               })}
                     </div>
                 )}
+
+                {plan && (
+                    <p className="mt-6 text-sm font-medium text-white/40">
+                        Stripe&apos;s own processing fees apply on every plan. Invoices for your plan and the monthly platform fee documents are on your account page.
+                    </p>
+                )}
             </div>
 
             <ConfirmDialog
-                open={confirm === "premium"}
-                title="Upgrade to Pro?"
-                confirmLabel="Continue to checkout"
+                open={Boolean(copy)}
+                title={copy?.title ?? ""}
+                confirmLabel={copy?.label}
                 cancelLabel="Not now"
+                danger={confirm?.action === "cancel"}
                 busy={busy}
                 onConfirm={runConfirm}
                 onCancel={() => setConfirm(null)}
             >
-                Pro costs <b className="text-white">{PRO.price} per month</b> and renews every month until you cancel. You pay on a secure Stripe checkout page, and your plan switches to Pro once the payment is confirmed.
-            </ConfirmDialog>
-
-            <ConfirmDialog
-                open={confirm === "basic"}
-                title="Switch to Basic?"
-                confirmLabel="Open billing"
-                cancelLabel="Stay on Pro"
-                danger
-                busy={busy}
-                onConfirm={runConfirm}
-                onCancel={() => setConfirm(null)}
-            >
-                You cancel the subscription on the Stripe billing page. Pro stays active until the end of the period you already paid for, then the platform fee applies to new sales and Pro only themes and the longer sales history lock.
+                {copy?.body}
             </ConfirmDialog>
         </main>
     );
