@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { fromMinorUnits } from "@/lib/currencies";
-import { PRO_PRICE_MONTHLY } from "@/lib/config";
+import { planCatalog } from "@/lib/plans";
 
 const DAY = 24 * 60 * 60 * 1000;
 const since = (days) => new Date(Date.now() - days * DAY);
@@ -154,7 +154,10 @@ export async function getAdminStats() {
     }))
     .sort((a, b) => b.count - a.count);
 
+  const catalog = planCatalog();
   const proUsers = users.filter((u) => u.accountType === "PRO");
+  const networkUsers = users.filter((u) => u.accountType === "NETWORK");
+  const paidUsers = [...proUsers, ...networkUsers];
   const connected = users.filter((u) => u.stripeAccountId);
 
   return {
@@ -169,9 +172,10 @@ export async function getAdminStats() {
 
     subscriptions: {
       proCount: proUsers.length,
-      mrr: proUsers.length * PRO_PRICE_MONTHLY,
-      pricePerMonth: PRO_PRICE_MONTHLY,
-      withoutSubscriptionId: proUsers.filter((u) => !u.stripeSubscriptionId).length,
+      networkCount: networkUsers.length,
+      mrrEstimatePln: proUsers.length * catalog.PRO.prices.PLN + networkUsers.length * catalog.NETWORK.prices.PLN,
+      pricesPln: { pro: catalog.PRO.prices.PLN, network: catalog.NETWORK.prices.PLN },
+      withoutSubscriptionId: paidUsers.filter((u) => !u.stripeSubscriptionId).length,
     },
 
     orders: {
@@ -188,7 +192,8 @@ export async function getAdminStats() {
     users: {
       total: users.length,
       pro: proUsers.length,
-      basic: users.length - proUsers.length,
+      network: networkUsers.length,
+      basic: users.length - paidUsers.length,
       stripeConnected: connected.length,
       neverConnected: users.length - connected.length,
       withFeeOverride: users.filter((u) => u.feePercentOverride != null).length,
