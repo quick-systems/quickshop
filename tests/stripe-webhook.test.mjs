@@ -112,8 +112,8 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/product-commands', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail'].includes(specifier)) {
-      linkedModule = new SourceTextModule(await readFile(new URL(`../src/lib/${specifier.slice(6)}.js`, import.meta.url), 'utf8'), { context });
+    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/plans', '@/lib/plan-billing', '@/lib/issuer', '@/content/legal-v2/owner', '@/lib/product-commands', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail'].includes(specifier)) {
+      linkedModule = new SourceTextModule(await readFile(new URL(`../src/${specifier.slice(2)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
     } else if (specifier.startsWith('node:')) {
@@ -273,14 +273,17 @@ test('a stale deletion event cannot downgrade a subscription that is active agai
   assert.equal(app.users[0].data.accountType, 'PRO');
 });
 
-test('a subscription for another product never grants quickshop Pro', async () => {
-  const other = proSubscription({ items: { data: [{ price: { id: 'price_other', lookup_key: 'quickpay_pro_monthly' } }] } });
+test('a subscription for another product grants nothing, and a quickpay plan grants the same shared plan', async () => {
+  const other = proSubscription({ metadata: {}, items: { data: [{ price: { id: 'price_other', lookup_key: 'some_other_monthly' } }] } });
   const app = await handler({ subscription: other });
   await app.send(platformEvent('customer.subscription.updated', other), platformSecret);
-  const event = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, subscription: 'sub_fixture', customer: 'cus_fixture' });
-  delete event.account;
-  await app.send(event, platformSecret);
   assert.equal(app.users.length, 0);
+
+  const quickpay = proSubscription({ metadata: { userId: 'user_fixture', app: 'quickpay' }, items: { data: [{ price: { id: 'price_net', lookup_key: 'quicksystems_network_monthly_eur' } }] } });
+  const shared = await handler({ subscription: quickpay });
+  await shared.send(platformEvent('customer.subscription.updated', quickpay), platformSecret);
+  assert.equal(shared.users.length, 1);
+  assert.equal(shared.users[0].data.accountType, 'NETWORK');
 });
 
 test('a Stripe outage while re-reading the subscription returns 500 so Stripe retries', async () => {
@@ -386,7 +389,7 @@ test('events for a deleted account with an ended or foreign subscription cancel 
   await ended.send(platformEvent('customer.subscription.deleted', proSubscription({ status: 'canceled' })), platformSecret);
   assert.equal(ended.users.length, 0);
   assert.equal(ended.canceled.length, 0);
-  const other = proSubscription({ items: { data: [{ price: { id: 'price_other', lookup_key: 'quickpay_pro_monthly' } }] } });
+  const other = proSubscription({ metadata: { userId: 'user_fixture', app: 'quickpay' }, items: { data: [{ price: { id: 'price_other', lookup_key: 'quickpay_pro_monthly' } }] } });
   const foreign = await handler({ deletedAt: new Date(), subscription: other });
   await foreign.send(platformEvent('customer.subscription.updated', other), platformSecret);
   assert.equal(foreign.users.length, 0);

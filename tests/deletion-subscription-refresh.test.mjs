@@ -93,18 +93,22 @@ test('an untracked account with a live Pro subscription on its customer gets it 
   assert.equal(mem.row.stripeSubscriptionStatus, 'unpaid');
 });
 
-test('ended, foreign and non quickshop Pro subscriptions are not tracked', async () => {
+test('ended and foreign subscriptions are not tracked, and a live quickpay plan on the shared customer is', async () => {
   const mem = memoryUser({ ...baseRow(), stripeSubscriptionId: null, stripeSubscriptionStatus: null });
   const stripe = fakeStripe([
     { id: 'sub_done', customer: 'cus_bob', status: 'canceled', ...PRO },
     { id: 'sub_expired', customer: 'cus_bob', status: 'incomplete_expired', ...PRO },
     { id: 'sub_foreign', customer: 'cus_bob', status: 'active', metadata: { userId: 'user_other' }, ...PRO },
-    { id: 'sub_other', customer: 'cus_bob', status: 'active', ...OTHER },
+    { id: 'sub_unrelated', customer: 'cus_bob', status: 'active', items: { data: [{ price: { id: 'price_x', lookup_key: 'something_else' } }] } },
   ]);
   const { refreshSubscriptionStatus } = await lib(mem.prisma);
   await refreshSubscriptionStatus('user_bob', stripe);
   assert.equal(mem.row.stripeSubscriptionId, null);
   assert.equal(mem.writes.length, 0);
+
+  const shared = memoryUser({ ...baseRow(), stripeSubscriptionId: null, stripeSubscriptionStatus: null });
+  await (await lib(shared.prisma)).refreshSubscriptionStatus('user_bob', fakeStripe([{ id: 'sub_other', customer: 'cus_bob', status: 'active', ...OTHER }]));
+  assert.equal(shared.row.stripeSubscriptionId, 'sub_other');
 });
 
 test('a tracked id Stripe does not know keeps its live stored status and is not replaced', async () => {

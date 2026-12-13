@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { isQuickshopPro } from "@/lib/pro-plan";
+import { isPlanSubscription } from "@/lib/pro-plan";
 
 export const DISCORD_REVOKE_URL = "https://discord.com/api/oauth2/token/revoke";
 const SESSION_COOKIES = ["__Secure-next-auth.session-token", "next-auth.session-token"];
@@ -72,7 +72,7 @@ export async function refreshSubscriptionStatus(userId, stripe) {
         typeof sub?.id === "string" &&
         typeof sub.status === "string" &&
         !ENDED_SUBSCRIPTION.has(sub.status) &&
-        isQuickshopPro(sub) &&
+        isPlanSubscription(sub) &&
         (!sub.metadata?.userId || sub.metadata.userId === userId)
     );
     if (!live) return;
