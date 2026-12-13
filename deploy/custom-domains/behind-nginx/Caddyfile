@@ -1,0 +1,88 @@
+{
+	http_port 19080
+	https_port 19443
+
+	on_demand_tls {
+		ask https://quickshop.kotelek.dev/api/domains/check
+	}
+
+	servers 127.0.0.1:19443 {
+		listener_wrappers {
+			proxy_protocol {
+				allow 127.0.0.1/32
+			}
+			tls
+		}
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+
+	# :443 is shared with nginx by SNI. Own hostnames go to nginx, everything else is a custom domain.
+	layer4 {
+		:443 {
+			@proxyhost tls sni domains.quickshop.kotelek.dev
+			route @proxyhost {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:19443
+				}
+			}
+			@own tls sni kotelek.dev *.kotelek.dev
+			route @own {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:18443
+				}
+			}
+			route {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:19443
+				}
+			}
+		}
+	}
+}
+
+https://domains.quickshop.kotelek.dev {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+	respond "Not found" 404
+}
+
+https:// {
+	bind 127.0.0.1
+	tls {
+		on_demand
+	}
+	log {
+		output file /var/log/caddy-qs/custom-domains.log {
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format json
+	}
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy https://quickshop.kotelek.dev {
+		header_up Host quickshop.kotelek.dev
+		header_up X-QS-Custom-Domain {host}
+		header_up X-QS-Client-IP {remote_host}
+		header_up X-QS-Proxy-Secret "{$QS_PROXY_SECRET}"
+		header_up -X-Forwarded-Host
+		transport http {
+			tls_server_name quickshop.kotelek.dev
+			dial_timeout 5s
+			response_header_timeout 60s
+		}
+	}
+}
+
+http:// {
+	bind 127.0.0.1
+	redir https://{host}{uri} 308
+}
