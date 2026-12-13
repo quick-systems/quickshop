@@ -9,7 +9,7 @@ const ZERO_DECIMAL = new Set(["BIF", "CLP", "DJF", "GNF", "JPY", "KMF", "KRW", "
 
 const idOf = (value) => (typeof value === "string" ? value : value?.id ?? null);
 
-export function automaticTaxOn(env = process.env) {
+export function automaticTaxOn(env = globalThis.process?.env ?? {}) {
   return env.STRIPE_AUTOMATIC_TAX === "1";
 }
 
