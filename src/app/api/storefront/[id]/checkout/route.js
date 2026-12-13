@@ -73,7 +73,7 @@ export async function POST(request, { params }) {
       ownerId: true,
       customDomain: true,
       customDomainVerifiedAt: true,
-      owner: { select: { accountType: true, deletedAt: true, deletionRequestedAt: true } },
+      owner: { select: { accountType: true, feePercentOverride: true, deletedAt: true, deletionRequestedAt: true } },
     },
   });
   if (!shop) return Response.json({ error: true, message: say("Unknown shop") }, { status: 404 });
@@ -238,7 +238,7 @@ export async function POST(request, { params }) {
     );
   }
 
-  const feePercent = feePercentForUser(shop.owner.accountType);
+  const feePercent = feePercentForUser(shop.owner);
   const invoices = await buyerInvoicesFor(getStripe(), seller);
 
   const reserved = await reserveCode();
