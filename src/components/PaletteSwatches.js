@@ -2,6 +2,7 @@
 
 import { memo, useId, useRef } from "react";
 
+import { fieldLabel, focusRing } from "@/components/dash/ui";
 import { nextIndex } from "@/lib/gallery";
 
 const KEYS = ["bg", "card", "accent", "accent2"];
@@ -42,7 +43,7 @@ function PaletteSwatches({ palettes, value = "default", onChange, label = "Color
 
   return (
     <div className={className}>
-      <p id={labelId} className="mb-1.5 text-xs font-bold text-white/60">
+      <p id={labelId} className={`mb-1.5 ${fieldLabel}`}>
         {label}: <span className="text-white">{list[index]?.name}</span>
       </p>
       <div
@@ -71,7 +72,7 @@ function PaletteSwatches({ palettes, value = "default", onChange, label = "Color
               title={palette.name}
               tabIndex={active ? 0 : -1}
               onClick={() => select(position)}
-              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 transition-[border-color,transform] duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 motion-reduce:transition-none motion-reduce:hover:scale-100 ${
+              className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border-2 transition-[border-color,transform] duration-200 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100 ${focusRing} ${
                 active ? "border-purple-400" : "border-transparent"
               }`}
             >

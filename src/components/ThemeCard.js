@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faImages, faLock } from "@fortawesome/free-solid-svg-icons";
 
-import { Badge } from "@/components/dash/ui";
+import { Badge, focusRing } from "@/components/dash/ui";
 import PaletteSwatches from "@/components/PaletteSwatches";
 import { PreviewImage } from "@/components/PreviewGallery";
 import { coverPreview, galleryScenes, themeBadges, themeTags } from "@/lib/theme-catalog";
@@ -22,7 +22,7 @@ export default function ThemeCard({ theme, inUse = 0, index = 0 }) {
       href={`/app/themes/${encodeURIComponent(theme.id)}/install`}
       aria-label={`${theme.name} by ${author}${theme.locked ? ", needs Pro" : ""}${inUse ? ", in use" : ""}`}
       style={{ "--i": Math.min(index, 12) }}
-      className={`qs-rise group flex flex-col overflow-hidden rounded-2xl border bg-[#0d0d0f] outline-none transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_40px_-18px_rgba(168,85,247,0.45)] focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+      className={`qs-rise group flex flex-col overflow-hidden rounded-2xl border bg-[#0d0d0f] transition-[border-color,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing} ${
         inUse ? "border-emerald-500/30 hover:border-emerald-400/60" : theme.proOnly ? "border-purple-500/30 hover:border-purple-500/70" : "border-white/10 hover:border-purple-500/40"
       }`}
     >

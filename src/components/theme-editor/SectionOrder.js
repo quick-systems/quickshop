@@ -6,9 +6,9 @@ import { faChevronDown, faChevronUp, faEye, faEyeSlash, faGripVertical } from "@
 
 import { SECTION_LABELS, dropSection, hiddenSections, moveSection, toggleSection } from "@/lib/theme-editor";
 import { FieldError } from "@/components/theme-editor/Controls";
+import { fieldLabel, focusRing } from "@/components/dash/ui";
 
-const iconButton =
-  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/40 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-500 disabled:cursor-not-allowed disabled:opacity-30";
+const iconButton = `flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/40 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 ${focusRing}`;
 
 export default function SectionOrder({ sections, onChange, disabled, error }) {
   const [dragging, setDragging] = useState(null);
@@ -17,7 +17,7 @@ export default function SectionOrder({ sections, onChange, disabled, error }) {
 
   return (
     <div>
-      <p className="mb-1.5 text-xs font-bold text-white/60">Section order</p>
+      <p className={`mb-1.5 ${fieldLabel}`}>Section order</p>
       <p className="mb-2 text-[11px] font-medium text-white/30">
         Drag or use the arrows. Tagline and Server address and players sit in the header when they come first.
       </p>
@@ -94,7 +94,7 @@ export default function SectionOrder({ sections, onChange, disabled, error }) {
                   type="button"
                   disabled={disabled}
                   onClick={() => onChange(toggleSection(sections, id))}
-                  className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-white/15 px-2.5 py-1 text-[11px] font-bold text-white/50 transition-colors duration-200 hover:border-purple-500/50 hover:text-white disabled:cursor-not-allowed"
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-white/15 px-3 py-1 text-[11px] font-bold text-white/50 transition-colors duration-200 hover:border-purple-500/40 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
                   aria-label={`Show ${SECTION_LABELS[id] ?? id}`}
                 >
                   <FontAwesomeIcon icon={faEyeSlash} className="text-[9px]" />

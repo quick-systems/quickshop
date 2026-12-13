@@ -133,7 +133,7 @@ export default function ThemeSubmissions() {
 
   return (
     <div className={pageClass}>
-      <div className="mx-auto w-full max-w-5xl">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <PageHeader
           back={{ href: "/app/themes/editor", label: "Theme drafts" }}
           eyebrow="THEME EDITOR"
@@ -141,12 +141,12 @@ export default function ThemeSubmissions() {
           description="Themes you sent for review. Each submission is a pull request on GitHub. The quickshop team reviews it and decides about publishing."
         />
 
-        <div className="mt-8 flex flex-col gap-4">
+        <div className="mt-4 flex flex-col gap-4">
           {error ? (
             <ErrorState title="Submissions are not available right now" text={error} onRetry={retry} retrying={loading} />
           ) : loading ? (
             Array.from({ length: 2 }).map((_, index) => (
-              <div key={index} className={`${panelClass} p-5`} aria-hidden="true">
+              <div key={index} className={`${panelClass} p-5 sm:p-6`} aria-hidden="true">
                 <div className="skeleton h-4 w-40" />
                 <div className="skeleton mt-2 h-3 w-24" />
                 <div className="skeleton mt-6 h-6 w-full" />
@@ -159,7 +159,7 @@ export default function ThemeSubmissions() {
               title="No submissions yet"
               text="Open a draft in the theme editor and use Submit for review when it is ready."
               action={
-                <Link href="/app/themes/editor" className={primaryButton}>
+                <Link href="/app/themes/editor" className={`${primaryButton} qs-press`}>
                   Go to your drafts
                 </Link>
               }
@@ -198,13 +198,13 @@ export default function ThemeSubmissions() {
                 )}
                 {item.reviewNote && (
                   <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-red-400">Reviewer feedback</p>
+                    <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/80">REVIEWER FEEDBACK</p>
                     <p className="mt-1 whitespace-pre-line text-sm font-medium text-white/75">{item.reviewNote}</p>
                     <p className="mt-2 text-xs font-medium text-white/40">Your draft is unlocked again. Fix it in the editor and submit a new version.</p>
                   </div>
                 )}
                 {item.deletion && ["pending", "running", "failed"].includes(item.deletion.status) ? (
-                  <p role="status" className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/[0.07] px-3 py-2 text-xs font-medium text-amber-200">
+                  <p role="status" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-200">
                     Deletion requested. {item.deletion.status === "pending" ? "Waiting for a theme admin." : item.deletion.status === "running" ? "Removing it from GitHub and the store." : "The removal stopped and a theme admin will retry it."} The theme is hidden from the store meanwhile.
                   </p>
                 ) : null}
@@ -227,7 +227,7 @@ export default function ThemeSubmissions() {
                     </a>
                   )}
                   {["published", "merged", "publish_failed"].includes(item.status) && !(item.deletion && ["pending", "running", "failed", "completed"].includes(item.deletion.status)) && (
-                    <button type="button" onClick={() => requestDeletion(item)} disabled={requesting === item.id} className={`${smallButton} hover:border-red-500/40 hover:text-red-300`}>
+                    <button type="button" onClick={() => requestDeletion(item)} disabled={requesting === item.id} className={smallButton}>
                       {requesting === item.id ? "Requesting..." : "Request deletion"}
                     </button>
                   )}

@@ -31,7 +31,7 @@ import {
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
-import { EmptyState, ErrorState, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, RedirectingNotice, focusRing, labelClass, secondaryButton, segmentClass, segmentGroup, smallButton } from "@/components/dash/ui";
 import { ColorField, Group, Range, Segmented, Select, TextField, Toggle } from "@/components/theme-editor/Controls";
 import CssEditor from "@/components/theme-editor/CssEditor";
 import Palettes from "@/components/theme-editor/Palettes";
@@ -71,6 +71,8 @@ const STATUS_LABELS = {
   published: "Published",
   withdrawn: "Withdrawn",
 };
+
+const STATUS_TONES = { draft: "free", submitted: "info", in_review: "warning", approved: "success", rejected: "danger", published: "pro", withdrawn: "muted" };
 
 const UNSAVED = new Set(["dirty", "saving", "invalid", "error"]);
 
@@ -117,8 +119,12 @@ const SAVE_LABELS = {
   locked: { text: "Read only", tone: "text-white/50" },
 };
 
-const toolButton =
-  "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 text-xs font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 disabled:cursor-not-allowed disabled:opacity-40";
+const toolButton = `${smallButton} h-9`;
+
+const toolPrimary = `inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-purple px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+
+const selectClass =
+  "h-[34px] cursor-pointer rounded-xl border border-white/10 bg-white/5 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 const options = (values, labels = {}) => values.map((value) => ({ value, label: labels[value] ?? String(value) }));
 
@@ -512,19 +518,13 @@ export default function ThemeEditor() {
     };
   }, [errors, cssErrors]);
 
-  if (status === "unauthenticated") {
-    return (
-      <div className="flex h-full items-center justify-center md:pl-72">
-        <p className="text-sm font-medium text-white/40">Redirecting to Discord login...</p>
-      </div>
-    );
-  }
+  if (status === "unauthenticated") return <RedirectingNotice status={status} />;
 
   if (status !== "authenticated" || state === "loading") return <EditorSkeleton />;
 
   if (state === "missing" || state === "error") {
     return (
-      <div className="flex h-full items-center justify-center px-6 pt-16 md:pl-72 md:pt-0">
+      <div className="flex h-full items-center justify-center px-4 pt-20 sm:px-6 md:pl-72 md:pt-0">
         <div className="w-full max-w-lg">
           {state === "missing" ? (
             <EmptyState
@@ -558,9 +558,10 @@ export default function ThemeEditor() {
   const errorTotal = errors.length + cssErrors.length;
   const badge = (key) =>
     groupErrors[key] ? (
-      <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-400" aria-label={`${groupErrors[key]} errors`}>
+      <Badge tone="danger">
         {groupErrors[key]}
-      </span>
+        <span className="sr-only"> errors</span>
+      </Badge>
     ) : null;
   const t = theme;
   const saveLabel = SAVE_LABELS[saveState] ?? SAVE_LABELS.saved;
@@ -583,7 +584,7 @@ export default function ThemeEditor() {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-white">{t.meta?.name || "Untitled theme"}</p>
           <p className="flex items-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full border border-white/10 px-2 py-px font-bold text-white/50">{STATUS_LABELS[draft.status] ?? draft.status}</span>
+            <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ?? draft.status}</Badge>
             <span className={saveLabel.tone} role="status" aria-live="polite">
               {saveLabel.text}
             </span>
@@ -613,7 +614,7 @@ export default function ThemeEditor() {
             </button>
             {shortcutsOpen && (
               <span id="qs-shortcuts" role="note" className="qs-pop absolute right-0 top-11 z-30 block w-64 rounded-xl border border-white/10 bg-[#0d0d0f] p-3 shadow-xl">
-                <span className="mb-2 block font-mono text-[10px] tracking-[0.25em] text-white/30">SHORTCUTS</span>
+                <span className={`mb-2 block ${labelClass}`}>SHORTCUTS</span>
                 {SHORTCUTS.map(([keys, action]) => (
                   <span key={keys} className="flex items-center justify-between gap-3 py-1 text-[11px]">
                     <kbd className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/70">{keys}</kbd>
@@ -640,7 +641,7 @@ export default function ThemeEditor() {
           </button>
           {submitNote ? (
             <span className="group relative inline-flex" tabIndex={0} aria-describedby="qs-submit-note">
-              <button type="button" disabled className="flex h-9 cursor-not-allowed items-center gap-2 rounded-xl bg-purple px-3 text-xs font-bold text-white opacity-40">
+              <button type="button" disabled className={toolPrimary}>
                 <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
                 Submit for review
               </button>
@@ -656,7 +657,7 @@ export default function ThemeEditor() {
             <button
               type="button"
               onClick={() => setSubmitOpen(true)}
-              className="flex h-9 cursor-pointer items-center gap-2 rounded-xl bg-purple px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-purple-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500"
+              className={`${toolPrimary} qs-press`}
             >
               <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
               Submit for review
@@ -670,12 +671,12 @@ export default function ThemeEditor() {
           <FontAwesomeIcon icon={faLock} className="text-[10px] text-purple-400" />
           This draft is {STATUS_LABELS[draft.status]?.toLowerCase() ?? draft.status} and cannot be edited.
           {submission?.prUrl && (
-            <a href={submission.prUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-purple-300 underline-offset-2 hover:underline">
+            <a href={submission.prUrl} target="_blank" rel="noopener noreferrer" className={`rounded font-bold text-purple-300 underline-offset-2 hover:underline ${focusRing}`}>
               Pull request #{submission.prNumber}
               {submission.prState ? ` (${PR_STATE_LABELS[submission.prState] ?? submission.prState})` : ""}
             </a>
           )}
-          <Link href="/app/themes/submissions" className="font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">
+          <Link href="/app/themes/submissions" className={`rounded font-bold text-white/60 underline-offset-2 hover:text-white hover:underline ${focusRing}`}>
             My submissions
           </Link>
         </div>
@@ -693,7 +694,7 @@ export default function ThemeEditor() {
             role="tab"
             aria-selected={mobileView === view}
             onClick={() => setMobileView(view)}
-            className={`flex-1 cursor-pointer py-2.5 text-xs font-bold capitalize ${mobileView === view ? "border-b-2 border-purple-500 text-white" : "text-white/40"}`}
+            className={`flex-1 cursor-pointer border-b-2 py-2.5 text-xs font-bold capitalize outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${mobileView === view ? "border-purple-500 text-white" : "border-transparent text-white/40 hover:text-white"}`}
           >
             {view}
           </button>
@@ -709,7 +710,7 @@ export default function ThemeEditor() {
             <p className={`text-[11px] font-bold ${errorTotal ? "text-red-400" : checking ? "text-white/40" : "text-emerald-400/80"}`} aria-live="polite">
               {errorTotal ? `${errorTotal} problem${errorTotal === 1 ? "" : "s"} to fix` : checking ? "Checking..." : "No problems found"}
             </p>
-            <button type="button" onClick={toggleAll} className="cursor-pointer rounded text-[11px] font-bold text-white/45 outline-none transition-colors duration-200 hover:text-white focus-visible:ring-2 focus-visible:ring-purple-500/60">
+            <button type="button" onClick={toggleAll} className={`cursor-pointer rounded text-[11px] font-bold text-white/45 transition-colors duration-200 hover:text-white ${focusRing}`}>
               {allOpen ? "Collapse all" : "Expand all"}
             </button>
           </div>
@@ -830,8 +831,8 @@ export default function ThemeEditor() {
                     aria-pressed={t.tokens.typography.family === family}
                     onClick={() => change(["tokens", "typography", "family"], family)}
                     style={{ fontFamily: FONT_STACKS[family] }}
-                    className={`cursor-pointer rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-purple-500 disabled:cursor-not-allowed disabled:opacity-50 ${
-                      t.tokens.typography.family === family ? "border-purple-500 bg-purple-500/15 text-white" : "border-white/10 bg-white/5 text-white/60 hover:border-white/25"
+                    className={`cursor-pointer rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+                      t.tokens.typography.family === family ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/10 bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                     }`}
                   >
                     {FONT_LABELS[family] ?? family}
@@ -933,7 +934,7 @@ export default function ThemeEditor() {
 
         <section aria-label="Live preview" className={`${mobileView === "preview" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-black md:flex`}>
           <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
-            <div role="group" aria-label="Preview width" className="flex gap-1">
+            <div role="group" aria-label="Preview width" className={segmentGroup}>
               {DEVICES.map((entry) => (
                 <button
                   key={entry.key}
@@ -941,9 +942,7 @@ export default function ThemeEditor() {
                   aria-pressed={device === entry.key}
                   onClick={() => setDevice(entry.key)}
                   title={entry.label}
-                  className={`flex h-8 cursor-pointer items-center gap-2 rounded-lg px-3 text-xs font-bold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-purple-500 ${
-                    device === entry.key ? "bg-purple-500/20 text-white" : "text-white/40 hover:text-white"
-                  }`}
+                  className={segmentClass(device === entry.key)}
                 >
                   <FontAwesomeIcon icon={DEVICE_ICONS[entry.key]} className="text-[11px]" />
                   <span className="hidden lg:inline">{entry.label}</span>
@@ -956,7 +955,7 @@ export default function ThemeEditor() {
                   aria-label="Preview palette"
                   value={previewPalette}
                   onChange={(event) => setPreviewPalette(event.target.value)}
-                  className="h-8 max-w-[10rem] rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-semibold text-white/80 outline-none focus:border-purple-500/60"
+                  className={`${selectClass} max-w-[10rem]`}
                 >
                   <option value="default">{t.tokens?.palette?.name || "Default palette"}</option>
                   {t.palettes.map((palette) => (
@@ -981,16 +980,16 @@ export default function ThemeEditor() {
                   setPreviewSync("loading");
                   setPreviewKey((value) => value + 1);
                 }}
-                className="flex h-8 shrink-0 cursor-pointer items-center rounded-lg px-2.5 text-[11px] font-bold text-white/50 transition-colors duration-200 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-500"
+                className={`${smallButton} shrink-0`}
                 title="Reload the preview"
               >
                 Refresh
               </button>
             </div>
           </div>
-          <div className="relative flex min-h-0 flex-1 justify-center overflow-auto bg-[radial-gradient(circle_at_top,rgba(97,26,168,0.12),transparent_60%)] p-3">
+          <div className="relative flex min-h-0 flex-1 justify-center overflow-auto p-3">
             {!previewReady && (
-              <div className="pointer-events-none absolute inset-3 z-[1] flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0b0b0f] p-6" aria-hidden="true">
+              <div className="pointer-events-none absolute inset-3 z-[1] flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] p-6" aria-hidden="true">
                 <div className="skeleton mx-auto h-16 w-16 rounded-2xl" />
                 <div className="skeleton mx-auto h-6 w-64 max-w-full" />
                 <div className="skeleton mx-auto h-3 w-48 max-w-full" />
@@ -1010,7 +1009,7 @@ export default function ThemeEditor() {
               sandbox="allow-scripts allow-same-origin"
               referrerPolicy="no-referrer"
               style={{ width: deviceWidth ? `${deviceWidth}px` : "100%" }}
-              className="h-full min-h-[480px] max-w-full shrink-0 rounded-xl border border-white/10 bg-[#0b0b0f] transition-[width] duration-300 motion-reduce:transition-none"
+              className="h-full min-h-[480px] max-w-full shrink-0 rounded-xl border border-white/10 bg-[#0d0d0f] transition-[width] duration-300 motion-reduce:transition-none"
             />
           </div>
         </section>

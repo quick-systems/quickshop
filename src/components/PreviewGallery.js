@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 
 import PaletteSwatches from "@/components/PaletteSwatches";
+import { focusRing, secondaryButton } from "@/components/dash/ui";
 import { isPortrait, nextIndex } from "@/lib/gallery";
 
 const LIVE_WIDTH = 1440;
@@ -133,7 +134,7 @@ export default function PreviewGallery({
       href={liveHref}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+      className={`${secondaryButton} min-h-11`}
     >
       Live preview{paletteName && palette !== "default" ? ` (${paletteName})` : ""}
       <span aria-hidden="true">&#8599;</span>
@@ -176,7 +177,7 @@ export default function PreviewGallery({
               type="button"
               aria-label="Previous scene"
               onClick={() => select(nextIndex(index, list.length, "ArrowLeft"))}
-              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-sm font-bold text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+              className={`absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-sm font-bold text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100 ${focusRing}`}
             >
               <span aria-hidden="true">&lsaquo;</span>
             </button>
@@ -184,7 +185,7 @@ export default function PreviewGallery({
               type="button"
               aria-label="Next scene"
               onClick={() => select(nextIndex(index, list.length, "ArrowRight"))}
-              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-sm font-bold text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+              className={`absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-sm font-bold text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100 ${focusRing}`}
             >
               <span aria-hidden="true">&rsaquo;</span>
             </button>
@@ -213,7 +214,7 @@ export default function PreviewGallery({
               title={item.label}
               tabIndex={position === index ? 0 : -1}
               onClick={() => select(position)}
-              className={`relative w-28 shrink-0 cursor-pointer snap-start overflow-hidden rounded-lg border transition-[border-color,opacity] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:w-auto ${
+              className={`relative w-28 shrink-0 cursor-pointer snap-start overflow-hidden rounded-lg border transition-[border-color,opacity] duration-200 motion-reduce:transition-none sm:w-auto ${focusRing} ${
                 position === index ? `${accent} opacity-100` : "border-white/10 opacity-60 hover:opacity-100"
               }`}
             >
