@@ -2,47 +2,44 @@
 
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/currencies";
+import { Badge, PageHeader, StatCard, labelClass, panelClass, secondaryButton } from "@/components/dash/ui";
 
-const Card = ({ label, value, sub, accent = false }) => (
-  <div
-    className={`rounded-2xl border p-6 ${
-      accent ? "border-purple-500/40 bg-[#120e19]" : "border-white/10 bg-[#0d0d0f]"
-    }`}
-  >
-    <p className="font-mono text-[10px] tracking-[0.28em] text-white/35">{label}</p>
-    <p
-      className={`mt-3 text-3xl font-black tracking-tight ${
-        accent ? "text-purple-500" : "text-white"
-      }`}
-    >
-      {value}
-    </p>
-    {sub ? <p className="mt-2 text-xs font-medium text-white/35">{sub}</p> : null}
-  </div>
-);
+const Card = ({ label, value, sub, accent = false }) => <StatCard label={label} value={accent ? <span className="text-purple-300">{value}</span> : value} hint={sub} />;
 
 const Section = ({ title, note, children }) => (
   <section className="mt-12">
-    <div className="flex items-baseline justify-between gap-4">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h2 className="text-lg font-bold text-white">{title}</h2>
-      {note ? <p className="text-xs font-medium text-white/30">{note}</p> : null}
+      {note ? <p className="text-xs font-medium text-white/35">{note}</p> : null}
     </div>
     <div className="mt-4">{children}</div>
   </section>
 );
 
+const tableBox = `overflow-x-auto ${panelClass}`;
+const thead = `border-b border-white/10 ${labelClass}`;
+const signOutButton = secondaryButton.replace("hover:border-purple-500/40 hover:text-white", "hover:border-red-500/40 hover:text-red-300");
+
+const STATUS = {
+  refunded: { tone: "danger", label: "Refunded" },
+  delivered: { tone: "success", label: "Delivered" },
+  pending: { tone: "warning", label: "Pending" },
+};
+
+const orderStatus = (order) => STATUS[order.refundedAt ? "refunded" : order.delivered ? "delivered" : "pending"];
+
 const CurrencyTable = ({ rows, empty = "Nothing yet" }) => {
-  if (!rows.length) return <p className="text-sm font-medium text-white/30">{empty}</p>;
+  if (!rows.length) return <p className="text-sm font-medium text-white/40">{empty}</p>;
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-white/10">
+    <div className={tableBox}>
       <table className="w-full min-w-[520px] text-left text-sm">
-        <thead className="bg-white/[0.03] font-mono text-[10px] tracking-[0.2em] text-white/35">
+        <thead className={thead}>
           <tr>
-            <th className="px-5 py-3">CURRENCY</th>
-            <th className="px-5 py-3">ORDERS</th>
-            <th className="px-5 py-3">GROSS</th>
-            <th className="px-5 py-3">YOUR FEES</th>
+            <th className="px-5 py-3 font-normal">CURRENCY</th>
+            <th className="px-5 py-3 font-normal">ORDERS</th>
+            <th className="px-5 py-3 font-normal">GROSS</th>
+            <th className="px-5 py-3 font-normal">YOUR FEES</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-white/5">
@@ -51,7 +48,7 @@ const CurrencyTable = ({ rows, empty = "Nothing yet" }) => {
               <td className="px-5 py-3 font-mono text-white/70">{row.currency}</td>
               <td className="px-5 py-3 text-white/60">{row.count}</td>
               <td className="px-5 py-3 text-white/60">{formatMoney(row.gross, row.currency)}</td>
-              <td className="px-5 py-3 font-bold text-purple-500">
+              <td className="px-5 py-3 font-bold text-purple-300">
                 {formatMoney(row.fees, row.currency)}
               </td>
             </tr>
@@ -81,35 +78,25 @@ export default function AdminPanel({ stats }) {
   const { fees, subscriptions, orders, users, inventory, sellers, withdrawals } = stats;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-6 py-10">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs tracking-[0.3em] text-purple-500">QUICKSHOP ADMIN</p>
-          <p className="mt-2 text-sm font-medium text-white/35">
-            Generated {when(stats.generatedAt)}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <a
-            href="/admin/themes"
-            className="cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-          >
-            Themes
-          </a>
-          <button
-            onClick={() => router.refresh()}
-            className="cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-          >
-            Refresh
-          </button>
-          <button
-            onClick={signOut}
-            className="cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-sm font-semibold text-white/40 transition-colors duration-200 hover:border-[#ed4245]/40 hover:text-white"
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
+    <div className="mx-auto w-full max-w-6xl px-4 pb-16 pt-10 sm:px-6">
+      <PageHeader
+        eyebrow="QUICKSHOP ADMIN"
+        title="Stats"
+        description={`Generated ${when(stats.generatedAt)}`}
+        actions={
+          <>
+            <a href="/admin/themes" className={secondaryButton}>
+              Themes
+            </a>
+            <button type="button" onClick={() => router.refresh()} className={secondaryButton}>
+              Refresh
+            </button>
+            <button type="button" onClick={signOut} className={signOutButton}>
+              Sign out
+            </button>
+          </>
+        }
+      />
 
       <Section
         title="Subscription income"
@@ -146,20 +133,20 @@ export default function AdminPanel({ stats }) {
       >
         <div className="space-y-6">
           <div>
-            <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">ALL TIME</p>
+            <p className={`mb-2 ${labelClass}`}>ALL TIME</p>
             <CurrencyTable rows={fees.allTime} empty="No completed orders yet" />
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div>
-              <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">LAST 30 DAYS</p>
+              <p className={`mb-2 ${labelClass}`}>LAST 30 DAYS</p>
               <CurrencyTable rows={fees.last30} empty="Nothing in 30 days" />
             </div>
             <div>
-              <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">LAST 7 DAYS</p>
+              <p className={`mb-2 ${labelClass}`}>LAST 7 DAYS</p>
               <CurrencyTable rows={fees.last7} empty="Nothing in 7 days" />
             </div>
             <div>
-              <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">TODAY</p>
+              <p className={`mb-2 ${labelClass}`}>TODAY</p>
               <CurrencyTable rows={fees.today} empty="Nothing today" />
             </div>
           </div>
@@ -194,7 +181,7 @@ export default function AdminPanel({ stats }) {
 
         {orders.refunded > 0 ? (
           <div className="mt-6">
-            <p className="mb-2 font-mono text-[10px] tracking-[0.24em] text-white/30">
+            <p className={`mb-2 ${labelClass}`}>
               REFUNDED VALUE
             </p>
             <CurrencyTable rows={orders.refundedValue} />
@@ -204,14 +191,14 @@ export default function AdminPanel({ stats }) {
 
       <Section title="Sellers" note="Top 20 by completed orders">
         {sellers.length ? (
-          <div className="overflow-x-auto rounded-2xl border border-white/10">
+          <div className={tableBox}>
             <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="bg-white/[0.03] font-mono text-[10px] tracking-[0.2em] text-white/35">
+              <thead className={thead}>
                 <tr>
-                  <th className="px-5 py-3">SELLER</th>
-                  <th className="px-5 py-3">PLAN</th>
-                  <th className="px-5 py-3">ORDERS</th>
-                  <th className="px-5 py-3">GROSS</th>
+                  <th className="px-5 py-3 font-normal">SELLER</th>
+                  <th className="px-5 py-3 font-normal">PLAN</th>
+                  <th className="px-5 py-3 font-normal">ORDERS</th>
+                  <th className="px-5 py-3 font-normal">GROSS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -219,18 +206,10 @@ export default function AdminPanel({ stats }) {
                   <tr key={seller.id}>
                     <td className="px-5 py-3">
                       <span className="font-semibold text-white">{seller.name || "Unnamed"}</span>
-                      <span className="ml-2 text-xs text-white/30">{seller.email}</span>
+                      <span className="ml-2 text-xs text-white/40">{seller.email}</span>
                     </td>
                     <td className="px-5 py-3">
-                      <span
-                        className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${
-                          seller.accountType === "PRO"
-                            ? "border-purple-500/40 text-purple-500"
-                            : "border-white/10 text-white/40"
-                        }`}
-                      >
-                        {seller.accountType}
-                      </span>
+                      <Badge tone={seller.accountType === "PRO" ? "pro" : "free"}>{seller.accountType}</Badge>
                     </td>
                     <td className="px-5 py-3 text-white/60">{seller.count}</td>
                     <td className="px-5 py-3 text-white/60">
@@ -242,7 +221,7 @@ export default function AdminPanel({ stats }) {
             </table>
           </div>
         ) : (
-          <p className="text-sm font-medium text-white/30">No orders yet</p>
+          <p className="text-sm font-medium text-white/40">No orders yet</p>
         )}
       </Section>
 
@@ -286,16 +265,16 @@ export default function AdminPanel({ stats }) {
 
       <Section title="Recent orders" note="Last 15, newest first">
         {orders.recent.length ? (
-          <div className="overflow-x-auto rounded-2xl border border-white/10">
+          <div className={tableBox}>
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-white/[0.03] font-mono text-[10px] tracking-[0.2em] text-white/35">
+              <thead className={thead}>
                 <tr>
-                  <th className="px-5 py-3">WHEN</th>
-                  <th className="px-5 py-3">ITEM</th>
-                  <th className="px-5 py-3">SHOP</th>
-                  <th className="px-5 py-3">BUYER</th>
-                  <th className="px-5 py-3">AMOUNT</th>
-                  <th className="px-5 py-3">STATUS</th>
+                  <th className="px-5 py-3 font-normal">WHEN</th>
+                  <th className="px-5 py-3 font-normal">ITEM</th>
+                  <th className="px-5 py-3 font-normal">SHOP</th>
+                  <th className="px-5 py-3 font-normal">BUYER</th>
+                  <th className="px-5 py-3 font-normal">AMOUNT</th>
+                  <th className="px-5 py-3 font-normal">STATUS</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -315,13 +294,7 @@ export default function AdminPanel({ stats }) {
                       {formatMoney(order.price, order.currency)}
                     </td>
                     <td className="px-5 py-3">
-                      {order.refundedAt ? (
-                        <span className="text-xs font-bold text-[#ed4245]">REFUNDED</span>
-                      ) : order.delivered ? (
-                        <span className="text-xs font-bold text-[#2dd4a7]">DELIVERED</span>
-                      ) : (
-                        <span className="text-xs font-bold text-[#ffaa00]">PENDING</span>
-                      )}
+                      <Badge tone={orderStatus(order).tone}>{orderStatus(order).label}</Badge>
                     </td>
                   </tr>
                 ))}
@@ -329,19 +302,19 @@ export default function AdminPanel({ stats }) {
             </table>
           </div>
         ) : (
-          <p className="text-sm font-medium text-white/30">No orders yet</p>
+          <p className="text-sm font-medium text-white/40">No orders yet</p>
         )}
       </Section>
 
       <Section title="Newest accounts" note="Last 10">
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <div className={tableBox}>
           <table className="w-full min-w-[520px] text-left text-sm">
-            <thead className="bg-white/[0.03] font-mono text-[10px] tracking-[0.2em] text-white/35">
+            <thead className={thead}>
               <tr>
-                <th className="px-5 py-3">JOINED</th>
-                <th className="px-5 py-3">NAME</th>
-                <th className="px-5 py-3">EMAIL</th>
-                <th className="px-5 py-3">PLAN</th>
+                <th className="px-5 py-3 font-normal">JOINED</th>
+                <th className="px-5 py-3 font-normal">NAME</th>
+                <th className="px-5 py-3 font-normal">EMAIL</th>
+                <th className="px-5 py-3 font-normal">PLAN</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -352,7 +325,9 @@ export default function AdminPanel({ stats }) {
                   </td>
                   <td className="px-5 py-3 text-white">{user.name || "Unnamed"}</td>
                   <td className="px-5 py-3 text-xs text-white/40">{user.email}</td>
-                  <td className="px-5 py-3 text-xs font-bold text-white/50">{user.accountType}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone={user.accountType === "PRO" ? "pro" : "free"}>{user.accountType}</Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -360,7 +335,7 @@ export default function AdminPanel({ stats }) {
         </div>
       </Section>
 
-      <p className="mt-14 text-xs font-medium text-white/20">
+      <p className="mt-14 text-xs font-medium text-white/30">
         Read only. Refunds, payouts and account changes happen in Stripe or the database, both of
         which keep an audit trail this page would not. Accounts are shared with quickpay, so the
         figures here cover quickshop orders only.
