@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 
+import { fieldLabel, focusRing } from "@/components/dash/ui";
 import { DOM_CONTRACT } from "@/lib/theme-contract";
 
 const MAX_CSS = 64 * 1024;
@@ -67,7 +68,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
     <div className="flex flex-col gap-4">
       <div>
         <div className="mb-1.5 flex items-center justify-between">
-          <label htmlFor="qs-custom-css" className="text-xs font-bold text-white/60">
+          <label htmlFor="qs-custom-css" className={fieldLabel}>
             Custom CSS
           </label>
           <span className="font-mono text-[11px] text-white/30">
@@ -75,7 +76,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
           </span>
         </div>
         <div
-          className={`flex overflow-hidden rounded-xl border bg-black/60 ${errors.length ? "border-red-500/40" : "border-white/10"} focus-within:border-purple-500/60`}
+          className={`flex overflow-hidden rounded-xl border bg-black/60 ${errors.length ? "border-red-500/40" : "border-white/10"} transition-[border-color,box-shadow] duration-200 focus-within:border-purple-500/60 focus-within:ring-2 focus-within:ring-purple-500/30`}
         >
           <div
             ref={gutter}
@@ -124,7 +125,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
                 <button
                   type="button"
                   onClick={() => jumpTo(error.offset)}
-                  className="flex w-full cursor-pointer items-start gap-2 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-left text-xs font-medium text-red-300 transition-colors duration-200 hover:border-red-500/40 focus-visible:outline-2 focus-visible:outline-purple-500"
+                  className={`flex w-full cursor-pointer items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/5 px-3 py-2 text-left text-xs font-medium text-red-300 transition-colors duration-200 hover:border-red-500/40 ${focusRing}`}
                 >
                   <FontAwesomeIcon icon={faTriangleExclamation} className="mt-0.5 text-[10px]" />
                   <span className="shrink-0 font-mono text-red-400">
@@ -144,7 +145,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
       </div>
 
       <details className="rounded-xl border border-white/10 bg-white/[0.02]">
-        <summary className="cursor-pointer px-4 py-3 text-xs font-bold text-white/70">DOM contract reference</summary>
+        <summary className={`cursor-pointer rounded-xl px-4 py-3 text-xs font-bold text-white/70 transition-colors duration-200 hover:text-white ${focusRing}`}>DOM contract reference</summary>
         <div className="flex flex-col gap-4 px-4 pb-4">
           <div>
             <label htmlFor="qs-class-filter" className="mb-1.5 block text-[11px] font-bold text-white/50">
@@ -155,7 +156,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
               placeholder="Filter classes"
-              className="mb-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white outline-none focus:border-purple-500/60"
+              className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white outline-none transition-[color,background-color,border-color,box-shadow] duration-200 placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30"
             />
             <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
               {classes.map((name) => (
@@ -164,7 +165,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
                   type="button"
                   disabled={disabled}
                   onClick={() => insertSnippet(name === "qs-store" ? ".qs-store" : `.qs-store .${name}`)}
-                  className="cursor-pointer rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-purple-400 transition-colors duration-200 hover:bg-purple-500/20 hover:text-white disabled:cursor-not-allowed"
+                  className={`cursor-pointer rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-purple-400 transition-colors duration-200 hover:bg-purple-500/20 hover:text-white disabled:cursor-not-allowed ${focusRing}`}
                 >
                   .{name}
                 </button>

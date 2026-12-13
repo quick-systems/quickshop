@@ -6,17 +6,27 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowUpRightFromSquare, faCheck, faCircleInfo, faCrown, faLock, faStore, faTableColumns } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faArrowUpRightFromSquare, faCheck, faCircleInfo, faCrown, faLock, faStore, faTableColumns } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
 import PreviewGallery, { PreviewImage } from "@/components/PreviewGallery";
 import { useToast } from "@/components/ToastContext";
-import { Badge, EmptyState, ErrorState, RedirectingNotice, focusRing, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, RedirectingNotice, chipClass, focusRing, labelClass, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { galleryPalettes, knownPalette, livePreviewPath, paletteCover, sceneUnion } from "@/lib/gallery";
 import { legalFetch } from "@/lib/legal-client";
 import { galleryScenes, inUseCounts, installState, sceneFor, sortShopsForInstall, themeBadges, themeTags } from "@/lib/theme-catalog";
 
-const label = "font-mono text-[10px] tracking-[0.3em] text-white/30";
+const selectClass =
+  "cursor-pointer rounded-xl border border-white/10 bg-white/5 py-2 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
+
+function BackLink({ href, label }) {
+  return (
+    <Link href={href} className={`mb-5 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
+      <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
+      {label}
+    </Link>
+  );
+}
 
 function DetailSkeleton() {
   return (
@@ -30,12 +40,12 @@ function DetailSkeleton() {
         </div>
       </div>
       <div className="flex flex-col gap-4 lg:col-span-2">
-        <div className={`${panelClass} p-6`}>
+        <div className={`${panelClass} p-5 sm:p-6`}>
           <div className="skeleton h-3 w-24" />
           <div className="skeleton mt-4 h-3 w-full" />
           <div className="skeleton mt-2 h-3 w-2/3" />
         </div>
-        <div className={`${panelClass} p-6`}>
+        <div className={`${panelClass} p-5 sm:p-6`}>
           <div className="skeleton h-3 w-24" />
           <div className="skeleton mt-4 h-14 w-full rounded-xl" />
           <div className="skeleton mt-2 h-14 w-full rounded-xl" />
@@ -72,33 +82,33 @@ function ShopRow({ shop, theme, currentName, onInstall, busy, palette, paletteNa
         {state.hint && (state.action === "owner-only" || state.action === "unavailable") && <p className="mt-1 text-[11px] font-medium text-white/35">{state.hint}</p>}
       </div>
       {state.action === "install" ? (
-        <button type="button" onClick={() => onInstall(shop)} disabled={busy} className={`${primaryButton} shrink-0 px-3 sm:px-4`} aria-label={`Install ${theme.name} on ${shop.name}`}>
+        <button type="button" onClick={() => onInstall(shop)} disabled={busy} className={`${primaryButton} qs-press shrink-0`} aria-label={`Install ${theme.name} on ${shop.name}`}>
           {busy === shop.id ? (
             <>
-              <span className="loader-sm" /> Installing
+              <span className="loader-sm" aria-hidden="true" /> Installing
             </>
           ) : (
             "Install"
           )}
         </button>
       ) : canApply ? (
-        <button type="button" onClick={() => onApplyPalette(shop)} disabled={Boolean(busy)} className={`${secondaryButton} min-h-11 shrink-0 px-3 sm:px-4`} aria-label={`Use the ${paletteName} palette on ${shop.name}`}>
+        <button type="button" onClick={() => onApplyPalette(shop)} disabled={Boolean(busy)} className={`${secondaryButton} min-h-11 shrink-0`} aria-label={`Use the ${paletteName} palette on ${shop.name}`}>
           {busy === shop.id ? (
             <>
-              <span className="loader-sm" /> Saving
+              <span className="loader-sm" aria-hidden="true" /> Saving
             </>
           ) : (
             `Use ${paletteName}`
           )}
         </button>
       ) : state.action === "installed" ? (
-        <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-emerald-300">
-          <FontAwesomeIcon icon={faCheck} className="text-[10px]" /> Installed
-        </span>
+        <Badge tone="success">
+          <FontAwesomeIcon icon={faCheck} className="text-[8px]" /> Installed
+        </Badge>
       ) : (
-        <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 px-3 py-2 text-xs font-bold text-white/45">
-          <FontAwesomeIcon icon={faLock} className="text-[10px]" /> {state.label}
-        </span>
+        <Badge tone="muted" className="ml-auto">
+          <FontAwesomeIcon icon={faLock} className="text-[8px]" /> {state.label}
+        </Badge>
       )}
     </li>
   );
@@ -121,26 +131,17 @@ function Compare({ theme, others }) {
           <FontAwesomeIcon icon={faTableColumns} className="text-xs text-purple-400" />
           Compare side by side
         </h2>
-        <label className="relative">
+        <label>
           <span className="sr-only">Compare with</span>
-          <select
-            value={otherId}
-            onChange={(event) => setOtherId(event.target.value)}
-            className="cursor-pointer appearance-none rounded-xl border border-white/10 bg-white/5 py-2 pl-3 pr-8 text-xs font-bold text-white/75 outline-none transition-colors duration-200 hover:border-white/25 focus:border-purple-500/60"
-          >
-            <option value="" className="bg-[#0d0d0f]">
-              Choose a theme
-            </option>
+          <select value={otherId} onChange={(event) => setOtherId(event.target.value)} className={selectClass}>
+            <option value="">Choose a theme</option>
             {others.map((item) => (
-              <option key={item.id} value={item.id} className="bg-[#0d0d0f]">
+              <option key={item.id} value={item.id}>
                 {item.name}
                 {item.proOnly ? " (Pro)" : ""}
               </option>
             ))}
           </select>
-          <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-white/40">
-            &#9662;
-          </span>
         </label>
       </div>
       {!other ? (
@@ -154,9 +155,7 @@ function Compare({ theme, others }) {
                 type="button"
                 aria-pressed={item.scene === active}
                 onClick={() => setScene(item.scene)}
-                className={`cursor-pointer whitespace-nowrap rounded-lg border px-3 py-1.5 text-[11px] font-bold transition-colors duration-200 ${focusRing} ${
-                  item.scene === active ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/10 text-white/50 hover:text-white"
-                }`}
+                className={chipClass(item.scene === active)}
               >
                 {item.label}
               </button>
@@ -303,10 +302,8 @@ export default function ThemeInstallPage() {
   if (state === "missing" || state === "error") {
     return (
       <div className={pageClass}>
-        <div className="mx-auto w-full max-w-3xl">
-          <Link href={back.href} className={`${secondaryButton} mb-8`}>
-            Back to the theme store
-          </Link>
+        <div className="qs-rise mx-auto w-full max-w-3xl">
+          <BackLink href={back.href} label={back.label} />
           {state === "missing" ? (
             <EmptyState icon={faStore} title="Theme not found" text="This theme does not exist or is no longer offered." action={<Link href="/app/themes" className={primaryButton}>Browse themes</Link>} />
           ) : (
@@ -325,9 +322,7 @@ export default function ThemeInstallPage() {
     <div className={pageClass}>
       <div className="mx-auto w-full max-w-6xl">
         <div className="qs-rise">
-          <Link href={back.href} className={`mb-5 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
-            <span aria-hidden="true">&larr;</span> {back.label}
-          </Link>
+          <BackLink href={back.href} label={back.label} />
           <p className="font-mono text-xs tracking-[0.3em] text-purple-500">THEME</p>
           {theme ? (
             <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -365,18 +360,18 @@ export default function ThemeInstallPage() {
             </div>
 
             <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:sticky lg:top-6 lg:self-start">
-              <section className={`qs-rise ${panelClass} p-6`} style={{ "--i": 2 }} aria-labelledby="qs-about-title">
-                <h2 id="qs-about-title" className={label}>
+              <section className={`qs-rise ${panelClass} p-5 sm:p-6`} style={{ "--i": 2 }} aria-labelledby="qs-about-title">
+                <h2 id="qs-about-title" className={labelClass}>
                   ABOUT
                 </h2>
                 <p className="mt-3 text-sm font-medium text-white/60">{theme.data?.description || "No description yet."}</p>
                 <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <dt className={label}>AUTHOR</dt>
+                    <dt className={labelClass}>AUTHOR</dt>
                     <dd className="mt-1 truncate font-bold text-white">{theme.data?.author || theme.author || "Unknown"}</dd>
                   </div>
                   <div>
-                    <dt className={label}>VERSION</dt>
+                    <dt className={labelClass}>VERSION</dt>
                     <dd className="mt-1 font-mono font-bold text-white">{theme.data?.version || "N/A"}</dd>
                   </div>
                 </dl>
@@ -401,8 +396,8 @@ export default function ThemeInstallPage() {
                 )}
               </section>
 
-              <section className={`qs-rise ${panelClass} p-6`} style={{ "--i": 3 }} aria-labelledby="qs-install-title">
-                <h2 id="qs-install-title" className={label}>
+              <section className={`qs-rise ${panelClass} p-5 sm:p-6`} style={{ "--i": 3 }} aria-labelledby="qs-install-title">
+                <h2 id="qs-install-title" className={labelClass}>
                   INSTALL ON A SHOP
                 </h2>
                 <p className="mt-3 flex items-start gap-2 text-xs font-medium text-white/45">

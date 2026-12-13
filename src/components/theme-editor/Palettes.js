@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEye, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 
 import { ColorField, FieldError, Segmented, TextField } from "@/components/theme-editor/Controls";
+import { chipClass, focusRing, iconDangerButton, smallButton } from "@/components/dash/ui";
 import { COLOR_FIELDS, newPalette, PALETTE_SWATCH } from "@/lib/theme-editor";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 import { themePalettes } from "@/lib/theme-schema";
@@ -12,9 +13,6 @@ const SCHEMES = [
   { value: "dark", label: "Dark" },
   { value: "light", label: "Light" },
 ];
-
-const smallButton =
-  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-bold text-white/70 transition-colors duration-200 hover:border-purple-500/40 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-500 disabled:cursor-not-allowed disabled:opacity-40";
 
 function Swatch({ colors }) {
   return (
@@ -68,7 +66,7 @@ export default function Palettes({ theme, disabled, errors, previewPalette, onPr
             <span className="truncate">{base.name}</span>
             <span className="font-mono text-[10px] text-white/35">default</span>
           </span>
-          <button type="button" className={smallButton} aria-pressed={previewPalette === "default"} onClick={() => onPreview("default")}>
+          <button type="button" className={chipClass(previewPalette === "default")} aria-pressed={previewPalette === "default"} onClick={() => onPreview("default")}>
             <FontAwesomeIcon icon={faEye} className="text-[10px]" /> Preview
           </button>
         </div>
@@ -104,10 +102,10 @@ export default function Palettes({ theme, disabled, errors, previewPalette, onPr
                 <span className="truncate">{palette.name || "Untitled palette"}</span>
               </span>
               <span className="flex gap-1.5">
-                <button type="button" className={smallButton} aria-pressed={previewPalette === palette.id} onClick={() => onPreview(palette.id)} disabled={!byId.has(palette.id)}>
+                <button type="button" className={chipClass(previewPalette === palette.id)} aria-pressed={previewPalette === palette.id} onClick={() => onPreview(palette.id)} disabled={!byId.has(palette.id)}>
                   <FontAwesomeIcon icon={faEye} className="text-[10px]" /> Preview
                 </button>
-                <button type="button" className={smallButton} onClick={() => remove(index)} disabled={disabled} aria-label={`Remove ${palette.name || "palette"}`}>
+                <button type="button" className={iconDangerButton} onClick={() => remove(index)} disabled={disabled} aria-label={`Remove ${palette.name || "palette"}`}>
                   <FontAwesomeIcon icon={faTrash} className="text-[10px]" />
                 </button>
               </span>
@@ -132,7 +130,7 @@ export default function Palettes({ theme, disabled, errors, previewPalette, onPr
               <Segmented label="Scheme" value={palette.scheme} options={SCHEMES} disabled={disabled} error={error(`${prefix}.scheme`)} onChange={(value) => update(index, "scheme", value)} />
             </div>
             <details className="mt-3">
-              <summary className="cursor-pointer text-xs font-bold text-white/60 hover:text-white">Colors</summary>
+              <summary className={`cursor-pointer rounded text-xs font-bold text-white/60 transition-colors duration-200 hover:text-white ${focusRing}`}>Colors</summary>
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {COLOR_FIELDS.map((field) => (
                   <ColorField

@@ -6,10 +6,8 @@ import { faGithub } from "@fortawesome/free-brands-svg-icons";
 import { faCircleCheck, faCircleExclamation, faLink, faRotate } from "@fortawesome/free-solid-svg-icons";
 
 import { useToast } from "@/components/ToastContext";
+import { dangerButton, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { GITHUB_RESULTS } from "@/lib/submission-status";
-
-const button =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2 text-center text-sm font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-purple-500/60 disabled:cursor-not-allowed disabled:opacity-50";
 
 const since = (value) => {
   const date = new Date(value);
@@ -79,14 +77,14 @@ export default function GithubConnectionCard({ returnTo = "/app/account" }) {
   };
 
   const shell = (children) => (
-    <section aria-labelledby="qs-github-title" className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
+    <section aria-labelledby="qs-github-title" className={`flex flex-col ${panelClass} p-5 sm:p-8`}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 id="qs-github-title" className="flex items-center gap-2 text-lg font-bold text-white">
             <FontAwesomeIcon icon={faGithub} className="text-base" />
             GitHub
           </h2>
-          <p className="mt-2 max-w-xl text-sm font-medium text-white/40">
+          <p className="mt-1.5 max-w-xl text-sm font-medium text-white/45">
             Connect GitHub to submit your themes for review. quickshop asks only for the public_repo permission, uses it to fork the themes repository and open a pull request, and never merges anything.
           </p>
         </div>
@@ -108,7 +106,7 @@ export default function GithubConnectionCard({ returnTo = "/app/account" }) {
     return shell(
       <div role="alert" className="mt-5 flex flex-col gap-3 rounded-xl border border-red-500/20 bg-red-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-medium text-red-300">The GitHub connection status could not be loaded.</p>
-        <button type="button" onClick={reload} className={`${button} border-white/10 bg-white/5 text-white/80 hover:text-white`}>
+        <button type="button" onClick={reload} className={secondaryButton}>
           <FontAwesomeIcon icon={faRotate} className="text-xs" /> Try again
         </button>
       </div>
@@ -154,13 +152,13 @@ export default function GithubConnectionCard({ returnTo = "/app/account" }) {
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           {status.enabled && status.configured && !github?.connected && (
-            <a href={connectHref} className={`${button} border-purple-500/40 bg-purple text-white hover:bg-purple-500`}>
+            <a href={connectHref} className={`${primaryButton} qs-press`}>
               <FontAwesomeIcon icon={faGithub} className="text-sm" />
               {github?.revoked ? "Reconnect GitHub" : "Connect GitHub"}
             </a>
           )}
           {github?.login && !confirming && (
-            <button type="button" onClick={() => setConfirming(true)} disabled={busy} className={`${button} border-white/10 bg-white/5 text-white/80 hover:border-red-500/40 hover:text-red-300`}>
+            <button type="button" onClick={() => setConfirming(true)} disabled={busy} className={secondaryButton}>
               Disconnect
             </button>
           )}
@@ -172,10 +170,11 @@ export default function GithubConnectionCard({ returnTo = "/app/account" }) {
             Disconnect GitHub? The saved access is deleted and quickshop asks GitHub to remove its authorisation. Submitted pull requests stay open on GitHub.
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <button type="button" onClick={disconnect} disabled={busy} className={`${button} border-red-500/30 bg-red-500/10 text-red-300 hover:border-red-500/60`}>
+            <button type="button" onClick={disconnect} disabled={busy} className={dangerButton}>
+              {busy && <span className="loader-sm" aria-hidden="true" />}
               {busy ? "Disconnecting..." : "Disconnect GitHub"}
             </button>
-            <button type="button" onClick={() => setConfirming(false)} disabled={busy} className={`${button} border-white/10 bg-white/5 text-white/70 hover:text-white`}>
+            <button type="button" onClick={() => setConfirming(false)} disabled={busy} className={secondaryButton}>
               Keep connected
             </button>
           </div>

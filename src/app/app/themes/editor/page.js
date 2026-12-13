@@ -11,7 +11,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import ScrollRail from "@/components/dash/ScrollRail";
 import { PreviewImage } from "@/components/PreviewGallery";
 import { useToast } from "@/components/ToastContext";
-import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, focusRing, inputBase, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, fieldLabel, iconDangerButton, inputBase, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { STATUS_LABELS } from "@/lib/submission-status";
 import { coverPreview } from "@/lib/theme-catalog";
 
@@ -42,7 +42,7 @@ function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
       {theme ? (
         <PreviewImage item={cover} alt="" sizes="176px" frameClassName="border-b border-white/10" />
       ) : (
-        <div className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/10 bg-[radial-gradient(circle_at_top,rgba(168,85,247,0.25),transparent_70%)]">
+        <div className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/10 bg-white/[0.03]">
           <FontAwesomeIcon icon={faPaintbrush} className="text-lg text-purple-300" />
         </div>
       )}
@@ -165,7 +165,7 @@ export default function ThemeDrafts() {
 
   return (
     <div className={pageClass}>
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <PageHeader
           back={{ href: "/app/themes", label: "Theme store" }}
           eyebrow="THEME EDITOR"
@@ -179,15 +179,15 @@ export default function ThemeDrafts() {
           }
         />
 
-        <form onSubmit={create} className={`qs-rise ${panelClass} mt-8 p-5 sm:p-6`} style={{ "--i": 1 }} aria-labelledby="qs-new-draft">
+        <form onSubmit={create} className={`qs-rise ${panelClass} mt-4 p-5 sm:p-6`} style={{ "--i": 1 }} aria-labelledby="qs-new-draft">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="qs-new-draft" className="text-lg font-bold text-white">
                 Start a new draft
               </h2>
-              <p className="mt-1 text-xs font-medium text-white/40">Pick a starting point. You can change every setting later.</p>
+              <p className="mt-1.5 text-sm font-medium text-white/45">Pick a starting point. You can change every setting later.</p>
             </div>
-            <div className="w-40 text-right">
+            <div className="w-full sm:w-40 sm:text-right">
               <p className="text-[11px] font-bold text-white/50">
                 {drafts.length} of {limit} drafts
               </p>
@@ -198,7 +198,7 @@ export default function ThemeDrafts() {
           </div>
 
           <fieldset className="mt-5 min-w-0">
-            <legend className="mb-2 text-xs font-bold text-white/60">Start from</legend>
+            <legend className={`mb-2 ${fieldLabel}`}>Start from</legend>
             <ScrollRail label="Starting themes">
               {loading ? (
                 Array.from({ length: 6 }).map((_, index) => <div key={index} className="skeleton aspect-[16/12] w-40 shrink-0 rounded-xl sm:w-44" />)
@@ -229,7 +229,7 @@ export default function ThemeDrafts() {
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1">
-              <label htmlFor="qs-draft-name" className="mb-1.5 block text-xs font-bold text-white/60">
+              <label htmlFor="qs-draft-name" className={`mb-1.5 block ${fieldLabel}`}>
                 Name
               </label>
               <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? `${selected.name} copy` : "My theme"} onChange={(event) => setName(event.target.value)} className={inputBase} />
@@ -242,12 +242,12 @@ export default function ThemeDrafts() {
           {full && <p className="mt-3 text-xs font-medium text-amber-300/80">You have used all {limit} drafts. Delete one to start another.</p>}
         </form>
 
-        <div className="mt-10 flex items-end justify-between gap-3">
+        <div className="mt-4 flex items-end justify-between gap-3">
           <h2 className="text-lg font-bold text-white">Drafts</h2>
           {!loading && !error && drafts.length > 0 && <p className="text-xs font-medium text-white/35">Newest changes first</p>}
         </div>
 
-        <div className="mt-4">
+        <div>
           {error ? (
             <ErrorState title="Drafts are not available right now" text={error} onRetry={retry} retrying={loading} />
           ) : loading ? (
@@ -277,7 +277,7 @@ export default function ThemeDrafts() {
                         {baseTheme ? (
                           <PreviewImage item={coverPreview(baseTheme)} alt="" sizes="(min-width: 1024px) 30vw, 100vw" frameClassName="border-b border-white/10" />
                         ) : (
-                          <span className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/10 bg-[radial-gradient(circle_at_top,rgba(168,85,247,0.18),transparent_70%)] text-xs font-bold text-white/40">
+                          <span className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/10 bg-white/[0.03] text-xs font-bold text-white/40">
                             {draft.baseThemeId ? "Base theme not available" : "Blank start"}
                           </span>
                         )}
@@ -307,7 +307,7 @@ export default function ThemeDrafts() {
                               onClick={() => setRemoving(draft)}
                               aria-label={`Delete ${draft.name}`}
                               title="Delete draft"
-                              className={`cursor-pointer rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white/50 transition-colors duration-200 hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-300 ${focusRing}`}
+                              className={iconDangerButton}
                             >
                               <FontAwesomeIcon icon={faTrash} className="text-xs" />
                             </button>
@@ -327,8 +327,8 @@ export default function ThemeDrafts() {
           <span className="font-bold text-white">{removing?.name}</span> will be deleted for good. If it was never sent for review it goes right away and its slug is freed. If it is on GitHub or in the store, a theme admin removes it everywhere and you see the status here.
         </p>
         <label className="mt-3 block">
-          <span className="mb-1 block text-xs font-bold text-white/60">Reason (optional, shown to the theme admin)</span>
-          <textarea value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} maxLength={500} rows={2} className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none focus:border-purple-500/60" />
+          <span className={`mb-1.5 block ${fieldLabel}`}>Reason (optional, shown to the theme admin)</span>
+          <textarea value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} maxLength={500} rows={2} className={`${inputBase} resize-y`} />
         </label>
       </ConfirmDialog>
     </div>
