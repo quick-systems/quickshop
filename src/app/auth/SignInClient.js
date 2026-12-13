@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -8,6 +8,8 @@ import Link from "next/link";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
+
+import { focusRing, primaryButton, textLink } from "@/components/dash/ui";
 
 export default function SignInClient() {
   const { data: session } = useSession();
@@ -21,49 +23,35 @@ export default function SignInClient() {
     }
   }, [session, router]);
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setMounted(true), 60);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-black px-6 text-white">
-      <div
-        className={`w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 text-center duration-500 ${
-          mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-        }`}
-      >
-        <Link href="/" className="inline-flex">
+    <main className="flex min-h-screen items-center justify-center bg-black px-4 py-16 text-center sm:px-6">
+      <div className="qs-rise w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
+        <Link href="/" className={`inline-flex rounded-xl ${focusRing}`}>
           <Image src="/logo.png" width={64} height={64} alt="quickshop logo" />
         </Link>
 
-        <h1 className="mt-6 text-2xl font-black text-white">Sign in to quickshop</h1>
-        <p className="mt-2 text-sm font-medium text-white/40">
+        <p className="mt-6 font-mono text-xs tracking-[0.3em] text-purple-500">SIGN IN</p>
+        <h1 className="mt-3 text-2xl font-black text-white">Sign in to quickshop</h1>
+        <p className="mt-2 text-sm font-medium text-white/50">
           Your shops, orders and payouts live behind your Discord account.
         </p>
 
         {error && (
-          <p className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400">
+          <p role="alert" className="qs-error-in mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-left text-sm font-medium text-red-300">
             Sign in failed: <span className="font-bold">{error}</span>
           </p>
         )}
 
-        <button
-          onClick={() => signIn("discord")}
-          className="mt-8 w-full cursor-pointer rounded-xl bg-purple px-4 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-        >
-          <FontAwesomeIcon className="mr-2" icon={faDiscord} /> Continue with Discord
+        <button type="button" onClick={() => signIn("discord")} className={`${primaryButton} qs-press mt-8 w-full py-3`}>
+          <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> Continue with Discord
         </button>
 
-        <Link
-          href="/"
-          className="mt-4 inline-flex text-sm font-bold text-white/40 transition-colors duration-200 hover:text-white"
-        >
-          Back to homepage
-        </Link>
+        <div className="mt-4">
+          <Link href="/" className={textLink}>
+            Back to homepage
+          </Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { focusRing, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { LEGAL_ACCEPTANCE_EVENT } from "@/lib/legal-client";
+
+const docLink = `rounded font-bold text-purple-500 transition-colors duration-200 hover:text-white ${focusRing}`;
 
 export default function LegalAcceptanceDialog() {
   const [pending, setPending] = useState(null);
@@ -57,14 +60,14 @@ export default function LegalAcceptanceDialog() {
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 px-4">
+    <div className="qs-fade fixed inset-0 z-[10000] flex items-end justify-center bg-black/70 p-4 backdrop-blur-md sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="legal-acceptance-title"
-        className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 shadow-2xl"
+        className="qs-pop max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 shadow-2xl"
       >
-        <h2 id="legal-acceptance-title" className="text-lg font-black text-white">
+        <h2 id="legal-acceptance-title" className="text-lg font-bold text-white">
           Accept the current terms
         </h2>
         <p className="mt-2 text-sm font-medium text-white/60">
@@ -78,10 +81,10 @@ export default function LegalAcceptanceDialog() {
                 {doc.title?.en ?? doc.id} <span className="font-mono text-xs text-white/40">({doc.version})</span>
               </span>
               <span className="flex gap-3">
-                <a href={`${doc.url}?lang=en`} target="_blank" rel="noreferrer" className="font-bold text-purple-500 hover:text-white">
+                <a href={`${doc.url}?lang=en`} target="_blank" rel="noreferrer" className={docLink}>
                   English
                 </a>
-                <a href={`${doc.url}?lang=pl`} target="_blank" rel="noreferrer" className="font-bold text-purple-500 hover:text-white">
+                <a href={`${doc.url}?lang=pl`} target="_blank" rel="noreferrer" className={docLink}>
                   Polski
                 </a>
               </span>
@@ -93,29 +96,21 @@ export default function LegalAcceptanceDialog() {
             type="checkbox"
             checked={agreed}
             onChange={(event) => setAgreed(event.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-purple-500"
+            className={`mt-0.5 h-4 w-4 shrink-0 accent-purple-500 ${focusRing}`}
           />
           I have read and accept these documents.
         </label>
         {message && (
-          <p role="alert" className="mt-3 text-sm font-medium text-red-300">
+          <p role="alert" className="qs-error-in mt-3 text-sm font-medium text-red-300">
             {message}
           </p>
         )}
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => close(false)}
-            className="cursor-pointer rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 duration-200 hover:text-white"
-          >
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" onClick={() => close(false)} className={secondaryButton}>
             Cancel
           </button>
-          <button
-            type="button"
-            disabled={!agreed || busy}
-            onClick={accept}
-            className="cursor-pointer rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <button type="button" disabled={!agreed || busy} onClick={accept} className={`${primaryButton} qs-press`}>
+            {busy && <span className="loader-sm" aria-hidden="true" />}
             {busy ? "Saving..." : "Accept and continue"}
           </button>
         </div>
