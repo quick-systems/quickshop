@@ -176,6 +176,8 @@ Every environment variable is documented in detail in
 | `CUSTOM_DOMAIN_PROXY_HOST` | no | Host sellers point their CNAME at. Default `domains.quickshop.kotelek.dev`. |
 | `CUSTOM_DOMAIN_PROXY_IP` | for root domains | Public IP of the proxy server for sellers' A records, comma separated if it has several (IPv4 and IPv6). Empty = resolved from `CUSTOM_DOMAIN_PROXY_HOST`. |
 | `CUSTOM_DOMAINS_BASIC` | no | `1` opens custom domains to Basic. Pro only by default. |
+| `DOMAIN_CONNECT_PRIVATE_KEY` | for Connect with Cloudflare | Single line Base64 of the RSA private key PEM that signs Domain Connect apply URLs. Empty = sellers only get the manual DNS records. |
+| `DOMAIN_CONNECT_KEY_HOST` | no | Label of the public key TXT records under `quickshop.kotelek.dev`. Default `_dck1`; change it when rotating the key. |
 
 R2 and SMTP are optional: leaving them blank disables uploads and email.
 
@@ -218,8 +220,18 @@ buyer -> shop.example.com (CNAME domains.quickshop.kotelek.dev)
   `sitemap.xml` use the custom domain, and rate limits key on
   `X-QS-Client-IP`.
 
+- The dashboard names the seller's DNS host from the zone's nameservers (the
+  zone comes from the Public Suffix List) and shows every record relative to the
+  zone, with a Proxy column that says DNS only on Cloudflare. When the zone's
+  `_domainconnect` record points to Cloudflare and Cloudflare has onboarded our
+  templates, it offers Connect with Cloudflare: a signed Domain Connect apply
+  URL that creates both records and returns to the settings, which check DNS on
+  their own.
+
 Server setup, DNS and secret rotation are in
-[`deploy/custom-domains/README.md`](deploy/custom-domains/README.md).
+[`deploy/custom-domains/README.md`](deploy/custom-domains/README.md); the
+Domain Connect templates, key and onboarding steps in
+[`deploy/domain-connect/README.md`](deploy/domain-connect/README.md).
 
 ## Monitoring
 
