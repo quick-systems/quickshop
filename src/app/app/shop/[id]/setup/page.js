@@ -13,6 +13,7 @@ import { faCopy, faTrash, faStore, faPalette, faArrowRight } from "@fortawesome/
 import CurrencySelect from "@/components/CurrencySelect";
 import LanguageSelect from "@/components/LanguageSelect";
 import LogoUpload from "@/components/LogoUpload";
+import CustomDomainPanel from "@/components/dash/CustomDomainPanel";
 import PaletteSwatches from "@/components/PaletteSwatches";
 import { PreviewImage } from "@/components/PreviewGallery";
 import { galleryPalettes, knownPalette, paletteCover } from "@/lib/gallery";
@@ -290,7 +291,7 @@ export default function SetupShopPage() {
                     back={{ href: `/app/shop/${id}`, label: "Shop" }}
                     eyebrow="SETTINGS"
                     title={shop?.name || (loadState === "loading" ? "Shop settings" : "Settings")}
-                    description="Name, logo, currency, language and the server connection for this shop."
+                    description="Name, logo, currency, language, domain and the server connection for this shop."
                 />
 
                 {loadState === "loading" ? (
@@ -444,7 +445,9 @@ export default function SetupShopPage() {
                             )}
                         </Panel>
 
-                        <Panel label="CONNECTING YOUR SERVER" className="qs-rise" style={{ "--i": 2 }}>
+                        <CustomDomainPanel shopId={shop.id} index={2} />
+
+                        <Panel label="CONNECTING YOUR SERVER" className="qs-rise" style={{ "--i": 3 }}>
                             <ol className="mt-6 flex flex-col gap-4">
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">01</span>
@@ -511,7 +514,7 @@ export default function SetupShopPage() {
                         </Panel>
 
                         {shop.owned !== false && (
-                            <Panel tone="danger" label="DANGER ZONE" className="qs-rise" style={{ "--i": 3 }}>
+                            <Panel tone="danger" label="DANGER ZONE" className="qs-rise" style={{ "--i": 4 }}>
                                 <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="min-w-0">
                                         <h2 className="text-lg font-bold text-white">Delete shop</h2>

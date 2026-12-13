@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -11,24 +12,31 @@ import { renderStorefront } from "@/components/storefront/StorefrontView";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { storefrontText } from "@/lib/storefront-i18n";
 import { storefrontProduct } from "@/lib/storefront-products";
+import { customDomainHome, siteUrl } from "@/lib/custom-domain-server";
 
 export const dynamic = "force-dynamic";
+
+const DOMAIN_FIELDS = { customDomain: true, customDomainVerifiedAt: true };
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const shop = await prisma.shop.findUnique({
     where: { id },
-    select: { name: true, onboardingCompleted: true, locale: true },
+    select: { name: true, onboardingCompleted: true, locale: true, ...DOMAIN_FIELDS, owner: { select: { accountType: true } } },
   });
   if (!shop || !shop.onboardingCompleted) return { title: "Shop" };
 
+  const home = customDomainHome(await headers(), shop);
+  const url = home ?? `${siteUrl()}/shop/${id}`;
   const title = `${shop.name} - store`;
   const description = storefrontText(shop.locale, "metaDescription", { shop: shop.name });
   return {
+    ...(home ? { metadataBase: new URL(home) } : {}),
     title,
     description,
+    alternates: { canonical: url },
     robots: { index: true, follow: true },
-    openGraph: { title, description, type: "website" },
+    openGraph: { title, description, type: "website", url },
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -49,6 +57,7 @@ export default async function Storefront({ params, searchParams }) {
       networkIp: true,
       motd: true,
       onboardingCompleted: true,
+      ...DOMAIN_FIELDS,
       owner: { select: { accountType: true } },
       categories: {
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
@@ -64,6 +73,7 @@ export default async function Storefront({ params, searchParams }) {
 
   if (!shop || !shop.onboardingCompleted) notFound();
 
+  const home = customDomainHome(await headers(), shop);
   const players = await fetchPlayerCount(shop.networkIp);
 
   const themeRow = shop.theme
@@ -102,5 +112,6 @@ export default async function Storefront({ params, searchParams }) {
     motd: motd ? <StorefrontMotd key="motd" motd={motd} /> : null,
     paid,
     legal: legalPublished(),
+    siteUrl: home ? siteUrl() : null,
   });
 }

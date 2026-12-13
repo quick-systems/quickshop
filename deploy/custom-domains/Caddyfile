@@ -1,0 +1,67 @@
+{
+	email {$QS_ACME_EMAIL}
+	on_demand_tls {
+		ask {$QS_ASK_URL}
+	}
+	servers {
+		timeouts {
+			read_header 10s
+			idle 2m
+		}
+	}
+}
+
+{$QS_PROXY_HOST} {
+	log {
+		output file /var/log/caddy/proxy-host.log {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
+	respond /healthz "ok" 200
+	respond "Not found" 404
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	log {
+		output file /var/log/caddy/custom-domains.log {
+			roll_size 50MiB
+			roll_keep 10
+			roll_keep_for 720h
+		}
+		format json
+	}
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy {$QS_UPSTREAM} {
+		header_up Host {$QS_UPSTREAM_HOST}
+		header_up X-QS-Custom-Domain {host}
+		header_up X-QS-Client-IP {remote_host}
+		header_up X-QS-Proxy-Secret "{$QS_PROXY_SECRET}"
+		header_up -X-Forwarded-Host
+
+		transport http {
+			tls_server_name {$QS_UPSTREAM_HOST}
+			dial_timeout 5s
+			response_header_timeout 60s
+		}
+
+		health_uri /api/health
+		health_interval 30s
+		health_timeout 5s
+		health_fails 3
+		health_passes 1
+		health_headers {
+			Host {$QS_UPSTREAM_HOST}
+		}
+	}
+}
+
+http:// {
+	redir https://{host}{uri} 308
+}

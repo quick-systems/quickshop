@@ -23,6 +23,7 @@ export function renderStorefront({
   paid = false,
   preview = false,
   legal = false,
+  siteUrl = null,
 }) {
   const { sections, catalog } = look;
   const locale = shop.locale ?? "en";
@@ -122,7 +123,7 @@ export function renderStorefront({
         <footer className="qs-footer">
           <span className="qs-footer-brand">{shop.name}</span>
           <span className="qs-footer-credit">
-            {t("poweredBy")} <Link href="/">quickshop</Link> &bull; {t("madeBy")}{" "}
+            {t("poweredBy")} {siteUrl ? <a href={`${siteUrl}/`}>quickshop</a> : <Link href="/">quickshop</Link>} &bull; {t("madeBy")}{" "}
             <a href="https://kotelek.dev" target="_blank" rel="noopener noreferrer">xKotelek</a>
             {/* Required by Mojang's brand guidelines; inside the protected credit so themes cannot hide it. */}
             <small style={{ display: "block", marginTop: 6, fontSize: 11, opacity: 0.75 }}>
@@ -132,7 +133,7 @@ export function renderStorefront({
           {legal && (
             <span className="qs-footer-legal">
               {LEGAL_LINKS.map((link) => (
-                <a key={link.path} className="qs-footer-legal-link" href={`${link.path}?lang=${legalLang}`} target="_blank" rel="noopener noreferrer">
+                <a key={link.path} className="qs-footer-legal-link" href={`${siteUrl ?? ""}${link.path}?lang=${legalLang}`} target="_blank" rel="noopener noreferrer">
                   {t(link.label)}
                 </a>
               ))}

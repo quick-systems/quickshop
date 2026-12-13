@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { sameOrigin } from "@/lib/same-origin";
+import { readProxyHeaders } from "@/lib/custom-domain-server";
+import { customDomainResponse, notFoundResponse } from "@/lib/custom-domain-proxy";
 
 const SESSION_COOKIES = ["next-auth.session-token", "__Secure-next-auth.session-token"];
 
@@ -19,7 +21,14 @@ function hasSessionCookie(request) {
     .some(({ name }) => SESSION_COOKIES.some((cookie) => name === cookie || name.startsWith(`${cookie}.`)));
 }
 
+async function findShopId(domain) {
+  const { servingShopId } = await import("@/lib/custom-domain-db");
+  return servingShopId(domain);
+}
+
 export function proxy(request) {
+  const proxied = readProxyHeaders(request.headers);
+  if (proxied) return proxied.trusted ? customDomainResponse(request, proxied.domain, findShopId) : notFoundResponse();
   if (!UNSAFE_METHODS.has(request.method)) return NextResponse.next();
   const { pathname } = request.nextUrl;
   if (CROSS_SITE_ROUTES.some((route) => route.test(pathname))) return NextResponse.next();
@@ -28,5 +37,5 @@ export function proxy(request) {
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: ["/api/:path*", { source: "/:path*", has: [{ type: "header", key: "x-qs-custom-domain" }] }],
 };

@@ -8,12 +8,16 @@ import { PRODUCT_LIMITS, productPriceLimits } from "@/lib/product-input";
 import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, MAX_SHOPS_BASIC } from "@/lib/shop-settings";
 import { MAX_PALETTES } from "@/lib/theme-contract";
+import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 
 const FEE = `${PLATFORM_FEE_PERCENT}%`;
 const PRO_PRICE = formatPlanPrice(PRO_PRICE_MONTHLY) ?? "$4.99";
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currency.label})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => locale.english).join(", ");
 const MAX_USES = MAX_USAGE_LIMIT.toLocaleString("en-US");
+const PROXY_HOST = proxyHost();
+const DOMAINS = customDomainsEnabled();
+const DOMAINS_ON_BASIC = customDomainPlans().includes("BASIC");
 const CURRENCY_ROWS = CURRENCIES.map((currency) => {
   const { min, max } = productPriceLimits(currency.code);
   return [
@@ -22,6 +26,60 @@ const CURRENCY_ROWS = CURRENCIES.map((currency) => {
     `${min} to ${max.toLocaleString("en-US")}`,
   ];
 });
+
+const CUSTOM_DOMAIN = {
+  section: "Selling",
+  slug: "custom-domain",
+  title: "Custom domain",
+  summary: "Open your store on your own domain, like shop.example.com.",
+  blocks: [
+    { type: "p", text: "Your store can open on a domain you own, such as shop.example.com, instead of its quickshop link. Checkout, the plugin and delivery work the same, buyers come back to your domain after paying on Stripe, and the quickshop link keeps working." },
+    { type: "heading", text: "Set it up" },
+    {
+      type: "steps",
+      items: [
+        "Open the shop's Settings, find Custom domain, enter the domain and click Add domain.",
+        "Sign in where you manage DNS for that domain (your registrar, Cloudflare, OVH and so on) and create the records the dashboard shows, exactly as shown.",
+        "Wait a few minutes, then click Check DNS. When both checks pass the domain shows Live.",
+        "Open the domain. The first visit can take a few seconds while its HTTPS certificate is issued.",
+      ],
+    },
+    { type: "heading", text: "The records" },
+    {
+      type: "table",
+      columns: ["Your domain", "Record", "Value"],
+      rows: [
+        ["A subdomain, like shop.example.com", "CNAME named shop", PROXY_HOST],
+        ["A root domain, like example.com", "A record named @", "The IP address shown in the dashboard"],
+        ["Either", "TXT named _quickshop.shop (or _quickshop for a root domain)", "quickshop-verify= and the code shown in the dashboard"],
+      ],
+    },
+    { type: "p", text: "The TXT record proves the domain is yours and ties it to this shop, so nobody else can connect it. Keep it in place. Some DNS providers want the full name, like _quickshop.shop.example.com, others only the part before your domain; the dashboard shows both." },
+    { type: "note", text: `A subdomain is the easiest. A root domain cannot have a CNAME at most providers, so it uses an A record. ALIAS, ANAME or CNAME flattening at the root, pointed at ${PROXY_HOST}, works too.` },
+    { type: "heading", text: "How long it takes" },
+    { type: "p", text: "Most providers publish new records within minutes, some take a few hours, and in rare cases it takes up to 48 hours. Check DNS looks the records up fresh every time, so click it again later if it does not pass yet. A changed record can stay cached for as long as its old TTL, so a TTL of 300 seconds while you set up helps." },
+    { type: "heading", text: "Plans and team" },
+    { type: "p", text: DOMAINS_ON_BASIC ? "Custom domains work on every plan." : "Custom domains are part of Pro. If the shop owner goes back to Basic, the domain stops opening the store but stays saved, and it works again as soon as the owner is on Pro." },
+    { type: "p", text: "Only the shop owner can add, check or remove the domain. Signing in, the dashboard and the legal pages always open on quickshop itself." },
+    { type: "heading", text: "Remove a domain" },
+    { type: "p", text: "Click Remove in Settings. The store stops loading on that domain right away; then delete the records at your DNS provider." },
+    { type: "heading", text: "Troubleshooting" },
+    {
+      type: "table",
+      columns: ["What you see", "Fix"],
+      rows: [
+        ["No CNAME record found / No A record found", "The record is missing or not published yet. Check its name and wait a few minutes."],
+        ["... points to ..., not quickshop", "The record points somewhere else. On Cloudflare, set it to DNS only (grey cloud): the orange cloud proxy hides our address and blocks the certificate."],
+        ["Remove the AAAA (IPv6) record", "An IPv6 record points elsewhere, so some visitors would miss your store. Delete it."],
+        ["The TXT record has a different value", "Copy the value from the dashboard again, without quotes or spaces."],
+        ["This domain is connected to another quickshop store", "Someone added it first. If it is yours, add the TXT record shown, wait a few minutes and add the domain again: it moves to your shop."],
+        ["Root domains are not available yet", "Use a subdomain, like shop.example.com."],
+        ["A certificate or privacy warning in the browser", "Wait a minute and reload; the certificate is issued on the first visit. If it stays, click Check DNS: the domain must show Live."],
+        ["A plain Not found page on the domain", "The domain is not Live: it is not verified yet, the shop is not open yet, or the owner is not on Pro."],
+      ],
+    },
+  ],
+};
 
 export const DOCS = [
   {
@@ -361,7 +419,7 @@ export const DOCS = [
     title: "Your store page",
     summary: "What players see and do on your store.",
     blocks: [
-      { type: "p", text: "Your store lives at /shop/<your shop ID>. Its layout comes from your theme. The sections are the tagline, the server address with the player count, your MOTD, the products (with server mode navigation when you use modes) and top buyers." },
+      { type: "p", text: `Your store lives at /shop/<your shop ID>${DOMAINS ? ", and it can also open on your own domain (see Custom domain)" : ""}. Its layout comes from your theme. The sections are the tagline, the server address with the player count, your MOTD, the products (with server mode navigation when you use modes) and top buyers.` },
       { type: "heading", text: "Buying" },
       {
         type: "steps",
@@ -390,6 +448,7 @@ export const DOCS = [
       { type: "p", text: "Every store footer says \"Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.\" and links to the Terms, Privacy and Cookies pages. Next to the checkout button players are told they are buying from you, the shop owner, and that quickshop runs the checkout." },
     ],
   },
+  ...(DOMAINS ? [CUSTOM_DOMAIN] : []),
   {
     section: "Selling",
     slug: "themes",
@@ -694,6 +753,7 @@ export const DOCS = [
           ["Shops you own", `Up to ${MAX_SHOPS_BASIC}`, "Unlimited"],
           ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`],
           ["Exclusive shop themes", "No", "Yes"],
+          ...(DOMAINS ? [["Custom domain", DOMAINS_ON_BASIC ? "Yes" : "No", "Yes"]] : []),
           ["Early access to new features", "No", "Yes"],
           ["24/7 customer support", "No", "Yes"],
         ],
@@ -701,7 +761,7 @@ export const DOCS = [
       { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD and teams work the same on both plans." },
       { type: "heading", text: "Changing plan" },
       { type: "p", text: "Open Account, then Upgrade to Pro or Manage plan. Upgrading opens a Stripe checkout; your plan switches to Pro once the payment is confirmed and renews every month until you cancel. Switch to Basic opens Stripe's billing page, where you cancel - Pro stays active until the end of the period you paid for, and your Account page says until when." },
-      { type: "p", text: "Back on Basic, the platform fee applies to new sales, the 90 day history locks, and shops using a Pro theme switch to the default look. Shops above the Basic limit keep working, but you cannot create new ones while you are over it." },
+      { type: "p", text: `Back on Basic, the platform fee applies to new sales, the 90 day history locks${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store" : ""}, and shops using a Pro theme switch to the default look. Shops above the Basic limit keep working, but you cannot create new ones while you are over it.` },
       { type: "note", text: "quickshop and quickpay share one account, so one Pro plan covers both." },
     ],
   },

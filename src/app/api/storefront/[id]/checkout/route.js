@@ -19,6 +19,7 @@ import { normaliseLocale, stripeLocale } from "@/lib/locales";
 import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 import { orderActions } from "@/lib/product-commands";
 import { newOrderId } from "@/lib/orders";
+import { customDomainHome } from "@/lib/custom-domain-server";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,8 @@ export async function POST(request, { params }) {
       game: true,
       onboardingCompleted: true,
       ownerId: true,
+      customDomain: true,
+      customDomainVerifiedAt: true,
       owner: { select: { accountType: true, deletedAt: true, deletionRequestedAt: true } },
     },
   });
@@ -151,7 +154,7 @@ export async function POST(request, { params }) {
   }
 
   const totalAmount = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
-  const base = getBaseUrl();
+  const storefront = customDomainHome(request.headers, shop) ?? `${getBaseUrl()}/shop/${shopId}`;
 
   const releaseCode = () => {
     if (!discount) return Promise.resolve();
@@ -223,7 +226,7 @@ export async function POST(request, { params }) {
       throw error;
     }
 
-    return Response.json({ error: false, url: `${base}/shop/${shopId}?paid=1` });
+    return Response.json({ error: false, url: `${storefront}?paid=1` });
   }
 
   const minimum = minimumOrder(currency);
@@ -257,8 +260,8 @@ export async function POST(request, { params }) {
           items: JSON.stringify(metaItems),
           ...(discount ? { code_id: discount.id, code_reserved: "1" } : {}),
         },
-        success_url: `${base}/shop/${shopId}?paid=1`,
-        cancel_url: `${base}/shop/${shopId}`,
+        success_url: `${storefront}?paid=1`,
+        cancel_url: storefront,
       },
       { stripeAccount: seller }
     );
