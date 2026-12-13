@@ -6,6 +6,7 @@ import { legalFetch } from "@/lib/legal-client";
 import { useToast } from "@/components/ToastContext";
 import { Skeleton } from "@/components/Skeleton";
 import BuyerInvoicesPanel from "@/components/dash/BuyerInvoicesPanel";
+import PaymentMethodsPanel from "@/components/dash/PaymentMethodsPanel";
 import { Badge, ErrorState, PageHeader, Panel, RedirectingNotice, StatCard, TrendPill, labelClass, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { earnedByCurrency, readStripeStatus, stripeChecklist, stripeState, stripeStateView } from "@/lib/wallet-view";
 import { periodChange } from "@/lib/analytics-view";
@@ -290,6 +291,8 @@ export default function Wallet() {
                         </div>
                     )}
                 </Panel>
+
+                {stripeStatus?.connected && <PaymentMethodsPanel />}
 
                 {stripeStatus?.connected && <BuyerInvoicesPanel key={String(Boolean(stripeStatus.buyerInvoices))} enabled={stripeStatus.buyerInvoices} />}
 
