@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faPen, faTrash, faBox, faTerminal } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faPen, faTrash, faBox, faTerminal, faFileImport } from "@fortawesome/free-solid-svg-icons";
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
@@ -113,9 +113,14 @@ export default function Products() {
                     eyebrow="PRODUCTS"
                     title="Your products"
                     actions={
-                        <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press`}>
-                            <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> Add product
-                        </Link>
+                        <>
+                            <Link href={`/app/shop/${id}/products/import`} className={secondaryButton}>
+                                <FontAwesomeIcon icon={faFileImport} className="text-xs" aria-hidden="true" /> Import
+                            </Link>
+                            <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press`}>
+                                <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> Add product
+                            </Link>
+                        </>
                     }
                 />
 
@@ -151,9 +156,14 @@ export default function Products() {
                         </div>
                         <p className="mt-7 text-lg font-bold text-white">Add your first product</p>
                         <p className="mt-1.5 max-w-sm text-sm font-medium text-white/40">Players see it in your store right away. A product is a price and the console commands that deliver it.</p>
-                        <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press mt-6 px-5 py-2.5`}>
-                            <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
-                        </Link>
+                        <div className="mt-6 flex flex-wrap justify-center gap-2">
+                            <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press px-5 py-2.5`}>
+                                <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
+                            </Link>
+                            <Link href={`/app/shop/${id}/products/import`} className={`${secondaryButton} px-5 py-2.5`}>
+                                <FontAwesomeIcon icon={faFileImport} className="text-xs" aria-hidden="true" /> Import from Tebex or CraftingStore
+                            </Link>
+                        </div>
                     </div>
                 ) : (
                     <>
