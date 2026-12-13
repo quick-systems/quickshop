@@ -9,8 +9,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faStore } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
-import Loader from "@/components/Loader";
 import { useToast } from "@/components/ToastContext";
+import { RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 
 export default function InvitePage() {
   const { token } = useParams();
@@ -59,89 +59,76 @@ export default function InvitePage() {
     }
   };
 
-  if (loading || status === "loading") {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader />
-      </div>
-    );
-  }
+  if (loading || status === "loading") return <RedirectingNotice status="loading" />;
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-20">
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-8">
-        {problem ? (
-          <>
-            <h1 className="text-2xl font-black text-white">Invitation unavailable</h1>
-            <p className="mt-3 text-sm font-medium text-white/40">{problem}</p>
-            <p className="mt-2 text-sm font-medium text-white/40">
-              Invitations expire after a week, and each one can only be used once. Ask the shop
-              owner to send a new one.
-            </p>
-            <Link
-              href="/app"
-              className="mt-6 inline-block rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-white/25 hover:text-white"
-            >
-              Go to your dashboard
-            </Link>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-4">
-              {invite.shopLogo ? (
-                <Image
-                  src={`/api/image?url=${encodeURIComponent(invite.shopLogo)}`}
-                  width={56}
-                  height={56}
-                  alt=""
-                  className="h-14 w-14 rounded-full object-cover"
-                  unoptimized
-                />
-              ) : (
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/5 text-white/30">
-                  <FontAwesomeIcon icon={faStore} />
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="font-mono text-[10px] tracking-[0.3em] text-purple-500">INVITATION</p>
-                <h1 className="mt-1 truncate text-2xl font-black text-white">{invite.shopName}</h1>
+    <main className={pageClass}>
+      <div className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-md items-center">
+        <section className="qs-rise w-full rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+          {problem ? (
+            <>
+              <p className="font-mono text-xs tracking-[0.3em] text-purple-500">INVITATION</p>
+              <h1 className="mt-3 text-2xl font-black text-white">Invitation unavailable</h1>
+              <p className="mt-2 text-sm font-medium text-white/45">{problem}</p>
+              <p className="mt-2 text-sm font-medium text-white/45">
+                Invitations expire after a week, and each one can only be used once. Ask the shop
+                owner to send a new one.
+              </p>
+              <Link href="/app" className={`${secondaryButton} mt-6 py-2.5`}>
+                Go to your dashboard
+              </Link>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-4">
+                {invite.shopLogo ? (
+                  <Image
+                    src={`/api/image?url=${encodeURIComponent(invite.shopLogo)}`}
+                    width={56}
+                    height={56}
+                    alt=""
+                    className="h-14 w-14 shrink-0 rounded-full object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-purple-400" aria-hidden="true">
+                    <FontAwesomeIcon icon={faStore} />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="font-mono text-xs tracking-[0.3em] text-purple-500">INVITATION</p>
+                  <h1 className="mt-1 break-words text-2xl font-black text-white">{invite.shopName}</h1>
+                </div>
               </div>
-            </div>
 
-            <p className="mt-6 text-sm font-medium text-white/60">
-              {invite.invitedBy ? <b className="text-white">{invite.invitedBy}</b> : "A shop owner"}{" "}
-              invited <b className="text-white">{invite.invitedWho}</b> to help manage this shop.
-            </p>
-            <p className="mt-3 text-sm font-medium text-white/40">
-              You will be able to edit its products, server modes, promo codes, vouchers and orders.
-              Your own account and your own shops stay yours alone.
-            </p>
+              <p className="mt-6 text-sm font-medium text-white/60">
+                {invite.invitedBy ? <b className="text-white">{invite.invitedBy}</b> : "A shop owner"}{" "}
+                invited <b className="text-white">{invite.invitedWho}</b> to help manage this shop.
+              </p>
+              <p className="mt-3 text-sm font-medium text-white/45">
+                You will be able to edit its products, server modes, promo codes, vouchers and orders.
+                Your own account and your own shops stay yours alone.
+              </p>
 
-            {status === "authenticated" ? (
-              <button
-                onClick={accept}
-                disabled={accepting}
-                className="mt-7 w-full cursor-pointer rounded-xl bg-purple px-4 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <FontAwesomeIcon icon={faCheck} className="mr-2 text-xs" />
-                {accepting ? "Joining..." : "Accept invitation"}
-              </button>
-            ) : (
-              <button
-                onClick={() => signIn("discord", { callbackUrl: window.location.href })}
-                className="mt-7 w-full cursor-pointer rounded-xl bg-purple px-4 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-              >
-                <FontAwesomeIcon icon={faDiscord} className="mr-2" />
-                Sign in to accept
-              </button>
-            )}
+              {status === "authenticated" ? (
+                <button type="button" onClick={accept} disabled={accepting} className={`${primaryButton} qs-press mt-7 w-full py-3`}>
+                  {accepting ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faCheck} className="text-xs" aria-hidden="true" />}
+                  {accepting ? "Joining..." : "Accept invitation"}
+                </button>
+              ) : (
+                <button type="button" onClick={() => signIn("discord", { callbackUrl: window.location.href })} className={`${primaryButton} qs-press mt-7 w-full py-3`}>
+                  <FontAwesomeIcon icon={faDiscord} aria-hidden="true" />
+                  Sign in to accept
+                </button>
+              )}
 
-            <p className="mt-4 text-center font-mono text-[11px] text-white/25">
-              expires {new Date(invite.expiresAt).toLocaleDateString()}
-            </p>
-          </>
-        )}
+              <p className="mt-4 text-center text-xs font-medium text-white/40">
+                Expires {new Date(invite.expiresAt).toLocaleDateString()}
+              </p>
+            </>
+          )}
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

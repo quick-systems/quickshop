@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { secondaryButton, textLink } from "@/components/dash/ui";
+
 export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
   return (
     <div className="min-h-screen bg-black">
@@ -25,23 +27,14 @@ export default function LegalPage({ eyebrow, title, subtitle, blocks }) {
           )}
         </div>
 
-        <div className="mt-16 flex flex-wrap gap-3 border-t border-white/10 pt-8">
-          <Link
-            href="/"
-            className="rounded-xl border border-white/10 bg-[#0d0d0f] px-5 py-2.5 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-          >
+        <div className="mt-16 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-white/10 pt-8">
+          <Link href="/" className={`${secondaryButton} px-5 py-2.5`}>
             Back to homepage
           </Link>
-          <Link
-            href="/terms"
-            className="rounded-xl px-5 py-2.5 text-sm font-bold text-white/40 transition-colors duration-200 hover:text-white"
-          >
+          <Link href="/terms" className={textLink}>
             Terms
           </Link>
-          <Link
-            href="/privacy"
-            className="rounded-xl px-5 py-2.5 text-sm font-bold text-white/40 transition-colors duration-200 hover:text-white"
-          >
+          <Link href="/privacy" className={textLink}>
             Privacy
           </Link>
         </div>

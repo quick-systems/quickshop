@@ -1,7 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
+
+import { focusRing, primaryButton, secondaryButton } from "@/components/dash/ui";
 
 export default function Error({ error, reset }) {
   useEffect(() => {
@@ -9,26 +12,23 @@ export default function Error({ error, reset }) {
   }, [error]);
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-      <p className="font-mono text-xs tracking-[0.3em] text-purple-500">SOMETHING BROKE</p>
-      <h1 className="mt-4 text-3xl font-black text-white">This page hit an error</h1>
-      <p className="mt-3 max-w-sm text-base font-medium text-white/40">
-        Try again, or head back and start over.
-      </p>
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <button
-          onClick={() => reset()}
-          className="cursor-pointer rounded-xl bg-purple px-6 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-purple-500"
-        >
-          Try again
-        </button>
-        <Link
-          href="/"
-          className="rounded-xl border border-white/10 bg-[#0d0d0f] px-6 py-3 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-        >
-          Back to homepage
+    <main className="flex min-h-screen items-center justify-center bg-black px-4 py-16 text-center sm:px-6">
+      <div className="qs-rise w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
+        <Link href="/" className={`inline-flex rounded-xl ${focusRing}`}>
+          <Image src="/logo.png" width={64} height={64} alt="quickshop logo" />
         </Link>
+        <p className="mt-6 font-mono text-xs tracking-[0.3em] text-purple-500">SOMETHING BROKE</p>
+        <h1 className="mt-3 text-2xl font-black text-white">This page hit an error</h1>
+        <p className="mt-2 text-sm font-medium text-white/50">Try again, or head back and start over.</p>
+        <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <button type="button" onClick={() => reset()} className={`${primaryButton} qs-press py-2.5`}>
+            Try again
+          </button>
+          <Link href="/" className={`${secondaryButton} py-2.5`}>
+            Back to homepage
+          </Link>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
