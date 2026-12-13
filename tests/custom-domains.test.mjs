@@ -92,9 +92,11 @@ test('the secret comparison hashes both sides so it never short-circuits on leng
   assert.doesNotMatch(source, /secret\s*===|===\s*secret/);
 });
 
-test('custom domains are Pro only unless the Basic flag is on', async () => {
+test('custom domains come with Pro and Network, and with Free only when the flag is on', async () => {
   const lib = await load('lib/custom-domain-server.js', { env: ENV });
   assert.equal(lib.planAllowsCustomDomain('PRO', ENV), true);
+  assert.equal(lib.planAllowsCustomDomain('NETWORK', ENV), true);
+  assert.equal((await ask(DOMAIN, { rows: [servedShop({ owner: { accountType: 'NETWORK', deletedAt: null, deletionRequestedAt: null } })] })).status, 200);
   assert.equal(lib.planAllowsCustomDomain('BASIC', ENV), false);
   assert.equal(lib.planAllowsCustomDomain(undefined, ENV), false);
   assert.equal(lib.planAllowsCustomDomain('BASIC', { ...ENV, CUSTOM_DOMAINS_BASIC: '1' }), true);
@@ -585,8 +587,8 @@ test('the docs describe custom domains, with the DNS steps and fixes, only once 
   const on = await load('content/docs.js', { env: ENV });
   const article = on.DOCS.find((article) => article.slug === 'custom-domain');
   const text = JSON.stringify(article);
-  for (const fact of ['CNAME named shop', 'domains.quickshop.kotelek.dev', 'A record named @', '_quickshop', '48 hours', 'DNS only (grey cloud)', 'part of Pro']) {
+  for (const fact of ['CNAME named shop', 'domains.quickshop.kotelek.dev', 'A record named @', '_quickshop', '48 hours', 'DNS only (grey cloud)', 'come with the Pro and Network plans']) {
     assert.ok(text.includes(fact), fact);
   }
-  assert.match(JSON.stringify(on.DOCS.find((a) => a.slug === 'plans')), /"Custom domain","No","Yes"/);
+  assert.match(JSON.stringify(on.DOCS.find((a) => a.slug === 'plans')), /"Custom domain","No","Yes","Yes"/);
 });
