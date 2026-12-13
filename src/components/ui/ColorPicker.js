@@ -2,10 +2,6 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faRotateLeft } from "@fortawesome/free-solid-svg-icons";
-
-import { fieldLabel, labelClass } from "@/components/dash/ui";
 
 import { colorFormat, contrast, formatColor, hsvToRgb, parseColor, rgbToHsl } from "@/lib/color";
 import { commitText, hsvaFrom, keyStep, outputColor, pointToRatio, pointToSv, pushRecent, readRecent, sameColor, writeRecent } from "@/lib/color-picker";
@@ -332,7 +328,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
               aria-checked={format === item}
               onClick={() => setFormat(item)}
               className={`flex-1 cursor-pointer rounded-md px-1.5 py-1 font-mono text-[10px] font-bold uppercase outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]/60 ${
-                format === item ? "bg-purple text-white" : "text-white/50 hover:text-white"
+                format === item ? "bg-[#611aa8] text-white" : "text-white/50 hover:text-white"
               }`}
             >
               {item}
@@ -390,7 +386,7 @@ export function ColorPickerPanel({ value, onChange, alpha = false, hexOnly = fal
 
       {recent.length ? (
         <div>
-          <p className={`mb-1.5 ${labelClass}`}>RECENT</p>
+          <p className="mb-1.5 font-mono text-[10px] tracking-[0.3em] text-white/35">RECENT</p>
           <div className="flex flex-wrap gap-1.5">
             {recent.map((item) => (
               <button
@@ -495,7 +491,7 @@ export default function ColorPicker({
   return (
     <div ref={wrapper}>
       {label ? (
-        <label htmlFor={id} className={`mb-1.5 block ${fieldLabel}`}>
+        <label htmlFor={id} className="mb-1.5 block text-xs font-bold text-white/60">
           {label}
         </label>
       ) : null}
@@ -545,7 +541,10 @@ export default function ColorPicker({
             aria-label={`Reset ${label || "color"} to default`}
             className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 text-xs text-white/45 outline-none transition-colors duration-200 hover:border-purple-500/40 hover:text-white focus-visible:ring-2 focus-visible:ring-[var(--picker-accent,#a855f7)]"
           >
-            <FontAwesomeIcon icon={faRotateLeft} aria-hidden="true" />
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3.2 7.5a5 5 0 1 0 1.6-3.7" />
+              <path d="M3 2.5v3h3" />
+            </svg>
           </button>
         ) : null}
       </div>
