@@ -5,11 +5,11 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faPen, faTrash, faArrowLeft, faBox, faMagnifyingGlass, faTerminal } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faPen, faTrash, faBox, faTerminal } from "@fortawesome/free-solid-svg-icons";
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
-import { Badge, ErrorState, focusRing, primaryButton } from "@/components/dash/ui";
+import { Badge, ErrorState, PageHeader, RedirectingNotice, SearchField, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { splitCommands } from "@/lib/product-commands";
 
@@ -36,13 +36,6 @@ export default function Products() {
     const loadingProducts = loadedId !== id;
     const [loadError, setLoadError] = useState(false);
     const [query, setQuery] = useState("");
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        const timer = setTimeout(() => setMounted(true), 60);
-        return () => clearTimeout(timer);
-    }, []);
-
     const loadProducts = useCallback((signal) => {
         if (!session?.user?.email || !id) return;
         return fetch(`/api/shops/${id}/products`, { signal })
@@ -110,46 +103,26 @@ export default function Products() {
     const needle = query.trim().toLowerCase();
     const visible = needle ? products.filter((product) => product.name.toLowerCase().includes(needle) || String(product.action ?? "").toLowerCase().includes(needle)) : products;
 
-    if (status === "unauthenticated") {
-        return (
-            <div className="flex h-screen items-center justify-center md:pl-72">
-                <p className="text-white/40">Redirecting to Discord login...</p>
-            </div>
-        );
-    }
+    if (status === "unauthenticated") return <RedirectingNotice status={status} />;
 
     return (
-        <div className="min-h-screen px-6 pb-16 pt-20 md:pl-72 md:pt-10">
-            <div
-                className={`mx-auto w-full max-w-5xl transition-[opacity,transform] duration-500 ${
-                    mounted ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-                }`}
-            >
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs tracking-[0.3em] text-purple-500">PRODUCTS</p>
-                        <h1 className="mt-3 text-3xl font-black text-white">Your products</h1>
-                    </div>
-                    <div className="flex gap-2">
-                        <Link
-                            href={`/app/shop/${id}`}
-                            className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                        >
-                            <FontAwesomeIcon icon={faArrowLeft} className="mr-2 text-xs" /> Back
+        <main className={pageClass}>
+            <div className="mx-auto w-full max-w-5xl">
+                <PageHeader
+                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
+                    eyebrow="PRODUCTS"
+                    title="Your products"
+                    actions={
+                        <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press`}>
+                            <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> Add product
                         </Link>
-                        <Link
-                            href={`/app/shop/${id}/products/new`}
-                            className={`qs-press rounded-xl bg-purple px-4 py-2 text-sm font-bold text-white hover:bg-purple-500 ${focusRing}`}
-                        >
-                            <FontAwesomeIcon icon={faPlus} className="mr-2 text-xs" /> Add product
-                        </Link>
-                    </div>
-                </div>
+                    }
+                />
 
                 {loadingProducts ? (
                     <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
-                            <div key={i} className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-6">
+                            <div key={i} className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
                                 <Skeleton className="h-4 w-28" />
                                 <Skeleton className="mt-3 h-8 w-20" />
                                 <Skeleton className="mt-2 h-2.5 w-24" />
@@ -185,18 +158,7 @@ export default function Products() {
                 ) : (
                     <>
                     {products.length > 6 && (
-                        <label className="relative mt-8 block">
-                            <span className="sr-only">Search products</span>
-                            <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/30" />
-                            <input
-                                type="search"
-                                value={query}
-                                maxLength={80}
-                                onChange={(event) => setQuery(event.target.value)}
-                                placeholder="Search by name or command"
-                                className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-3 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-purple-500/60"
-                            />
-                        </label>
+                        <SearchField label="Search products" className="mt-8" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name or command" />
                     )}
                     <p className="mt-6 text-xs font-medium text-white/35" aria-live="polite">
                         {needle ? `${visible.length} of ${products.length} products match` : `${products.length} product${products.length === 1 ? "" : "s"}`}
@@ -206,7 +168,7 @@ export default function Products() {
                             <div
                                 key={product.id}
                                 style={{ "--i": Math.min(index, 12) }}
-                                className="qs-rise flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 transition-colors duration-200 hover:border-purple-500/40"
+                                className="qs-rise flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 transition-colors duration-200 hover:border-purple-500/40 sm:p-6"
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <h2 className="min-w-0 break-words font-bold text-white">{product.name}</h2>
@@ -225,18 +187,16 @@ export default function Products() {
                                 </p>
                                 <CommandSummary action={product.action} />
 
-                                <div className="mt-auto flex gap-2 pt-6">
-                                    <Link
-                                        href={`/app/shop/${id}/products/${product.id}`}
-                                        className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-bold text-white/80 transition-colors duration-200 hover:border-purple-500/40 hover:text-white"
-                                    >
-                                        <FontAwesomeIcon icon={faPen} className="text-xs" /> Edit
+                                <div className="mt-auto flex items-center gap-2 pt-6">
+                                    <Link href={`/app/shop/${id}/products/${product.id}`} className={`${secondaryButton} flex-1`}>
+                                        <FontAwesomeIcon icon={faPen} className="text-xs" aria-hidden="true" /> Edit
                                     </Link>
                                     <button
+                                        type="button"
                                         onClick={() => deleteProduct(product.id, product.name)}
                                         aria-label={`Delete ${product.name}`}
                                         title="Delete product"
-                                        className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/10 text-sm text-white/40 transition-colors duration-200 hover:border-red-500/40 hover:text-red-500"
+                                        className={iconDangerButton}
                                     >
                                         <FontAwesomeIcon icon={faTrash} />
                                     </button>
@@ -247,6 +207,6 @@ export default function Products() {
                     </>
                 )}
             </div>
-        </div>
+        </main>
     );
 }
