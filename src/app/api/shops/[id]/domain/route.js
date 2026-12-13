@@ -1,48 +1,16 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser, ok, fail } from "@/lib/api";
-import { shopAccessWhere } from "@/lib/shop-access";
+import { ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
-import { TXT_PREFIX, dnsRecords, isApexDomain, txtHost } from "@/lib/custom-domain";
-import {
-  customDomainsEnabled,
-  domainToken,
-  planAllowsCustomDomain,
-  proxyHost,
-  proxyIps,
-  validateCustomDomain,
-} from "@/lib/custom-domain-server";
-import { checkDomainDns, ownershipValues, proxyAddresses } from "@/lib/custom-domain-dns";
+import { TXT_PREFIX, txtHost } from "@/lib/custom-domain";
+import { dnsRecords, domainZone, isApexDomain, relativeName } from "@/lib/custom-domain-zone";
+import { customDomainsEnabled, domainToken, validateCustomDomain } from "@/lib/custom-domain-server";
+import { checkDomainDns, ownershipValues } from "@/lib/custom-domain-dns";
 import { forgetDomain } from "@/lib/custom-domain-db";
+import { DOMAIN_SELECT, dnsView, domainContext, domainDns, domainGuard, proxyTarget } from "@/lib/custom-domain-api";
 
 export const dynamic = "force-dynamic";
 
-const SELECT = {
-  id: true,
-  ownerId: true,
-  customDomain: true,
-  customDomainVerifiedAt: true,
-  owner: { select: { accountType: true } },
-};
-
-const NOT_OWNER = "Only the shop owner can change the custom domain";
-const PRO_ONLY = "Custom domains are part of Pro";
-
-async function context(params) {
-  const { user, error } = await requireUser();
-  if (error) return { error };
-  const { id } = await params;
-  const shop = await prisma.shop.findFirst({ where: { id, ...shopAccessWhere(user.id) }, select: SELECT });
-  if (!shop) return { error: fail("Unknown shop", 404) };
-  return { user, shop, owned: shop.ownerId === user.id, allowed: planAllowsCustomDomain(shop.owner?.accountType) };
-}
-
-async function proxyTarget() {
-  const host = proxyHost();
-  const ips = await proxyAddresses({ host, ips: proxyIps() }).catch(() => []);
-  return { host, ips };
-}
-
-function domainView(shop, target, allowed) {
+function domainView(shop, target, allowed, dns) {
   if (!shop.customDomain) return null;
   const verified = Boolean(shop.customDomainVerifiedAt);
   return {
@@ -52,24 +20,20 @@ function domainView(shop, target, allowed) {
     verifiedAt: shop.customDomainVerifiedAt,
     live: verified && allowed,
     records: dnsRecords(shop.customDomain, { ...target, token: domainToken(shop.id, shop.customDomain) }),
+    dns: dnsView(dns),
   };
 }
 
-function payload({ shop, owned, allowed }, target, extra = {}) {
-  return { enabled: true, allowed, owned, target, domain: domainView(shop, target, allowed), ...extra };
-}
-
-function guard(ctx) {
-  if (!ctx.owned) return fail(NOT_OWNER, 403);
-  if (!ctx.allowed) return fail(PRO_ONLY, 403);
-  return null;
+async function payload(ctx, target, extra = {}, dns) {
+  const resolved = dns === undefined ? await domainDns(ctx, target) : dns;
+  return { enabled: true, allowed: ctx.allowed, owned: ctx.owned, target, domain: domainView(ctx.shop, target, ctx.allowed, resolved), ...extra };
 }
 
 export async function GET(request, { params }) {
   if (!customDomainsEnabled()) return ok({ enabled: false });
-  const ctx = await context(params);
+  const ctx = await domainContext(params);
   if (ctx.error) return ctx.error;
-  return ok(payload(ctx, await proxyTarget()));
+  return ok(await payload(ctx, await proxyTarget()));
 }
 
 async function takeOver(shop, domain) {
@@ -85,7 +49,7 @@ async function takeOver(shop, domain) {
       {
         error: true,
         message: "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.",
-        record: { type: "TXT", host: txtHost(domain), value: mine },
+        record: { type: "TXT", name: relativeName(txtHost(domain), domainZone(domain).zone), host: txtHost(domain), value: mine },
       },
       { status: 409 }
     ),
@@ -94,9 +58,9 @@ async function takeOver(shop, domain) {
 
 export async function PUT(request, { params }) {
   if (!customDomainsEnabled()) return fail("Not found", 404);
-  const ctx = await context(params);
+  const ctx = await domainContext(params);
   if (ctx.error) return ctx.error;
-  const refused = guard(ctx);
+  const refused = domainGuard(ctx);
   if (refused) return refused;
 
   const limit = await rateLimit(`custom-domain:set:${ctx.user.id}`, 10, 60);
@@ -112,7 +76,7 @@ export async function PUT(request, { params }) {
   if (error) return fail(error);
 
   const target = await proxyTarget();
-  if (domain === ctx.shop.customDomain) return ok(payload(ctx, target));
+  if (domain === ctx.shop.customDomain) return ok(await payload(ctx, target));
   if (isApexDomain(domain) && !target.ips.length) {
     return fail("Root domains are not available yet. Use a subdomain, like shop.example.com.");
   }
@@ -129,7 +93,7 @@ export async function PUT(request, { params }) {
       return tx.shop.update({
         where: { id: ctx.shop.id },
         data: { customDomain: domain, customDomainVerifiedAt: null },
-        select: SELECT,
+        select: DOMAIN_SELECT,
       });
     });
   } catch (err) {
@@ -138,14 +102,14 @@ export async function PUT(request, { params }) {
   }
   forgetDomain(ctx.shop.customDomain);
   forgetDomain(domain);
-  return ok(payload({ ...ctx, shop }, target));
+  return ok(await payload({ ...ctx, shop }, target));
 }
 
 export async function POST(request, { params }) {
   if (!customDomainsEnabled()) return fail("Not found", 404);
-  const ctx = await context(params);
+  const ctx = await domainContext(params);
   if (ctx.error) return ctx.error;
-  const refused = guard(ctx);
+  const refused = domainGuard(ctx);
   if (refused) return refused;
   if (!ctx.shop.customDomain) return fail("Add a domain first");
 
@@ -154,7 +118,12 @@ export async function POST(request, { params }) {
 
   const target = await proxyTarget();
   const domain = ctx.shop.customDomain;
-  const check = await checkDomainDns(domain, { ...target, token: domainToken(ctx.shop.id, domain) });
+  const dns = await domainDns(ctx, target);
+  const check = await checkDomainDns(domain, {
+    ...target,
+    token: domainToken(ctx.shop.id, domain),
+    cloudflare: dns?.provider.id === "cloudflare",
+  });
 
   let shop = ctx.shop;
   if (check.ok && !shop.customDomainVerifiedAt) {
@@ -162,22 +131,22 @@ export async function POST(request, { params }) {
       where: { id: shop.id, customDomain: domain },
       data: { customDomainVerifiedAt: new Date() },
     });
-    if (updated.count) shop = await prisma.shop.findUnique({ where: { id: shop.id }, select: SELECT });
+    if (updated.count) shop = await prisma.shop.findUnique({ where: { id: shop.id }, select: DOMAIN_SELECT });
     forgetDomain(domain);
   }
-  return ok(payload({ ...ctx, shop }, target, { check }));
+  return ok(await payload({ ...ctx, shop }, target, { check }, dns));
 }
 
 export async function DELETE(request, { params }) {
-  const ctx = await context(params);
+  const ctx = await domainContext(params);
   if (ctx.error) return ctx.error;
-  if (!ctx.owned) return fail(NOT_OWNER, 403);
+  if (!ctx.owned) return fail("Only the shop owner can change the custom domain", 403);
   const shop = await prisma.shop.update({
     where: { id: ctx.shop.id },
     data: { customDomain: null, customDomainVerifiedAt: null },
-    select: SELECT,
+    select: DOMAIN_SELECT,
   });
   forgetDomain(ctx.shop.customDomain);
   if (!customDomainsEnabled()) return ok({ enabled: false });
-  return ok(payload({ ...ctx, shop }, await proxyTarget()));
+  return ok(await payload({ ...ctx, shop }, await proxyTarget()));
 }
