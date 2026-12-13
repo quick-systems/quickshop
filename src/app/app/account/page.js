@@ -16,7 +16,7 @@ import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, da
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
 import { createdCredential, keyScope, maskSecret, maskedKey } from "@/lib/credential-view";
 import { copyText } from "@/lib/clipboard";
-import { feePercentForUser, formatPercent, isPaidPlan, planFromKey, planName } from "@/lib/plans";
+import { feePercentForUser, formatPercent, grantNotice, isPaidPlan, planFromKey, planLabel, planName } from "@/lib/plans";
 
 const DOT = {
     connected: "bg-emerald-400",
@@ -97,6 +97,8 @@ export default function Account() {
                 const plan = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
                 setProfile({
                     plan,
+                    subscribed: data.subscription_plan ?? plan,
+                    grant: data.grant ?? null,
                     feePercent: data.fee_percent != null && Number.isFinite(Number(data.fee_percent)) ? Number(data.fee_percent) : feePercentForUser(plan),
                     userId: data.user_id,
                     shops: data.stats?.shops ?? 0,
@@ -215,6 +217,8 @@ export default function Account() {
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
     const isPro = profile ? isPaidPlan(profile.plan) : false;
+    const planView = profile ? { ...profile, granted: profile.plan !== profile.subscribed } : null;
+    const grantLine = planView ? grantNotice(planView) : null;
     const feeText = profile?.feePercent == null ? null : profile.feePercent === 0 ? "No platform fee" : `${formatPercent(profile.feePercent)} per sale`;
     const connection = pluginConnection(credentials);
 
@@ -257,16 +261,17 @@ export default function Account() {
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                                 <span className="flex items-center gap-2 text-xl font-bold text-white">
                                     <FontAwesomeIcon icon={faGem} className={`text-sm ${isPro ? "text-purple-400" : "text-white/30"}`} aria-hidden="true" />
-                                    {planName(profile.plan)}
+                                    {planLabel(planView)}
                                 </span>
                                 {feeText && <Badge tone={isPro ? "pro" : "free"}>{feeText}</Badge>}
                             </div>
                         ) : (
                             <Skeleton className="mt-3 h-6 w-32" />
                         )}
+                        {grantLine && <p className="qs-fade mt-4 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>}
                         {planNotice && (
                             <p className="qs-fade mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
-                                Your {profile ? planName(profile.plan) : "paid"} plan is set to cancel. It stays active until {planNotice}.
+                                Your {profile ? planName(profile.subscribed) : "paid"} {planView?.granted ? "subscription" : "plan"} is set to cancel. It stays active until {planNotice}.
                             </p>
                         )}
                     </Panel>
