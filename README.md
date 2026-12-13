@@ -33,8 +33,8 @@
 ## What it is
 
 quickshop combines the storefront, the payments (Stripe Connect) and the
-in-game delivery (a Spigot plugin) for selling ranks, keys and kits on a
-Minecraft server.
+in-game delivery (a plugin for Spigot, Paper, Folia and Velocity) for selling
+ranks, keys and kits on a Minecraft server.
 
 1. **Sign in with Discord** and create a shop.
 2. **Connect Stripe.** Payments are created on your own account, so the money is
@@ -82,9 +82,9 @@ was needed for any of this.
 | **Storefronts** | A hosted shop page per server, with server modes, item images, sale prices, a cart, top buyers and a live player count. |
 | **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching currency converts every price at the day's rate. |
 | **Themes** | Swap the whole look from a library of themes with color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Sellers can design their own in the theme editor and submit it for review. |
-| **In game delivery** | The [Spigot plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers 1.8 to latest. Orders the plugin cannot deliver can be marked as delivered by the shop owner. |
+| **In game delivery** | The [plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers Spigot, Paper and Folia from 1.8 to latest, and Velocity proxies. Orders the plugin cannot deliver can be marked as delivered by the shop owner. |
 | **Commands** | Up to 20 commands per product, with `{player}`, `{product}`, `{price}`, `{currency}`, `{shop}` and `{order_id}` and presets for common plugins. |
-| **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord and Waterfall setups. An order spanning servers is split per server, and a mode's new address takes its waiting orders along. |
+| **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord, Waterfall and Velocity setups. On Velocity the plugin can also deliver proxy commands on the proxy itself, with a mode of its own. An order spanning servers is split per server, and a mode's new address takes its waiting orders along. |
 | **Promo codes** | Percentage off the whole cart with an optional usage limit, reserved while a checkout is open. |
 | **Vouchers** | Single-use codes that grant a product for free, redeemed on the store page. |
 | **MOTD** | A message of the day with a highlight, text, notice and links at the top of the store. |
@@ -396,7 +396,7 @@ local host, so a production URL can never be used by mistake.
 | Repo | What |
 |---|---|
 | [**quickshop**](https://github.com/quick-systems/quickshop) | This repo. Storefronts for Minecraft servers. |
-| [**minecraft-plugin**](https://github.com/quick-systems/minecraft-plugin) | The Spigot plugin that delivers paid orders in game. |
+| [**minecraft-plugin**](https://github.com/quick-systems/minecraft-plugin) | The plugin for Spigot, Paper, Folia and Velocity that delivers paid orders in game. |
 | [**quickshop-themes**](https://github.com/quick-systems/quickshop-themes) | Community CSS themes for storefronts. |
 | [**quickpay**](https://github.com/quick-systems/quickpay) | Payments for Discord servers and websites, on the same Stripe Connect plumbing. |
 | [**quickpay-bot**](https://github.com/quick-systems/quickpay-bot) | The Discord bot half of quickpay. |
