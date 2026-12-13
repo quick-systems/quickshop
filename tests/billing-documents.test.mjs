@@ -6,18 +6,17 @@ import { jsonRequest, load } from './helpers/load.mjs';
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const docs = await load('lib/billing-documents.js');
 
-test('Pro checkouts collect the billing address, name and VAT ID, and Stripe Tax only when switched on', async () => {
-  assert.deepEqual(plain(docs.proCheckoutBilling({ automaticTax: false })), {
-    billing_address_collection: 'required',
-    tax_id_collection: { enabled: true },
-    customer_update: { name: 'auto', address: 'auto' },
-  });
-  assert.deepEqual(plain(docs.proCheckoutBilling({ automaticTax: true }).automatic_tax), { enabled: true });
-  assert.equal(docs.automaticTaxOn({}), false);
-  assert.equal(docs.automaticTaxOn({ STRIPE_AUTOMATIC_TAX: 'true' }), false);
-  assert.equal(docs.automaticTaxOn({ STRIPE_AUTOMATIC_TAX: '1' }), true);
-  const taxed = await load('lib/billing-documents.js', { env: { STRIPE_AUTOMATIC_TAX: '1' } });
-  assert.deepEqual(plain(taxed.proCheckoutBilling().automatic_tax), { enabled: true });
+test('plan checkouts collect the billing address with an optional company name and tax ID, and never turn on Stripe Tax', async () => {
+  const billing = await load('lib/plan-billing.js');
+  const params = plain(billing.planCheckoutParams({ plan: 'PRO', price: 'price_pro', customer: 'cus_1', userId: 'user_1', app: 'quickshop', successUrl: 'https://s.test/ok', cancelUrl: 'https://s.test/no' }));
+  assert.equal(params.billing_address_collection, 'required');
+  assert.deepEqual(params.tax_id_collection, { enabled: true, required: 'never' });
+  assert.deepEqual(params.customer_update, { name: 'auto', address: 'auto' });
+  assert.match(params.custom_text.submit.message, /Company name and tax ID are optional/);
+  assert.equal(params.automatic_tax, undefined);
+  assert.deepEqual(params.metadata, { userId: 'user_1', plan: 'pro', app: 'quickshop' });
+  assert.equal(docs.proCheckoutBilling, undefined);
+  assert.equal(docs.automaticTaxOn, undefined);
 });
 
 test('buyer invoices change nothing until the seller turns them on', () => {
@@ -61,6 +60,7 @@ test('invoices and credit notes become plain rows with only Stripe hosted links'
         return {
           data: [
             { id: 'in_1', number: 'QS-0001', status: 'paid', created: 1765584000, total: 499, currency: 'usd', lines: { data: [{ description: 'quickshop Pro' }] }, hosted_invoice_url: 'https://invoice.stripe.com/i/acct/in_1', invoice_pdf: 'https://pay.stripe.com/invoice/acct/in_1/pdf' },
+            { id: 'in_4', number: 'QS-0003', status: 'paid', created: 1764633600, total: 1234, currency: 'pln', description: 'Platform fees, November 2026', metadata: { quicksystems_kind: 'platform_fees' }, lines: { data: [{ description: 'quickshop platform fees, 3 payments' }] }, invoice_pdf: 'https://pay.stripe.com/invoice/acct/in_4/pdf' },
             { id: 'in_2', number: null, status: 'draft', created: 1765584000, total: 499, currency: 'usd' },
             { id: 'in_3', number: 'QS-0002', status: 'open', created: 1765584000, total: 500, currency: 'jpy', hosted_invoice_url: 'https://evil.example/pay', invoice_pdf: 'http://pay.stripe.com/x' },
           ],
@@ -76,8 +76,9 @@ test('invoices and credit notes become plain rows with only Stripe hosted links'
   };
   const result = plain(await docs.billingDocuments(stripe, 'cus_1'));
   assert.deepEqual(result.invoices, [
-    { id: 'in_1', number: 'QS-0001', created: 1765584000000, status: 'paid', statusLabel: 'Paid', total: 4.99, currency: 'USD', description: 'quickshop Pro', url: 'https://invoice.stripe.com/i/acct/in_1', pdf: 'https://pay.stripe.com/invoice/acct/in_1/pdf' },
-    { id: 'in_3', number: 'QS-0002', created: 1765584000000, status: 'open', statusLabel: 'Due', total: 500, currency: 'JPY', description: null, url: null, pdf: null },
+    { id: 'in_1', kind: 'plan', number: 'QS-0001', created: 1765584000000, status: 'paid', statusLabel: 'Paid', total: 4.99, currency: 'USD', description: 'quickshop Pro', url: 'https://invoice.stripe.com/i/acct/in_1', pdf: 'https://pay.stripe.com/invoice/acct/in_1/pdf' },
+    { id: 'in_4', kind: 'platform_fees', number: 'QS-0003', created: 1764633600000, status: 'paid', statusLabel: 'Paid', total: 12.34, currency: 'PLN', description: 'Platform fees, November 2026', url: null, pdf: 'https://pay.stripe.com/invoice/acct/in_4/pdf' },
+    { id: 'in_3', kind: 'plan', number: 'QS-0002', created: 1765584000000, status: 'open', statusLabel: 'Due', total: 500, currency: 'JPY', description: null, url: null, pdf: null },
   ]);
   assert.deepEqual(result.creditNotes, [
     { id: 'cn_1', number: 'QS-0001-CN-01', created: 1765670400000, total: 4.99, currency: 'USD', invoice: 'QS-0001', pdf: 'https://pay.stripe.com/credit_notes/acct/cn_1/pdf' },
