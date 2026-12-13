@@ -89,3 +89,13 @@
   animation-timeline: view();
   animation-range: entry 0% cover 30%;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .features-title,
+  .card-left,
+  .card-right,
+  .card-center,
+  .footer {
+    animation: none;
+  }
+}

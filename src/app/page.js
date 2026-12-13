@@ -13,6 +13,7 @@ import HowItWorks from "@/components/HowItWorks";
 import Footer from "@/components/Footer";
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import CountUp from "@/components/CountUp";
+import { Badge, primaryButton, secondaryButton, textLink } from "@/components/dash/ui";
 
 const fontClasses = [
   "",
@@ -211,11 +212,11 @@ export default function Home() {
             Create a free item shop for your Minecraft server. Payments handled by Stripe, delivery handled by us.
           </p>
           <div className={`duration-800 ${showFeaturesButton ? "opacity-100 translate-y-0 blur-none" : "opacity-0 -translate-y-12 blur-[8px]"} mt-10 flex flex-col sm:flex-row items-center gap-3`}>
-            <Link href="/app/new" className="w-full sm:w-auto rounded-xl bg-purple px-6 py-3 text-base font-bold text-white transition-colors duration-300 hover:bg-purple-500">
+            <Link href="/app/new" className={`${primaryButton} qs-press w-full px-6 py-3 sm:w-auto`}>
               Start for free
             </Link>
-            <Link href="#features" className="w-full sm:w-auto rounded-xl border border-white/10 bg-[#0d0d0f] px-6 py-3 text-base font-semibold text-white/80 duration-300 hover:border-purple-500/40 hover:text-white">
-              See more <FontAwesomeIcon className="bounce-arrow ml-2" icon={faArrowDown} />
+            <Link href="#features" className={`${secondaryButton} qs-press w-full px-6 py-3 sm:w-auto`}>
+              See more <FontAwesomeIcon className="bounce-arrow text-xs" icon={faArrowDown} aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -234,20 +235,19 @@ export default function Home() {
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className={`${f.side} group lift flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-8 text-left hover:border-purple-500/40`}
+                className={`${f.side} group lift flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 text-left hover:border-purple-500/40 sm:p-8`}
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-purple-500">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-purple-500" aria-hidden="true">
                   <FontAwesomeIcon icon={f.icon} />
                 </div>
                 <h3 className="mt-6 text-lg font-bold text-white">{f.title}</h3>
                 <p className="mt-3 text-base font-medium text-white/50">{f.text}</p>
-                <Link
-                  href={f.href}
-                  className="mt-auto pt-8 inline-flex items-center gap-2 text-sm font-bold text-white/70 duration-300 hover:text-purple-500"
-                >
-                  {f.cta}
-                  <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-[translate] duration-300 group-hover:translate-x-1" />
-                </Link>
+                <div className="mt-auto pt-8">
+                  <Link href={f.href} className={textLink}>
+                    {f.cta}
+                    <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-[translate] duration-300 group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
@@ -269,19 +269,13 @@ export default function Home() {
             {PLANS.map((plan) => (
               <div
                 key={plan.name}
-                className={`${plan.side} lift flex flex-col rounded-2xl border p-8 text-left ${
-                  plan.primary
-                    ? "border-purple-500/40 bg-[#0d0d0f] hover:border-purple-500"
-                    : "border-white/10 bg-[#0d0d0f] hover:border-white/25"
+                className={`${plan.side} lift flex flex-col rounded-2xl border bg-[#0d0d0f] p-5 text-left sm:p-8 ${
+                  plan.primary ? "border-purple-500/40 hover:border-purple-500" : "border-white/10 hover:border-purple-500/40"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                  {plan.primary && (
-                    <div className="rounded-full border border-purple-500/40 px-3 py-1 text-xs font-bold text-purple-500">
-                      Most popular
-                    </div>
-                  )}
+                  {plan.primary && <Badge tone="pro">Most popular</Badge>}
                 </div>
                 <div className="mt-6 flex items-baseline gap-2">
                   <div className="text-4xl font-black text-white">
@@ -305,25 +299,18 @@ export default function Home() {
                       <FontAwesomeIcon
                         icon={f.on ? faCheck : faXmark}
                         className={`text-sm ${f.on ? "text-purple-500" : "text-white/25"}`}
+                        aria-hidden="true"
                       />
                       {f.label}
+                      {!f.on && <span className="sr-only">(not included)</span>}
                     </li>
                   ))}
                 </ul>
-                <Link
-                  href={plan.href}
-                  className={`mt-auto pt-10 w-full`}
-                >
-                  <div
-                    className={`flex w-full items-center justify-center rounded-xl px-4 py-3 text-base font-bold duration-300 ${
-                      plan.primary
-                        ? "bg-purple text-white hover:bg-purple-500"
-                        : "border border-white/10 bg-white/5 text-white/80 hover:border-white/25 hover:text-white"
-                    }`}
-                  >
+                <div className="mt-auto pt-10">
+                  <Link href={plan.href} className={`${plan.primary ? primaryButton : secondaryButton} qs-press w-full py-3`}>
                     {plan.cta}
-                  </div>
-                </Link>
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
