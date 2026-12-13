@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { isStripeConfigured } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
+import { prisma } from "@/lib/prisma";
 import { findAccountForUser, getAccountStatus } from "@/lib/stripe-accounts";
 
 export async function GET() {
@@ -12,7 +13,11 @@ export async function GET() {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  const feePercent = feePercentForUser(session.user.accountType);
+  const seller = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { accountType: true, feePercentOverride: true },
+  });
+  const feePercent = feePercentForUser(seller ?? session.user.accountType);
 
   if (!isStripeConfigured()) {
     return NextResponse.json({ configured: false, connected: false, feePercent });
