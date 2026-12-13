@@ -229,6 +229,22 @@ If the secret leaked, do the same but skip `_PREVIOUS`: custom domains answer
 - **Vercel sees one IP.** All buyer traffic on custom domains reaches Vercel from
   this server. quickshop's own rate limits use `X-QS-Client-IP`, but if you add
   Vercel Firewall rate limits or Attack Challenge Mode, exempt this server's IP.
+- **Vercel's DDoS mitigation challenges the proxy.** Every buyer on every custom
+  domain arrives from this one IP with the proxy's TLS fingerprint, so once
+  custom-domain traffic grows, Vercel's automatic DDoS mitigation reads it as one
+  very busy client and starts challenging it. Buyers then get a challenge page or
+  errors instead of the store; this happened in production. The fix is a System
+  Bypass rule for the proxy IP on the quickshop project (Pro plan). In the
+  dashboard: the quickshop project, Firewall, Configure, System Bypass Rules, add
+  the server's IPv4 (and its IPv6 if it has one). Or from the quickshop repo:
+
+  ```bash
+  vercel firewall system-bypass add <proxy IPv4> --notes "custom domain proxy" --yes
+  vercel firewall system-bypass list
+  ```
+
+  It takes effect immediately and only skips Vercel's platform mitigations; any
+  WAF custom rules still apply, so keep them from matching this IP too.
 - **Request size.** Request bodies over 1 MB are refused at the proxy; storefront
   requests are far smaller.
 - **Root domains** need `CUSTOM_DOMAIN_PROXY_IP` (or an A record on the proxy
