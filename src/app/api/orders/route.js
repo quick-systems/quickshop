@@ -47,6 +47,7 @@ export async function GET(request) {
     orders: orders.map((order) => ({
       id: order.id,
       shop_id: order.shopId,
+      shop: order.shop?.name ?? null,
       product: order.productName,
       nickname: order.nickname,
       price: Number(order.price),

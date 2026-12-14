@@ -223,6 +223,7 @@ test('the orders API pages with a cursor and still answers the old request shape
   };
   const all = await get('?shop_id=shop_1');
   assert.equal(all.body.orders.length, 5);
+  assert.equal(all.body.orders[0].shop, 'Craft', 'each order names its shop for the all-orders list');
   assert.equal(all.body.next_cursor, null);
   assert.equal(asked[0].take, 101, 'the default page is still 100');
 

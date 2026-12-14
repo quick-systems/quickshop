@@ -2,19 +2,39 @@
 
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBagShopping, faChevronRight, faClock } from "@fortawesome/free-solid-svg-icons";
 import { RowSkeleton } from "@/components/Skeleton";
 import { formatMoney } from "@/lib/currencies";
-import { EmptyState, PageHeader, RedirectingNotice, focusRing, pageClass, secondaryButton } from "@/components/dash/ui";
+import { ORDER_STATES, orderState } from "@/lib/order-view";
+import { useToast } from "@/components/ToastContext";
+import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, focusRing, pageClass, secondaryButton } from "@/components/dash/ui";
+
+const TONE = { delivered: "success", pending: "warning", held: "danger", refunded: "muted" };
 
 export default function Transactions() {
     const { data: session, status } = useSession();
+    const { toast } = useToast();
     const [orders, setOrders] = useState([]);
     const [loadingOrders, setLoadingOrders] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [nextCursor, setNextCursor] = useState(null);
     const [loadingOlder, setLoadingOlder] = useState(false);
+
+    const load = useCallback(() => {
+        setLoadingOrders(true);
+        setFailed(false);
+        return fetch("/api/orders", { cache: "no-store" })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error || !Array.isArray(data.orders)) throw new Error("orders");
+                setOrders(data.orders);
+                setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
+            })
+            .catch(() => setFailed(true))
+            .finally(() => setLoadingOrders(false));
+    }, []);
 
     useEffect(() => {
         if (status === "unauthenticated") {
@@ -22,18 +42,9 @@ export default function Transactions() {
             return;
         }
         if (status !== "authenticated" || !session?.user?.email) return;
-
-        fetch("/api/orders")
-            .then(res => res.json())
-            .then(data => {
-                if (!data.error && Array.isArray(data.orders)) {
-                    setOrders(data.orders);
-                    setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
-                }
-                setLoadingOrders(false);
-            })
-            .catch(() => setLoadingOrders(false));
-    }, [status, session?.user?.email]);
+        const timer = setTimeout(load, 0);
+        return () => clearTimeout(timer);
+    }, [status, session?.user?.email, load]);
 
     const loadOlder = async () => {
         if (!nextCursor || loadingOlder) return;
@@ -47,8 +58,12 @@ export default function Transactions() {
                     return [...current, ...data.orders.filter((order) => !known.has(order.id))];
                 });
                 setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
+            } else {
+                toast("Could not load older orders", "Please try again.", { type: "error" });
             }
-        } catch {}
+        } catch {
+            toast("Could not load older orders", "Please try again.", { type: "error" });
+        }
         setLoadingOlder(false);
     };
 
@@ -67,27 +82,45 @@ export default function Transactions() {
 
                 <div className="mt-4 grid grid-cols-1 gap-2">
                     {loadingOrders && (<><RowSkeleton /><RowSkeleton /><RowSkeleton /></>)}
-                    {!loadingOrders && orders.length === 0 && (
+                    {!loadingOrders && failed && (
+                        <ErrorState title="Orders could not be loaded" text="Check your connection and try again." onRetry={load} />
+                    )}
+                    {!loadingOrders && !failed && orders.length === 0 && (
                         <EmptyState icon={faBagShopping} title="No orders yet" text="Orders show up here as soon as a player buys something in one of your stores." />
                     )}
-                    {!loadingOrders && orders.map((order, index) => (
+                    {!loadingOrders && !failed && orders.map((order, index) => {
+                        const current = orderState(order);
+                        return (
                         <Link
                             key={order.id}
                             href={`/app/shop/${order.shop_id}/orders/${order.id}`}
                             style={{ "--i": Math.min(index, 10) }}
-                            className={`qs-rise group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
+                            className={`qs-rise group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing} ${current === "refunded" ? "opacity-60" : ""}`}
                         >
-                            <span className="flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
-                                <FontAwesomeIcon icon={faClock} aria-hidden="true" />
-                                <span className="truncate">{formatUnixTimestamp(order.date)}</span>
+                            <span className="min-w-0 flex-1">
+                                <span className="flex min-w-0 flex-wrap items-center gap-2 font-bold text-white">
+                                    <span className="min-w-0 max-w-full truncate">{order.product || "Order"}</span>
+                                    <Badge tone={TONE[current]}>{ORDER_STATES[current].label}</Badge>
+                                </span>
+                                <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-white/40">
+                                    {order.shop && <span className="max-w-full truncate text-white/60">{order.shop}</span>}
+                                    {order.nickname && <span className="max-w-full truncate">{order.nickname}</span>}
+                                    <span className="flex shrink-0 items-center gap-2">
+                                        <FontAwesomeIcon icon={faClock} className="text-[10px]" aria-hidden="true" />
+                                        {formatUnixTimestamp(order.date)}
+                                    </span>
+                                </span>
                             </span>
                             <span className="flex shrink-0 items-center gap-3">
-                                <span className="font-bold tabular-nums text-white">{formatMoney(order.price, order.currency)}</span>
-                                <FontAwesomeIcon icon={faChevronRight} className="text-[10px] text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white/60 motion-reduce:transition-none" aria-hidden="true" />
+                                <span className={`font-bold tabular-nums ${current === "refunded" ? "text-white/40 line-through" : "text-white"}`}>{formatMoney(order.price, order.currency)}</span>
+                                <span className="hidden sm:inline" aria-hidden="true">
+                                    <FontAwesomeIcon icon={faChevronRight} className="text-[10px] text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white/60 motion-reduce:transition-none" />
+                                </span>
                             </span>
                         </Link>
-                    ))}
-                    {!loadingOrders && nextCursor && (
+                        );
+                    })}
+                    {!loadingOrders && !failed && nextCursor && (
                         <button type="button" onClick={loadOlder} disabled={loadingOlder} className={`${secondaryButton} mt-2 justify-self-center`}>
                             {loadingOlder && <span className="loader-sm" aria-hidden="true" />}
                             {loadingOlder ? "Loading" : "Load older orders"}
