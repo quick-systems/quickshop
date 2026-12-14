@@ -1,22 +1,39 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 
-const W = 720;
-const H = 240;
-const PAD = { top: 20, right: 18, bottom: 26, left: 70 };
-const PLOT_W = W - PAD.left - PAD.right;
-const PLOT_H = H - PAD.top - PAD.bottom;
-
+const WIDE = 720;
 const MIN_BAR = 2.5;
 
+// The drawing follows the real width below WIDE, so axis text keeps its size on phones.
+function frame(width) {
+  const W = Math.round(Math.max(260, Math.min(WIDE, width || WIDE)));
+  const compact = W < 480;
+  const H = compact ? 190 : 240;
+  const PAD = { top: 20, right: compact ? 10 : 18, bottom: 26, left: compact ? 50 : 70 };
+  return { W, H, PAD, compact, PLOT_W: W - PAD.left - PAD.right, PLOT_H: H - PAD.top - PAD.bottom };
+}
+
 export default function SalesChart({ series = [], currency = "PLN" }) {
+  const boxRef = useRef(null);
   const svgRef = useRef(null);
   const [hover, setHover] = useState(null);
+  const [width, setWidth] = useState(WIDE);
 
-  const model = useMemo(() => build(series), [series]);
+  const geometry = useMemo(() => frame(width), [width]);
+  const { W, H, PAD, PLOT_H } = geometry;
+  const model = useMemo(() => build(series, geometry), [series, geometry]);
+  const drawn = Boolean(model);
+
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [drawn]);
   const money = CURRENCIES.find((c) => c.code === currency) ?? {
     symbol: currency,
     symbolBefore: false,
@@ -50,7 +67,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
   const active = hover != null ? points[hover] : null;
 
   return (
-    <div className="w-full">
+    <div ref={boxRef} className="w-full">
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Legend
           swatch={<span className="h-3 w-[7px] rounded-[2px] bg-gradient-to-b from-purple-400 to-purple-700" />}
@@ -167,7 +184,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
           )}
 
           {points.map((p, i) => {
-            const every = Math.ceil(points.length / 6);
+            const every = Math.ceil(points.length / (geometry.compact ? 4 : 6));
             if (i % every !== 0 && i !== points.length - 1) return null;
             return (
               <text
@@ -282,7 +299,7 @@ function Stat({ label, value, hint }) {
   );
 }
 
-function build(series) {
+function build(series, { PAD, PLOT_W, PLOT_H }) {
   if (!series || series.length === 0) return null;
 
   const totalRevenue = series.reduce((sum, p) => sum + (p.total || 0), 0);
