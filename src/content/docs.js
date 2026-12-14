@@ -103,7 +103,7 @@ export const DOCS = [
     title: "Introduction",
     summary: "What quickshop is and how selling works.",
     blocks: [
-      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft Java Edition servers and BungeeCord or Waterfall networks are supported today, with more games coming." },
+      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft Java Edition servers on Spigot, Paper or Folia, from 1.8 to the newest version, and BungeeCord, Waterfall or Velocity networks are supported today, with more games coming." },
       { type: "p", text: "There are three parts. The dashboard is where you set up shops, products and payments. Your store page is where players buy. The quickshop plugin on your server picks up paid orders and runs their commands in the console." },
       { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. Start free, and move to Pro or Network when a lower fee or more shops help." },
       { type: "note", text: "You will need a Discord account to sign in, a Stripe account that can accept payments in your country, and a Minecraft server where you can install plugins." },
@@ -516,7 +516,7 @@ export const DOCS = [
     title: "Install the plugin",
     summary: "Connect your server to quickshop.",
     blocks: [
-      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper, Folia and their forks from Minecraft 1.8 to the latest version, and on a Velocity proxy, version 3.3 or newer. Get it with Download on the shop page, or from the plugin's GitHub releases." },
+      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper, Folia and their forks from Minecraft 1.8 to the latest version, and on a Velocity proxy, version 3.3 or newer (tested on 4.x). Get it with Download on the shop page, or from the plugin's GitHub releases." },
       {
         type: "steps",
         items: [
@@ -848,6 +848,7 @@ export const DOCS = [
           ["Priority support", "No", "No", "Yes"],
         ],
       },
+      { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. The Account page then shows the plan as granted and until when; you get the higher of the plan you pay for and the grant, and when the grant ends the plan you pay for applies again." },
       { type: "p", text: "You pay a paid plan in PLN, EUR or USD. The checkout suggests the currency from your browser's language and you can switch it; the subscription and its invoices stay in that currency. Stripe's processing fees apply on every plan, and a custom platform fee agreed with you replaces the plan's rate." },
       { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD and teams work the same on every plan." },
       { type: "heading", text: "Changing plan" },
@@ -949,6 +950,7 @@ export const DOCS = [
           ["You can keep at most 10 credentials", "Delete a key you no longer use on the Account page."],
         ],
       },
+      { type: "p", text: "Something not loading at all? The status page shows whether quickshop, its API and custom domains are up: https://status.kotelek.dev" },
       { type: "p", text: "Still stuck? Ask on the quickshop Discord: https://quickshop.kotelek.dev/discord" },
     ],
   },

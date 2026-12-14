@@ -12,6 +12,7 @@ const FOOTER_LINKS = [
   { href: "/#pricing", label: "Pricing" },
   { href: "/docs", label: "Documentation" },
   { href: "/app", label: "Dashboard" },
+  { href: "https://status.kotelek.dev", label: "Status" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
 ];

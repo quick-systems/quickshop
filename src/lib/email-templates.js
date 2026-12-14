@@ -74,7 +74,7 @@ export function renderWelcome({ name, link }) {
     eyebrow: "quickshop",
     title: `Welcome${name ? `, ${name}` : ""}`,
     lead: "Your account is ready. A shop takes about five minutes to put together.",
-    body: `<p style="margin:0 0 4px;font-size:14px;line-height:21px;color:#8a8a90;">Create a shop, add the products you sell, connect Stripe so the money reaches you, then install the Minecraft plugin so purchases are delivered in game without you being online.</p>`,
+    body: `<p style="margin:0 0 4px;font-size:14px;line-height:21px;color:#8a8a90;">Create a shop, add the products you sell or import them from Tebex or CraftingStore, connect Stripe so the money reaches you, install a theme to open the store, then install the Minecraft plugin so purchases are delivered in game without you being online.</p>`,
     cta: { href: link, label: "Open your dashboard" },
     note: "You are getting this because an account was created with this email address on quickshop.kotelek.dev.",
   });

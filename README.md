@@ -25,6 +25,7 @@
 <p align="center">
   <a href="https://quickshop.kotelek.dev">Live site</a> &nbsp;&bull;&nbsp;
   <a href="https://quickshop.kotelek.dev/docs">Docs</a> &nbsp;&bull;&nbsp;
+  <a href="https://status.kotelek.dev">Status</a> &nbsp;&bull;&nbsp;
   <a href="https://discord.gg/HJJtYx3jJT">Discord</a>
 </p>
 
@@ -81,7 +82,9 @@ was needed for any of this.
 |---|---|
 | **Storefronts** | A hosted shop page per server, with server modes, item images, sale prices, a cart, top buyers and a live player count. |
 | **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching currency converts every price at the day's rate. |
-| **Themes** | Swap the whole look from a library of themes with color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Sellers can design their own in the theme editor and submit it for review. |
+| **23 themes** | Swap the whole look from the theme store, each theme with its own color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Pro themes come with Pro and Network. Sellers can design their own in the theme editor and submit it for review. |
+| **Custom domains** | Pro and Network stores can open on the seller's own domain, with automatic HTTPS through our proxy. Sellers add a CNAME (or A record) and a TXT record. Connect with Cloudflare, which adds both in one click, is built and waits for Cloudflare's onboarding, so it is not live yet. |
+| **Import** | Bring categories and packages over from Tebex or CraftingStore: names, prices, descriptions and images. Neither shares package commands, so sellers add those by hand. |
 | **In game delivery** | The [plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers Spigot, Paper and Folia from 1.8 to latest, and Velocity proxies. Orders the plugin cannot deliver can be marked as delivered by the shop owner. |
 | **Commands** | Up to 20 commands per product, with `{player}`, `{product}`, `{price}`, `{currency}`, `{shop}` and `{order_id}` and presets for common plugins. |
 | **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord, Waterfall and Velocity setups. On Velocity the plugin can also deliver proxy commands on the proxy itself, with a mode of its own. An order spanning servers is split per server, and a mode's new address takes its waiting orders along. |
@@ -90,10 +93,13 @@ was needed for any of this.
 | **MOTD** | A message of the day with a highlight, text, notice and links at the top of the store. |
 | **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list, the theme and payouts stay with the owner. |
 | **Analytics** | Revenue and order charts per shop over 7, 30, 90 or 365 days (30 days of history on Free, 90 on Pro, 365 on Network), plus the account's last 30 days. |
+| **Payment methods** | Whatever Stripe offers on the seller's account for the buyer's country and currency: cards, Apple Pay, Google Pay, Link, BLIK, Przelewy24, iDEAL, Bancontact, EPS and more. No PayPal (Stripe does not offer it on direct charges) and no paysafecard (Stripe does not process it). |
 | **Refunds and disputes** | One click refunds on your own connected account; disputed orders are held until Stripe closes the dispute. |
-| **Receipts and invoices** | Buyer receipts linking Stripe's receipt, optional Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
+| **Receipts and invoices** | Buyer receipts linking Stripe's receipt, opt-in Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
 | **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
+| **Plans** | Free (5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no shop limit), shared with quickpay. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
+| **Seller guide** | Payment methods, a healthy Stripe account, disputes, minors and refunds, fraud, Mojang's rules and taxes, in the docs and linked from the dashboard. |
 
 ## Stack
 
@@ -228,7 +234,8 @@ buyer -> shop.example.com (CNAME domains.quickshop.kotelek.dev)
   `_domainconnect` record points to Cloudflare and Cloudflare has onboarded our
   templates, it offers Connect with Cloudflare: a signed Domain Connect apply
   URL that creates both records and returns to the settings, which check DNS on
-  their own.
+  their own. The flow is built but not live yet: it waits for Cloudflare to
+  onboard the templates, so until then every seller adds the records by hand.
 
 Server setup, DNS and secret rotation are in
 [`deploy/custom-domains/README.md`](deploy/custom-domains/README.md); the
@@ -272,6 +279,10 @@ database finishes within about 2 seconds, and 503 `{"status":"degraded"}`
 otherwise. It never returns versions, settings or error details, and it is never
 cached. Point any external HTTP uptime monitor at it (for example every minute,
 alerting on anything but 200), and use the Vercel runtime logs for errors.
+
+The public status page at [status.kotelek.dev](https://status.kotelek.dev)
+([xKotelek/status](https://github.com/xKotelek/status)) checks the site, this
+endpoint and the custom domain proxy every five minutes.
 
 ## Release checks
 
@@ -405,3 +416,6 @@ local host, so a production URL can never be used by mistake.
 
 See [LICENSE](LICENSE). Copyright 2024 to 2026
 [xKotelek](https://kotelek.dev).
+
+Not an official Minecraft product. Not approved by or associated with Mojang or
+Microsoft.
