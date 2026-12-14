@@ -136,7 +136,7 @@ export default function Vouchers() {
           back={{ href: `/app/shop/${id}`, label: "Shop" }}
           eyebrow="VOUCHERS"
           title="One time product codes"
-          description="Each voucher is a single code that grants one product, free, when a player redeems it with Redeem a voucher on your store page. Good for giveaways and rewards."
+          description="Each voucher is a single code that grants one product, free, when a player redeems it on your store page. Good for giveaways and rewards."
         />
 
         {loadState === "loading" ? (
@@ -161,7 +161,7 @@ export default function Vouchers() {
         ) : (
           <>
             <Panel title="Generate vouchers" className="qs-rise mt-4">
-              <form onSubmit={create} noValidate className={`mt-5 grid grid-cols-[1fr_6rem] gap-3 sm:grid-cols-[1fr_7rem_auto] sm:items-end ${error ? shakeClass(attempt) : ""}`}>
+              <form onSubmit={create} noValidate className={`mt-5 grid grid-cols-[1fr_6rem] items-end gap-3 sm:grid-cols-[1fr_7rem_auto] ${error ? shakeClass(attempt) : ""}`}>
                 <label className="col-span-2 sm:col-span-1">
                   <span className="text-xs font-bold text-white/60">Product</span>
                   <select value={productId} onChange={(e) => setProductId(e.target.value)} className={`mt-1.5 ${inputBase} py-2.5`}>
