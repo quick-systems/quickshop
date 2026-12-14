@@ -2,8 +2,6 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { useLegalPublished } from "@/components/legal/LegalFlag";
-
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 const FOOTER_LINKS = [
@@ -15,16 +13,12 @@ const FOOTER_LINKS = [
   { href: "https://status.kotelek.dev", label: "Status" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
-];
-
-const LEGAL_V2_LINKS = [
   { href: "/seller-terms", label: "Seller terms" },
   { href: "/cookies", label: "Cookies" },
   { href: "/dpa", label: "Data processing" },
 ];
 
 export default function FooterWrapper() {
-  const links = useLegalPublished() ? [...FOOTER_LINKS, ...LEGAL_V2_LINKS] : FOOTER_LINKS;
   return (
     <footer className="footer w-full border-t border-white/10 bg-black">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-6 py-14 md:flex-row md:items-start md:justify-between">
@@ -36,7 +30,7 @@ export default function FooterWrapper() {
         </div>
 
         <div className="grid grid-cols-2 gap-x-10 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-8">
-          {links.map((link) => (
+          {FOOTER_LINKS.map((link) => (
             <Link
               key={link.label}
               href={link.href}

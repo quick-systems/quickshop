@@ -99,6 +99,7 @@ was needed for any of this.
 | **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
 | **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
 | **Plans** | Free (5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no shop limit), shared with quickpay. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
+| **Legal documents** | Terms, seller terms, data processing agreement, privacy and cookie policies in Polish and English at `/terms`, `/seller-terms`, `/dpa`, `/privacy` and `/cookies` (`?lang=en` for English), shared word for word with quickpay. Sellers accept the current versions before creating a shop, connecting Stripe or changing a paid plan, a banner asks again after a new version, and analytics load only after cookie consent. |
 | **Seller guide** | Payment methods, a healthy Stripe account, disputes, minors and refunds, fraud, Mojang's rules and taxes, in the docs and linked from the dashboard. |
 
 ## Stack
@@ -178,7 +179,6 @@ Every environment variable is documented in detail in
 | `THEME_PREVIEW_DIR` | dev only | Local themes folder for `scripts/theme-previews.mjs`. Ignored on Vercel. |
 | `QUICKPAY_DISCORD_CLIENT_ID`, `QUICKPAY_DISCORD_CLIENT_SECRET` | no | Lets account deletion revoke quickpay's Discord authorization too. |
 | `NEXT_PUBLIC_QUICKPAY_URL`, `NEXT_PUBLIC_DISCORD_INVITE` | no | Links to quickpay and to the Discord server behind `/discord`. |
-| `LEGAL_V2_PUBLISHED`, `LEGAL_V2_ALLOW_DRAFT`, `LEGAL_PREVIEW_USER_IDS` | no | Publish the legal documents (and require their acceptance), allow publishing drafts on purpose, and who may preview them. |
 | `CUSTOM_DOMAIN_PROXY_SECRET` | for custom domains | Shared secret the custom domain proxy sends as `X-QS-Proxy-Secret`, at least 32 characters (`openssl rand -hex 32`). Empty or shorter = custom domains are off: the `X-QS-*` headers are ignored, `/api/domains/check` answers 404 and the dashboard hides the section. |
 | `CUSTOM_DOMAIN_PROXY_SECRET_PREVIOUS` | no | The old secret while you rotate it. Both are accepted until you clear this. |
 | `CUSTOM_DOMAIN_PROXY_HOST` | no | Host sellers point their CNAME at. Default `domains.quickshop.kotelek.dev`. |
@@ -299,6 +299,11 @@ the legal, theme draft, GitHub and admin tables, `credentials.keyHash`,
 deploy quickshop. Deployed before them, every signed-in API route, the plugin
 routes and the Stripe webhook fail with a missing column, and account deletion
 and export fail on the missing functions.
+
+The legal documents in `src/content/legal-v2` must stay byte-identical to
+quickpay's, which a test checks. A document whose status is not `FINAL`, or
+whose text still contains `OWNER CONFIRMATION REQUIRED`, fails the tests and
+`npm run build`, so an unfinished edit cannot ship.
 
 ```bash
 npm run lint

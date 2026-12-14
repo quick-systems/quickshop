@@ -194,7 +194,7 @@ test('custom domain routing rewrites the storefront, passes assets and its own A
     assert.deepEqual(route(path), { type: 'notFound' }, path);
   }
   for (const path of ['/app', '/app/shop/shop_live/setup', '/auth', '/admin', '/admin/themes', '/api/auth/signin', '/api/auth/callback/discord',
-    '/docs', '/terms', '/privacy', '/cookies', '/legal/preview/terms']) {
+    '/docs', '/terms', '/privacy', '/cookies', '/seller-terms', '/dpa', '/legal/preview/terms']) {
     assert.deepEqual(route(path), { type: 'main' }, path);
   }
   assert.deepEqual(route('/shop/shop_live'), { type: 'home' });
@@ -541,7 +541,7 @@ async function storefrontPage({ headers = {}, env = ENV, shop: patch = {} } = {}
     '@/components/storefront/StorefrontNetwork': { default: StorefrontNetwork },
     '@/components/storefront/StorefrontMotd': { default: StorefrontMotd },
   };
-  const page = await load('app/shop/[id]/page.js', { jsx: true, env: { ...env, LEGAL_V2_PUBLISHED: 'true' }, mocks });
+  const page = await load('app/shop/[id]/page.js', { jsx: true, env, mocks });
   const crawl = await load('lib/storefront-crawl.js', { env, mocks: { '@/lib/prisma': { prisma } } });
   const params = Promise.resolve({ id: 'shop_live' });
   const request = new Request('https://quickshop.kotelek.dev/shop/shop_live/sitemap', { headers });

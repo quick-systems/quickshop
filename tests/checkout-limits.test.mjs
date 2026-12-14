@@ -243,7 +243,7 @@ test('the orders API pages with a cursor and still answers the old request shape
 test('legal pages are titled once, without the layout adding the brand again', async () => {
   const pages = await source('src/components/legal/legal-pages.js');
   assert.match(pages, /title: \{ absolute: `\$\{doc\.title\} • quickshop` \}/);
-  for (const page of ['src/app/privacy/page.js', 'src/app/terms/page.js']) assert.match(await source(page), /title: \{ absolute: "/, page);
+  for (const page of ['privacy', 'terms', 'cookies', 'seller-terms', 'dpa']) assert.match(await source(`src/app/${page}/page.js`), /return legalMetadata\("/, page);
 });
 
 test('SMTP_PORT has one default, 465, in the code and in .env.example', async () => {

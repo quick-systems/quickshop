@@ -80,7 +80,6 @@ test('a Polish shop renders its storefront, metadata and legal links in Polish w
   };
   const page = await load('app/shop/[id]/page.js', {
     jsx: true,
-    env: { LEGAL_V2_PUBLISHED: 'true' },
     mocks: {
       'react/jsx-runtime': jsxRuntime(),
       'next/link': { default: 'Link' },
@@ -123,7 +122,9 @@ test('new shops keep a valid language, settings change it, and checkout opens St
       ok: (data, init) => Response.json({ error: false, ...data }, init),
       fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
     };
-    const shops = await load('app/api/shops/route.js', { mocks: { '@/lib/prisma': { prisma: bridge(prisma) }, '@/lib/api': api } });
+    // The seller has already accepted the current legal documents; the gate itself is covered in legal-acceptance.
+    const legal = { legalGate: async () => null, SELLER_DOCUMENTS: ['terms', 'seller_terms', 'dpa'] };
+    const shops = await load('app/api/shops/route.js', { mocks: { '@/lib/prisma': { prisma: bridge(prisma) }, '@/lib/api': api, '@/lib/legal': legal } });
     const create = (body) => shops.POST(jsonRequest('http://localhost/api/shops', { body: { name: 'Lingua', currency: 'CZK', ...body } }));
     assert.equal((await create({ locale: 'klingon' })).status, 400);
     const made = await (await create({ locale: 'cs' })).json();

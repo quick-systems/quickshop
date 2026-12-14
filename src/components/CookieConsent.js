@@ -1,6 +1,5 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useSelectedLayoutSegments } from "next/navigation";
 
 import { focusRing, primaryButton } from "@/components/dash/ui";
@@ -8,25 +7,10 @@ import { useCookieChoice } from "@/components/legal/useCookieChoice";
 
 const linkClass = `rounded font-bold text-purple-500 transition-colors duration-200 hover:text-white ${focusRing}`;
 
-const KEY = "qs-cookie-consent";
-
-function readConsent() {
-  try { return !localStorage.getItem(KEY); } catch { return false; }
-}
-function subscribe(onChange) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener("qs-consent-change", onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener("qs-consent-change", onChange);
-  };
-}
-const serverConsent = () => false;
-
-export default function CookieConsent({ choice = false, version = null }) {
+export default function CookieConsent({ version = null }) {
   const [first, second] = useSelectedLayoutSegments();
   if (first === "admin" || (first === "shop" && second === "theme-preview")) return null;
-  return choice ? <CookieChoice version={version} /> : <CookieNotice />;
+  return <CookieChoice version={version} />;
 }
 
 function CookieChoice({ version }) {
@@ -53,37 +37,6 @@ function CookieChoice({ version }) {
         </button>
         <button type="button" onClick={() => choose(true)} className={`${primaryButton} qs-press`}>
           Accept analytics
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function CookieNotice() {
-  const show = useSyncExternalStore(subscribe, readConsent, serverConsent);
-
-  const accept = () => {
-    try {
-      localStorage.setItem(KEY, "1");
-    } catch {
-    }
-    window.dispatchEvent(new Event("qs-consent-change"));
-  };
-
-  if (!show) return null;
-
-  return (
-    <div className="fixed inset-x-4 bottom-4 z-[9998] mx-auto max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 shadow-2xl">
-      <p className="text-sm font-medium text-white/70">
-        We only use essential cookies to keep you signed in. See our{" "}
-        <a href="/privacy" className={linkClass}>
-          privacy policy
-        </a>
-        .
-      </p>
-      <div className="mt-3 flex justify-end">
-        <button type="button" onClick={accept} className={`${primaryButton} qs-press`}>
-          Got it
         </button>
       </div>
     </div>

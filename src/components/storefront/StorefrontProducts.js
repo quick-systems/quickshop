@@ -18,7 +18,6 @@ export default function StorefrontProducts({
   navigation = "cards",
   showPriceBadge = false,
   preview = false,
-  legal = false,
   locale = "en",
 }) {
   const t = storefrontStrings(locale);
@@ -339,7 +338,7 @@ export default function StorefrontProducts({
               placeholder={t("promoPlaceholder")}
             />
             {error && <p className="qs-err" role="alert">{error}</p>}
-            {legal && <BuyerNotice locale={locale} />}
+            <BuyerNotice locale={locale} />
             <div className="qs-modal-actions">
               <button className="qs-btn" onClick={pay} disabled={busy}>
                 {busy ? t("oneSec") : t("continueToPayment")}

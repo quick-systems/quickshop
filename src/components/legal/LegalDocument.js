@@ -1,21 +1,9 @@
 import Link from "next/link";
 
-import { DOCUMENT_IDS, LANGUAGES, OWNER_MARKER, UI, documentTitle } from "@/content/legal-v2";
-import { legalPath } from "@/lib/legal-flag";
+import { DOCUMENTS, DOCUMENT_IDS, LANGUAGES, UI, documentTitle } from "@/content/legal-v2";
 import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
 
-const withLang = (path, lang) => `${path}?lang=${lang}`;
-
-function Paragraph({ text }) {
-  if (text.includes(OWNER_MARKER)) {
-    return (
-      <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm font-medium leading-relaxed text-amber-100/90">
-        {text}
-      </p>
-    );
-  }
-  return <p className="border-l border-white/10 pl-5 text-sm font-medium leading-relaxed text-white/60">{text}</p>;
-}
+const linkTo = (id, lang) => `/${DOCUMENTS[id].slug}?lang=${lang}`;
 
 function Body({ items }) {
   return items.map((item, index) =>
@@ -26,35 +14,26 @@ function Body({ items }) {
         ))}
       </ul>
     ) : (
-      <Paragraph key={index} text={item} />
+      <p key={index} className="border-l border-white/10 pl-5 text-sm font-medium leading-relaxed text-white/60">
+        {item}
+      </p>
     )
   );
 }
 
-export default function LegalDocument({ doc, published, preview = false, cookieVersion }) {
+export default function LegalDocument({ doc }) {
   const ui = UI[doc.lang];
-  const here = legalPath(doc.id, published && !preview);
-  const draft = doc.status === "DRAFT";
 
   return (
     <div className="min-h-screen bg-black">
       <main className="mx-auto w-full max-w-3xl px-6 pb-20 pt-32">
-        {(draft || preview) && (
-          <p
-            role="note"
-            className="mb-10 rounded-2xl border border-amber-400/40 bg-amber-400/10 px-5 py-4 text-sm font-bold leading-relaxed text-amber-100"
-          >
-            {ui.draft}
-          </p>
-        )}
-
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="font-mono text-xs tracking-[0.3em] text-purple-500">{doc.status}</p>
           <nav aria-label={ui.language} className="flex items-center gap-2">
             {LANGUAGES.map((lang) => (
               <Link
                 key={lang}
-                href={withLang(here, lang)}
+                href={linkTo(doc.id, lang)}
                 aria-current={lang === doc.lang ? "page" : undefined}
                 className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-bold uppercase transition-colors duration-200 ${
                   lang === doc.lang
@@ -106,7 +85,7 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
           ))}
         </div>
 
-        {doc.id === "cookies" && cookieVersion && (
+        {doc.id === "cookies" && (
           <div className="mt-10">
             <CookieSettingsButton lang={doc.lang} />
           </div>
@@ -122,7 +101,7 @@ export default function LegalDocument({ doc, published, preview = false, cookieV
           {DOCUMENT_IDS.map((id) => (
             <Link
               key={id}
-              href={withLang(legalPath(id, published && !preview), doc.lang)}
+              href={linkTo(id, doc.lang)}
               aria-current={id === doc.id ? "page" : undefined}
               className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors duration-200 ${
                 id === doc.id ? "bg-white/5 text-white" : "text-white/40 hover:text-white"

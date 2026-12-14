@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 
-import { LegalFlagProvider } from "@/components/legal/LegalFlag";
 import ThemePreviewFrame from "@/components/storefront/ThemePreviewFrame";
 import { storefrontLook } from "@/lib/storefront-look";
 import { captureThemesDir, loadCaptureTheme, STILL_CSS, stillFlag, validCaptureSlug } from "@/lib/theme-capture";
@@ -42,9 +41,9 @@ export default async function ThemeCapture({ params, searchParams }) {
   }
 
   return (
-    <LegalFlagProvider published>
+    <>
       {stillFlag(query?.still) && <style>{STILL_CSS}</style>}
       <ThemePreviewFrame draftId={null} initialLook={storefrontLook(applyPalette(loaded.theme, palette))} sample={previewSample()} />
-    </LegalFlagProvider>
+    </>
   );
 }
