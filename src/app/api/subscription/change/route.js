@@ -1,7 +1,7 @@
 import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { ACTIVE_SUBSCRIPTION, planChangeUrl, planOfSubscription, portalConfigId } from "@/lib/plan-billing";
-import { isPaidPlan, planFromKey, planKey, planName } from "@/lib/plans";
+import { isPaidPlan, planFromKey, planKey, planName, grantCoversForGood, planStatus } from "@/lib/plans";
 import { ensureIssuerFooter } from "@/lib/issuer";
 import { returnUrlFor } from "@/lib/return-url";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
@@ -17,6 +17,7 @@ export async function POST(request) {
   const plan = planFromKey(body?.plan);
   if (!isPaidPlan(plan ?? "")) return fail("Choose Pro or Network");
   if (!isPaidPlan(user.accountType) || !user.stripeSubscriptionId || !user.stripeCustomerId) return fail("Start a plan first", 409);
+  if (grantCoversForGood(planStatus(user).grant, plan)) return fail(`${planName(plan)} is already included in your grant, with no end date`, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 

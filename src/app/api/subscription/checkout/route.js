@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { liveSubscriptions, planCheckoutParams, planPriceId } from "@/lib/plan-billing";
 import { PRO_CHECKOUT_APP } from "@/lib/pro-plan";
-import { isPaidPlan, planCurrency, planFromKey, planKey } from "@/lib/plans";
+import { isPaidPlan, planCurrency, planFromKey, planKey, planName, grantCoversForGood, planStatus } from "@/lib/plans";
 import { ensureIssuerFooter } from "@/lib/issuer";
 import { returnUrlFor } from "@/lib/return-url";
 import { legalGate, PRO_DOCUMENTS } from "@/lib/legal";
@@ -63,6 +63,7 @@ export async function POST(request) {
   if (!isPaidPlan(plan ?? "")) return fail("Choose Pro or Network");
   if (!currency) return fail("Choose PLN, EUR or USD");
   if (isPaidPlan(user.accountType)) return fail(ALREADY_SUBSCRIBED, 409);
+  if (grantCoversForGood(planStatus(user).grant, plan)) return fail(`${planName(plan)} is already included in your grant, with no end date`, 409);
   const gate = await legalGate(user.id, PRO_DOCUMENTS);
   if (gate) return gate;
 

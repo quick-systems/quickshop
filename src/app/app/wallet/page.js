@@ -2,7 +2,7 @@
 
 import { signIn, useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { legalFetch } from "@/lib/legal-client";
+import { stripeFailure, useStripeRedirect } from "@/lib/stripe-redirect";
 import { useToast } from "@/components/ToastContext";
 import { Skeleton } from "@/components/Skeleton";
 import BuyerInvoicesPanel from "@/components/dash/BuyerInvoicesPanel";
@@ -49,7 +49,9 @@ export default function Wallet() {
     const [stripeFailed, setStripeFailed] = useState(false);
     const [checking, setChecking] = useState(false);
     const [polling, setPolling] = useState(false);
-    const [busy, setBusy] = useState(null);
+    const { busy, open: openStripeUrl } = useStripeRedirect((result, endpoint) =>
+        toast(endpoint === "/api/stripe/dashboard" ? "Could not open your dashboard" : "Could not open Stripe", stripeFailure(result, "Something went wrong. Please try again."), { type: "error" })
+    );
     const inFlight = useRef(false);
 
     const loadStripeStatus = useCallback(async () => {
@@ -133,22 +135,7 @@ export default function Wallet() {
         };
     }, [status, loadStripeStatus]);
 
-    const openStripe = async (endpoint, failureTitle) => {
-        if (busy) return;
-        setBusy(endpoint);
-        try {
-            const res = await legalFetch(endpoint, { method: "POST" });
-            const data = await res.json();
-            if (data.url) {
-                window.location.href = data.url;
-                return;
-            }
-            toast(failureTitle, data.error || data.message || "Something went wrong. Please try again.", { type: "error" });
-        } catch {
-            toast(failureTitle, "Something went wrong. Please try again.", { type: "error" });
-        }
-        setBusy(null);
-    };
+    const openStripe = (endpoint) => openStripeUrl(endpoint, endpoint);
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
@@ -264,7 +251,7 @@ export default function Wallet() {
                                     {(state === "disconnected" || state === "incomplete") && (
                                         <button
                                             type="button"
-                                            onClick={() => openStripe("/api/stripe/connect", "Could not open Stripe")}
+                                            onClick={() => openStripe("/api/stripe/connect")}
                                             disabled={Boolean(busy)}
                                             className={`${primaryButton} qs-press px-6 py-2.5`}
                                         >
@@ -275,7 +262,7 @@ export default function Wallet() {
                                     {stripeStatus?.connected && (
                                         <button
                                             type="button"
-                                            onClick={() => openStripe("/api/stripe/dashboard", "Could not open your dashboard")}
+                                            onClick={() => openStripe("/api/stripe/dashboard")}
                                             disabled={Boolean(busy)}
                                             className={`${secondaryButton} qs-press px-6 py-2.5`}
                                         >
