@@ -51,17 +51,25 @@ async function analyticsLoaded(store, props) {
   return node?.type === 'analytics' || (typeof node?.type === 'function' && node.type(node.props)?.type === 'analytics');
 }
 
-test('quickshop never loads analytics without consent: nothing with the flag off, only after acceptance with the flag on', async () => {
-  assert.equal(await analyticsLoaded(storage(), { choice: false, version: VERSION }), false);
-  const earlier = storage({ 'qs-cookie-choice': JSON.stringify({ version: VERSION, analytics: true }) });
-  assert.equal(await analyticsLoaded(earlier, { choice: false, version: VERSION }), false);
-  assert.equal(await analyticsLoaded(storage(), { choice: true, version: VERSION }), false);
+test('quickshop never loads analytics without consent: only after the current cookie policy version is accepted', async () => {
+  assert.equal(await analyticsLoaded(storage(), { version: VERSION }), false);
   const rejected = storage({ 'qs-cookie-choice': JSON.stringify({ version: VERSION, analytics: false }) });
-  assert.equal(await analyticsLoaded(rejected, { choice: true, version: VERSION }), false);
+  assert.equal(await analyticsLoaded(rejected, { version: VERSION }), false);
   const accepted = storage({ 'qs-cookie-choice': JSON.stringify({ version: VERSION, analytics: true }) });
-  assert.equal(await analyticsLoaded(accepted, { choice: true, version: VERSION }), true);
+  assert.equal(await analyticsLoaded(accepted, { version: VERSION }), true);
   const old = storage({ 'qs-cookie-choice': JSON.stringify({ version: '2025-01-01', analytics: true }) });
-  assert.equal(await analyticsLoaded(old, { choice: true, version: VERSION }), false);
+  assert.equal(await analyticsLoaded(old, { version: VERSION }), false);
+});
+
+test('the layout always asks for the cookie choice, loads analytics through the gate and mounts the acceptance dialog', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const layout = await readFile(new URL('../src/app/layout.js', import.meta.url), 'utf8');
+  assert.match(layout, /<AnalyticsGate version=\{cookieVersion\} \/>/);
+  assert.match(layout, /<CookieConsent version=\{cookieVersion\} \/>/);
+  assert.match(layout, /^\s+<LegalAcceptanceDialog \/>$/m);
+  const consent = await readFile(new URL('../src/components/CookieConsent.js', import.meta.url), 'utf8');
+  assert.match(consent, /Accept analytics/);
+  assert.doesNotMatch(consent, /qs-cookie-consent|Got it/);
 });
 
 test('the quickshop legal content has both languages with matching sections and no stray placeholders', async () => {

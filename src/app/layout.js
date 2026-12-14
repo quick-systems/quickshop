@@ -10,9 +10,7 @@ import { ToastProvider } from "@/components/ToastContext";
 import SessionWrapper from "@/components/SessionWrapper";
 import AnalyticsGate from "@/components/legal/AnalyticsGate";
 import LegalAcceptanceDialog from "@/components/legal/LegalAcceptanceDialog";
-import { LegalFlagProvider } from "@/components/legal/LegalFlag";
 import { DOCUMENTS } from "@/content/legal-v2";
-import { legalPublished } from "@/lib/legal-flag";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -77,24 +75,21 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }) {
-  const published = legalPublished();
   const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <SessionWrapper>
       <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
         <body className="antialiased bg-black text-white">
-          <LegalFlagProvider published={published}>
-            <ToastProvider>
-              <PopupProvider>
-                <Loader />
-                <AnalyticsGate choice={published} version={cookieVersion} />
-                <Header />
-                {children}
-                <CookieConsent choice={published} version={cookieVersion} />
-                {published && <LegalAcceptanceDialog />}
-              </PopupProvider>
-            </ToastProvider>
-          </LegalFlagProvider>
+          <ToastProvider>
+            <PopupProvider>
+              <Loader />
+              <AnalyticsGate version={cookieVersion} />
+              <Header />
+              {children}
+              <CookieConsent version={cookieVersion} />
+              <LegalAcceptanceDialog />
+            </PopupProvider>
+          </ToastProvider>
         </body>
       </html>
     </SessionWrapper>

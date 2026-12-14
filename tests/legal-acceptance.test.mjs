@@ -5,7 +5,6 @@ import { after, before, test } from 'node:test';
 import { bridge, closePrisma, dbSkip, dropUsers, makeUser, testPrisma } from './helpers/db.mjs';
 import { jsonRequest, load, nextServer } from './helpers/load.mjs';
 
-const ON = { LEGAL_V2_PUBLISHED: 'true' };
 const content = await load('content/legal-v2/index.js');
 const VERSION = content.currentVersion('terms');
 const host = (value) => JSON.parse(JSON.stringify(value));
@@ -79,12 +78,11 @@ function world() {
 
 const USER = { id: 'user_a', email: 'a@example.test', name: 'A', accountType: 'BASIC', deletedAt: null };
 
-async function routes(w, env, overrides = {}) {
+async function routes(w, overrides = {}) {
   const prismaMock = { '@/lib/prisma': { prisma: w.prisma } };
   return {
-    shops: await load('app/api/shops/route.js', { env, mocks: { ...prismaMock, '@/lib/api': api(USER), ...overrides } }),
+    shops: await load('app/api/shops/route.js', { mocks: { ...prismaMock, '@/lib/api': api(USER), ...overrides } }),
     connect: await load('app/api/stripe/connect/route.js', {
-      env,
       mocks: {
         ...prismaMock,
         'next/server': nextServer(),
@@ -96,7 +94,6 @@ async function routes(w, env, overrides = {}) {
       },
     }),
     pro: await load('app/api/subscription/checkout/route.js', {
-      env,
       mocks: {
         ...prismaMock,
         '@/lib/api': api(USER),
@@ -119,20 +116,10 @@ const accept = (state, documents, version = VERSION, app = 'quickshop') => {
   for (const document of documents) state.acceptances.push({ userId: 'user_a', app, document, version });
 };
 
-test('with the flag off shop creation, Stripe onboarding and Pro checkout never ask for acceptance', async () => {
-  const w = world();
-  const r = await routes(w, {});
-  for (const [name, call] of Object.entries(calls(r))) {
-    const response = await call();
-    assert.ok(response.status < 400, `${name} ${response.status}`);
-  }
-  assert.equal(w.state.reads, 0);
-});
-
-test('with the flag on each guarded route returns 409 legal_acceptance_required until the current versions are accepted', async () => {
+test('with no environment variable set each guarded route returns 409 legal_acceptance_required until the current versions are accepted', async () => {
   for (const [name, needs] of Object.entries(NEEDS)) {
     const w = world();
-    const r = await routes(w, ON);
+    const r = await routes(w);
     const blocked = await calls(r)[name]();
     assert.equal(blocked.status, 409, name);
     const body = await blocked.json();
@@ -156,7 +143,7 @@ test('a new document version needs a new acceptance', async () => {
   const w = world();
   accept(w.state, ['terms', 'seller_terms', 'dpa']);
   const bumped = { ...content, currentVersion: (id) => (id === 'dpa' ? '2027-02-01' : content.currentVersion(id)) };
-  const legal = await load('lib/legal.js', { env: ON, mocks: { '@/lib/prisma': { prisma: w.prisma }, '@/content/legal-v2': bumped } });
+  const legal = await load('lib/legal.js', { mocks: { '@/lib/prisma': { prisma: w.prisma }, '@/content/legal-v2': bumped } });
   const gate = await legal.legalGate('user_a', ['terms', 'seller_terms', 'dpa']);
   assert.equal(gate.status, 409);
   assert.deepEqual((await gate.json()).documents.map((d) => [d.id, d.version]), [['dpa', '2027-02-01']]);
@@ -165,10 +152,9 @@ test('a new document version needs a new acceptance', async () => {
   assert.equal(await legal.legalGate('user_a', ['terms', 'seller_terms', 'dpa']), null);
 });
 
-async function acceptRoute(w, env = ON, { user = USER, limitOk = true } = {}) {
+async function acceptRoute(w, { user = USER, limitOk = true } = {}) {
   const limits = [];
   const route = await load('app/api/legal/accept/route.js', {
-    env,
     mocks: {
       '@/lib/prisma': { prisma: w.prisma },
       '@/lib/api': api(user),
@@ -198,7 +184,7 @@ test('the accept endpoint stores the current versions for the session user, once
   assert.deepEqual(host(limits[0]), ['legal-accept:user_a', 20, 3600, { failClosed: true }]);
 });
 
-test('the accept endpoint validates input, versions, origin, session, rate limit and the flag', async () => {
+test('the accept endpoint validates input, versions, origin, session and rate limit', async () => {
   const w = world();
   const { route } = await acceptRoute(w);
   for (const body of [
@@ -219,9 +205,8 @@ test('the accept endpoint validates input, versions, origin, session, rate limit
 
   assert.equal((await route.POST(acceptRequest({ documents: all() }, { origin: 'https://evil.example', host: 'quickshop.test' }))).status, 403);
   assert.equal((await route.POST(acceptRequest({ documents: all() }, { 'sec-fetch-site': 'cross-site' }))).status, 403);
-  assert.equal((await (await acceptRoute(w, ON, { user: null })).route.POST(acceptRequest({ documents: all() }))).status, 401);
-  assert.equal((await (await acceptRoute(w, ON, { limitOk: false })).route.POST(acceptRequest({ documents: all() }))).status, 429);
-  assert.equal((await (await acceptRoute(w, {})).route.POST(acceptRequest({ documents: all() }))).status, 404);
+  assert.equal((await (await acceptRoute(w, { user: null })).route.POST(acceptRequest({ documents: all() }))).status, 401);
+  assert.equal((await (await acceptRoute(w, { limitOk: false })).route.POST(acceptRequest({ documents: all() }))).status, 429);
   assert.equal(w.state.acceptances.length, 0);
 });
 
@@ -261,12 +246,12 @@ test('against the database a seller is blocked, accepts and then creates a shop,
   const user = await makeUser(prisma);
   users.push(user.id);
   const mocks = (current) => ({ '@/lib/prisma': { prisma: bridge(prisma) }, '@/lib/api': api(current) });
-  const shops = await load('app/api/shops/route.js', { env: ON, mocks: mocks(user) });
+  const shops = await load('app/api/shops/route.js', { mocks: mocks(user) });
   const create = () => shops.POST(jsonRequest('https://quickshop.test/api/shops', { body: { name: 'Legal shop', currency: 'USD' } }));
   assert.equal((await create()).status, 409);
   assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 0);
 
-  const accepted = await load('app/api/legal/accept/route.js', { env: ON, mocks: mocks(user) });
+  const accepted = await load('app/api/legal/accept/route.js', { mocks: mocks(user) });
   const response = await accepted.POST(acceptRequest({ documents: all() }));
   assert.equal(response.status, 200);
   assert.equal((await accepted.POST(acceptRequest({ documents: all() }))).status, 200);
@@ -277,17 +262,15 @@ test('against the database a seller is blocked, accepts and then creates a shop,
   assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 1);
 });
 
-test('the dashboard banner asks only sellers who accepted an older version, and only with the flag on', async () => {
+test('the dashboard banner asks only sellers who accepted an older version', async () => {
   const w = world();
   accept(w.state, ['terms', 'seller_terms', 'dpa']);
   const bumped = { ...content, currentVersion: (id) => (id === 'dpa' ? '2027-02-01' : content.currentVersion(id)) };
-  const legal = await load('lib/legal.js', { env: ON, mocks: { '@/lib/prisma': { prisma: w.prisma }, '@/content/legal-v2': bumped } });
-  assert.deepEqual(host((await legal.reacceptanceNeeded('user_a')).map((doc) => [doc.id, doc.version])), [['dpa', '2027-02-01']]);
+  const legal = await load('lib/legal.js', { mocks: { '@/lib/prisma': { prisma: w.prisma }, '@/content/legal-v2': bumped } });
+  const banner = await legal.reacceptanceNeeded('user_a');
+  assert.deepEqual(host(banner.map((doc) => [doc.id, doc.version, doc.url])), [['dpa', '2027-02-01', '/dpa']]);
   assert.deepEqual(host(await legal.reacceptanceNeeded('user_b')), []);
-  const off = await load('lib/legal.js', { env: {}, mocks: { '@/lib/prisma': { prisma: w.prisma }, '@/content/legal-v2': bumped } });
-  const reads = w.state.reads;
-  assert.deepEqual(host(await off.reacceptanceNeeded('user_a')), []);
-  assert.equal(w.state.reads, reads);
+  assert.deepEqual(host(await legal.reacceptanceNeeded(null)), []);
   await legal.recordAcceptances('user_a', ['dpa']);
   assert.deepEqual(host(await legal.reacceptanceNeeded('user_a')), []);
 
@@ -295,7 +278,7 @@ test('the dashboard banner asks only sellers who accepted an older version, and 
   const layout = await readFile(new URL('../src/app/app/layout.js', import.meta.url), 'utf8');
   assert.match(layout, /reacceptanceNeeded\(user\.id\)/);
   assert.match(layout, /<LegalReacceptBanner documents=\{legal\} \/>/);
-  const banner = await readFile(new URL('../src/components/legal/LegalReacceptBanner.js', import.meta.url), 'utf8');
-  assert.equal(banner, await readFile(new URL('../../quickpay/src/components/legal/LegalReacceptBanner.js', import.meta.url), 'utf8'));
-  assert.match(banner, /requestLegalAcceptance\(documents\)/);
+  const component = await readFile(new URL('../src/components/legal/LegalReacceptBanner.js', import.meta.url), 'utf8');
+  assert.equal(component, await readFile(new URL('../../quickpay/src/components/legal/LegalReacceptBanner.js', import.meta.url), 'utf8'));
+  assert.match(component, /requestLegalAcceptance\(documents\)/);
 });

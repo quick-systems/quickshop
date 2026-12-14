@@ -8,7 +8,6 @@ import { fetchPlayerCount } from "@/lib/mcstatus";
 import { resolveStoreTheme } from "@/lib/storefront-theme";
 import { storefrontLook } from "@/lib/storefront-look";
 import { publicMotd } from "@/lib/motd";
-import { legalPublished } from "@/lib/legal-flag";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { storefrontText } from "@/lib/storefront-i18n";
@@ -112,7 +111,6 @@ export default async function Storefront({ params, searchParams }) {
     players,
     motd: motd ? <StorefrontMotd key="motd" motd={motd} /> : null,
     paid,
-    legal: legalPublished(),
     siteUrl: home ? siteUrl() : null,
   });
 }

@@ -23,7 +23,7 @@ function findAll(tree, predicate, found = []) {
 
 const byClass = (name) => (node) => typeof node.props?.className === 'string' && node.props.className.split(' ').includes(name);
 
-async function renderShop(env = {}) {
+async function renderShop() {
   const shop = {
     id: 'shop_1', name: 'Craft', logo: null, currency: 'USD', theme: null, networkIp: null, motd: null, onboardingCompleted: true,
     owner: { accountType: 'BASIC' },
@@ -32,7 +32,6 @@ async function renderShop(env = {}) {
   };
   const page = await load('app/shop/[id]/page.js', {
     jsx: true,
-    env,
     mocks: {
       'react/jsx-runtime': jsxRuntime(),
       'next/link': { default: 'Link' },
@@ -47,18 +46,8 @@ async function renderShop(env = {}) {
   return page.default({ params: Promise.resolve({ id: 'shop_1' }), searchParams: Promise.resolve({}) });
 }
 
-test('the storefront footer keeps its current output while the legal flag is off', async () => {
-  for (const env of [{}, { LEGAL_V2_PUBLISHED: 'false' }]) {
-    const tree = await renderShop(env);
-    const footer = findAll(tree, byClass('qs-footer'))[0];
-    assert.deepEqual(children(footer).map((node) => node.props.className), ['qs-footer-brand', 'qs-footer-credit']);
-    assert.equal(findAll(tree, byClass('qs-footer-legal')).length, 0);
-    assert.equal(findAll(tree, (node) => node.type === StorefrontProducts)[0].props.legal, false);
-  }
-});
-
-test('with the legal flag on the storefront footer links to the terms, privacy and cookie policies', async () => {
-  const tree = await renderShop({ LEGAL_V2_PUBLISHED: 'true' });
+test('the storefront footer always links to the terms, privacy and cookie policies', async () => {
+  const tree = await renderShop();
   const footer = findAll(tree, byClass('qs-footer'))[0];
   assert.deepEqual(children(footer).map((node) => node.props.className), ['qs-footer-brand', 'qs-footer-credit', 'qs-footer-legal']);
   const links = findAll(footer, byClass('qs-footer-legal-link'));
@@ -67,7 +56,7 @@ test('with the legal flag on the storefront footer links to the terms, privacy a
     assert.equal(link.type, 'a');
     assert.equal(link.props.rel, 'noopener noreferrer');
   }
-  assert.equal(findAll(tree, (node) => node.type === StorefrontProducts)[0].props.legal, true);
+  assert.equal('legal' in findAll(tree, (node) => node.type === StorefrontProducts)[0].props, false);
 });
 
 test('the legal footer and buyer notice classes are protected by the theme DOM contract', async () => {
@@ -86,7 +75,7 @@ test('the legal footer and buyer notice classes are protected by the theme DOM c
 
 const LAYER = { portal: true };
 
-async function loadProducts(legal) {
+async function loadProducts() {
   const state = [];
   const react = {
     useState: (initial) => {
@@ -102,16 +91,12 @@ async function loadProducts(legal) {
     jsx: true,
     mocks: { 'react/jsx-runtime': jsxRuntime(), react, 'react-dom': { createPortal: (node, target) => ({ type: 'Portal', props: { children: node, target } }) } },
   });
-  const tree = mod.default({ shopId: 'shop_1', products: [{ id: 'p1', name: 'VIP', price: 5, priceLabel: '$5.00' }], currency: 'USD', legal });
+  const tree = mod.default({ shopId: 'shop_1', products: [{ id: 'p1', name: 'VIP', price: 5, priceLabel: '$5.00' }], currency: 'USD' });
   return { mod, tree };
 }
 
-test('the checkout step shows a plain buyer notice without a checkbox only when the flag is on', async () => {
-  const off = await loadProducts(false);
-  assert.ok(findAll(off.tree, byClass('qs-modal')).length > 0);
-  assert.equal(findAll(off.tree, (node) => node.type === off.mod.BuyerNotice).length, 0);
-
-  const on = await loadProducts(true);
+test('the checkout step always shows a plain buyer notice without a checkbox', async () => {
+  const on = await loadProducts();
   const modal = findAll(on.tree, byClass('qs-modal'))[0];
   assert.equal(findAll(modal, (node) => node.type === on.mod.BuyerNotice).length, 1);
 
@@ -123,10 +108,11 @@ test('the checkout step shows a plain buyer notice without a checkbox only when 
   assert.equal(findAll(notice, (node) => node.type === 'input').length, 0);
 });
 
-test('the theme preview frame follows the legal flag', async () => {
-  const source = await readFile(new URL('../src/components/storefront/ThemePreviewFrame.js', import.meta.url), 'utf8');
-  assert.match(source, /const legal = useLegalPublished\(\);/);
-  assert.match(source, /preview: true,\s+legal,/);
+test('theme previews and captures render the same legal footer as the live store', async () => {
+  for (const path of ['components/storefront/ThemePreviewFrame.js', 'app/shop/theme-preview/capture/[slug]/page.js', 'components/storefront/StorefrontView.js']) {
+    const source = await readFile(new URL(`../src/${path}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /legal(Published|Flag)|legal =|legal,|legal=/, path);
+  }
 });
 
 async function sources(dir) {

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { useLegalPublished } from "@/components/legal/LegalFlag";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
 
@@ -17,7 +16,6 @@ function tellParent(message) {
 
 export default function ThemePreviewFrame({ draftId, initialLook, sample }) {
   const [look, setLook] = useState(initialLook);
-  const legal = useLegalPublished();
   const sequence = useRef(0);
   const controller = useRef(null);
 
@@ -66,6 +64,5 @@ export default function ThemePreviewFrame({ draftId, initialLook, sample }) {
     players: sample.players,
     motd: sample.motd ? <StorefrontMotd key="motd" motd={sample.motd} /> : null,
     preview: true,
-    legal,
   });
 }

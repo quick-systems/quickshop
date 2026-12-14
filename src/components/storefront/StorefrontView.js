@@ -22,7 +22,6 @@ export function renderStorefront({
   motd = null,
   paid = false,
   preview = false,
-  legal = false,
   siteUrl = null,
 }) {
   const { sections, catalog } = look;
@@ -61,7 +60,6 @@ export function renderStorefront({
             navigation={catalog.navigation}
             showPriceBadge={catalog.showPriceBadge}
             preview={preview}
-            legal={legal}
             locale={locale}
           />
         );
@@ -130,15 +128,13 @@ export function renderStorefront({
               Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
             </small>
           </span>
-          {legal && (
-            <span className="qs-footer-legal">
-              {LEGAL_LINKS.map((link) => (
-                <a key={link.path} className="qs-footer-legal-link" href={`${siteUrl ?? ""}${link.path}?lang=${legalLang}`} target="_blank" rel="noopener noreferrer">
-                  {t(link.label)}
-                </a>
-              ))}
-            </span>
-          )}
+          <span className="qs-footer-legal">
+            {LEGAL_LINKS.map((link) => (
+              <a key={link.path} className="qs-footer-legal-link" href={`${siteUrl ?? ""}${link.path}?lang=${legalLang}`} target="_blank" rel="noopener noreferrer">
+                {t(link.label)}
+              </a>
+            ))}
+          </span>
         </footer>
         <div className="qs-portal" />
       </div>

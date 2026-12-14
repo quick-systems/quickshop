@@ -23,6 +23,8 @@ async function shopsRoute(user) {
   return load('app/api/shops/route.js', {
     mocks: {
       '@/lib/prisma': { prisma: bridge(prisma) },
+      // The seller has already accepted the current legal documents; the gate itself is covered in legal-acceptance.
+      '@/lib/legal': { legalGate: async () => null, SELLER_DOCUMENTS: ['terms', 'seller_terms', 'dpa'] },
       '@/lib/api': {
         requireUser: async () => ({ user }),
         ok: (data, init) => Response.json({ error: false, ...data }, init),
