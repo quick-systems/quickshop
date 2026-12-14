@@ -35,7 +35,7 @@ function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
             className={`${fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} flex flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}
         >
             <div className="min-w-0 flex-1">
-                <p className="break-all font-mono text-sm text-white" aria-label={secret && shown ? undefined : "Hidden credential value"}>
+                <p className={`${secret && shown ? "break-all" : "truncate"} font-mono text-sm text-white`} aria-label={secret && shown ? undefined : "Hidden credential value"}>
                     {secret ? (shown ? secret : maskSecret(secret)) : maskedKey(credential.prefix)}
                 </p>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
