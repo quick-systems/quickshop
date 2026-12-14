@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { signIn, useSession } from "next-auth/react";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { usePopup } from "@/components/PopUpContext";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -41,14 +41,59 @@ export default function App() {
 
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
+  const [ordersFailed, setOrdersFailed] = useState(false);
 
   const [shops, setShops] = useState([]);
   const [maxShops, setMaxShops] = useState(0);
   const [plan, setPlan] = useState("BASIC");
   const [loadingShops, setLoadingShops] = useState(true);
+  const [shopsFailed, setShopsFailed] = useState(false);
 
   const [stripeReady, setStripeReady] = useState(true);
   const [stripeKnown, setStripeKnown] = useState(false);
+
+  const loadStats = useCallback(() => {
+    setLoadingStats(true);
+    return fetch("/api/account/stats", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.error && data.stats && typeof data.stats === "object") {
+          setStats(data.stats);
+          const current = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
+          setPlan(current);
+          setMaxShops(data.shop_limit !== undefined ? data.shop_limit : shopLimitFor(current));
+          setLast30(data.last30 ?? null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoadingStats(false));
+  }, []);
+
+  const loadOrders = useCallback(() => {
+    setLoadingOrders(true);
+    setOrdersFailed(false);
+    return fetch("/api/orders?limit=5", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.error || !Array.isArray(data.orders)) throw new Error("orders");
+        setOrders(data.orders);
+      })
+      .catch(() => setOrdersFailed(true))
+      .finally(() => setLoadingOrders(false));
+  }, []);
+
+  const loadShops = useCallback(() => {
+    setLoadingShops(true);
+    setShopsFailed(false);
+    return fetch("/api/shops", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.error || !Array.isArray(data.shops)) throw new Error("shops");
+        setShops(data.shops);
+      })
+      .catch(() => setShopsFailed(true))
+      .finally(() => setLoadingShops(false));
+  }, []);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -57,55 +102,25 @@ export default function App() {
     }
 
     if (status === "authenticated" && session?.user?.email) {
-      fetch(
-        "/api/account/stats"
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          if (!data.error && data.stats && typeof data.stats === "object") {
-            setStats(data.stats);
-            const current = data.plan ?? (data.account_type === "premium" ? "PRO" : "BASIC");
-            setPlan(current);
-            setMaxShops(data.shop_limit !== undefined ? data.shop_limit : shopLimitFor(current));
-            setLast30(data.last30 ?? null);
-          }
-          setLoadingStats(false);
-        })
-        .catch(() => setLoadingStats(false));
-
-      fetch("/api/orders?limit=5")
-        .then((res) => res.json())
-        .then((data) => {
-          if (!data.error && Array.isArray(data.orders)) {
-            setOrders(data.orders);
-          }
-          setLoadingOrders(false);
-        })
-        .catch(() => setLoadingOrders(false));
+      const timer = setTimeout(() => {
+        loadStats();
+        loadOrders();
+        loadShops();
+      }, 0);
 
       fetch("/api/stripe/status")
         .then((res) => res.json())
         .then((data) => {
-          if (data.configured !== false) {
+          if (!data.error && data.configured !== false) {
             setStripeReady(Boolean(data.ready));
             setStripeKnown(true);
           }
         })
         .catch(() => {});
 
-      fetch(
-        "/api/shops"
-      )
-        .then((res) => res.json())
-        .then((data) => {
-          if (!data.error && Array.isArray(data.shops)) {
-            setShops(data.shops);
-          }
-          setLoadingShops(false);
-        })
-        .catch(() => setLoadingShops(false));
+      return () => clearTimeout(timer);
     }
-  }, [status, session?.user?.email, showPopup]);
+  }, [status, session?.user?.email, showPopup, loadStats, loadOrders, loadShops]);
 
   function formatUnixTimestamp(timestamp) {
     const date = new Date(Number(timestamp) * 1000);
@@ -118,7 +133,8 @@ export default function App() {
   if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
   const earned = Number(stats.earned || 0);
-  const firstRun = !loadingShops && shops.length === 0;
+  const firstRun = !loadingShops && !shopsFailed && shops.length === 0;
+  const statsReady = !loadingStats && stats && Object.keys(stats).length > 0;
   const earnedLines = Array.isArray(stats.earned_by_currency) ? stats.earned_by_currency : [];
 
   return (
@@ -166,7 +182,7 @@ export default function App() {
           />
         )}
 
-        {!stripeReady && !loadingShops && !firstRun && (
+        {!stripeReady && !loadingShops && !shopsFailed && !firstRun && (
           <Link
             href="/app/wallet"
             className={`qs-rise qs-press group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 bg-[#0d0d0f] p-5 hover:border-purple-500 sm:p-6 ${focusRing}`}
@@ -196,7 +212,7 @@ export default function App() {
             <StatTileSkeleton />
           </div>
         ) : !stats || Object.keys(stats).length === 0 ? (
-          <ErrorState title="Statistics could not be loaded" text="Your shops and orders are safe. Refresh the page to try again." />
+          <ErrorState title="Statistics could not be loaded" text="Your shops and orders are safe." onRetry={loadStats} />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard
@@ -229,7 +245,7 @@ export default function App() {
                   : "Across all your shops, after refunds"
               }
             >
-              <Meter ratio={1} />
+              <Meter ratio={earned > 0 || earnedLines.length ? 1 : 0} />
             </StatCard>
           </div>
         )}
@@ -250,7 +266,9 @@ export default function App() {
               {last30.currency ? formatMoney(last30.revenue, last30.currency) : "No sales yet"}
               <TrendPill change={trendFrom(last30.revenueChange)} context={`revenue compared with the ${last30.days} days before`} />
             </p>
-            <p className="mt-1.5 text-sm font-medium text-white/45">Across your shops. The breakdown is under the chart.</p>
+            <p className="mt-1.5 text-sm font-medium text-white/45">
+              {last30.currency ? "Across your shops. The breakdown is under the chart." : "Sales from all your shops show up here."}
+            </p>
 
             <div className="mt-6">
               <SalesChart series={last30.series} currency={last30.currency || "PLN"} />
@@ -273,7 +291,8 @@ export default function App() {
             className="lg:col-span-3"
             title={
               <>
-                Your shops <span className="ml-1 font-mono text-sm font-normal text-white/35">{maxShops == null ? stats.shops ?? 0 : `${stats.shops ?? 0}/${maxShops}`}</span>
+                Your shops{" "}
+                {statsReady && <span className="ml-1 font-mono text-sm font-normal text-white/35">{maxShops == null ? stats.shops ?? 0 : `${stats.shops ?? 0}/${maxShops}`}</span>}
               </>
             }
           >
@@ -284,7 +303,10 @@ export default function App() {
                   <RowSkeleton />
                 </>
               )}
-              {!loadingShops && shops.length === 0 && (
+              {!loadingShops && shopsFailed && (
+                <ErrorState title="Your shops could not be loaded" text="Check your connection and try again." onRetry={loadShops} />
+              )}
+              {!loadingShops && !shopsFailed && shops.length === 0 && (
                 <EmptyState
                   title="You have no shops yet"
                   action={
@@ -340,18 +362,24 @@ export default function App() {
                   <RowSkeleton />
                 </>
               )}
-              {!loadingOrders && orders.length === 0 && <EmptyState title="No orders yet" />}
-              {orders.map((order) => (
+              {!loadingOrders && ordersFailed && (
+                <ErrorState title="Orders could not be loaded" text="Check your connection and try again." onRetry={loadOrders} />
+              )}
+              {!loadingOrders && !ordersFailed && orders.length === 0 && <EmptyState title="No orders yet" />}
+              {!loadingOrders && !ordersFailed && orders.map((order) => (
                 <Link
                   key={order.id}
                   href={`/app/shop/${order.shop_id}/orders/${order.id}`}
                   className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
                 >
-                  <span className="flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
-                    <FontAwesomeIcon icon={faClock} aria-hidden="true" />
-                    <span className="truncate">{formatUnixTimestamp(order.date)}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-white">{order.product || "Order"}</span>
+                    <span className="mt-0.5 flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
+                      <FontAwesomeIcon icon={faClock} className="shrink-0 text-[10px]" aria-hidden="true" />
+                      <span className="truncate">{formatUnixTimestamp(order.date)}</span>
+                    </span>
                   </span>
-                  <span className="shrink-0 font-bold tabular-nums text-white">{formatMoney(order.price, order.currency)}</span>
+                  <span className={`shrink-0 font-bold tabular-nums ${order.refunded ? "text-white/40 line-through" : "text-white"}`}>{formatMoney(order.price, order.currency)}</span>
                 </Link>
               ))}
             </div>
