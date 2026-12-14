@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faDollarSign, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn } from "@fortawesome/free-solid-svg-icons";
+import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faClock, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn } from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@/components/Dialog";
 import { ShopHomeSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
@@ -47,6 +47,8 @@ export default function ShopPage() {
     const loading = loadedId !== id;
     const [onboardingCompleted, setOnboardingCompleted] = useState(false);
     const [notFound, setNotFound] = useState(false);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [savingLogo, setSavingLogo] = useState(false);
 
     const [logoError, setLogoError] = useState(false);
     const [shopLogo, setShopLogo] = useState("");
@@ -61,14 +63,17 @@ export default function ShopPage() {
     const fetchShop = useCallback((signal) => {
         if (!id || !session?.user?.email) return;
 
-        fetch(`/api/shops/${id}`, { signal })
-            .then(res => res.json())
-            .then(data => {
+        fetch(`/api/shops/${id}`, { signal, cache: "no-store" })
+            .then(async (res) => {
+                const data = await res.json().catch(() => null);
                 if (signal?.aborted) return;
-                if (data.error || !data.shop) {
+                if (res.status === 404) {
                     setNotFound(true);
+                } else if (!res.ok || !data || data.error || !data.shop) {
+                    throw new Error("shop");
                 } else {
                     setNotFound(false);
+                    setLoadFailed(false);
                     setShop(data.shop);
                     setOnboardingCompleted(data.shop.onboarding_completed);
                     setShopLogo(data.shop.logo || "");
@@ -78,7 +83,7 @@ export default function ShopPage() {
             })
             .catch(() => {
                 if (signal?.aborted) return;
-                setNotFound(true);
+                setLoadFailed(true);
                 setLoadedId(id);
             });
     }, [id, session?.user?.email]);
@@ -128,21 +133,32 @@ export default function ShopPage() {
         }
     }, [loading, notFound, router]);
 
-    const submitLogoUpdate = () => {
-        fetch(`/api/shops/${shop.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ logo: shopLogo }),
-        })
-            .then(res => res.json())
-            .then(() => {
+    const retryShop = () => {
+        setLoadFailed(false);
+        setLoadedId(null);
+        fetchShop();
+    };
+
+    const submitLogoUpdate = async () => {
+        if (savingLogo) return;
+        setSavingLogo(true);
+        try {
+            const res = await fetch(`/api/shops/${shop.id}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ logo: shopLogo }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || data.error) {
+                toast("Could not update the logo", data?.message || "Please try again.", { type: "error" });
+            } else {
                 setLogoPopupShown(false);
                 fetchShop();
-            })
-            .catch(() => {
-                setLogoPopupShown(false);
-                window.location.reload();
-            });
+            }
+        } catch {
+            toast("Could not update the logo", "Please try again.", { type: "error" });
+        }
+        setSavingLogo(false);
     };
 
     if (status !== "authenticated" || !session?.user?.email) return <RedirectingNotice status={status} />;
@@ -151,7 +167,7 @@ export default function ShopPage() {
 
     const earnings = shop
         ? [
-              { label: "LAST 24 HOURS", icon: faDollarSign, amount: shop.earned_today },
+              { label: "LAST 24 HOURS", icon: faClock, amount: shop.earned_today },
               { label: "LAST 7 DAYS", icon: faCalendarDays, amount: shop.earned_7d },
               { label: "LAST 30 DAYS", icon: faCalendarDays, amount: shop.earned_30d },
           ]
@@ -175,14 +191,20 @@ export default function ShopPage() {
                     <button type="button" onClick={() => setLogoPopupShown(false)} className={secondaryButton}>
                         Cancel
                     </button>
-                    <button type="button" onClick={submitLogoUpdate} className={`${primaryButton} qs-press`}>
-                        Update
+                    <button type="button" onClick={submitLogoUpdate} disabled={savingLogo} className={`${primaryButton} qs-press`}>
+                        {savingLogo && <span className="loader-sm" aria-hidden="true" />}
+                        {savingLogo ? "Updating..." : "Update"}
                     </button>
                 </div>
             </Dialog>
 
             <main className={pageClass}>
                 {loading && <ShopHomeSkeleton />}
+                {!loading && loadFailed && !shop && (
+                    <div className="mx-auto w-full max-w-5xl">
+                        <ErrorState title="This shop could not be loaded" text="Check your connection and try again." onRetry={retryShop} />
+                    </div>
+                )}
                 {!loading && shop && (
                     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
                         <section className="qs-rise rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
@@ -312,15 +334,11 @@ export default function ShopPage() {
                                                         <TrendPill change={summary.revenueChange} context={`revenue compared with the ${sales.days} days before`} />
                                                     </p>
                                                     <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
-                                                        <span>
+                                                        <span className="inline-flex items-center gap-1.5">
                                                             {summary.orders} paid order{summary.orders === 1 ? "" : "s"}
+                                                            <TrendPill change={summary.ordersChange} context={`orders compared with the ${sales.days} days before`} />
                                                         </span>
-                                                        {summary.ordersChange && (
-                                                            <span className="inline-flex items-center gap-1.5">
-                                                                orders <TrendPill change={summary.ordersChange} context={`orders compared with the ${sales.days} days before`} />
-                                                            </span>
-                                                        )}
-                                                        {summary.revenueChange ? (
+                                                        {summary.revenueChange || summary.ordersChange ? (
                                                             <span className="text-white/25">vs the {sales.days} days before</span>
                                                         ) : sales.previousRevenue === null ? (
                                                             <span className="text-white/25">No earlier period inside your {sales.maxDays} day history</span>
