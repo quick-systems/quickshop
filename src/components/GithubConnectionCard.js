@@ -6,7 +6,7 @@ import { faGithub } from "@fortawesome/free-brands-svg-icons";
 import { faCircleCheck, faCircleExclamation, faLink, faRotate } from "@fortawesome/free-solid-svg-icons";
 
 import { useToast } from "@/components/ToastContext";
-import { dangerButton, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { dangerButton, labelClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { GITHUB_RESULTS } from "@/lib/submission-status";
 
 const since = (value) => {
@@ -80,11 +80,12 @@ export default function GithubConnectionCard({ returnTo = "/app/account" }) {
     <section aria-labelledby="qs-github-title" className={`flex flex-col ${panelClass} p-5 sm:p-8`}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 id="qs-github-title" className="flex items-center gap-2 text-lg font-bold text-white">
+          <p className={labelClass}>THEMES</p>
+          <h2 id="qs-github-title" className="mt-3 flex items-center gap-2 text-lg font-bold text-white">
             <FontAwesomeIcon icon={faGithub} className="text-base" />
             GitHub
           </h2>
-          <p className="mt-1.5 max-w-xl text-sm font-medium text-white/45">
+          <p className="mt-1.5 max-w-2xl text-sm font-medium text-white/45">
             Connect GitHub to submit your themes for review. quickshop asks only for the public_repo permission, uses it to fork the themes repository and open a pull request, and never merges anything.
           </p>
         </div>
