@@ -25,7 +25,7 @@ const SHOP_LINKS = [
   { key: "homepage", suffix: "", icon: faHome, label: "Homepage" },
   { key: "orders", suffix: "/orders", icon: faBagShopping, label: "Orders" },
   { key: "products", suffix: "/products", icon: faBox, label: "Products" },
-  { key: "categories", suffix: "/categories", icon: faLayerGroup, label: "Modes" },
+  { key: "categories", suffix: "/categories", icon: faLayerGroup, label: "Server modes" },
   { key: "setup", suffix: "/setup", icon: faGear, label: "Settings" },
   { key: "vouchers", suffix: "/vouchers", icon: faTicket, label: "Vouchers" },
   { key: "codes", suffix: "/codes", icon: faTag, label: "Promo codes" },
@@ -163,13 +163,13 @@ export default function HeaderWrapper() {
           >
             {session ? (
               <>
-                <Image
-                  className="rounded-full"
-                  src={session.user?.image}
-                  width={24}
-                  height={24}
-                  alt=""
-                />
+                {session.user?.image ? (
+                  <Image className="rounded-full" src={session.user.image} width={24} height={24} alt="" />
+                ) : (
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white/70" aria-hidden="true">
+                    {(session.user?.name || "?").trim().charAt(0).toUpperCase()}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1 truncate text-left">{session.user?.name}</span>
                 <FontAwesomeIcon
                   icon={faChevronDown}
