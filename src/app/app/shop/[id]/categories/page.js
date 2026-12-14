@@ -11,7 +11,7 @@ import { RowSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash, faLayerGroup, faPen, faNetworkWired, faPlus } from "@fortawesome/free-solid-svg-icons";
-import { EmptyState, PageHeader, RedirectingNotice, fieldLabel, iconButton, iconDangerButton, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
+import { EmptyState, ErrorState, PageHeader, RedirectingNotice, fieldLabel, iconButton, iconDangerButton, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
 
 export default function Categories() {
   const { data: session, status } = useSession();
@@ -21,6 +21,8 @@ export default function Categories() {
 
   const [categories, setCategories] = useState([]);
   const [loadedId, setLoadedId] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const loading = loadedId !== id;
 
   const [name, setName] = useState("");
@@ -43,15 +45,27 @@ export default function Categories() {
   useEffect(() => {
     if (status !== "authenticated" || !session?.user?.email) return;
     let active = true;
-    fetch(`/api/shops/${id}/categories`)
+    fetch(`/api/shops/${id}/categories`, { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
-        if (active) setCategories(!d.error && Array.isArray(d.categories) ? d.categories : []);
+        if (!active) return;
+        if (d.error || !Array.isArray(d.categories)) throw new Error("categories");
+        setCategories(d.categories);
+        setLoadFailed(false);
       })
-      .catch(() => { if (active) setCategories([]); })
+      .catch(() => {
+        if (!active) return;
+        setCategories([]);
+        setLoadFailed(true);
+      })
       .finally(() => { if (active) setLoadedId(id); });
     return () => { active = false; };
-  }, [status, session?.user?.email, id]);
+  }, [status, session?.user?.email, id, loadAttempt]);
+
+  const retryLoad = () => {
+    setLoadedId(null);
+    setLoadAttempt((value) => value + 1);
+  };
 
   const create = async (e) => {
     e.preventDefault();
@@ -207,6 +221,8 @@ export default function Categories() {
         <div className="mt-6 grid gap-2">
           {loading ? (
             <><RowSkeleton /><RowSkeleton /></>
+          ) : loadFailed ? (
+            <ErrorState title="Modes could not be loaded" text="Check your connection and try again." onRetry={retryLoad} />
           ) : categories.length === 0 ? (
             <EmptyState icon={faLayerGroup} title="No modes yet" text="One shop with one server? You can skip this. Products then show in one list." />
           ) : (
