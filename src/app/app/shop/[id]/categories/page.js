@@ -157,7 +157,7 @@ export default function Categories() {
           title="Modes and servers"
           description={
             <>
-              Running BungeeCord/Waterfall with SkyBlock, BedWars and more? Add a mode per gamemode, give each its logo and the
+              Running a BungeeCord, Waterfall or Velocity network with SkyBlock, BedWars and more? Add a mode per gamemode, give each its logo and the
               <b className="text-white/70"> internal network address</b> of that backend server. Orders route to the matching
               server automatically, and shoppers pick a mode on your store page. Changing a mode&apos;s address later moves
               its waiting orders to the new address.

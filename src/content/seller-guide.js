@@ -53,7 +53,7 @@ export const SELLER_GUIDE_DOCS = [
     title: "Payment methods",
     summary: "Which ways to pay your buyers see, and how to add more.",
     blocks: [
-      { type: "p", text: "Checkout runs on your own Stripe account, and Stripe picks the payment methods to show each buyer: the ones switched on in your account that fit the buyer's country, your shop's currency and the amount. Cards, Apple Pay and Google Pay work almost everywhere. Local methods such as BLIK, Przelewy24, iDEAL and Bancontact appear when they fit." },
+      { type: "p", text: "Checkout runs on your own Stripe account, and Stripe picks the payment methods to show each buyer: the ones switched on in your account that fit the buyer's country, your shop's currency and the amount. Cards, Apple Pay and Google Pay work almost everywhere. Local methods such as BLIK, Przelewy24, iDEAL, Bancontact and EPS appear when they fit." },
       { type: "p", text: "The Wallet page lists the methods active on your account and the ones switched on but still waiting for Stripe. Turn on more in Stripe opens your Stripe Dashboard at Settings, Payment methods. Some methods need extra details from you before Stripe activates them." },
       {
         type: "table",
@@ -64,6 +64,7 @@ export const SELLER_GUIDE_DOCS = [
           ["Przelewy24", "PLN or EUR", "Online bank payments in Poland."],
           ["iDEAL", "EUR", "Online bank payments in the Netherlands."],
           ["Bancontact", "EUR", "Cards and app payments in Belgium."],
+          ["EPS", "EUR", "Online bank payments in Austria."],
           ["SEPA Direct Debit and other bank debits", "Depends on the method", "The payment takes days to clear. The order is recorded and delivered only once it has. Checkout hides these methods when a promo code with a usage limit is used."],
         ],
       },
@@ -76,7 +77,7 @@ export const SELLER_GUIDE_DOCS = [
         ],
       },
       { type: "heading", text: "Refunds" },
-      { type: "p", text: "A refund goes back to the method the buyer paid with. For methods other than cards, Stripe needs enough available balance on your account, otherwise the refund fails instead of waiting. BLIK, Przelewy24, iDEAL and Bancontact confirm the payment right away, so delivery is as quick as with a card." },
+      { type: "p", text: "A refund goes back to the method the buyer paid with. For methods other than cards, Stripe needs enough available balance on your account, otherwise the refund fails instead of waiting. BLIK, Przelewy24, iDEAL, Bancontact and EPS confirm the payment right away, so delivery is as quick as with a card." },
     ],
   },
   {

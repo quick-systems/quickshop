@@ -33,7 +33,7 @@ export const metadata = {
     template: "%s - quickshop",
   },
   description:
-    "Create a free item shop for your Minecraft server in minutes. Sell ranks, keys and items in any currency, get paid straight to your own Stripe account, and have purchases delivered automatically.",
+    "Create a free item shop for your Minecraft server in minutes. Sell ranks, keys and items in 13 currencies, get paid straight to your own Stripe account, and have purchases delivered automatically.",
   keywords: [
     "quickshop",
     "game server shop",
@@ -56,7 +56,7 @@ export const metadata = {
     url: SITE_URL,
     title: "quickshop - free item shop for your Minecraft server",
     description:
-      "Sell ranks, keys and items on your Minecraft server in any currency. Free to open, paid straight to your own Stripe account, delivered automatically.",
+      "Sell ranks, keys and items on your Minecraft server in 13 currencies. Free to open, paid straight to your own Stripe account, delivered automatically.",
     images: [{ url: "/logo.png", width: 512, height: 512, alt: "quickshop" }],
   },
   twitter: {
