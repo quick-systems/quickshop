@@ -9,7 +9,7 @@ import { faArrowRight, faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fo
 import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
-import { Badge, EmptyState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton, textLink } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton, textLink } from "@/components/dash/ui";
 
 function Row({ label, children, mono }) {
     return (
@@ -27,6 +27,8 @@ export default function OrderDetailPage() {
     const { toast } = useToast();
     const [order, setOrder] = useState(null);
     const [loadedId, setLoadedId] = useState(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const loading = loadedId !== orderId;
     const [refunding, setRefunding] = useState(false);
     const [marking, setMarking] = useState(false);
@@ -98,17 +100,30 @@ export default function OrderDetailPage() {
 
         if (status === "authenticated" && session?.user?.email && orderId) {
             let active = true;
-            fetch(`/api/orders/${orderId}`)
-                .then(res => res.json())
-                .then(data => {
+            fetch(`/api/orders/${orderId}`, { cache: "no-store" })
+                .then(async (res) => {
+                    const data = await res.json().catch(() => null);
                     if (!active) return;
-                    setOrder(!data.error && data.order ? data.order : null);
+                    const missing = res.status === 404 || res.status === 403;
+                    if (!missing && (!res.ok || !data || data.error)) throw new Error("order");
+                    setFailed(false);
+                    setOrder(!missing && data.order ? data.order : null);
                     setLoadedId(orderId);
                 })
-                .catch(() => { if (active) { setOrder(null); setLoadedId(orderId); } });
+                .catch(() => {
+                    if (!active) return;
+                    setOrder(null);
+                    setFailed(true);
+                    setLoadedId(orderId);
+                });
             return () => { active = false; };
         }
-    }, [status, session?.user?.email, orderId]);
+    }, [status, session?.user?.email, orderId, attempt]);
+
+    const retry = () => {
+        setLoadedId(null);
+        setAttempt((value) => value + 1);
+    };
 
     const formatUnixTimestamp = (timestamp) => {
         const date = new Date(Number(timestamp) * 1000);
@@ -117,6 +132,17 @@ export default function OrderDetailPage() {
     };
 
     if (status !== "authenticated" || loading) return <RedirectingNotice status={status === "unauthenticated" ? status : "loading"} />;
+
+    if (!order && failed) {
+        return (
+            <main className={pageClass}>
+                <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+                    <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title="Order" />
+                    <ErrorState title="The order could not be loaded" text="Check your connection and try again." onRetry={retry} />
+                </div>
+            </main>
+        );
+    }
 
     if (!order) {
         return (
