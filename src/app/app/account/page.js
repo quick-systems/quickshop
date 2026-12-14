@@ -16,7 +16,8 @@ import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, da
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
 import { createdCredential, keyScope, maskSecret, maskedKey } from "@/lib/credential-view";
 import { copyText } from "@/lib/clipboard";
-import { feePercentForUser, formatPercent, grantNotice, isPaidPlan, planFromKey, planLabel, planName } from "@/lib/plans";
+import GrantNotice from "@/components/dash/GrantNotice";
+import { feePercentForUser, formatPercent, formatPlanDate, isPaidPlan, planFromKey, planLabel, planName, redundantSubscription } from "@/lib/plans";
 
 const DOT = {
     connected: "bg-emerald-400",
@@ -80,7 +81,7 @@ export default function Account() {
     const [freshId, setFreshId] = useState(null);
     const [adding, setAdding] = useState(false);
     const [requesting, setRequesting] = useState(false);
-    const [planNotice, setPlanNotice] = useState(null);
+    const [cancelAt, setCancelAt] = useState(undefined);
     const [confirm, setConfirm] = useState(null);
     const [confirmBusy, setConfirmBusy] = useState(false);
 
@@ -99,6 +100,7 @@ export default function Account() {
                     plan,
                     subscribed: data.subscription_plan ?? plan,
                     grant: data.grant ?? null,
+                    granted: typeof data.granted === "boolean" ? data.granted : plan !== (data.subscription_plan ?? plan),
                     feePercent: data.fee_percent != null && Number.isFinite(Number(data.fee_percent)) ? Number(data.fee_percent) : feePercentForUser(plan),
                     userId: data.user_id,
                     shops: data.stats?.shops ?? 0,
@@ -124,12 +126,10 @@ export default function Account() {
         const timer = setTimeout(() => {
             loadProfile();
             loadCredentials();
-            fetch("/api/subscription/status")
+            fetch("/api/subscription/status", { cache: "no-store" })
                 .then((res) => res.json())
-                .then((data) => {
-                    if (!data.error && data.cancelAt) setPlanNotice(new Date(data.cancelAt).toLocaleDateString());
-                })
-                .catch(() => {});
+                .then((data) => setCancelAt(!data.error && data.cancelAt ? data.cancelAt : null))
+                .catch(() => setCancelAt(null));
         }, 0);
         return () => clearTimeout(timer);
     }, [status, session?.user?.email, loadProfile, loadCredentials]);
@@ -138,11 +138,14 @@ export default function Account() {
         const url = new URL(window.location.href);
         const checkout = planFromKey(url.searchParams.get("checkout"));
         const switched = planFromKey(url.searchParams.get("switched"));
-        if (!checkout && !switched) return;
+        const canceled = url.searchParams.get("canceled") === "1";
+        if (!checkout && !switched && !canceled) return;
         if (checkout) toast("Checkout complete", `Your ${planName(checkout)} plan will activate after payment is confirmed.`, { type: "success" });
-        else toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
+        else if (switched) toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
+        else toast("Subscription canceled", "It ends with the period you already paid for and is not billed again.", { type: "success" });
         url.searchParams.delete("checkout");
         url.searchParams.delete("switched");
+        url.searchParams.delete("canceled");
         window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }, [toast]);
 
@@ -217,8 +220,8 @@ export default function Account() {
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
     const isPro = profile ? isPaidPlan(profile.plan) : false;
-    const planView = profile ? { ...profile, granted: profile.plan !== profile.subscribed } : null;
-    const grantLine = planView ? grantNotice(planView) : null;
+    const planView = profile ? { plan: profile.plan, subscribed: profile.subscribed, grant: profile.grant, granted: profile.granted } : null;
+    const endingNotice = planView && cancelAt && isPaidPlan(planView.subscribed) && !redundantSubscription(planView);
     const feeText = profile?.feePercent == null ? null : profile.feePercent === 0 ? "No platform fee" : `${formatPercent(profile.feePercent)} per sale`;
     const connection = pluginConnection(credentials);
 
@@ -268,10 +271,10 @@ export default function Account() {
                         ) : (
                             <Skeleton className="mt-3 h-6 w-32" />
                         )}
-                        {grantLine && <p className="qs-fade mt-4 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>}
-                        {planNotice && (
+                        <GrantNotice status={planView} cancelAt={cancelAt} className="mt-4" />
+                        {endingNotice && (
                             <p className="qs-fade mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
-                                Your {profile ? planName(profile.subscribed) : "paid"} {planView?.granted ? "subscription" : "plan"} is set to cancel. It stays active until {planNotice}.
+                                Your {planName(planView.subscribed)} {planView.granted ? "subscription" : "plan"} is set to cancel. It stays active until {formatPlanDate(cancelAt)}.
                             </p>
                         )}
                     </Panel>

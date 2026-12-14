@@ -38,12 +38,13 @@ export async function GET() {
       .catch(() => []),
   ]);
 
-  const { plan, subscribed, grant } = planStatus(user);
+  const { plan, subscribed, grant, granted } = planStatus(user);
   return ok({
     account_type: isPaidPlan(plan) ? "premium" : "basic",
     plan,
     subscription_plan: subscribed,
     grant: grantJson(grant),
+    granted,
     shop_limit: shopLimitFor(user),
     analytics_days: analyticsDaysFor(user),
     fee_percent: feePercentForUser(user),

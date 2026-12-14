@@ -139,11 +139,13 @@ test('every client call to a legally gated route goes through legalFetch', async
     const callers = gated.filter(({ route }) => route.test(source));
     if (callers.length === 0) continue;
     for (const { name } of callers) found.add(name);
-    assert.match(source, /import \{ legalFetch \} from "@\/lib\/legal-client";/, file);
+    assert.match(source, /import \{ legalFetch \} from "@\/lib\/legal-client";|import \{[^}]*\buseStripeRedirect\b[^}]*\} from "@\/lib\/stripe-redirect";/, file);
     const plain = source.replace(/legalFetch\(/g, 'LEGAL(');
     assert.doesNotMatch(plain, /(?<![A-Za-z])fetch\(\s*(endpoint|["`]\/api\/(shops|subscription\/checkout|stripe\/connect)["`]\s*,\s*\{\s*method:\s*"POST")/, file);
   }
   assert.deepEqual([...found].sort(), ['/api/stripe/connect', '/api/subscription/checkout', 'POST /api/shops']);
+
+  assert.match(await readFile(`${root}/lib/stripe-redirect.js`, 'utf8'), /legal = legalFetch/);
 
   const install = await readFile(`${root}/app/app/themes/[id]/install/page.js`, 'utf8');
   assert.doesNotMatch(install, /method:\s*"POST"/);

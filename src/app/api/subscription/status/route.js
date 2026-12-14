@@ -7,7 +7,7 @@ export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
 
-  const { plan, subscribed, grant } = planStatus(user);
+  const { plan, subscribed, grant, granted } = planStatus(user);
   let cancelAt = null;
   let currency = null;
   if (isPaidPlan(subscribed) && user.stripeSubscriptionId && isStripeConfigured()) {
@@ -18,5 +18,5 @@ export async function GET() {
     } catch {}
   }
 
-  return ok({ plan, pro: isPaidPlan(plan), subscription_plan: subscribed, grant: grantJson(grant), cancelAt, currency });
+  return ok({ plan, pro: isPaidPlan(plan), subscription_plan: subscribed, grant: grantJson(grant), granted, cancelAt, currency });
 }

@@ -7,6 +7,7 @@ import { legalLanguage } from "@/lib/locales";
 import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
 import { storefrontMessage, storefrontStrings } from "@/lib/storefront-i18n";
 import { canAddMore } from "@/lib/storefront-products";
+import { resetOnPageShow } from "@/lib/stripe-redirect";
 
 export default function StorefrontProducts({
   shopId,
@@ -46,6 +47,7 @@ export default function StorefrontProducts({
   const closeTimer = useRef(null);
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
+  useEffect(() => resetOnPageShow(() => setBusy(false)), []);
 
   const close = (name, setter) => {
     clearTimeout(closeTimer.current);

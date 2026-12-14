@@ -658,11 +658,22 @@ test('subscription events never touch a granted plan, and the grant still applie
   assert.ok(writes.every((keys) => !keys.some((key) => key.startsWith('granted'))), JSON.stringify(writes));
 });
 
-test('a seller on a granted plan can still start a subscription', async () => {
-  const world = memoryWorld(userRow({ grantedPlan: 'NETWORK', grantedPlanUntil: null, grantedPlanNote: 'owner' }));
-  const { stripe, log } = fakeStripe();
-  const route = await checkoutRoute(world.prisma, stripe);
+test('a seller on a granted plan can subscribe to keep it after the grant, but never pays for what a grant with no end date gives', async () => {
+  const until = new Date(Date.now() + 30 * 86_400_000);
+  const timed = memoryWorld(userRow({ grantedPlan: 'NETWORK', grantedPlanUntil: until, grantedPlanNote: 'trial' }));
+  const first = fakeStripe();
+  const route = await checkoutRoute(timed.prisma, first.stripe);
   const response = await route.POST(jsonRequest('https://quickshop.test/api/subscription/checkout', { body: { plan: 'network' } }));
   assert.equal(response.status, 200);
-  assert.equal(calls(log, 'checkout.sessions.create').length, 1);
+  assert.equal(calls(first.log, 'checkout.sessions.create').length, 1);
+
+  const forever = memoryWorld(userRow({ grantedPlan: 'PRO', grantedPlanUntil: null, grantedPlanNote: 'owner' }));
+  const second = fakeStripe();
+  const foreverRoute = await checkoutRoute(forever.prisma, second.stripe);
+  const covered = await foreverRoute.POST(jsonRequest('https://quickshop.test/api/subscription/checkout', { body: { plan: 'pro' } }));
+  assert.equal(covered.status, 409);
+  assert.match((await covered.json()).message, /Pro is already included in your grant/);
+  assert.equal(calls(second.log, 'checkout.sessions.create').length, 0);
+  const above = await foreverRoute.POST(jsonRequest('https://quickshop.test/api/subscription/checkout', { body: { plan: 'network' } }));
+  assert.equal(above.status, 200);
 });

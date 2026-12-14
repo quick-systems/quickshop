@@ -7,6 +7,7 @@ import { useToast } from "@/components/ToastContext";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, Panel, iconButton, labelClass, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
+import { currentPath, stripeFailure, useStripeRedirect } from "@/lib/stripe-redirect";
 
 const TONE = { paid: "success", open: "warning", void: "muted", uncollectible: "danger" };
 
@@ -57,7 +58,7 @@ export default function BillingPanel({ index = 1 }) {
     const { toast } = useToast();
     const [data, setData] = useState(null);
     const [failed, setFailed] = useState(false);
-    const [opening, setOpening] = useState(false);
+    const { busy, open } = useStripeRedirect((result) => toast("Could not open billing", stripeFailure(result), { type: "error" }));
 
     const load = useCallback(() => {
         setFailed(false);
@@ -75,26 +76,7 @@ export default function BillingPanel({ index = 1 }) {
         return () => clearTimeout(timer);
     }, [load]);
 
-    const openDetails = async () => {
-        if (opening) return;
-        setOpening(true);
-        try {
-            const res = await fetch("/api/subscription/portal", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ return_to: `${window.location.pathname}${window.location.search}` }),
-            });
-            const body = await res.json();
-            if (body.url) {
-                window.location.assign(body.url);
-                return;
-            }
-            toast("Could not open billing", body.message || "Please try again.", { type: "error" });
-        } catch {
-            toast("Could not open billing", "Please try again.", { type: "error" });
-        }
-        setOpening(false);
-    };
+    const openDetails = () => open("portal", "/api/subscription/portal", { return_to: currentPath() });
 
     const all = data?.invoices ?? [];
     const invoices = all.filter((invoice) => invoice.kind !== "platform_fees");
@@ -123,9 +105,9 @@ export default function BillingPanel({ index = 1 }) {
             style={{ "--i": index }}
             actions={
                 data?.customer && (
-                    <button type="button" onClick={openDetails} disabled={opening} className={secondaryButton}>
-                        {opening ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPen} className="text-xs" aria-hidden="true" />}
-                        {opening ? "Opening..." : "Billing details"}
+                    <button type="button" onClick={openDetails} disabled={Boolean(busy)} className={secondaryButton}>
+                        {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPen} className="text-xs" aria-hidden="true" />}
+                        {busy ? "Opening..." : "Billing details"}
                     </button>
                 )
             }

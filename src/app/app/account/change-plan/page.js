@@ -2,18 +2,25 @@
 
 import { useSession, signIn } from "next-auth/react";
 import { useCallback, useEffect, useState } from "react";
-import { legalFetch } from "@/lib/legal-client";
 import { useToast } from "@/components/ToastContext";
+import GrantNotice from "@/components/dash/GrantNotice";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, ErrorState, PageHeader, RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySwitch";
 import { planCards } from "@/lib/plan-view";
-import { formatPercent, formatPlanDate, grantCovers, grantNotice, isPaidPlan, planCatalog, planCurrency, planFromKey, planName } from "@/lib/plans";
+import { formatPercent, formatPlanDate, grantCovers, isPaidPlan, planCatalog, planCurrency, planFromKey, planName, planOffer, redundantSubscription } from "@/lib/plans";
+import { currentPath, stripeFailure, useStripeRedirect } from "@/lib/stripe-redirect";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faXmark, faGem } from "@fortawesome/free-solid-svg-icons";
 
 const CATALOG = planCatalog();
+
+const FAIL_TITLE = {
+    "/api/subscription/checkout": "Could not start checkout",
+    "/api/subscription/change": "Could not switch plans",
+    "/api/subscription/cancel": "Could not open the cancellation",
+};
 
 function PlanSkeleton() {
     return (
@@ -57,7 +64,7 @@ function confirmCopy(action, plan, current, grant) {
     }
     return {
         title: "Switch to Free?",
-        label: "Open billing",
+        label: "Continue on Stripe",
         body: (
             <>
                 You cancel the subscription on the Stripe billing page. {planName(current)} stays active until the end of the period you already paid for.{" "}
@@ -75,10 +82,14 @@ export default function ChangePlan() {
     const [plan, setPlan] = useState(null);
     const [subscribed, setSubscribed] = useState(null);
     const [grant, setGrant] = useState(null);
-    const [billing, setBilling] = useState(null);
+    const [granted, setGranted] = useState(false);
+    const [billing, setBilling] = useState(undefined);
     const [failed, setFailed] = useState(false);
-    const [busy, setBusy] = useState(false);
     const [confirm, setConfirm] = useState(null);
+    const { busy, open } = useStripeRedirect((result, endpoint) => {
+        toast(FAIL_TITLE[endpoint] ?? "Could not open Stripe", stripeFailure(result), { type: "error" });
+        setConfirm(null);
+    });
     const [chosenCurrency, setCurrency] = usePlanCurrency();
 
     useEffect(() => {
@@ -89,10 +100,8 @@ export default function ChangePlan() {
         setFailed(false);
         fetch("/api/subscription/status", { cache: "no-store" })
             .then((res) => res.json())
-            .then((data) => {
-                if (!data.error) setBilling({ currency: planCurrency(data.currency), cancelAt: data.cancelAt ?? null });
-            })
-            .catch(() => {});
+            .then((data) => setBilling(data.error ? null : { currency: planCurrency(data.currency), cancelAt: data.cancelAt ?? null }))
+            .catch(() => setBilling(null));
         return fetch("/api/account/stats", { cache: "no-store" })
             .then((res) => res.json())
             .then((data) => {
@@ -101,6 +110,7 @@ export default function ChangePlan() {
                 setPlan(current);
                 setSubscribed(data.subscription_plan ?? current);
                 setGrant(data.grant ?? null);
+                setGranted(typeof data.granted === "boolean" ? data.granted : current !== (data.subscription_plan ?? current));
             })
             .catch(() => setFailed(true));
     }, []);
@@ -115,40 +125,21 @@ export default function ChangePlan() {
         const url = new URL(window.location.href);
         const checkout = planFromKey(url.searchParams.get("checkout"));
         const switched = planFromKey(url.searchParams.get("switched"));
-        if (!checkout && !switched) return;
+        const canceled = url.searchParams.get("canceled") === "1";
+        if (!checkout && !switched && !canceled) return;
         if (checkout) toast("Checkout complete", `Your ${planName(checkout)} plan will activate after payment is confirmed.`, { type: "success" });
-        else toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
+        else if (switched) toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
+        else toast("Subscription canceled", "It ends with the period you already paid for and is not billed again.", { type: "success" });
         url.searchParams.delete("checkout");
         url.searchParams.delete("switched");
+        url.searchParams.delete("canceled");
         window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
     }, [toast]);
 
-    const goStripe = async (endpoint, body, failTitle) => {
-        if (busy) return;
-        setBusy(true);
-        try {
-            const returnTo = `${window.location.pathname}${window.location.search}`;
-            const res = await legalFetch(endpoint, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...body, return_to: returnTo }),
-            });
-            const data = await res.json();
-            if (data.url) {
-                window.location.assign(data.url);
-                return;
-            }
-            toast(failTitle, data.message || "Please try again.", { type: "error" });
-        } catch {
-            toast(failTitle, "Please try again.", { type: "error" });
-        }
-        setBusy(false);
-        setConfirm(null);
-    };
+    const goStripe = (endpoint, body) => open(endpoint, endpoint, { ...body, return_to: currentPath() });
 
     const paid = subscribed ? isPaidPlan(subscribed) : false;
-    const granted = Boolean(grant) && plan !== subscribed;
-    const grantLine = plan ? grantNotice({ subscribed, grant, granted }) : null;
+    const planView = plan ? { plan, subscribed, grant, granted } : null;
     const lockedCurrency = paid ? billing?.currency ?? null : null;
     const currency = lockedCurrency ?? chosenCurrency;
     const cards = planCards(currency, CATALOG);
@@ -156,15 +147,12 @@ export default function ChangePlan() {
 
     const runConfirm = () => {
         if (!confirm || !target) return;
-        if (confirm.action === "checkout") goStripe("/api/subscription/checkout", { plan: target.key, currency }, "Could not start checkout");
-        else if (confirm.action === "change") goStripe("/api/subscription/change", { plan: target.key }, "Could not switch plans");
-        else goStripe("/api/subscription/portal", {}, "Could not open billing");
+        if (confirm.action === "checkout") goStripe("/api/subscription/checkout", { plan: target.key, currency });
+        else if (confirm.action === "change") goStripe("/api/subscription/change", { plan: target.key });
+        else goStripe("/api/subscription/cancel", {});
     };
 
-    const choose = (card) => {
-        if (card.id === "BASIC") setConfirm({ action: "cancel", plan: card.id });
-        else setConfirm({ action: paid ? "change" : "checkout", plan: card.id });
-    };
+    const choose = (card, action) => setConfirm({ action, plan: card.id });
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
@@ -188,11 +176,11 @@ export default function ChangePlan() {
                     }
                 />
 
-                {grantLine && <p className="qs-fade mt-6 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white/70">{grantLine}</p>}
+                <GrantNotice status={planView} cancelAt={billing === undefined ? undefined : billing?.cancelAt ?? null} className="mt-6" />
 
-                {billing?.cancelAt && paid && (
+                {billing?.cancelAt && paid && !redundantSubscription(planView) && (
                     <p className="qs-fade mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
-                        Your {planName(subscribed)} {granted ? "subscription" : "plan"} is set to cancel. It stays active until {new Date(billing.cancelAt).toLocaleDateString()}.
+                        Your {planName(subscribed)} {granted ? "subscription" : "plan"} is set to cancel. It stays active until {formatPlanDate(billing.cancelAt)}.
                     </p>
                 )}
 
@@ -205,23 +193,37 @@ export default function ChangePlan() {
                         {!plan
                             ? [0, 1, 2].map((index) => <PlanSkeleton key={index} />)
                             : cards.map((card, index) => {
+                                  const offer = planOffer(planView, card.id);
                                   const current = card.id === plan;
                                   const highlight = card.id !== "BASIC";
-                                  const included = !current && card.id !== "BASIC" && grantCovers(grant, card.id);
                                   const until = grant?.until ? formatPlanDate(grant.until) : null;
+                                  const covered = offer !== "included" && card.id !== "BASIC" && grantCovers(grant, card.id);
                                   const note = current
                                       ? granted
                                           ? until
                                               ? `Granted until ${until}`
                                               : "Granted, no end date"
                                           : "Your current plan"
-                                      : paid && card.id === subscribed
-                                        ? "Your subscription"
-                                        : card.id === subscribed
-                                          ? until
-                                              ? `Applies after ${until}`
-                                              : "Not in use while your grant lasts"
+                                      : offer === "included"
+                                        ? "Included in your grant"
+                                        : offer === "subscribed"
+                                          ? paid
+                                              ? "Your subscription"
+                                              : until
+                                                ? `Applies after ${until}`
+                                                : null
                                           : null;
+                                  const action = offer === "cancel" || offer === "change" || offer === "checkout" ? offer : null;
+                                  const label =
+                                      offer === "cancel"
+                                          ? "Switch to Free"
+                                          : offer === "change"
+                                            ? covered
+                                                ? `Switch subscription to ${card.name}`
+                                                : `Switch to ${card.name}`
+                                            : covered
+                                              ? `Subscribe to ${card.name}`
+                                              : `Upgrade to ${card.name}`;
                                   return (
                                       <div
                                           key={card.id}
@@ -260,24 +262,18 @@ export default function ChangePlan() {
                                               {note && (
                                                   <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white/40">{note}</p>
                                               )}
-                                              {card.id !== subscribed && (
+                                              {action && (
                                                   <>
-                                                      {included && <p className={`${note ? "mt-3" : ""} mb-3 text-center text-xs font-bold text-purple-300`}>Included in your grant</p>}
+                                                      {covered && until && !current && (
+                                                          <p className={`${note ? "mt-3" : ""} mb-3 text-center text-xs font-bold text-purple-300`}>Included in your grant until {until}</p>
+                                                      )}
                                                       <button
                                                           type="button"
-                                                          onClick={() => choose(card)}
-                                                          disabled={busy}
-                                                          className={`${card.id === "BASIC" || included || current ? secondaryButton : primaryButton} w-full py-3 ${note && !included ? "mt-3" : ""}`}
+                                                          onClick={() => choose(card, action)}
+                                                          disabled={Boolean(busy)}
+                                                          className={`${action === "cancel" || covered ? secondaryButton : primaryButton} w-full py-3 ${note && !(covered && !current) ? "mt-3" : ""}`}
                                                       >
-                                                          {card.id === "BASIC"
-                                                              ? "Switch to Free"
-                                                              : included || current
-                                                                ? paid
-                                                                    ? `Switch subscription to ${card.name}`
-                                                                    : `Subscribe to ${card.name}`
-                                                                : paid
-                                                                  ? `Switch to ${card.name}`
-                                                                  : `Upgrade to ${card.name}`}
+                                                          {label}
                                                       </button>
                                                   </>
                                               )}
@@ -301,7 +297,7 @@ export default function ChangePlan() {
                 confirmLabel={copy?.label}
                 cancelLabel="Not now"
                 danger={confirm?.action === "cancel"}
-                busy={busy}
+                busy={Boolean(busy)}
                 onConfirm={runConfirm}
                 onCancel={() => setConfirm(null)}
             >
