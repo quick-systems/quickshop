@@ -198,7 +198,7 @@ export default function ThemeSubmissions() {
                 )}
                 {item.reviewNote && (
                   <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3">
-                    <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/80">REVIEWER FEEDBACK</p>
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">REVIEWER FEEDBACK</p>
                     <p className="mt-1 whitespace-pre-line text-sm font-medium text-white/75">{item.reviewNote}</p>
                     <p className="mt-2 text-xs font-medium text-white/40">Your draft is unlocked again. Fix it in the editor and submit a new version.</p>
                   </div>

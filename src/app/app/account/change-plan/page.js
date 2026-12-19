@@ -24,7 +24,7 @@ const FAIL_TITLE = {
 
 function PlanSkeleton() {
     return (
-        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-8" aria-hidden="true">
+        <div className="rounded-2xl border border-white/[0.08] qs-surface p-8" aria-hidden="true">
             <Skeleton className="h-5 w-24" />
             <Skeleton className="mt-6 h-10 w-32" />
             <div className="mt-8 flex flex-col gap-3">
@@ -228,8 +228,8 @@ export default function ChangePlan() {
                                       <div
                                           key={card.id}
                                           style={{ "--i": index }}
-                                          className={`qs-rise flex flex-col rounded-2xl border bg-[#0d0d0f] p-6 transition-colors duration-200 sm:p-8 ${
-                                              current ? "border-purple-500/50" : highlight ? "border-purple-500/25" : "border-white/10"
+                                          className={`qs-rise flex flex-col rounded-2xl border qs-surface p-6 transition-colors duration-200 sm:p-8 ${
+                                              current ? "border-purple-500/50" : highlight ? "border-purple-500/25" : "border-white/[0.08]"
                                           }`}
                                       >
                                           <div className="flex items-center justify-between gap-3">
@@ -241,7 +241,7 @@ export default function ChangePlan() {
                                           </div>
 
                                           <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
-                                              <div className="text-4xl font-black tabular-nums text-white">{card.price}</div>
+                                              <div className="text-4xl font-semibold tracking-[-0.02em] tabular-nums text-white">{card.price}</div>
                                               <div className="text-sm font-medium text-white/40">{card.period}</div>
                                           </div>
                                           <p className="mt-3 text-sm font-medium text-white/50">{card.blurb}</p>
@@ -260,7 +260,7 @@ export default function ChangePlan() {
 
                                           <div className="mt-auto pt-10">
                                               {note && (
-                                                  <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-center text-sm font-bold text-white/40">{note}</p>
+                                                  <p className="rounded-xl border border-white/[0.08] bg-white/5 px-4 py-3 text-center text-sm font-bold text-white/40">{note}</p>
                                               )}
                                               {action && (
                                                   <>

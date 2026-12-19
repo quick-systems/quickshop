@@ -34,10 +34,10 @@ function DocumentRow({ index, title, badge, number, date, amount, links }) {
     return (
         <li
             style={{ "--i": Math.min(index, 8) }}
-            className="qs-rise flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between"
+            className="qs-rise qs-row flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
             <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-white">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
                     <span className="min-w-0 break-words">{title}</span>
                     {badge}
                 </p>
@@ -47,7 +47,7 @@ function DocumentRow({ index, title, badge, number, date, amount, links }) {
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                <span className="mr-1 text-sm font-bold tabular-nums text-white">{amount}</span>
+                <span className="mr-1 text-sm font-semibold tabular-nums text-white">{amount}</span>
                 {links}
             </div>
         </li>
@@ -125,14 +125,14 @@ export default function BillingPanel({ index = 1 }) {
                 ) : (
                     <div className="flex flex-col gap-5">
                         {invoices.length > 0 && (
-                            <ul className="grid gap-2" aria-label="Plan invoices">
+                            <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.015]" aria-label="Plan invoices">
                                 {invoices.map((invoice, i) => invoiceRow(invoice, i, <Badge tone={TONE[invoice.status] ?? "free"}>{invoice.statusLabel}</Badge>))}
                             </ul>
                         )}
                         {feeDocuments.length > 0 && (
                             <div>
                                 <p className={labelClass}>PLATFORM FEES</p>
-                                <ul className="mt-3 grid gap-2" aria-label="Platform fee documents">
+                                <ul className="mt-3 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.015]" aria-label="Platform fee documents">
                                     {feeDocuments.map((invoice, i) =>
                                         invoiceRow(
                                             invoice,
@@ -149,7 +149,7 @@ export default function BillingPanel({ index = 1 }) {
                         {creditNotes.length > 0 && (
                             <div>
                                 <p className={labelClass}>CREDIT NOTES</p>
-                                <ul className="mt-3 grid gap-2" aria-label="Credit notes">
+                                <ul className="mt-3 divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08] bg-white/[0.015]" aria-label="Credit notes">
                                     {creditNotes.map((note, i) => (
                                         <DocumentRow
                                             key={note.id}

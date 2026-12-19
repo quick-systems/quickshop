@@ -208,7 +208,7 @@ export default function Wallet() {
                                         "Add your business and bank details on Stripe.",
                                         "Come back here. Stripe usually finishes its review within a day.",
                                     ].map((text, index) => (
-                                        <li key={index} style={{ "--i": index + 1 }} className="qs-rise flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+                                        <li key={index} style={{ "--i": index + 1 }} className="qs-rise flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
                                             <span className="mt-px font-mono text-xs text-purple-400" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                                             <span className="text-xs font-medium leading-5 text-white/55">{text}</span>
                                         </li>
@@ -223,7 +223,7 @@ export default function Wallet() {
                                             key={item.key}
                                             style={{ "--i": index + 1 }}
                                             className={`qs-rise flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors duration-300 ${
-                                                item.done ? "border-emerald-500/25 bg-emerald-500/5 text-emerald-200" : "border-white/10 bg-white/5 text-white/50"
+                                                item.done ? "border-emerald-500/25 bg-emerald-500/5 text-emerald-200" : "border-white/[0.08] bg-white/5 text-white/50"
                                             }`}
                                         >
                                             <FontAwesomeIcon icon={item.done ? faCircleCheck : faCircle} className={item.done ? "qs-mark text-emerald-400" : "text-[8px] text-white/25"} aria-hidden="true" />

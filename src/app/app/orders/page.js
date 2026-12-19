@@ -9,7 +9,7 @@ import { RowSkeleton } from "@/components/Skeleton";
 import { formatMoney } from "@/lib/currencies";
 import { ORDER_STATES, orderState } from "@/lib/order-view";
 import { useToast } from "@/components/ToastContext";
-import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, focusRing, pageClass, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, ItemSlot, PageHeader, RedirectingNotice, pageClass, secondaryButton } from "@/components/dash/ui";
 
 const TONE = { delivered: "success", pending: "warning", held: "danger", refunded: "muted" };
 
@@ -77,7 +77,7 @@ export default function Transactions() {
 
     return (
         <main className={pageClass}>
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
                 <PageHeader back={{ href: "/app", label: "Dashboard" }} eyebrow="ORDERS" title="All orders" description="Every order across the shops you own or help run, newest first." />
 
                 <div className="mt-4 grid grid-cols-1 gap-2">
@@ -88,21 +88,23 @@ export default function Transactions() {
                     {!loadingOrders && !failed && orders.length === 0 && (
                         <EmptyState icon={faBagShopping} title="No orders yet" text="Orders show up here as soon as a player buys something in one of your stores." />
                     )}
-                    {!loadingOrders && !failed && orders.map((order, index) => {
+                    {!loadingOrders && !failed && orders.length > 0 && (
+                    <div className="qs-rise divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08] qs-surface">
+                    {orders.map((order) => {
                         const current = orderState(order);
                         return (
                         <Link
                             key={order.id}
                             href={`/app/shop/${order.shop_id}/orders/${order.id}`}
-                            style={{ "--i": Math.min(index, 10) }}
-                            className={`qs-rise group flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing} ${current === "refunded" ? "opacity-60" : ""}`}
+                            className={`qs-row group flex items-center justify-between gap-3 px-4 py-3 outline-none focus-visible:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:gap-4 sm:px-5 ${current === "refunded" ? "opacity-60" : ""}`}
                         >
+                            <ItemSlot src={order.icon} icon={faBagShopping} size="sm" />
                             <span className="min-w-0 flex-1">
-                                <span className="flex min-w-0 flex-wrap items-center gap-2 font-bold text-white">
+                                <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-white">
                                     <span className="min-w-0 max-w-full truncate">{order.product || "Order"}</span>
                                     <Badge tone={TONE[current]}>{ORDER_STATES[current].label}</Badge>
                                 </span>
-                                <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-white/40">
+                                <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-white/45">
                                     {order.shop && <span className="max-w-full truncate text-white/60">{order.shop}</span>}
                                     {order.nickname && <span className="max-w-full truncate">{order.nickname}</span>}
                                     <span className="flex shrink-0 items-center gap-2">
@@ -112,7 +114,7 @@ export default function Transactions() {
                                 </span>
                             </span>
                             <span className="flex shrink-0 items-center gap-3">
-                                <span className={`font-bold tabular-nums ${current === "refunded" ? "text-white/40 line-through" : "text-white"}`}>{formatMoney(order.price, order.currency)}</span>
+                                <span className={`text-sm font-semibold tabular-nums ${current === "refunded" ? "text-white/40 line-through" : "text-white"}`}>{formatMoney(order.price, order.currency)}</span>
                                 <span className="hidden sm:inline" aria-hidden="true">
                                     <FontAwesomeIcon icon={faChevronRight} className="text-[10px] text-white/25 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white/60 motion-reduce:transition-none" />
                                 </span>
@@ -120,6 +122,8 @@ export default function Transactions() {
                         </Link>
                         );
                     })}
+                    </div>
+                    )}
                     {!loadingOrders && !failed && nextCursor && (
                         <button type="button" onClick={loadOlder} disabled={loadingOlder} className={`${secondaryButton} mt-2 justify-self-center`}>
                             {loadingOlder && <span className="loader-sm" aria-hidden="true" />}

@@ -207,7 +207,7 @@ export default function ShopPage() {
                 )}
                 {!loading && shop && (
                     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-                        <section className="qs-rise rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <section className="qs-rise rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-7">
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div className="flex w-full min-w-0 items-center gap-4 sm:w-auto sm:flex-1">
                                     <button
@@ -215,7 +215,7 @@ export default function ShopPage() {
                                         onClick={() => setLogoPopupShown(true)}
                                         title="Change logo"
                                         aria-label="Change shop logo"
-                                        className={`h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-full border border-white/10 transition-colors duration-200 hover:border-purple-500/50 ${focusRing}`}
+                                        className={`qs-slot h-16 w-16 cursor-pointer rounded-xl transition-[filter] duration-200 hover:brightness-125 ${focusRing}`}
                                     >
                                         {!logoError && shopLogo ? (
                                             <Image
@@ -227,14 +227,14 @@ export default function ShopPage() {
                                                 onError={() => setLogoError(true)}
                                             />
                                         ) : (
-                                            <span className="flex h-16 w-16 flex-col items-center justify-center gap-1 bg-white/5 text-[10px] font-bold text-white/40">
+                                            <span className="flex h-16 w-16 flex-col items-center justify-center gap-1 text-[10px] font-semibold text-white/40">
                                                 <FontAwesomeIcon icon={faTriangleExclamation} />
                                                 Not set
                                             </span>
                                         )}
                                     </button>
                                     <div className="min-w-0">
-                                        <h1 className="break-words text-2xl font-black text-white sm:text-3xl">{shop.name}</h1>
+                                        <h1 className="break-words text-2xl font-semibold tracking-[-0.02em] text-white sm:text-[28px]">{shop.name}</h1>
                                         <p className="mt-1 truncate font-mono text-xs text-white/35">{shop.id}</p>
                                         {shop.owned === false && (
                                             <Badge tone="muted" className="mt-2">Shared with you</Badge>
@@ -252,10 +252,10 @@ export default function ShopPage() {
                                 </div>
                             </div>
 
-                            <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/5 pt-6 sm:mt-8">
+                            <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/[0.06] pt-6 sm:mt-7">
                                 <div>
                                     <p className={labelClass}>TOTAL EARNED</p>
-                                    <p className="mt-2 text-2xl font-black tabular-nums text-white sm:text-3xl">
+                                    <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white sm:text-[28px]">
                                         <Money amount={shop.total_earned} currency={shop.currency} />
                                     </p>
                                 </div>
@@ -316,7 +316,7 @@ export default function ShopPage() {
                             />
                         )}
 
-                        <section aria-labelledby="sales-title" aria-busy={salesState === "loading"} className="qs-rise rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8" style={{ "--i": 1 }}>
+                        <section aria-labelledby="sales-title" aria-busy={salesState === "loading"} className="qs-rise rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8" style={{ "--i": 1 }}>
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div className="min-w-0">
                                     <h2 id="sales-title" className={labelClass}>
@@ -327,7 +327,7 @@ export default function ShopPage() {
                                             const summary = salesSummary(sales);
                                             return (
                                                 <div className={`transition-opacity duration-200 ${salesState === "loading" ? "opacity-50" : "opacity-100"}`}>
-                                                    <p className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-black tabular-nums text-white">
+                                                    <p className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white">
                                                         <span>
                                                             <Money amount={summary.revenue} currency={shop.currency} />
                                                         </span>
@@ -439,7 +439,7 @@ export default function ShopPage() {
                                     <Link
                                         key={l.href}
                                         href={l.href}
-                                        className={`flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
+                                        className={`flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
                                     >
                                         <FontAwesomeIcon icon={l.icon} fixedWidth className="shrink-0 text-purple-400" aria-hidden="true" />
                                         <span className="min-w-0 text-sm font-bold text-white">{l.label}</span>

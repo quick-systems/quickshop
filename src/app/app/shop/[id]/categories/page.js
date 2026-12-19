@@ -179,7 +179,7 @@ export default function Categories() {
           }
         />
 
-        <form onSubmit={create} className="qs-rise mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8" style={{ "--i": 1 }}>
+        <form onSubmit={create} className="qs-rise mt-8 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8" style={{ "--i": 1 }}>
           <p className={labelClass}>NEW MODE</p>
           <div className="mt-4">
             <LogoUpload value={icon} onChange={setIcon} kind="modes" shopId={id} onError={(m) => setError(m)} />
@@ -227,7 +227,7 @@ export default function Categories() {
             <EmptyState icon={faLayerGroup} title="No modes yet" text="One shop with one server? You can skip this. Products then show in one list." />
           ) : (
             categories.map((c) => (
-              <div key={c.id} className={`${c.fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} rounded-xl border bg-[#0d0d0f] p-4 transition-colors duration-200`}>
+              <div key={c.id} className={`${c.fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/[0.08]"} rounded-xl border qs-surface p-4 transition-colors duration-200`}>
                 {editingId === c.id ? (
                   <div>
                     <LogoUpload value={eIcon} onChange={setEIcon} kind="modes" shopId={id} onError={(m) => toast("Upload failed", m, { type: "error" })} />
@@ -254,7 +254,7 @@ export default function Categories() {
                 ) : (
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-white/5">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-white/5">
                         {c.icon ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={c.icon} alt="" className="h-11 w-11 object-cover" />

@@ -80,14 +80,14 @@ export default function WelcomePage({ type }) {
 
     return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center sm:px-6 md:pl-72" role="status" aria-live="polite">
-            <div className="qs-pop w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d0d0f] px-6 py-10 sm:px-8">
+            <div className="qs-pop w-full max-w-sm rounded-2xl border border-white/[0.08] qs-surface px-6 py-10 sm:px-8">
                 <span className="relative mx-auto flex h-14 w-14 items-center justify-center" aria-hidden="true">
-                    <span className="absolute inset-0 rounded-full border border-white/10" />
+                    <span className="absolute inset-0 rounded-full border border-white/[0.08]" />
                     <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-purple-500 motion-reduce:animate-none" />
                     <span className="h-2 w-2 rounded-full bg-purple-500" />
                 </span>
-                <p className="mt-8 font-mono text-[10px] tracking-[0.3em] text-purple-400">SETTING UP</p>
-                <p className="mt-3 text-2xl font-black">
+                <p className="mt-8 font-mono text-[10px] tracking-[0.14em] text-purple-400">SETTING UP</p>
+                <p className="mt-3 text-2xl font-semibold tracking-[-0.02em]">
                     {words.map((word, index) => (
                         <span key={index} className={`transition-colors duration-500 ${wordIndex === index ? "text-white" : "text-white/25"}`}>
                             {word}{" "}

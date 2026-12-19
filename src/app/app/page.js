@@ -7,22 +7,17 @@ import React, { useCallback, useEffect, useState } from "react";
 import { usePopup } from "@/components/PopUpContext";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faClock, faPlus } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faBagShopping, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
 import { StatTileSkeleton, RowSkeleton } from "@/components/Skeleton";
 import SalesChart from "@/components/charts/SalesChart";
 import { formatMoney } from "@/lib/currencies";
 import { planName, shopLimitFor } from "@/lib/plans";
 import { SetupChecklist } from "@/components/dash/flow";
-import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, StatCard, TrendPill, focusRing, pageClass, primaryButton, smallButton, textLink } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, ItemSlot, PageHeader, Panel, RedirectingNotice, StatCard, TrendPill, XpMeter, focusRing, pageClass, primaryButton, smallButton, textLink } from "@/components/dash/ui";
 
 function Meter({ ratio }) {
-  const pct = Math.max(0, Math.min(100, (Number(ratio) || 0) * 100));
-  return (
-    <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/5" aria-hidden="true">
-      <div className="h-full rounded-full bg-purple-500 transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${pct}%` }} />
-    </div>
-  );
+  return <XpMeter ratio={ratio} className="mt-4" />;
 }
 
 function trendFrom(change) {
@@ -141,7 +136,7 @@ export default function App() {
     <main className={pageClass}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <PageHeader
-          className="mb-4"
+          className="mb-2"
           eyebrow="DASHBOARD"
           title={`Hello, ${session?.user?.name ?? "there"}`}
           actions={
@@ -185,10 +180,10 @@ export default function App() {
         {!stripeReady && !loadingShops && !shopsFailed && !firstRun && (
           <Link
             href="/app/wallet"
-            className={`qs-rise qs-press group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 bg-[#0d0d0f] p-5 hover:border-purple-500 sm:p-6 ${focusRing}`}
+            className={`qs-rise qs-press group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-purple-500/40 qs-surface p-5 hover:border-purple-500 sm:p-6 ${focusRing}`}
           >
             <div className="flex min-w-0 items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-2xl text-white" aria-hidden="true">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/5 text-2xl text-white" aria-hidden="true">
                 <FontAwesomeIcon icon={faStripe} />
               </span>
               <div className="min-w-0">
@@ -214,7 +209,7 @@ export default function App() {
         ) : !stats || Object.keys(stats).length === 0 ? (
           <ErrorState title="Statistics could not be loaded" text="Your shops and orders are safe." onRetry={loadStats} />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <StatCard
               index={0}
               label="YOUR SHOPS"
@@ -232,6 +227,7 @@ export default function App() {
             <StatCard index={1} label="PRODUCTS SOLD" value={stats.products_sold ?? 0} hint="All time">
               <Meter ratio={(stats.products_sold ?? 0) / 500} />
             </StatCard>
+            <div className="col-span-2 sm:col-span-1">
             <StatCard
               index={2}
               label="EARNED"
@@ -247,6 +243,7 @@ export default function App() {
             >
               <Meter ratio={earned > 0 || earnedLines.length ? 1 : 0} />
             </StatCard>
+            </div>
           </div>
         )}
 
@@ -262,7 +259,7 @@ export default function App() {
               ) : null
             }
           >
-            <p className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-black tabular-nums text-white sm:text-3xl">
+            <p className="mt-2 flex flex-wrap items-center gap-3 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white sm:text-[28px]">
               {last30.currency ? formatMoney(last30.revenue, last30.currency) : "No sales yet"}
               <TrendPill change={trendFrom(last30.revenueChange)} context={`revenue compared with the ${last30.days} days before`} />
             </p>
@@ -288,7 +285,7 @@ export default function App() {
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
           <Panel
-            className="lg:col-span-3"
+            className="overflow-hidden lg:col-span-3"
             title={
               <>
                 Your shops{" "}
@@ -296,48 +293,50 @@ export default function App() {
               </>
             }
           >
-            <div className="mt-6 grid max-h-96 gap-2 overflow-y-auto">
+            <div className="-mx-5 -mb-5 mt-5 grid max-h-96 divide-y divide-white/[0.06] overflow-y-auto border-t border-white/[0.06] sm:-mx-7 sm:-mb-7">
               {loadingShops && (
-                <>
+                <div className="grid gap-2 px-5 py-4 sm:px-7">
                   <RowSkeleton />
                   <RowSkeleton />
-                </>
+                </div>
               )}
               {!loadingShops && shopsFailed && (
-                <ErrorState title="Your shops could not be loaded" text="Check your connection and try again." onRetry={loadShops} />
+                <div className="px-5 py-5 sm:px-7"><ErrorState title="Your shops could not be loaded" text="Check your connection and try again." onRetry={loadShops} /></div>
               )}
               {!loadingShops && !shopsFailed && shops.length === 0 && (
-                <EmptyState
+                <div className="px-5 py-5 sm:px-7"><EmptyState
                   title="You have no shops yet"
                   action={
                     <Link href="/app/new" className={smallButton}>
                       Create your first shop
                     </Link>
                   }
-                />
+                /></div>
               )}
               {shops.map((shop) => (
                 <Link
                   key={shop.id}
                   href={`/app/shop/${shop.id}`}
-                  className={`group flex items-center gap-4 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
+                  className={`qs-row group flex items-center gap-4 px-5 py-3.5 outline-none focus-visible:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:px-7`}
                 >
-                  <Image
-                    src={shop.logo ? `/api/image/?url=${encodeURIComponent(shop.logo)}` : "/logo-2.png"}
-                    width={40}
-                    height={40}
-                    alt=""
-                    className="h-10 w-10 shrink-0 rounded-full object-cover"
-                    unoptimized={!!shop.logo}
-                  />
+                  <span className="qs-slot h-10 w-10">
+                    <Image
+                      src={shop.logo ? `/api/image/?url=${encodeURIComponent(shop.logo)}` : "/logo-2.png"}
+                      width={40}
+                      height={40}
+                      alt=""
+                      className={shop.logo ? "h-full w-full object-cover" : "h-6 w-6 object-contain opacity-80"}
+                      unoptimized={!!shop.logo}
+                    />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="flex min-w-0 items-center gap-2 font-bold text-white">
+                    <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
                       <span className="truncate">{shop.name}</span>
                       {shop.owned === false && <Badge tone="muted">Shared</Badge>}
                     </p>
                     <p className="truncate font-mono text-xs text-white/35">{shop.id}</p>
                   </div>
-                  <span className="flex shrink-0 items-center gap-2 text-sm font-bold text-white/50 transition-colors duration-200 group-hover:text-white">
+                  <span className="flex shrink-0 items-center gap-2 text-sm font-semibold text-white/50 transition-colors duration-200 group-hover:text-white">
                     <span className="hidden sm:inline">Manage</span>
                     <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </span>
@@ -347,7 +346,7 @@ export default function App() {
           </Panel>
 
           <Panel
-            className="lg:col-span-2"
+            className="overflow-hidden lg:col-span-2"
             title="Last orders"
             actions={
               <Link href="/app/orders" className={textLink}>
@@ -355,31 +354,29 @@ export default function App() {
               </Link>
             }
           >
-            <div className="mt-6 grid gap-2">
+            <div className="-mx-5 -mb-5 mt-5 grid divide-y divide-white/[0.06] border-t border-white/[0.06] sm:-mx-7 sm:-mb-7">
               {loadingOrders && (
-                <>
+                <div className="grid gap-2 px-5 py-4 sm:px-7">
                   <RowSkeleton />
                   <RowSkeleton />
-                </>
+                </div>
               )}
               {!loadingOrders && ordersFailed && (
-                <ErrorState title="Orders could not be loaded" text="Check your connection and try again." onRetry={loadOrders} />
+                <div className="px-5 py-5 sm:px-7"><ErrorState title="Orders could not be loaded" text="Check your connection and try again." onRetry={loadOrders} /></div>
               )}
-              {!loadingOrders && !ordersFailed && orders.length === 0 && <EmptyState title="No orders yet" />}
+              {!loadingOrders && !ordersFailed && orders.length === 0 && <div className="px-5 py-5 sm:px-7"><EmptyState icon={faBagShopping} title="No orders yet" text="Sales from all your shops show up here." /></div>}
               {!loadingOrders && !ordersFailed && orders.map((order) => (
                 <Link
                   key={order.id}
                   href={`/app/shop/${order.shop_id}/orders/${order.id}`}
-                  className={`flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
+                  className={`qs-row flex items-center justify-between gap-3 px-5 py-3 outline-none focus-visible:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:px-7`}
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold text-white">{order.product || "Order"}</span>
-                    <span className="mt-0.5 flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
-                      <FontAwesomeIcon icon={faClock} className="shrink-0 text-[10px]" aria-hidden="true" />
-                      <span className="truncate">{formatUnixTimestamp(order.date)}</span>
-                    </span>
+                  <ItemSlot src={order.icon} icon={faBagShopping} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-white">{order.product || "Order"}</span>
+                    <span className="mt-0.5 block truncate font-mono text-xs text-white/40">{formatUnixTimestamp(order.date)}</span>
                   </span>
-                  <span className={`shrink-0 font-bold tabular-nums ${order.refunded ? "text-white/40 line-through" : "text-white"}`}>{formatMoney(order.price, order.currency)}</span>
+                  <span className={`shrink-0 text-sm font-semibold tabular-nums ${order.refunded ? "text-white/40 line-through" : "text-white"}`}>{formatMoney(order.price, order.currency)}</span>
                 </Link>
               ))}
             </div>

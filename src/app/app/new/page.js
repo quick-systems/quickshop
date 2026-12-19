@@ -54,7 +54,7 @@ function StorePreview({ name, currency, locale, focus }) {
     const base = SAMPLE_PRICE[currency] ?? 9.99;
     const price = formatMoney(base, currency);
     return (
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b0a0e]" lang={localeInfo(locale).html} aria-label="Store preview">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b0a0e]" lang={localeInfo(locale).html} aria-label="Store preview">
             <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-2.5" aria-hidden="true">
                 <span className="h-2 w-2 rounded-full bg-white/15" />
                 <span className="h-2 w-2 rounded-full bg-white/15" />
@@ -63,14 +63,14 @@ function StorePreview({ name, currency, locale, focus }) {
             </div>
             <div className="px-5 pb-5 pt-6">
                 <Spotlight on={focus === "name"}>
-                    <span className="block truncate text-xl font-black text-white">{name.trim() || "My Minecraft shop"}</span>
+                    <span className="block truncate text-xl font-semibold tracking-[-0.02em] text-white">{name.trim() || "My Minecraft shop"}</span>
                 </Spotlight>
                 <Spotlight on={focus === "language"} tight>
                     <span key={locale} className="qs-swap mt-1 block text-xs font-medium text-white/45">{t("tagline")}</span>
                 </Spotlight>
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
                     {["VIP", "Crate key"].map((item, index) => (
-                        <div key={item} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                        <div key={item} className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
                             <div className={`h-10 rounded-lg ${index === 0 ? "bg-purple-500/25" : "bg-amber-400/20"}`} aria-hidden="true" />
                             <p className="mt-2 truncate text-xs font-bold text-white">{item}</p>
                             <Spotlight on={focus === "currency"} tight>
@@ -245,12 +245,12 @@ export default function NewShop() {
         `qs-press relative flex w-full cursor-pointer items-center rounded-xl border text-left ${focusRing} ${
             active
                 ? "border-purple-500/60 bg-purple-500/[0.08] text-white"
-                : "border-white/10 bg-white/[0.03] text-white/70 hover:-translate-y-px hover:border-white/20 hover:bg-white/[0.05] hover:text-white"
+                : "border-white/[0.08] bg-white/[0.03] text-white/70 hover:-translate-y-px hover:border-white/20 hover:bg-white/[0.05] hover:text-white"
         }`;
 
     const chip = (active) =>
         `flex h-9 min-w-9 shrink-0 items-center justify-center rounded-lg border px-1.5 font-mono text-xs font-bold transition-colors duration-200 ${
-            active ? "border-purple-500/40 bg-purple-500/20 text-purple-100" : "border-white/10 bg-white/5 text-white/60"
+            active ? "border-purple-500/40 bg-purple-500/20 text-purple-100" : "border-white/[0.08] bg-white/5 text-white/60"
         }`;
 
     const summary = [
@@ -261,7 +261,7 @@ export default function NewShop() {
     ];
 
     const stepClass = direction === 0 ? "qs-rise" : direction > 0 ? "qs-step-next" : "qs-step-back";
-    const headingClass = "mt-3 block text-xl font-black text-white outline-none sm:text-2xl";
+    const headingClass = "mt-3 block text-xl font-semibold tracking-[-0.02em] text-white outline-none sm:text-2xl";
 
     return (
         <main className={`${pageClass} overflow-x-clip`}>
@@ -287,10 +287,10 @@ export default function NewShop() {
 
                 {created ? (
                     <div className="mt-10 flex justify-center" role="status" aria-live="polite">
-                        <div className="qs-pop w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] px-6 py-10 text-center sm:px-10">
+                        <div className="qs-pop w-full max-w-md rounded-2xl border border-white/[0.08] qs-surface px-6 py-10 text-center sm:px-10">
                             <SuccessMark className="mx-auto h-16 w-16" />
-                            <p className="mt-7 font-mono text-[10px] tracking-[0.3em] text-purple-400">SHOP CREATED</p>
-                            <h2 className="mt-3 break-words text-2xl font-black text-white">{created.name} is ready</h2>
+                            <p className="mt-7 font-mono text-[10px] tracking-[0.14em] text-purple-400">SHOP CREATED</p>
+                            <h2 className="mt-3 break-words text-2xl font-semibold tracking-[-0.02em] text-white">{created.name} is ready</h2>
                             <p className="mt-2 text-sm font-medium text-white/45">Opening your shop. Pick a theme and add a product to go live.</p>
                             <div className="mx-auto mt-7 h-1 w-32 overflow-hidden rounded-full bg-white/5" aria-hidden="true">
                                 <div className="qs-indeterminate h-full w-1/3 rounded-full bg-purple-500" />
@@ -298,7 +298,7 @@ export default function NewShop() {
                         </div>
                     </div>
                 ) : atLimit ? (
-                    <div className="qs-rise mt-8 max-w-2xl rounded-2xl border border-purple-500/30 bg-[#0d0d0f] p-6 sm:p-8" role="status">
+                    <div className="qs-rise mt-8 max-w-2xl rounded-2xl border border-purple-500/30 qs-surface p-6 sm:p-8" role="status">
                         <p className="flex items-center gap-2 text-lg font-bold text-white">
                             <FontAwesomeIcon icon={faGem} className="text-sm text-purple-400" aria-hidden="true" />
                             Shop limit reached
@@ -364,7 +364,7 @@ export default function NewShop() {
                                         <p className="mt-1.5 text-sm font-medium text-white/45">The plugin delivers purchases on your server automatically.</p>
                                         <div className="mt-6 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Game">
                                             <button type="button" role="radio" aria-checked="true" className={`${choice(true)} gap-4 p-4`}>
-                                                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+                                                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/5">
                                                     <Image src="/icons/mc.png" width={28} height={28} alt="" />
                                                 </span>
                                                 <span className="min-w-0 flex-1">
@@ -373,7 +373,7 @@ export default function NewShop() {
                                                 </span>
                                                 <ChoiceMark on />
                                             </button>
-                                            <div className="flex items-center gap-4 rounded-xl border border-dashed border-white/10 p-4 text-white/30">
+                                            <div className="flex items-center gap-4 rounded-xl border border-dashed border-white/[0.08] p-4 text-white/30">
                                                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/5 font-mono text-xs">soon</span>
                                                 <span className="text-sm font-medium">More games are coming later.</span>
                                             </div>
@@ -431,7 +431,7 @@ export default function NewShop() {
                                     <>
                                         <h2 ref={headingRef} tabIndex={-1} className={headingClass}>Ready to open?</h2>
                                         <p className="mt-1.5 text-sm font-medium text-white/45">You can change any of this later in the shop settings.</p>
-                                        <dl className="mt-6 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/10">
+                                        <dl className="mt-6 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/[0.08]">
                                             {summary.map(([term, value, target], index) => (
                                                 <div key={term} style={{ "--i": index + 1 }} className="qs-rise flex items-center justify-between gap-4 px-4 py-3.5">
                                                     <dt className={labelClass}>{term.toUpperCase()}</dt>
@@ -480,7 +480,7 @@ export default function NewShop() {
                         <aside className="qs-rise lg:sticky lg:top-10 lg:self-start" style={{ "--i": 2 }}>
                             <div className="mb-3 flex items-center justify-between gap-3">
                                 <p className={labelClass}>LIVE PREVIEW</p>
-                                <p key={`${locale}-${currency}`} className="qs-swap font-mono text-[10px] uppercase tracking-[0.3em] text-white/35">
+                                <p key={`${locale}-${currency}`} className="qs-swap font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">
                                     {locale} · {currency}
                                 </p>
                             </div>

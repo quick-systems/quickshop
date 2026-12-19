@@ -24,7 +24,7 @@ export default function SellerGuideLinks({ links = DEFAULT_LINKS, title = "Selli
             <li key={key}>
               <Link
                 href={`/docs#${item.slug}`}
-                className={`qs-press group flex h-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 transition-colors duration-200 hover:border-purple-500/40 sm:p-4 ${focusRing}`}
+                className={`qs-press group flex h-full items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 transition-colors duration-200 hover:border-purple-500/40 sm:p-4 ${focusRing}`}
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold text-white">{item.title}</span>

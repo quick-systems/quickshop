@@ -230,7 +230,7 @@ export default function Vouchers() {
                       <li
                         key={v.id}
                         style={{ "--i": Math.min(index, 10) }}
-                        className={`${fresh.has(v.code) ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} flex items-center justify-between gap-3 rounded-xl border bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40`}
+                        className={`${fresh.has(v.code) ? "qs-pop border-purple-500/50" : "qs-rise border-white/[0.08]"} flex items-center justify-between gap-3 rounded-xl border qs-surface p-4 transition-colors duration-200 hover:border-purple-500/40`}
                       >
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-2">
