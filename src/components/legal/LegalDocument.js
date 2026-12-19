@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { DOCUMENTS, DOCUMENT_IDS, LANGUAGES, UI, documentTitle } from "@/content/legal-v2";
 import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
+import Footer from "@/components/Footer";
 
 const linkTo = (id, lang) => `/${DOCUMENTS[id].slug}?lang=${lang}`;
 
@@ -25,10 +26,11 @@ export default function LegalDocument({ doc }) {
   const ui = UI[doc.lang];
 
   return (
-    <div className="min-h-screen bg-black">
-      <main className="mx-auto w-full max-w-3xl px-6 pb-20 pt-32">
+    <div className="relative isolate min-h-screen">
+      <div className="qs-hero-light h-[28rem]" aria-hidden="true" />
+      <main className="relative mx-auto w-full max-w-3xl px-6 pb-24 pt-36">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="font-mono text-xs tracking-[0.3em] text-purple-500">{doc.status}</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-purple-300/90">{doc.status}</p>
           <nav aria-label={ui.language} className="flex items-center gap-2">
             {LANGUAGES.map((lang) => (
               <Link
@@ -46,7 +48,7 @@ export default function LegalDocument({ doc }) {
             ))}
           </nav>
         </div>
-        <h1 className="mt-4 text-4xl font-black text-white">{doc.title}</h1>
+        <h1 className="qs-enter mt-4 text-4xl font-semibold tracking-[-0.035em] text-white sm:text-5xl">{doc.title}</h1>
         <p className="mt-3 text-base font-medium text-white/50">{doc.summary}</p>
         <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-2 font-mono text-xs text-white/50">
           <div className="flex gap-2">
@@ -112,6 +114,7 @@ export default function LegalDocument({ doc }) {
           ))}
         </nav>
       </main>
+      <Footer />
     </div>
   );
 }

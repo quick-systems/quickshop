@@ -1,25 +1,32 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { focusRing, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { focusRing } from "@/components/dash/ui";
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-black px-4 py-16 text-center sm:px-6">
-      <div className="qs-rise w-full max-w-md rounded-2xl border border-white/10 bg-[#0d0d0f] p-6 sm:p-8">
-        <Link href="/" className={`inline-flex rounded-xl ${focusRing}`}>
-          <Image src="/logo.png" width={64} height={64} alt="quickshop logo" />
-        </Link>
-        <p className="mt-6 font-mono text-xs tracking-[0.3em] text-purple-500">ERROR 404</p>
-        <h1 className="mt-3 text-2xl font-black text-white">This page does not exist</h1>
-        <p className="mt-2 text-sm font-medium text-white/50">The link may be outdated, or the page moved somewhere else.</p>
-        <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
-          <Link href="/" className={`${primaryButton} qs-press py-2.5`}>
-            Back to homepage
+    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-4 py-16 text-center sm:px-6">
+      <div className="qs-hero-light" aria-hidden="true" />
+      <div className="relative w-full max-w-xl">
+        <p aria-hidden="true" className="qs-enter select-none bg-gradient-to-b from-white/[0.14] to-transparent bg-clip-text text-[9rem] font-semibold leading-none tracking-[-0.06em] text-transparent sm:text-[12rem]">
+          404
+        </p>
+        <div className="qs-enter -mt-10 sm:-mt-14" style={{ "--d": "120ms" }}>
+          <Link href="/" className={`inline-flex rounded-2xl ${focusRing}`}>
+            <span className="qs-slot qs-slot-accent h-16 w-16">
+              <Image src="/logo.png" width={44} height={44} alt="quickshop logo" />
+            </span>
           </Link>
-          <Link href="/app" className={`${secondaryButton} py-2.5`}>
-            Open dashboard
-          </Link>
+          <h1 className="mt-6 text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">This page does not exist</h1>
+          <p className="mx-auto mt-3 max-w-sm text-[15px] font-medium leading-relaxed text-white/50">The link may be outdated, or the page moved somewhere else.</p>
+          <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/" className={`qs-cta qs-cta-primary inline-flex h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold ${focusRing}`}>
+              Back to homepage
+            </Link>
+            <Link href="/app" className={`qs-cta qs-cta-ghost inline-flex h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold ${focusRing}`}>
+              Open dashboard
+            </Link>
+          </div>
         </div>
       </div>
     </main>

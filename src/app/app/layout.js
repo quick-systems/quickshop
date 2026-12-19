@@ -1,5 +1,4 @@
 import "@/app/globals.css";
-import "@/app/scroll-animations.css";
 
 import Link from "next/link";
 

@@ -1,5 +1,6 @@
 import Home from "@/components/home/Home";
 import { homepageUsage } from "@/lib/homepage-stats";
+import { homepageThemes } from "@/lib/homepage-themes";
 
 export const revalidate = 3600;
 
@@ -28,6 +29,6 @@ export const metadata = {
 };
 
 export default async function Page() {
-  const usage = await homepageUsage();
-  return <Home usage={usage} />;
+  const [usage, themes] = await Promise.all([homepageUsage(), homepageThemes()]);
+  return <Home usage={usage} themes={themes} />;
 }

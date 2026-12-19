@@ -1,9 +1,9 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import "./scroll-animations.css";
+import "./motion.css";
 
 import Header from "@/components/Header";
-import Loader from "@/components/Loader";
+import MotionRuntime from "@/components/motion/MotionRuntime";
 import CookieConsent from "@/components/CookieConsent";
 import { PopupProvider } from "@/components/PopUpContext";
 import { ToastProvider } from "@/components/ToastContext";
@@ -72,7 +72,7 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1.0,
-  themeColor: "#000000",
+  themeColor: "#050507",
 };
 
 export default function RootLayout({ children }) {
@@ -80,10 +80,10 @@ export default function RootLayout({ children }) {
   return (
     <SessionWrapper>
       <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-        <body className="antialiased bg-black text-white">
+        <body className="antialiased bg-[#050507] text-white">
           <ToastProvider>
             <PopupProvider>
-              <Loader />
+              <MotionRuntime />
               <AnalyticsGate version={cookieVersion} />
               <Header />
               {children}
