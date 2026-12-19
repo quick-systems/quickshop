@@ -27,7 +27,7 @@ function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
   return (
     <label
       className={`group relative flex w-40 shrink-0 snap-start cursor-pointer flex-col overflow-hidden rounded-xl border has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-purple-500/60 sm:w-44 ${
-        checked ? "border-purple-500 bg-purple-500/10" : "border-white/10 bg-white/[0.03] hover:border-white/25"
+        checked ? "border-purple-500 bg-purple-500/10" : "border-white/[0.08] bg-white/[0.03] hover:border-white/25"
       } ${disabled ? "cursor-not-allowed opacity-50 transition-colors duration-200" : "qs-press"}`}
     >
       <span
@@ -40,9 +40,9 @@ function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
       </span>
       <input type="radio" name="qs-draft-base" value={id} checked={checked} disabled={disabled} onChange={() => onChange(id)} className="sr-only" />
       {theme ? (
-        <PreviewImage item={cover} alt="" sizes="176px" frameClassName="border-b border-white/10" />
+        <PreviewImage item={cover} alt="" sizes="176px" frameClassName="border-b border-white/[0.08]" />
       ) : (
-        <div className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/10 bg-white/[0.03]">
+        <div className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/[0.08] bg-white/[0.03]">
           <FontAwesomeIcon icon={faPaintbrush} className="text-lg text-purple-300" />
         </div>
       )}
@@ -275,9 +275,9 @@ export default function ThemeDrafts() {
                     <article key={draft.id} className={`qs-rise group flex flex-col overflow-hidden ${panelClass} transition-colors duration-200 hover:border-purple-500/40`} style={{ "--i": Math.min(index, 12) }}>
                       <Link href={`/app/themes/editor/${draft.id}`} tabIndex={-1} aria-hidden="true" className="relative block">
                         {baseTheme ? (
-                          <PreviewImage item={coverPreview(baseTheme)} alt="" sizes="(min-width: 1024px) 30vw, 100vw" frameClassName="border-b border-white/10" />
+                          <PreviewImage item={coverPreview(baseTheme)} alt="" sizes="(min-width: 1024px) 30vw, 100vw" frameClassName="border-b border-white/[0.08]" />
                         ) : (
-                          <span className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/10 bg-white/[0.03] text-xs font-bold text-white/40">
+                          <span className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/[0.08] bg-white/[0.03] text-xs font-bold text-white/40">
                             {draft.baseThemeId ? "Base theme not available" : "Blank start"}
                           </span>
                         )}

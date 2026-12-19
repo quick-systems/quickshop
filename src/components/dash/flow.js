@@ -83,7 +83,7 @@ function StepDot({ done, next, number }) {
   return (
     <span
       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] font-bold ${
-        next ? "border-purple-500/70 text-white" : "border-white/10 text-white/35"
+        next ? "border-purple-500/70 text-white" : "border-white/[0.08] text-white/35"
       }`}
       aria-hidden="true"
     >
@@ -96,7 +96,7 @@ export function SetupChecklist({ id, eyebrow, title, description, items, action,
   const doneCount = items.filter((item) => item.done).length;
   const next = items.find((item) => !item.done);
   return (
-    <section aria-labelledby={id} className={`qs-rise rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8 ${className}`}>
+    <section aria-labelledby={id} className={`qs-rise rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8 ${className}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="min-w-0 max-w-xl">
           {eyebrow && <p className={labelClass}>{eyebrow}</p>}
@@ -137,7 +137,7 @@ export function SetupChecklist({ id, eyebrow, title, description, items, action,
               ) : null}
             </>
           );
-          const tone = isNext ? "border-purple-500/40 bg-purple-500/[0.06]" : "border-white/10 bg-white/[0.02]";
+          const tone = isNext ? "border-purple-500/40 bg-purple-500/[0.06]" : "border-white/[0.08] bg-white/[0.02]";
           return (
             <li key={item.key} className="qs-rise" style={{ "--i": index + 1 }}>
               {item.href && !item.done ? (

@@ -164,7 +164,7 @@ function MenuButton({ label, icon, open, onOpenChange, children, menuLabel, wide
                     role="menu"
                     aria-label={menuLabel}
                     onKeyDown={onKeyDown}
-                    className={`qs-pop absolute right-0 z-40 mt-2 max-h-[min(26rem,70vh)] overflow-y-auto rounded-2xl border border-white/10 bg-[#0d0d0f] p-1.5 shadow-2xl shadow-black/60 ${wide ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(20rem,calc(100vw-2rem))]"}`}
+                    className={`qs-pop absolute right-0 z-40 mt-2 max-h-[min(26rem,70vh)] overflow-y-auto rounded-2xl border border-white/[0.08] qs-surface p-1.5 shadow-2xl shadow-black/60 ${wide ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(20rem,calc(100vw-2rem))]"}`}
                 >
                     {children}
                 </div>
@@ -414,7 +414,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p id={`${baseId}-label`} className="text-sm font-bold text-white">Commands</p>
-                    <p className="mt-1 font-mono text-[10px] tracking-[0.3em] text-white/35">
+                    <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-white/35">
                         {count} OF {PRODUCT_LIMITS.commands}
                     </p>
                 </div>
@@ -427,7 +427,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                         onOpenChange={(open) => setMenu(open ? "variables" : null)}
                         wide
                     >
-                        <p className="px-2.5 pb-2 pt-1.5 font-mono text-[10px] tracking-[0.3em] text-white/35">
+                        <p className="px-2.5 pb-2 pt-1.5 font-mono text-[10px] tracking-[0.14em] text-white/35">
                             INSERT INTO COMMAND {String(targetIndex + 1).padStart(2, "0")}
                         </p>
                         {COMMAND_VARIABLES.map((variable) => (
@@ -458,7 +458,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                     >
                         {PRESET_GROUPS.map((group) => (
                             <div key={group.name} role="group" aria-label={group.name} className="pb-1">
-                                <p className="px-2.5 pb-1.5 pt-2 font-mono text-[10px] tracking-[0.3em] text-white/35">{group.name.toUpperCase()}</p>
+                                <p className="px-2.5 pb-1.5 pt-2 font-mono text-[10px] tracking-[0.14em] text-white/35">{group.name.toUpperCase()}</p>
                                 {group.presets.map((preset) => (
                                     <button
                                         key={preset.id}
@@ -470,7 +470,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                     >
                                         <span className="flex items-center justify-between gap-3">
                                             <span className="text-xs font-bold text-white">{preset.label}</span>
-                                            <span className="shrink-0 rounded-full border border-white/10 px-2 py-px text-[10px] font-bold text-white/45">{preset.plugin}</span>
+                                            <span className="shrink-0 rounded-full border border-white/[0.08] px-2 py-px text-[10px] font-bold text-white/45">{preset.plugin}</span>
                                         </span>
                                         <span className="mt-1 block truncate font-mono text-[11px] text-white/45">
                                             <Highlighted text={preset.command} />
@@ -500,7 +500,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                 <div className="relative min-w-0 flex-1">
                                     <div
                                         className={`relative rounded-xl border bg-white/5 transition-colors duration-200 ${
-                                            issue.error ? "border-red-500/50" : focused ? "border-purple-500/60 ring-2 ring-purple-500/20" : "border-white/10 hover:border-white/20"
+                                            issue.error ? "border-red-500/50" : focused ? "border-purple-500/60 ring-2 ring-purple-500/20" : "border-white/[0.08] hover:border-white/20"
                                         }`}
                                     >
                                         <div aria-hidden="true" className={`${SHARED_TEXT} pointer-events-none absolute inset-0 overflow-hidden text-white/90`}>
@@ -544,7 +544,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                             id={listId}
                                             role="listbox"
                                             aria-label="Variables"
-                                            className="qs-pop absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-white/10 bg-[#0d0d0f] p-1 shadow-2xl shadow-black/60 sm:right-auto sm:w-80"
+                                            className="qs-pop absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-white/[0.08] qs-surface p-1 shadow-2xl shadow-black/60 sm:right-auto sm:w-80"
                                         >
                                             {suggest.options.map((variable, optionIndex) => (
                                                 <li

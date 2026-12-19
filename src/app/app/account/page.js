@@ -32,7 +32,7 @@ function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
     return (
         <li
             style={{ "--i": Math.min(index, 8) }}
-            className={`${fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} flex flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}
+            className={`${fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/[0.08]"} flex flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}
         >
             <div className="min-w-0 flex-1">
                 <p className={`${secret && shown ? "break-all" : "truncate"} font-mono text-sm text-white`} aria-label={secret && shown ? undefined : "Hidden credential value"}>
@@ -241,7 +241,7 @@ export default function Account() {
                         }
                     />
                     {session?.user?.image && (
-                        <Image src={session.user.image} className="qs-fade h-14 w-14 shrink-0 rounded-full border border-white/10 sm:h-[72px] sm:w-[72px]" alt="" width={72} height={72} />
+                        <Image src={session.user.image} className="qs-fade h-14 w-14 shrink-0 rounded-full border border-white/[0.08] sm:h-[72px] sm:w-[72px]" alt="" width={72} height={72} />
                     )}
                 </div>
 

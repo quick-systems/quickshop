@@ -18,25 +18,24 @@ export default async function DashboardLayout({ children }) {
         <HeaderDash />
         <div className="h-full flex-1 overflow-auto ease-in-out">
           {legal.length > 0 && (
-            <div className="px-4 pt-4 sm:px-6">
+            <div className="px-4 pt-[4.5rem] sm:px-6 md:pl-72 md:pt-4">
               <LegalReacceptBanner documents={legal} />
             </div>
           )}
           {children}
+          <footer className="border-t border-white/[0.06] px-4 py-5 md:pl-64">
+            <p className="text-center text-xs font-medium text-white/35">
+              Copyright &copy; 2024-{new Date().getFullYear()}{" "}
+              <Link
+                href="https://kotelek.dev"
+                target="_blank"
+                className={`rounded font-semibold text-purple-400 transition-colors duration-200 hover:text-white ${focusRing}`}
+              >
+                xKotelek
+              </Link>
+            </p>
+          </footer>
         </div>
-      </div>
-
-      <div className="border-t border-white/10 bg-black py-3 md:pl-64">
-        <p className="text-center text-sm font-medium text-white/40">
-          Copyright &copy; 2024-{new Date().getFullYear()}{" "}
-          <Link
-            href="https://kotelek.dev"
-            target="_blank"
-            className={`rounded font-bold text-purple-400 transition-colors duration-200 hover:text-white ${focusRing}`}
-          >
-            xKotelek
-          </Link>
-        </p>
       </div>
     </div>
   );

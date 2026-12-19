@@ -40,7 +40,7 @@ const FOLLOW_UPS = 3;
 const FOLLOW_UP_MS = 10_000;
 const COLUMNS = ["Type", "Name", "Value", "TTL", "Proxy"];
 
-const copyButton = `inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/5 text-[11px] text-white/60 transition-colors duration-200 hover:border-purple-500/40 hover:text-white ${focusRing}`;
+const copyButton = `inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-white/5 text-[11px] text-white/60 transition-colors duration-200 hover:border-purple-500/40 hover:text-white ${focusRing}`;
 
 function status(domain, allowed) {
   if (domain.live) return { tone: "success", label: "Live" };
@@ -117,7 +117,7 @@ function RecordTable({ records, cloudflare }) {
   const key = (record) => `${record.type}-${record.host}-${record.value}`;
   return (
     <>
-      <div className="mt-4 hidden overflow-hidden rounded-xl border border-white/10 lg:block">
+      <div className="mt-4 hidden overflow-hidden rounded-xl border border-white/[0.08] lg:block">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
             <col className="w-[5.5rem]" />
@@ -127,9 +127,9 @@ function RecordTable({ records, cloudflare }) {
             <col className="w-[8rem]" />
           </colgroup>
           <thead>
-            <tr className="border-b border-white/10 bg-white/[0.03]">
+            <tr className="border-b border-white/[0.08] bg-white/[0.03]">
               {COLUMNS.map((column) => (
-                <th key={column} scope="col" className="px-3 py-2.5 font-mono first:pl-4 text-[10px] font-medium tracking-[0.3em] text-white/40">
+                <th key={column} scope="col" className="px-3 py-2.5 font-mono first:pl-4 text-[10px] font-medium tracking-[0.14em] text-white/40">
                   {column.toUpperCase()}
                 </th>
               ))}
@@ -151,7 +151,7 @@ function RecordTable({ records, cloudflare }) {
 
       <ul className="mt-4 flex flex-col gap-3 lg:hidden">
         {records.map((record, index) => (
-          <li key={key(record)} style={{ "--i": index }} className="qs-rise rounded-xl border border-white/10 bg-black/30 p-4">
+          <li key={key(record)} style={{ "--i": index }} className="qs-rise rounded-xl border border-white/[0.08] bg-black/30 p-4">
             <div className="flex items-center justify-between gap-3">
               <Badge tone="info">{record.type}</Badge>
               <ProxyStatus record={record} cloudflare={cloudflare} labelled />
@@ -182,8 +182,8 @@ function DnsHost({ dns }) {
   const cloudflare = dns.provider.id === "cloudflare";
   const server = dns.nameservers[0];
   return (
-    <div className="mt-5 flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/30 text-sm">
+    <div className="mt-5 flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-black/30 text-sm">
         <FontAwesomeIcon icon={cloudflare ? faCloudflare : faServer} className={cloudflare ? "text-[#f38020]" : "text-white/40"} aria-hidden="true" />
       </span>
       <p className="min-w-0 break-words text-sm font-medium text-white/50">
@@ -474,7 +474,7 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
           <FieldError id={`${inputId}-error`}>{error}</FieldError>
           {conflict && (
             <div className="qs-fade mt-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-              <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/80">TXT RECORD</p>
+              <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">TXT RECORD</p>
               <dl className="mt-3 flex flex-col gap-3">
                 <div>
                   <dt className={labelClass}>NAME</dt>
@@ -580,7 +580,7 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
           )}
 
           {check && (
-            <ul key={`${check.routing.code}-${check.ownership.code}`} className="qs-fade mt-6 flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4" role="status">
+            <ul key={`${check.routing.code}-${check.ownership.code}`} className="qs-fade mt-6 flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4" role="status">
               <CheckRow title={ROUTING_TITLES[check.routing.code] ?? (check.routing.ok ? ROUTING_TITLES.ok : ROUTING_TITLES.missing)} result={check.routing} />
               <CheckRow title={OWNERSHIP_TITLES[check.ownership.code] ?? (check.ownership.ok ? OWNERSHIP_TITLES.ok : OWNERSHIP_TITLES.missing)} result={check.ownership} />
             </ul>
