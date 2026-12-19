@@ -19,7 +19,7 @@ export function SectionHead({ eyebrow, title, sub, align = "center", id, tone = 
   const center = align === "center";
   const light = tone === "light";
   return (
-    <div className={`${center ? "mx-auto max-w-3xl px-5 text-center sm:px-6" : "max-w-xl"} ${className}`} data-reveal="blur">
+    <div className={`${center ? "mx-auto max-w-3xl px-5 text-center sm:px-6" : "max-w-xl"} ${className}`} data-reveal="fade">
       {eyebrow && <Eyebrow tone={tone}>{eyebrow}</Eyebrow>}
       <h2
         id={id}

@@ -65,7 +65,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-field="Custom CSS">
       <div>
         <div className="mb-1.5 flex items-center justify-between">
           <label htmlFor="qs-custom-css" className={fieldLabel}>

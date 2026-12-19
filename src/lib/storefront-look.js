@@ -1,5 +1,6 @@
 import { STOREFRONT_CSS } from "@/lib/storefront-css";
 import { protectionCss } from "@/lib/storefront-protect";
+import { appearanceCss } from "@/lib/shop-appearance";
 import { storeRootProps, themeCss } from "@/lib/theme-css";
 import { catalogOptions, storefrontSections } from "@/lib/storefront-theme";
 
@@ -21,7 +22,7 @@ export function headingFontFile(theme) {
 export function storefrontLook(theme) {
   const root = storeRootProps(theme);
   return {
-    css: `${STOREFRONT_CSS}${themeCss(theme)}\n${protectionCss(theme)}`,
+    css: `${STOREFRONT_CSS}${themeCss(theme)}\n${appearanceCss(theme)}${protectionCss(theme)}`,
     className: root.className,
     attributes: root.attributes,
     sections: storefrontSections(theme),

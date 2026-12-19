@@ -79,7 +79,8 @@ export default function RootLayout({ children }) {
   const cookieVersion = DOCUMENTS.cookies.version;
   return (
     <SessionWrapper>
-      <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+      {/* The dashboard sets data-dash-side on <html> before hydration (saved sidebar width). */}
+      <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
         <body className="antialiased bg-[#050507] text-white">
           <ToastProvider>
             <PopupProvider>

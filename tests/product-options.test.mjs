@@ -55,7 +55,7 @@ test('the storefront shows a sale only when the original price is higher, and ke
 });
 
 test('the storefront page leaves hidden products out and the product card renders the new fields', async () => {
-  const page = await readFile(new URL('../src/app/shop/[id]/page.js', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../src/lib/storefront-data.js', import.meta.url), 'utf8');
   assert.match(page, /where: \{ hidden: false \}/);
   const card = await readFile(new URL('../src/components/storefront/StorefrontProducts.js', import.meta.url), 'utf8');
   for (const needle of ['className="qs-card-desc"', 'className="qs-card-was"', 'canAddMore(byId[id], c[id])', 'disabled={!canAddMore(p, cart[p.id])}']) assert.ok(card.includes(needle), needle);

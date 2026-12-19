@@ -105,12 +105,70 @@ export function draftSummary(row) {
   };
 }
 
+const COLOR_VAR_KEYS = new Map([
+  ["--qs-bg", "bg"],
+  ["--qs-fg", "fg"],
+  ["--qs-muted", "muted"],
+  ["--qs-card", "card"],
+  ["--qs-border", "border"],
+  ["--qs-accent", "accent"],
+  ["--qs-accent-2", "accent2"],
+  ["--qs-accent-fg", "accentFg"],
+  ["--qs-success", "success"],
+  ["--qs-warning", "warning"],
+  ["--qs-danger", "danger"],
+  ["--qs-elevated", "elevated"],
+  ["--qs-focus", "focus"],
+]);
+
+/**
+ * Removes color variables that a theme's CSS sets on plain `.qs-store` to exactly its own token
+ * values. Many themes repeat their colors this way, and because custom CSS comes after the tokens
+ * the repeat silently wins, so color changes in the editor showed nothing. Same values, so the
+ * look does not change; other declarations and every other rule stay as they are.
+ */
+export function dropTokenEchoes(css, colors) {
+  if (typeof css !== "string" || !css || !colors || typeof colors !== "object") return css;
+  return css.replace(/(^|\})(\s*)\.qs-store\s*\{([^{}]*)\}/g, (match, lead, space, body) => {
+    let dropped = false;
+    const kept = body.split(";").filter((declaration) => {
+      const at = declaration.indexOf(":");
+      if (at < 0) return declaration.trim() !== "";
+      const key = COLOR_VAR_KEYS.get(declaration.slice(0, at).trim().toLowerCase());
+      const token = key ? colors[key] : undefined;
+      const echo =
+        typeof token === "string" &&
+        token.trim().toLowerCase() ===
+          declaration
+            .slice(at + 1)
+            .trim()
+            .toLowerCase();
+      if (echo) dropped = true;
+      return !echo;
+    });
+    if (!dropped) return match;
+    const rest = kept
+      .map((declaration) => declaration.trim())
+      .filter(Boolean)
+      .join(";");
+    return rest ? `${lead}${space}.qs-store{${rest}}` : lead;
+  });
+}
+
+// Drafts get the theme's CSS without color lines that only repeat the tokens, so the color
+// controls in the editor take effect (see dropTokenEchoes).
+function editableColors(theme) {
+  if (!isPlain(theme) || typeof theme.customCss !== "string") return theme;
+  const customCss = dropTokenEchoes(theme.customCss, theme.tokens?.colors);
+  return customCss === theme.customCss ? theme : { ...theme, customCss };
+}
+
 export function draftTheme(row) {
   const data = isPlain(row?.data) ? row.data : null;
   if (!data) return defaultTheme();
   const checked = validateTheme(data);
-  if (checked.ok) return checked.theme;
-  return themeFromData({ schemaVersion: THEME_SCHEMA_VERSION, definition: data });
+  if (checked.ok) return editableColors(checked.theme);
+  return editableColors(themeFromData({ schemaVersion: THEME_SCHEMA_VERSION, definition: data }));
 }
 
 export function draftDetail(row) {
@@ -140,7 +198,7 @@ export function reviewTheme(input) {
 }
 
 export function themeForBase(row, name) {
-  const base = themeFromData(row?.data);
+  const base = editableColors(themeFromData(row?.data));
   const theme = JSON.parse(JSON.stringify(base));
   theme.meta = {
     ...theme.meta,

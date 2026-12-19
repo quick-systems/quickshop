@@ -55,7 +55,7 @@ export default function Palettes({ theme, disabled, errors, previewPalette, onPr
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-field="Palettes">
       <p className="text-[11px] font-medium text-white/40">
         Palettes are optional color sets a shop owner can switch between. Layout never changes with the palette. Empty colors use the default palette.
       </p>

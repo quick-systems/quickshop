@@ -126,8 +126,10 @@ test('GET /api/themes returns only metadata of Pro themes to a non Pro user', as
   const pro = await themesRoutes({ id: OWNER, accountType: 'PRO' });
   const proThemes = Object.fromEntries((await pro.list()).themes.map((theme) => [theme.id, theme]));
   assert.equal(proThemes.neon.locked, false);
-  assert.equal(proThemes.neon.data.definition.customCss, '.qs-store .qs-btn{color:gold}');
-  assert.equal(proThemes.legacy.data.css, '.qs-store{--qs-bg:#000}');
+  // Premium sources stay on the server on every plan, so they can't be copied into a free theme.
+  assert.equal(proThemes.neon.data.definition, undefined);
+  assert.ok(!JSON.stringify(proThemes.neon).includes('gold'));
+  assert.equal(proThemes.legacy.data.css, undefined);
 });
 
 test('retired themes are listed only for users whose shops still use them', async () => {

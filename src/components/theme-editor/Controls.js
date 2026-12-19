@@ -22,7 +22,7 @@ export function FieldError({ message }) {
 export function Group({ id, title, icon, open, onToggle, children, badge }) {
   const panelId = `${id}-panel`;
   return (
-    <div className="border-b border-white/10">
+    <div className="border-b border-white/10" data-group={id} data-title={title}>
       <h3>
         <button
           type="button"
@@ -37,7 +37,7 @@ export function Group({ id, title, icon, open, onToggle, children, badge }) {
           <FontAwesomeIcon icon={faChevronDown} className={`text-[10px] text-white/40 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
         </button>
       </h3>
-      <div id={panelId} hidden={!open} className="flex flex-col gap-5 px-5 pb-6">
+      <div id={panelId} hidden={!open} data-group-panel="" className="flex flex-col gap-5 px-5 pb-6">
         {children}
       </div>
     </div>
@@ -46,7 +46,7 @@ export function Group({ id, title, icon, open, onToggle, children, badge }) {
 
 export function Field({ label, hint, error, children, htmlFor }) {
   return (
-    <div>
+    <div data-field={label}>
       <label htmlFor={htmlFor} className={`mb-1.5 block ${fieldLabel}`}>
         {label}
       </label>
@@ -60,7 +60,7 @@ export function Field({ label, hint, error, children, htmlFor }) {
 export function Segmented({ label, value, options, onChange, disabled, error }) {
   const labelId = useId();
   return (
-    <div>
+    <div data-field={label}>
       <p id={labelId} className={`mb-1.5 ${fieldLabel}`}>
         {label}
       </p>
@@ -70,14 +70,7 @@ export function Segmented({ label, value, options, onChange, disabled, error }) 
           const optionLabel = typeof option === "object" ? option.label : String(option);
           const active = optionValue === value;
           return (
-            <button
-              key={String(optionValue)}
-              type="button"
-              disabled={disabled}
-              aria-pressed={active}
-              onClick={() => onChange(optionValue)}
-              className={`${chipClass(active)} capitalize`}
-            >
+            <button key={String(optionValue)} type="button" disabled={disabled} aria-pressed={active} onClick={() => onChange(optionValue)} className={`${chipClass(active)} capitalize`}>
               {optionLabel}
             </button>
           );
@@ -91,7 +84,7 @@ export function Segmented({ label, value, options, onChange, disabled, error }) 
 export function Toggle({ label, hint, checked, onChange, disabled }) {
   const id = useId();
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex items-start justify-between gap-4" data-field={label}>
       <div>
         <label htmlFor={id} className={fieldLabel}>
           {label}
@@ -107,7 +100,7 @@ export function Range({ label, value, min, max, step = 1, unit = "", onChange, d
   const id = useId();
   const shown = format ? format(value) : `${value}${unit}`;
   return (
-    <div>
+    <div data-field={label}>
       <div className="mb-1.5 flex items-center justify-between">
         <label htmlFor={id} className={fieldLabel}>
           {label}
@@ -168,20 +161,22 @@ export function TextField({ label, value, onChange, onBlur, disabled, error, hin
 
 export function ColorField({ label, value, onChange, disabled, error, placeholder, hint, defaultValue, contrastWith, contrastLabel, contrastMin }) {
   return (
-    <ColorPicker
-      label={label}
-      value={value}
-      onChange={onChange}
-      disabled={disabled}
-      error={error}
-      placeholder={placeholder}
-      hint={hint}
-      defaultValue={defaultValue}
-      contrastWith={contrastWith}
-      contrastLabel={contrastLabel}
-      contrastMin={contrastMin}
-      alpha
-      recentKey="theme-editor"
-    />
+    <div data-field={label}>
+      <ColorPicker
+        label={label}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        error={error}
+        placeholder={placeholder}
+        hint={hint}
+        defaultValue={defaultValue}
+        contrastWith={contrastWith}
+        contrastLabel={contrastLabel}
+        contrastMin={contrastMin}
+        alpha
+        recentKey="theme-editor"
+      />
+    </div>
   );
 }

@@ -3,11 +3,11 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlay } from "@fortawesome/free-solid-svg-icons";
+import { faPause, faPlay } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
-import { fill } from "@/content/home/copy";
-import { useNear, useReducedMotion } from "@/components/home/hooks";
+import { fill, plural } from "@/content/home/copy";
+import { useDocumentHidden, useNear, useReducedMotion } from "@/components/home/hooks";
 import { PaletteDot } from "@/components/home/StoreStage";
 import { StoreViewer } from "@/components/home/StoreFrame";
 import { showcasePath } from "@/components/home/store-frame";
@@ -51,11 +51,16 @@ export default function Showcase({ themes, themeCount, locale, t, stage }) {
   const visible = useNear(sectionRef, { margin: "-20% 0px -20% 0px" });
   const [index, setIndex] = useState(0);
   const [palettes, setPalettes] = useState({});
-  const [paused, setPaused] = useState(false);
+  // Stopped by the visitor (a pick, a palette or the pause button) until they press play;
+  // held while a mouse rests on the picture or the keyboard is inside the section.
+  const [stopped, setStopped] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [viewer, setViewer] = useState(false);
+  const hidden = useDocumentHidden();
   const theme = themes[index] ?? themes[0];
   const palette = palettes[theme?.id] ?? theme?.palettes[0]?.id ?? "default";
-  const auto = visible && !paused && !reduced && !viewer;
+  const auto = visible && !stopped && !hover && !focused && !hidden && !reduced && !viewer;
   const rail = useRef(null);
 
   useEffect(() => {
@@ -77,7 +82,10 @@ export default function Showcase({ themes, themeCount, locale, t, stage }) {
 
   const pick = (next) => {
     setIndex(next);
-    setPaused(true);
+    setStopped(true);
+  };
+  const onMouse = (value) => (event) => {
+    if (event.pointerType === "mouse") setHover(value);
   };
 
   return (
@@ -86,13 +94,25 @@ export default function Showcase({ themes, themeCount, locale, t, stage }) {
       ref={sectionRef}
       aria-labelledby="themes-title"
       className="relative scroll-mt-20 overflow-hidden py-28 sm:py-36"
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible")) setFocused(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
     >
       <div className="qs-showcase-light" aria-hidden="true" />
-      <SectionHead id="themes-title" eyebrow={t.eyebrow} title={fill(t.title, { count: themeCount })} sub={t.sub} />
+      <SectionHead
+        id="themes-title"
+        eyebrow={t.eyebrow}
+        title={fill(t.title, {
+          count: themeCount,
+          themes: plural(themeCount, t.nouns),
+        })}
+        sub={t.sub}
+      />
 
-      <div className="relative mx-auto mt-20 max-w-7xl px-5 sm:mt-32 sm:px-6">
+      <div className="relative mx-auto mt-20 max-w-7xl px-5 sm:mt-32 sm:px-6" onPointerEnter={onMouse(true)} onPointerLeave={onMouse(false)}>
         <p aria-hidden="true" className="qs-giant pointer-events-none absolute inset-x-0 -top-[3.5rem] select-none text-center sm:-top-[6.5rem]" key={theme.id}>
           {theme.name}
         </p>
@@ -117,18 +137,28 @@ export default function Showcase({ themes, themeCount, locale, t, stage }) {
                   active={item.id === palette}
                   label={`${t.palettes}: ${item.name}`}
                   onClick={() => {
-                    setPalettes((current) => ({ ...current, [theme.id]: item.id }));
-                    setPaused(true);
+                    setPalettes((current) => ({
+                      ...current,
+                      [theme.id]: item.id,
+                    }));
+                    setStopped(true);
                   }}
                 />
               ))}
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => setViewer(true)}
-            className={`qs-cta qs-cta-primary inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-5 text-sm font-semibold ${focusRing}`}
-          >
+          {!reduced && (
+            <button
+              type="button"
+              onClick={() => setStopped((value) => !value)}
+              aria-label={stopped ? t.play : t.pause}
+              title={stopped ? t.play : t.pause}
+              className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 text-xs text-white/70 transition-colors hover:border-white/30 hover:text-white ${focusRing}`}
+            >
+              <FontAwesomeIcon icon={stopped ? faPlay : faPause} aria-hidden="true" />
+            </button>
+          )}
+          <button type="button" onClick={() => setViewer(true)} className={`qs-cta qs-cta-primary inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl px-5 text-sm font-semibold ${focusRing}`}>
             <FontAwesomeIcon icon={faPlay} className="text-[10px]" aria-hidden="true" />
             {t.tryLive}
           </button>
@@ -160,14 +190,7 @@ export default function Showcase({ themes, themeCount, locale, t, stage }) {
         })}
       </div>
 
-      <StoreViewer
-        open={viewer}
-        onClose={() => setViewer(false)}
-        src={showcasePath(locale, theme.id, palette)}
-        title={`${theme.name} · ${stage.label}`}
-        closeLabel={stage.close}
-        newTabLabel={stage.newTab}
-      />
+      <StoreViewer open={viewer} onClose={() => setViewer(false)} src={showcasePath(locale, theme.id, palette)} title={`${theme.name} · ${stage.label}`} closeLabel={stage.close} newTabLabel={stage.newTab} />
     </section>
   );
 }

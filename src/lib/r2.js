@@ -26,14 +26,19 @@ function getClient() {
 }
 
 export async function uploadToR2(key, body, contentType) {
-  const res = await getClient().fetch(`${endpoint}/${BUCKET}/${key}`, {
+  const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
+  const signed = await getClient().sign(`${endpoint}/${BUCKET}/${key}`, {
     method: "PUT",
-    body,
+    body: bytes,
     headers: {
       "Content-Type": contentType,
       "Cache-Control": "public, max-age=31536000, immutable",
     },
   });
+  // Send the bytes ourselves. aws4fetch's own fetch passes a Request whose body is a stream,
+  // and inside Next.js route handlers that goes out chunked, without a Content-Length,
+  // which R2 refuses with 411 Length Required.
+  const res = await fetch(signed.url, { method: "PUT", headers: signed.headers, body: bytes, cache: "no-store" });
 
   if (!res.ok) {
     throw new Error(`R2 upload failed (${res.status})`);

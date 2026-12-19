@@ -55,10 +55,10 @@ test('the storefront page renders theme CSS only through the sanitiser', async (
   const lookSource = await read('lib/storefront-look.js');
   const view = await read('components/storefront/StorefrontView.js');
   const preview = await read('app/shop/theme-preview/[id]/page.js');
-  assert.match(source, /const look = storefrontLook\(theme\);/);
+  assert.match(source, /const look = storefrontLook\(applyAppearance\(data\.theme, shop\.appearance\)\);/);
   assert.match(source, /return renderStorefront\(\{\s+look,/);
   assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
-  assert.match(lookSource, /css: `\$\{STOREFRONT_CSS\}\$\{themeCss\(theme\)\}\\n\$\{protectionCss\(theme\)\}`,/);
+  assert.match(lookSource, /css: `\$\{STOREFRONT_CSS\}\$\{themeCss\(theme\)\}\\n\$\{appearanceCss\(theme\)\}\$\{protectionCss\(theme\)\}`,/);
   assert.equal(view.match(/dangerouslySetInnerHTML/g).length, 1);
   assert.match(view, /<style dangerouslySetInnerHTML=\{\{ __html: look\.css \}\} \/>/);
   assert.match(preview, /initialLook=\{storefrontLook\(draftTheme\(draft\)\)\}/);

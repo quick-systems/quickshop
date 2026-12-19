@@ -79,7 +79,7 @@ export default function WelcomePage({ type }) {
     if (status === "loading") return <RedirectingNotice status={status} />;
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center sm:px-6 md:pl-72" role="status" aria-live="polite">
+        <div className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center sm:px-6 qs-dash-pad-wide" role="status" aria-live="polite">
             <div className="qs-pop w-full max-w-sm rounded-2xl border border-white/[0.08] qs-surface px-6 py-10 sm:px-8">
                 <span className="relative mx-auto flex h-14 w-14 items-center justify-center" aria-hidden="true">
                     <span className="absolute inset-0 rounded-full border border-white/[0.08]" />

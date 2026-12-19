@@ -193,6 +193,14 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
     const [focusedKey, setFocusedKey] = useState(null);
     const [menu, setMenu] = useState(null);
     const [suggest, setSuggest] = useState(null);
+    const suggestList = useRef(null);
+    const keyboardMove = useRef(false);
+    // Arrow keys move the highlight; keep the highlighted variable in view inside the list.
+    useEffect(() => {
+        if (!keyboardMove.current) return;
+        keyboardMove.current = false;
+        suggestList.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+    }, [suggest?.key, suggest?.active]);
 
     const total = useMemo(() => commandRowsAction(rows).length, [rows]);
     const count = rows.filter((row) => row.text.trim()).length;
@@ -335,6 +343,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
         if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
             event.preventDefault();
             const step = event.key === "ArrowDown" ? 1 : -1;
+            keyboardMove.current = true;
             setSuggest({ ...suggest, active: (suggest.active + step + suggest.options.length) % suggest.options.length });
             return;
         }
@@ -541,6 +550,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
 
                                     {open && (
                                         <ul
+                                            ref={suggestList}
                                             id={listId}
                                             role="listbox"
                                             aria-label="Variables"

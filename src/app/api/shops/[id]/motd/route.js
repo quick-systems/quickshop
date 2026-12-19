@@ -7,6 +7,7 @@ import { sameOrigin } from "@/lib/same-origin";
 import { shopAccessWhere } from "@/lib/shop-access";
 import { STOREFRONT_CSS } from "@/lib/storefront-css";
 import { resolveStoreTheme } from "@/lib/storefront-theme";
+import { appearanceCss, applyAppearance } from "@/lib/shop-appearance";
 import { storeRootProps, themeCss } from "@/lib/theme-css";
 
 export const dynamic = "force-dynamic";
@@ -39,8 +40,10 @@ async function themePreview(shop) {
   const row = shop.theme
     ? await prisma.theme.findUnique({ where: { id: shop.theme }, select: { data: true, proOnly: true } })
     : null;
-  const { theme } = resolveStoreTheme(row, planOf(shop.owner));
-  return { css: STOREFRONT_CSS + themeCss(theme), root: storeRootProps(theme) };
+  const { theme: base } = resolveStoreTheme(row, planOf(shop.owner), shop.themePalette);
+  // Same look as the live store: palette and the shop's own settings included.
+  const theme = applyAppearance(base, shop.appearance);
+  return { css: `${STOREFRONT_CSS}${themeCss(theme)}\n${appearanceCss(theme)}`.trimEnd(), root: storeRootProps(theme) };
 }
 
 export async function GET(request, { params }) {
@@ -52,6 +55,8 @@ export async function GET(request, { params }) {
     id: true,
     motd: true,
     theme: true,
+    themePalette: true,
+    appearance: true,
     owner: { select: { ...PLAN_FIELDS } },
   });
   if (!shop) return fail("Unknown shop", 404);

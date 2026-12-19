@@ -60,6 +60,8 @@ export function publicTheme(row, plan) {
     retired: isRetired(row),
     listed: isListed(row),
     locked: !full,
-    data: full ? { ...data, ...meta } : meta,
+    // Premium theme sources (tokens, custom CSS) never leave the server, on any plan:
+    // the storefront renders them server-side and the dashboard needs only the meta.
+    data: full && !row.proOnly ? { ...data, ...meta } : meta,
   };
 }

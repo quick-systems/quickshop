@@ -2,21 +2,16 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
-import { PLAN_FIELDS, planOf } from "@/lib/plans";
-import { formatMoney } from "@/lib/currencies";
-import { fetchPlayerCount } from "@/lib/mcstatus";
-import { resolveStoreTheme } from "@/lib/storefront-theme";
+import { PLAN_FIELDS } from "@/lib/plans";
 import { storefrontLook } from "@/lib/storefront-look";
-import { publicMotd } from "@/lib/motd";
+import { applyAppearance } from "@/lib/shop-appearance";
+import { DOMAIN_FIELDS, loadStorefront } from "@/lib/storefront-data";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { storefrontText } from "@/lib/storefront-i18n";
-import { storefrontProduct } from "@/lib/storefront-products";
 import { customDomainHome, siteUrl } from "@/lib/custom-domain-server";
 
 export const dynamic = "force-dynamic";
-
-const DOMAIN_FIELDS = { customDomain: true, customDomainVerifiedAt: true };
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
@@ -44,72 +39,22 @@ export async function generateMetadata({ params }) {
 export default async function Storefront({ params, searchParams }) {
   const { id } = await params;
 
-  const shop = await prisma.shop.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      name: true,
-      logo: true,
-      currency: true,
-      locale: true,
-      theme: true,
-      themePalette: true,
-      networkIp: true,
-      motd: true,
-      onboardingCompleted: true,
-      ...DOMAIN_FIELDS,
-      owner: { select: { ...PLAN_FIELDS } },
-      categories: {
-        orderBy: [{ position: "asc" }, { createdAt: "asc" }],
-        select: { id: true, name: true, icon: true },
-      },
-      products: {
-        where: { hidden: false },
-        orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, icon: true, price: true, categoryId: true, description: true, compareAtPrice: true, maxPerOrder: true },
-      },
-    },
-  });
-
-  if (!shop || !shop.onboardingCompleted) notFound();
+  const data = await loadStorefront(id);
+  if (!data || !data.shop.onboardingCompleted) notFound();
+  const { shop } = data;
 
   const home = customDomainHome(await headers(), shop);
-  const players = await fetchPlayerCount(shop.networkIp);
-
-  const themeRow = shop.theme
-    ? await prisma.theme.findUnique({ where: { id: shop.theme }, select: { data: true, proOnly: true } })
-    : null;
-  const { theme } = resolveStoreTheme(themeRow, planOf(shop.owner), shop.themePalette);
-
-  const topRows = await prisma.$queryRaw`
-    SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total
-    FROM "quicksystems"."orders"
-    WHERE "shopId" = ${id} AND nickname IS NOT NULL AND "refundedAt" IS NULL AND "currency"::text = ${shop.currency}
-    GROUP BY LOWER(nickname)
-    HAVING SUM(price) > 0
-    ORDER BY total DESC
-    LIMIT 5`;
-  const topBuyers = topRows.map((t) => ({
-    nickname: t.nickname,
-    total: formatMoney(Number(t.total), shop.currency),
-  }));
-
-  const look = storefrontLook(theme);
-  const motd = publicMotd(shop.motd);
+  const look = storefrontLook(applyAppearance(data.theme, shop.appearance));
   const paid = (await searchParams)?.paid === "1";
-
-  const products = shop.products.map((p) => storefrontProduct(p, shop.currency));
-
-  const categories = shop.categories.map((c) => ({ id: c.id, name: c.name, icon: c.icon }));
 
   return renderStorefront({
     look,
     shop: { id: shop.id, name: shop.name, logo: shop.logo, currency: shop.currency, locale: shop.locale, networkIp: shop.networkIp },
-    products,
-    categories,
-    topBuyers,
-    players,
-    motd: motd ? <StorefrontMotd key="motd" motd={motd} /> : null,
+    products: data.products,
+    categories: data.categories,
+    topBuyers: data.topBuyers,
+    players: data.players,
+    motd: data.motd ? <StorefrontMotd key="motd" motd={data.motd} /> : null,
     paid,
     siteUrl: home ? siteUrl() : null,
   });

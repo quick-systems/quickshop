@@ -21,7 +21,7 @@ const DEFAULT_COPY = {
     status: "Status",
     quickpay: "quickpay",
   },
-  mojang: "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+  mojang: "quickshop is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.",
 };
 
 const columns = (copy) => [

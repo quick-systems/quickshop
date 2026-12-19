@@ -687,3 +687,72 @@ input[type="number"] {
 .qs-ui {
   font-variant-numeric: tabular-nums;
 }
+
+/* Dashboard sidebar: open (16rem) or collapsed to an icon rail (4.5rem). The choice lives on
+   <html data-dash-side>, set before paint, so pages and the sidebar agree from the first frame.
+   A collapsed sidebar opens over the page on hover or keyboard focus. */
+:root {
+  --dash-side: 16rem;
+}
+:root[data-dash-side="collapsed"] {
+  --dash-side: 4.5rem;
+}
+@media (min-width: 768px) {
+  .qs-dash-pad {
+    padding-left: var(--dash-side);
+    transition: padding-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .qs-dash-pad-wide {
+    padding-left: calc(var(--dash-side) + 2rem);
+    transition: padding-left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .qs-dash-side {
+    width: var(--dash-side);
+    transition:
+      width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.3s ease,
+      transform 0.3s ease-out;
+  }
+  .qs-dash-side[data-peek="true"] {
+    width: 16rem;
+    box-shadow: 24px 0 60px -20px rgb(0 0 0 / 0.9);
+  }
+  :root[data-dash-side="collapsed"] .qs-dash-side:not([data-peek="true"]) .qs-side-label {
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-dash-side="collapsed"] .qs-dash-side:not([data-peek="true"]) .qs-side-wide {
+    visibility: hidden;
+  }
+}
+.qs-side-label {
+  transition: opacity 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-dash-pad,
+  .qs-dash-pad-wide,
+  .qs-dash-side,
+  .qs-side-label {
+    transition: none;
+  }
+}
+
+/* Theme editor: the setting a click in the preview (or a search) points at. */
+@keyframes qs-flash {
+  0%,
+  35% {
+    background-color: rgb(168 85 247 / 0.16);
+    box-shadow: 0 0 0 6px rgb(168 85 247 / 0.16);
+  }
+}
+.qs-flash {
+  border-radius: 0.75rem;
+  animation: qs-flash 1.4s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-flash {
+    animation-duration: 0.01ms;
+    outline: 2px solid rgb(168 85 247 / 0.6);
+    outline-offset: 4px;
+  }
+}

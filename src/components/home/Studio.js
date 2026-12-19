@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faArrowsRotate, faLock, faUpload } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faArrowsRotate, faDesktop, faLock, faMobileScreen, faUpload } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
 import { useMedia, useNear, useSize } from "@/components/home/hooks";
@@ -21,22 +21,36 @@ const DOMAIN = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,6
 const svg = (body) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>`)}`;
 const LOGOS = [
   { id: "default", src: "/logo.png" },
-  { id: "mark", src: svg('<rect width="64" height="64" rx="16" fill="#7c3aed"/><text x="32" y="43" font-family="Arial,Helvetica,sans-serif" font-size="30" font-weight="800" fill="#fff" text-anchor="middle">BH</text>') },
-  { id: "emerald", src: svg('<circle cx="32" cy="32" r="32" fill="#064e3b"/><path d="M32 10 50 26 32 54 14 26Z" fill="#34d399"/><path d="M32 10 40 26 32 54 24 26Z" fill="#6ee7b7"/>') },
+  {
+    id: "mark",
+    src: svg('<rect width="64" height="64" rx="16" fill="#7c3aed"/><text x="32" y="43" font-family="Arial,Helvetica,sans-serif" font-size="30" font-weight="800" fill="#fff" text-anchor="middle">BH</text>'),
+  },
+  {
+    id: "emerald",
+    src: svg('<circle cx="32" cy="32" r="32" fill="#064e3b"/><path d="M32 10 50 26 32 54 14 26Z" fill="#34d399"/><path d="M32 10 40 26 32 54 24 26Z" fill="#6ee7b7"/>'),
+  },
   {
     id: "pixel",
     src: svg(
       '<rect width="64" height="64" fill="#4ade80"/><rect x="12" y="16" width="12" height="12" fill="#052e16"/><rect x="40" y="16" width="12" height="12" fill="#052e16"/><rect x="24" y="30" width="16" height="10" fill="#052e16"/><rect x="18" y="36" width="10" height="16" fill="#052e16"/><rect x="36" y="36" width="10" height="16" fill="#052e16"/>',
     ),
   },
-  { id: "shield", src: svg('<path d="M32 4 56 12v18c0 15-10 26-24 30C18 56 8 45 8 30V12Z" fill="#f59e0b"/><path d="M32 12 48 17v13c0 10-7 18-16 21-9-3-16-11-16-21V17Z" fill="#78350f"/><text x="32" y="40" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="800" fill="#fde68a" text-anchor="middle">B</text>') },
+  {
+    id: "shield",
+    src: svg(
+      '<path d="M32 4 56 12v18c0 15-10 26-24 30C18 56 8 45 8 30V12Z" fill="#f59e0b"/><path d="M32 12 48 17v13c0 10-7 18-16 21-9-3-16-11-16-21V17Z" fill="#78350f"/><text x="32" y="40" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="800" fill="#fde68a" text-anchor="middle">B</text>',
+    ),
+  },
 ];
 
 const ACCENTS = ["#a855f7", "#22c55e", "#f97316", "#06b6d4", "#f43f5e", "#eab308"];
 const EDITOR = {
   cards: { attr: "data-cards", values: ["solid", "glass", "outline", "flat"] },
   buttons: { attr: "data-button-shape", values: ["rounded", "pill", "square"] },
-  header: { attr: "data-hero", values: ["gradient", "banner", "minimal", "poster"] },
+  header: {
+    attr: "data-hero",
+    values: ["gradient", "banner", "minimal", "poster"],
+  },
   columns: { attr: "data-cols", values: ["2", "3", "4"] },
 };
 
@@ -97,13 +111,12 @@ const input = `h-10 w-full rounded-lg border border-white/10 bg-white/[0.04] px-
 
 function Options({ value, values, labels, onChange, label }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
       {values.map((item) => (
         <button
           key={item}
           type="button"
-          role="radio"
-          aria-checked={value === item}
+          aria-pressed={value === item}
           onClick={() => onChange(item)}
           className={`h-9 cursor-pointer rounded-lg px-3 text-[13px] font-semibold transition-colors duration-200 ${
             value === item ? "bg-white text-black" : "bg-white/[0.04] text-white/60 ring-1 ring-white/10 hover:text-white"
@@ -145,6 +158,8 @@ export default function Studio({ themes, locale, siteHost, t }) {
   }));
   const [touched, setTouched] = useState(() => new Set());
   const [frameKey, setFrameKey] = useState(0);
+  // The preview device: the visitor's pick, otherwise the phone on small screens.
+  const [device, setDevice] = useState(null);
   const store = useRef(null);
   const latest = useRef({ settings, touched });
   useEffect(() => {
@@ -152,7 +167,7 @@ export default function Studio({ themes, locale, siteHost, t }) {
   });
 
   const src = theme ? showcasePath(locale, theme.id, palette) : null;
-  const phone = small;
+  const phone = device ? device === "phone" : small;
   const virtualWidth = phone ? PHONE.width : VIRTUAL;
   const scale = size ? size.width / virtualWidth : 1;
   const virtualHeight = size ? Math.round(size.height / scale) : 800;
@@ -167,7 +182,20 @@ export default function Studio({ themes, locale, siteHost, t }) {
   };
 
   const reset = () => {
-    setSettings((current) => ({ ...current, name: t.defaults.name, announcement: t.defaults.announcement, address: t.defaults.address, logo: LOGOS[0].src, accent: ACCENTS[0], cards: "solid", buttons: "rounded", header: "gradient", columns: "3", radius: 14, domainOn: false }));
+    setSettings((current) => ({
+      ...current,
+      name: t.defaults.name,
+      announcement: t.defaults.announcement,
+      address: t.defaults.address,
+      logo: LOGOS[0].src,
+      accent: ACCENTS[0],
+      cards: "solid",
+      buttons: "rounded",
+      header: "gradient",
+      columns: "3",
+      radius: 14,
+      domainOn: false,
+    }));
     setTouched(new Set());
     setFrameKey((key) => key + 1);
   };
@@ -182,12 +210,12 @@ export default function Studio({ themes, locale, siteHost, t }) {
   const address = settings.domainOn && domainValid ? settings.domain : `${siteHost}${SHOP_PATH}`;
 
   return (
-    <section id="customize" ref={sectionRef} aria-labelledby="studio-title" className="relative scroll-mt-20 overflow-hidden py-28 sm:py-36">
+    <section id="customize" ref={sectionRef} aria-labelledby="studio-title" className="relative scroll-mt-20 overflow-clip py-28 sm:py-36">
       <div className="qs-studio-floor" aria-hidden="true" />
       <SectionHead id="studio-title" eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
 
       <div className="relative mx-auto mt-14 max-w-7xl px-3 sm:mt-20 sm:px-6" data-reveal="up">
-        <div className="qs-studio grid overflow-hidden rounded-[22px] lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <div className="qs-studio flex flex-col overflow-clip rounded-[22px] lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
           <div className="order-2 flex flex-col border-white/[0.07] lg:order-1 lg:border-r">
             <div role="tablist" aria-label={t.eyebrow} className="flex gap-1 border-b border-white/[0.07] p-2">
               {["store", "editor"].map((id) => (
@@ -271,7 +299,12 @@ export default function Studio({ themes, locale, siteHost, t }) {
                         role="switch"
                         aria-checked={settings.domainOn}
                         aria-label={t.domain}
-                        onClick={() => setSettings((current) => ({ ...current, domainOn: !current.domainOn }))}
+                        onClick={() =>
+                          setSettings((current) => ({
+                            ...current,
+                            domainOn: !current.domainOn,
+                          }))
+                        }
                         className={`relative h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${settings.domainOn ? "bg-emerald-500" : "bg-white/15"} ${focusRing}`}
                       >
                         <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${settings.domainOn ? "translate-x-5" : "translate-x-0.5"}`} />
@@ -282,7 +315,12 @@ export default function Studio({ themes, locale, siteHost, t }) {
                         disabled={!settings.domainOn}
                         aria-invalid={settings.domainOn && !domainValid}
                         maxLength={80}
-                        onChange={(event) => setSettings((current) => ({ ...current, domain: event.target.value.trim().toLowerCase() }))}
+                        onChange={(event) =>
+                          setSettings((current) => ({
+                            ...current,
+                            domain: event.target.value.trim().toLowerCase(),
+                          }))
+                        }
                         aria-label={t.domain}
                       />
                     </div>
@@ -303,7 +341,12 @@ export default function Studio({ themes, locale, siteHost, t }) {
                           style={{ background: color }}
                         />
                       ))}
-                      <label className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full ring-1 ring-white/20" style={{ background: "conic-gradient(#f43f5e,#eab308,#22c55e,#06b6d4,#a855f7,#f43f5e)" }}>
+                      <label
+                        className="relative h-8 w-8 cursor-pointer overflow-hidden rounded-full ring-1 ring-white/20"
+                        style={{
+                          background: "conic-gradient(#f43f5e,#eab308,#22c55e,#06b6d4,#a855f7,#f43f5e)",
+                        }}
+                      >
                         <span className="sr-only">{t.accent}</span>
                         <input type="color" value={settings.accent} onChange={(event) => change("accent", event.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
                       </label>
@@ -316,15 +359,7 @@ export default function Studio({ themes, locale, siteHost, t }) {
                     <Options label={t.buttons} value={touched.has("buttons") ? settings.buttons : null} values={EDITOR.buttons.values} labels={t.options} onChange={(value) => change("buttons", value)} />
                   </Field>
                   <Field label={`${t.corners} · ${settings.radius}px`}>
-                    <input
-                      type="range"
-                      min={0}
-                      max={28}
-                      value={settings.radius}
-                      onChange={(event) => change("radius", Number(event.target.value))}
-                      className="qs-range w-full cursor-pointer"
-                      aria-label={t.corners}
-                    />
+                    <input type="range" min={0} max={28} value={settings.radius} onChange={(event) => change("radius", Number(event.target.value))} className="qs-range w-full cursor-pointer" aria-label={t.corners} />
                   </Field>
                   <Field label={t.header}>
                     <Options label={t.header} value={touched.has("header") ? settings.header : null} values={EDITOR.header.values} labels={t.options} onChange={(value) => change("header", value)} />
@@ -343,15 +378,20 @@ export default function Studio({ themes, locale, siteHost, t }) {
 
             <div className="flex items-center justify-between gap-3 border-t border-white/[0.07] px-5 py-3">
               <p className="text-[11px] font-medium text-white/35">{t.local}</p>
-              <button type="button" onClick={reset} className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-white/55 hover:bg-white/[0.05] hover:text-white ${focusRing}`}>
+              <button
+                type="button"
+                onClick={reset}
+                className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-white/55 hover:bg-white/[0.05] hover:text-white ${focusRing}`}
+              >
                 <FontAwesomeIcon icon={faArrowsRotate} className="text-[10px]" aria-hidden="true" />
                 {t.reset}
               </button>
             </div>
           </div>
 
-          <div className="order-1 flex min-h-0 flex-col bg-[#060608] lg:order-2">
-            <div className="flex h-11 shrink-0 items-center gap-3 border-b border-white/[0.07] px-4">
+          {/* On narrow screens the preview stays pinned above the controls, so every change stays in sight. */}
+          <div className="sticky top-0 z-10 order-1 flex min-h-0 flex-col border-b border-white/[0.07] bg-[#060608] lg:static lg:order-2 lg:border-b-0">
+            <div className="flex h-11 shrink-0 items-center gap-3 border-b border-white/[0.07] px-3 sm:px-4">
               <span className="hidden gap-1.5 sm:flex" aria-hidden="true">
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
@@ -362,24 +402,44 @@ export default function Studio({ themes, locale, siteHost, t }) {
                 <span className="truncate">{address}</span>
                 {settings.domainOn && domainValid && <span className="rounded bg-purple-500/20 px-1 text-[9px] font-bold uppercase text-purple-200">Pro</span>}
               </p>
+              <div role="group" aria-label={t.device} className="flex shrink-0 gap-0.5 rounded-lg bg-white/[0.04] p-0.5">
+                {[
+                  ["desktop", faDesktop, t.desktop],
+                  ["phone", faMobileScreen, t.phone],
+                ].map(([id, icon, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setDevice(id)}
+                    aria-pressed={(phone ? "phone" : "desktop") === id}
+                    aria-label={label}
+                    title={label}
+                    className={`flex h-7 w-8 cursor-pointer items-center justify-center rounded-md text-[11px] transition-colors ${(phone ? "phone" : "desktop") === id ? "bg-white text-black" : "text-white/50 hover:text-white"} ${focusRing}`}
+                  >
+                    <FontAwesomeIcon icon={icon} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
             </div>
-            <div ref={viewportRef} className="relative h-[460px] overflow-hidden sm:h-[560px] lg:h-[640px]">
-              {near && src && size && (
-                <StoreFrame
-                  key={`${src}-${frameKey}`}
-                  src={src}
-                  title={`${theme.name} · ${t.eyebrow}`}
-                  width={virtualWidth}
-                  height={virtualHeight}
-                  scale={scale}
-                  interactive={!coarse}
-                  onStore={(next) => {
-                    store.current = next;
-                    applyTo(next, latest.current.settings, latest.current.touched);
-                  }}
-                  className="qs-frame-fade"
-                />
-              )}
+            <div className={`relative flex h-[42svh] min-h-[260px] justify-center overflow-hidden sm:h-[560px] lg:h-[640px] ${phone && !small ? "py-4" : ""}`}>
+              <div ref={viewportRef} className={`relative h-full ${phone && !small ? "w-[min(100%,360px)] overflow-hidden rounded-[22px] ring-1 ring-white/15" : "w-full"}`}>
+                {near && src && size && (
+                  <StoreFrame
+                    key={`${src}-${frameKey}`}
+                    src={src}
+                    title={`${theme.name} · ${t.eyebrow}`}
+                    width={virtualWidth}
+                    height={virtualHeight}
+                    scale={scale}
+                    interactive={!coarse}
+                    onStore={(next) => {
+                      store.current = next;
+                      applyTo(next, latest.current.settings, latest.current.touched);
+                    }}
+                    className="qs-frame-fade"
+                  />
+                )}
+              </div>
             </div>
           </div>
         </div>

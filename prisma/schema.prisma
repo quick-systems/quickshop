@@ -170,6 +170,8 @@ model Shop {
   logo     String?
   theme    String?
   themePalette String?
+  // The shop's own look settings on top of its theme (see src/lib/shop-appearance.js).
+  appearance Json?
   currency Currency @default(PLN)
   locale   String   @default("en")
   game     Game     @default(MINECRAFT)

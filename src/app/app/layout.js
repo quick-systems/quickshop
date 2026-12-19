@@ -13,16 +13,19 @@ export default async function DashboardLayout({ children }) {
   const legal = user ? await reacceptanceNeeded(user.id) : [];
   return (
     <div className="qs-ui flex h-screen w-full flex-col">
+      {/* Applies the saved sidebar width before the first paint, so the page never jumps. */}
+      <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('qs-dash-side')==='collapsed')document.documentElement.dataset.dashSide='collapsed'}catch(e){}" }} />
       <div className="flex min-h-0 flex-1">
         <HeaderDash />
-        <div className="h-full flex-1 overflow-auto ease-in-out">
+        {/* relative: absolutely positioned children (sr-only labels too) stay inside this scroller instead of lengthening the page. */}
+        <div className="relative h-full flex-1 overflow-auto ease-in-out">
           {legal.length > 0 && (
-            <div className="px-4 pt-[4.5rem] sm:px-6 md:pl-72 md:pt-4">
+            <div className="px-4 pt-[4.5rem] sm:px-6 qs-dash-pad-wide md:pt-4">
               <LegalReacceptBanner documents={legal} />
             </div>
           )}
           {children}
-          <footer className="border-t border-white/[0.06] px-4 py-5 md:pl-64">
+          <footer className="border-t border-white/[0.06] px-4 py-5 qs-dash-pad">
             <p className="text-center text-xs font-medium text-white/35">
               Copyright &copy; 2024-{new Date().getFullYear()}{" "}
               <Link

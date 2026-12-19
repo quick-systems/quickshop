@@ -14,7 +14,7 @@ export const smallButton = `inline-flex min-h-8 cursor-pointer items-center just
 
 export const inputBase = "w-full rounded-lg border border-white/[0.1] bg-white/[0.03] px-3 py-2 text-sm font-medium text-white outline-none transition-[color,background-color,border-color,box-shadow] duration-200 placeholder:text-white/25 hover:border-white/[0.16] focus:border-purple-500/70 focus:bg-white/[0.04] focus-visible:ring-[3px] focus-visible:ring-purple-500/25";
 
-export const pageClass = "min-h-screen px-4 pb-16 pt-20 sm:px-6 md:pl-72 md:pr-8 md:pt-10";
+export const pageClass = "min-h-screen px-4 pb-16 pt-20 sm:px-6 qs-dash-pad-wide md:pr-8 md:pt-10";
 
 export const dangerButton = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-1.5 text-sm font-semibold text-red-300 transition-colors duration-200 hover:border-red-500/60 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
@@ -120,7 +120,7 @@ export function ErrorState({ title = "Something went wrong", text, onRetry, retr
 
 export function RedirectingNotice({ status }) {
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-3 md:pl-72">
+    <div className="flex h-screen flex-col items-center justify-center gap-3 qs-dash-pad-wide">
       {status === "unauthenticated" ? (
         <p className="text-sm font-medium text-white/40">Redirecting to Discord login...</p>
       ) : (

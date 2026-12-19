@@ -16,7 +16,7 @@ export default function SectionOrder({ sections, onChange, disabled, error }) {
   const hidden = hiddenSections(sections);
 
   return (
-    <div>
+    <div data-field="Section order">
       <p className={`mb-1.5 ${fieldLabel}`}>Section order</p>
       <p className="mb-2 text-[11px] font-medium text-white/30">
         Drag or use the arrows. Tagline and Server address and players sit in the header when they come first.

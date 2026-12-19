@@ -203,7 +203,7 @@ export default function OrdersPage() {
                                 }}
                                 placeholder="Search by product, player or order id"
                             />
-                            <div role="group" aria-label="Order status" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+                            <div role="group" aria-label="Order status" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
                                 {["all", "delivered", "pending", "held", "refunded"].map((key) => (
                                     <button
                                         key={key}

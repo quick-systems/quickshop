@@ -225,14 +225,16 @@ async function importRoutes(routes, { limited = false } = {}) {
       },
       aws4fetch: {
         AwsClient: class {
-          async fetch(url, init) {
-            puts.push({ url, method: init?.method });
+          async sign(url, init) {
+            return { url, method: init?.method, headers: new Headers(init?.headers) };
+          }
+          async fetch() {
             return new Response(null, { status: 200 });
           }
         },
       },
     },
-    globals: { fetch: net.fetch, console: { error: (...args) => logs.push(args.join(' ')), warn() {}, log() {}, info() {} } },
+    globals: { fetch: (url, init) => (init?.method === 'PUT' ? (puts.push({ url, method: init.method }), Promise.resolve(new Response(null, { status: 200 }))) : net.fetch(url, init)), console: { error: (...args) => logs.push(args.join(' ')), warn() {}, log() {}, info() {} } },
   };
   const preview = await load('app/api/shops/[id]/import/preview/route.js', common);
   const run = await load('app/api/shops/[id]/import/route.js', common);

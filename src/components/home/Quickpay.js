@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
-import { faArrowUpRightFromSquare, faBuildingColumns, faCheck } from "@fortawesome/free-solid-svg-icons";
+import { faArrowUpRightFromSquare, faBuildingColumns } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
 import { SectionHead } from "@/components/home/parts";
@@ -61,14 +61,6 @@ export default function Quickpay({ t }) {
           {t.bank}
         </div>
 
-        <ul className="mx-auto mt-12 flex max-w-3xl flex-wrap justify-center gap-2">
-          {t.shared.map((item) => (
-            <li key={item} className="inline-flex items-center gap-2 rounded-full bg-white/[0.04] px-3.5 py-2 text-[13px] font-semibold text-white/70 ring-1 ring-white/[0.08]">
-              <FontAwesomeIcon icon={faCheck} className="text-[10px] text-purple-300" aria-hidden="true" />
-              {item}
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );

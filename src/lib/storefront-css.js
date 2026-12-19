@@ -28,7 +28,7 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-tab{cursor:pointer;white-space:nowrap;border:1px solid var(--qs-border);background:var(--qs-card);color:var(--qs-muted);border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:8px}
 .qs-tab.active{background:var(--qs-accent);color:var(--qs-accent-fg);border-color:transparent}
 .qs-tab img{width:18px;height:18px;border-radius:5px;object-fit:cover}
-.qs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--qs-grid-gap,18px);padding:20px 0 64px}
+.qs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(var(--qs-col-min,220px),calc((100% - (var(--qs-cols,3) - 1) * 40px) / var(--qs-cols,3)))),1fr));gap:var(--qs-grid-gap,18px);padding:20px 0 64px}
 .qs-card{background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:var(--qs-card-shadow,none)}
 .qs-card-media{position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--qs-accent) 22%,var(--qs-card)),var(--qs-card))}
 .qs-card-media img{width:100%;height:100%;object-fit:cover;display:block}
@@ -116,8 +116,9 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 @media (prefers-reduced-motion:reduce){.qs-store[data-hero="gradient"] .qs-header::before{animation:none}}
 .qs-store[data-hero="gradient"] .qs-header>*{position:relative;z-index:1}
 .qs-store[data-cards="glass"] .qs-card{background:color-mix(in srgb,var(--qs-card) 65%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.qs-store[data-cols="4"] .qs-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-.qs-store[data-cols="2"] .qs-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.qs-store[data-cols="4"]{--qs-cols:4;--qs-col-min:180px}
+.qs-store[data-cols="2"] .qs-grid,.qs-store[data-cols="4"] .qs-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(var(--qs-col-min,220px),calc((100% - (var(--qs-cols,3) - 1) * 40px) / var(--qs-cols,3)))),1fr))}
+.qs-store[data-cols="2"]{--qs-cols:2;--qs-col-min:280px}
 .qs-store.qs-glow .qs-btn{box-shadow:0 8px 26px color-mix(in srgb,var(--qs-accent) 45%,transparent)}
 .qs-store.qs-glow .qs-card:hover{border-color:var(--qs-accent-2);box-shadow:0 12px 44px color-mix(in srgb,var(--qs-accent) 22%,transparent)}
 .qs-card{transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .25s}
