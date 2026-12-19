@@ -358,9 +358,6 @@ export default function Studio({ themes, locale, siteHost, t }) {
                   <Field label={t.buttons}>
                     <Options label={t.buttons} value={touched.has("buttons") ? settings.buttons : null} values={EDITOR.buttons.values} labels={t.options} onChange={(value) => change("buttons", value)} />
                   </Field>
-                  <Field label={`${t.corners} · ${settings.radius}px`}>
-                    <input type="range" min={0} max={28} value={settings.radius} onChange={(event) => change("radius", Number(event.target.value))} className="qs-range w-full cursor-pointer" aria-label={t.corners} />
-                  </Field>
                   <Field label={t.header}>
                     <Options label={t.header} value={touched.has("header") ? settings.header : null} values={EDITOR.header.values} labels={t.options} onChange={(value) => change("header", value)} />
                   </Field>
@@ -368,7 +365,7 @@ export default function Studio({ themes, locale, siteHost, t }) {
                     <Options label={t.columns} value={touched.has("columns") ? settings.columns : null} values={EDITOR.columns.values} onChange={(value) => change("columns", value)} />
                   </Field>
                   <p className="text-[13px] font-medium leading-relaxed text-white/45">{t.editorNote}</p>
-                  <Link href="/docs#theme-editor" className={`inline-flex w-fit items-center gap-2 rounded text-sm font-semibold text-purple-300 hover:text-purple-200 ${focusRing}`}>
+                  <Link href="/docs#look" className={`inline-flex w-fit items-center gap-2 rounded text-sm font-semibold text-purple-300 hover:text-purple-200 ${focusRing}`}>
                     {t.editorLink}
                     <FontAwesomeIcon icon={faArrowRight} className="text-[11px]" aria-hidden="true" />
                   </Link>

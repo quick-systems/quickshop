@@ -144,3 +144,29 @@ test('retired themes are listed only for users whose shops still use them', asyn
   assert.equal((await user.get('oldie')).status, 404);
   assert.equal((await user.get('missing')).status, 404);
 });
+
+test('each premium theme follows the plan rules on Free, Pro and Network', async () => {
+  const PREMIUM = ['forge', 'nebula', 'obsidian', 'prism', 'realm'];
+  for (const id of PREMIUM) THEMES[id] = { id, name: id, author: 'a', image: null, proOnly: true, data: { schemaVersion: 2, author: 'a', version: '1.0.0', description: id, tags: ['premium'], definition: { customCss: `.qs-store .qs-card{color:#${id.length}a${id.length}}` } } };
+  const look = await load('lib/storefront-theme.js');
+  try {
+    for (const [plan, allowed] of [['BASIC', false], ['PRO', true], ['NETWORK', true]]) {
+      const routes = await themesRoutes({ id: OWNER, accountType: plan });
+      const listed = Object.fromEntries((await routes.list()).themes.map((theme) => [theme.id, theme]));
+      for (const id of PREMIUM) {
+        const route = await shopRoute(OWNER, { plan });
+        assert.equal((await route.patch({ theme: id })).status, allowed ? 200 : 403, `${plan} ${id} apply`);
+        assert.equal(route.shop.theme, allowed ? id : null, `${plan} ${id} stored`);
+        assert.equal(listed[id].locked, !allowed, `${plan} ${id} locked`);
+        // The source never leaves the server, on any plan.
+        assert.equal(listed[id].data.definition, undefined, `${plan} ${id} definition`);
+        assert.ok(!JSON.stringify(await (await routes.get(id)).json()).includes('customCss'), `${plan} ${id} single`);
+        const store = look.resolveStoreTheme(THEMES[id], plan);
+        assert.equal(store.applied, allowed, `${plan} ${id} storefront`);
+        assert.equal(store.reason, allowed ? null : 'pro');
+      }
+    }
+  } finally {
+    for (const id of PREMIUM) delete THEMES[id];
+  }
+});

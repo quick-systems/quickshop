@@ -26,7 +26,7 @@ export default function LegalDocument({ doc }) {
   const ui = UI[doc.lang];
 
   return (
-    <div className="relative isolate min-h-screen">
+    <div lang={doc.lang} className="relative isolate min-h-screen">
       <div className="qs-hero-light h-[28rem]" aria-hidden="true" />
       <main className="relative mx-auto w-full max-w-3xl px-6 pb-24 pt-36">
         <div className="flex flex-wrap items-center justify-between gap-4">

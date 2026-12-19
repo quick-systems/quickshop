@@ -17,6 +17,16 @@ const ALLOWED = {
   "image/gif": "gif",
 };
 
+// The first bytes must match the declared type, so nothing is stored under an image type it isn't.
+function matchesType(bytes, type) {
+  const at = (offset, ...values) => values.every((value, index) => bytes[offset + index] === value);
+  if (type === "image/png") return at(0, 0x89, 0x50, 0x4e, 0x47);
+  if (type === "image/jpeg") return at(0, 0xff, 0xd8, 0xff);
+  if (type === "image/gif") return at(0, 0x47, 0x49, 0x46, 0x38);
+  if (type === "image/webp") return at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50);
+  return false;
+}
+
 async function readCapped(request, limit) {
   if (!request.body) return new Uint8Array(0);
   const reader = request.body.getReader();
@@ -63,6 +73,8 @@ export async function POST(request) {
   const ext = ALLOWED[file.type];
   if (!ext) return fail("Use a PNG, JPG, WEBP or GIF image");
   if (file.size > MAX_BYTES) return fail("Image must be 2 MB or smaller");
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (!matchesType(buffer, file.type)) return fail("This file is not a valid PNG, JPG, WEBP or GIF image");
 
   const kindRaw = String(form.get("kind") || "logos").toLowerCase();
   const kind = KINDS.has(kindRaw) ? kindRaw : "logos";
@@ -79,7 +91,6 @@ export async function POST(request) {
   const key = shopUploadKey(shop.id, kind, name);
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer());
     const url = await uploadToR2(key, buffer, file.type);
     return ok({ url });
   } catch (e) {

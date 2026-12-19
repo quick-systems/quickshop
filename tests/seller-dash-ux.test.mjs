@@ -266,10 +266,10 @@ test('plan cards show Free, Pro and Network in the chosen currency with the conf
   assert.ok(label(card(eur, 'network'), 'No platform fee'));
   assert.ok(label(card(eur, 'pro'), 'Up to 10 shops'));
   assert.ok(label(card(eur, 'network'), 'Unlimited shops'));
-  assert.ok(label(card(eur, 'network'), '365 days of sales history'));
+  assert.ok(label(card(eur, 'network'), '365 days of sales charts'));
   assert.equal(label(card(eur, 'pro'), 'Priority support').on, false);
   assert.equal(label(card(eur, 'network'), 'Priority support').on, true);
-  assert.equal(label(card(eur, 'free'), 'Pro themes').on, false);
+  assert.equal(label(card(eur, 'free'), 'Premium themes').on, false);
   // Only benefits the product delivers are listed.
   for (const item of eur) for (const text of ['Early access to new features', '24/7 customer support']) assert.equal(label(item, text), undefined, text);
 

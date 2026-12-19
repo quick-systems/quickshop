@@ -218,6 +218,28 @@ test("uploads go under the shop's own prefix, and only for a shop the user manag
   assert.equal(app.puts.length, 1);
 });
 
+test('a file whose bytes do not match its declared image type is refused and never stored', async () => {
+  const app = await uploadRoute(['shop_mine']);
+  const post = (bytes, type, name) => {
+    const form = new FormData();
+    form.append('file', new File([bytes], name, { type }));
+    form.append('shop_id', 'shop_mine');
+    return app.route.POST(new Request('http://localhost/api/upload', { method: 'POST', body: form }));
+  };
+  const html = new TextEncoder().encode('<html><script>alert(1)</script></html>');
+  for (const type of ['image/png', 'image/jpeg', 'image/gif', 'image/webp']) {
+    const res = await post(html, type, 'x.png');
+    assert.equal(res.status, 400, type);
+    assert.match((await res.json()).message, /not a valid PNG, JPG, WEBP or GIF image/);
+  }
+  assert.equal(app.puts.length, 0);
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20]);
+  assert.equal((await post(webp, 'image/webp', 'a.webp')).status, 200);
+  assert.equal((await post(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), 'image/jpeg', 'a.jpg')).status, 200);
+  assert.equal((await post(new TextEncoder().encode('GIF89a'), 'image/gif', 'a.gif')).status, 200);
+  assert.equal(app.puts.length, 3);
+});
+
 test('every upload needs a shop the caller manages, so nothing lands outside a shop prefix', async () => {
   const app = await uploadRoute(['shop_mine']);
   assert.equal((await app.send({ kind: 'logos' })).status, 400);

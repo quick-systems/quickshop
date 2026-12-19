@@ -136,9 +136,12 @@ test('the footer and the sitemap list every legal page', async () => {
     },
   });
   const footer = hrefs(await render(mod.default()));
+  const polish = hrefs(await render(mod.default({ lang: 'pl' })));
   const sitemap = (await load('app/sitemap.js')).default().map((entry) => new URL(entry.url).pathname);
   for (const slug of SLUGS) {
-    assert.ok(footer.includes(`/${slug}`), slug);
+    // Legal documents open in Polish without ?lang, so the footer links name the page language.
+    assert.ok(footer.includes(`/${slug}?lang=en`), slug);
+    assert.ok(polish.includes(`/${slug}?lang=pl`), slug);
     assert.ok(sitemap.includes(`/${slug}`), slug);
   }
 });

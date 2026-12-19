@@ -103,7 +103,7 @@ export const DOCS = [
     title: "Introduction",
     summary: "What quickshop is and how selling works.",
     blocks: [
-      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft Java Edition servers on Spigot, Paper or Folia, from 1.8 to the newest version, and BungeeCord, Waterfall or Velocity networks are supported today, with more games coming." },
+      { type: "p", text: "quickshop lets you sell items on your game server - ranks, keys, kits, anything - and have them delivered automatically the moment a player pays. Minecraft Java Edition servers on Spigot and Paper 1.8.8 or newer, Folia 1.20.1 or newer, and BungeeCord, Waterfall or Velocity networks are supported today, with more games coming." },
       { type: "p", text: "There are three parts. The dashboard is where you set up shops, products and payments. Your store page is where players buy. The quickshop plugin on your server picks up paid orders and runs their commands in the console." },
       { type: "p", text: "You keep your own money. Payments are created on your own Stripe account, quickshop never holds a balance, and Stripe pays out to your bank on its normal schedule. Start free, and move to Pro or Network when a lower fee or more shops help." },
       { type: "note", text: "You will need a Discord account to sign in, a Stripe account that can accept payments in your country, and a Minecraft server where you can install plugins." },
@@ -201,7 +201,7 @@ export const DOCS = [
       { type: "p", text: "Saving a new currency asks you to confirm, then converts every product price and every original (crossed out) price at today's exchange rate, rounded to cents (whole yen for JPY). Players see the new prices right away. Past orders keep their original currency. Promo codes are percentages, so they need no change." },
       { type: "note", text: "If today's exchange rate cannot be loaded, nothing is saved and you see \"Today's exchange rate could not be loaded, so nothing was changed.\" Try again a few minutes later." },
       { type: "heading", text: "Theme" },
-      { type: "p", text: "The Theme panel shows the installed theme. If it has more than one color palette, the owner can switch palettes here and the store uses the new colors at once. Change theme opens the theme store. See Themes." },
+      { type: "p", text: "The Theme panel shows the installed theme. If it has more than one color palette, the owner can switch palettes here and the store uses the new colors at once. Change theme opens the theme store, and Customize look opens the shop's Look page. See Themes and Look." },
       { type: "heading", text: "Connecting your server" },
       { type: "p", text: "This panel walks through the plugin setup: Create a key for this shop, Copy ID, paste both into the plugin config, then run /quickshop test. The status underneath updates once the plugin reaches quickshop. See Install the plugin." },
       { type: "heading", text: "Deleting a shop" },
@@ -260,7 +260,7 @@ export const DOCS = [
       },
       { type: "p", text: "An invitation works only for the person it names: an email invitation for the Discord account with that email, a username invitation for the account with that Discord username. It is valid for 7 days, until it is used, or until you revoke it. You can send up to 20 invitations an hour." },
       { type: "p", text: "Everyone on the team manages the whole shop: products, server modes, promo codes, vouchers, MOTD, orders and refunds. An API key they create works for this shop too, so they can run the plugin on their own server." },
-      { type: "note", text: "Only you, the owner, can delete the shop, change its theme or palette, and invite or remove people - your plan, your other shops and your Stripe payouts stay yours. Remove someone from the Team page and their access, including their API keys for this shop, ends immediately. A team member can also leave a shop on their own." },
+      { type: "note", text: "Only you, the owner, can delete the shop, change its theme, palette or look, and invite or remove people - your plan, your other shops and your Stripe payouts stay yours. Remove someone from the Team page and their access, including their API keys for this shop, ends immediately. A team member can also leave a shop on their own." },
       { type: "heading", text: "When an invitation is refused" },
       {
         type: "table",
@@ -471,7 +471,7 @@ export const DOCS = [
     title: "Themes",
     summary: "Change how your storefront looks.",
     blocks: [
-      { type: "p", text: "Open Themes in the dashboard menu to browse the theme store. Search by name, author, style or tag, filter by All, Free, Pro, In use or a tag, and sort by Recommended, Name A to Z or Newest version." },
+      { type: "p", text: "Open Themes in the dashboard menu to browse the theme store. Search by name, author, style or tag, filter by All, Free, Premium, In use or a tag, and sort by Recommended, Name A to Z or Newest version." },
       { type: "p", text: "Open a theme to see its screenshots, a live preview and Compare side by side. Under Install on a shop, pick the shop and, if the theme has them, a color palette, then confirm. Your store switches right away; products, orders and settings stay the same." },
       {
         type: "list",
@@ -479,11 +479,33 @@ export const DOCS = [
           "Installing the first theme is what opens a new shop to players.",
           "Only the shop owner can install a theme or change the palette. Team members can preview but not install.",
           `A palette is an alternative color set for the same layout. A theme has its default palette and up to ${MAX_PALETTES} more. Switch palettes any time in the shop's Settings.`,
-          "Themes marked Pro come with the Pro and Network plans on the shop owner's account. Free accounts can still preview them.",
+          "Premium themes come with the Pro and Network plans on the shop owner's account. Free accounts can still preview them, but can't install them.",
           "A Retired theme keeps working where it is installed, but once you switch away you cannot switch back.",
         ],
       },
-      { type: "note", text: "If a shop loses its theme - the owner moves to Free while using a Pro theme, or a theme is removed from the store - the shop stays open with the default look. Install another theme whenever you like." },
+      { type: "note", text: "If a shop loses its theme - the owner moves to Free while using a premium theme, or a theme is removed from the store - the shop stays open with the default look. Install another theme whenever you like." },
+    ],
+  },
+  {
+    section: "Selling",
+    slug: "look",
+    title: "Look",
+    summary: "Make the store yours on top of any theme.",
+    blocks: [
+      { type: "p", text: "Open Look in the shop menu, or Customize look in the shop's Settings. Look changes this one store on top of its theme, without building a theme of your own, and works with every theme, premium ones included, on every plan. Only the shop owner can change it; team members see it read only." },
+      {
+        type: "list",
+        items: [
+          "Colors: the theme's palettes, plus your own accent and highlight colors. The accent shows how readable it is against the page.",
+          "Typography: body and heading fonts.",
+          "Header and hero: header style, sticky header and hero style.",
+          "Products: layout, number of columns, card style, product card and price badge.",
+          "Navigation and buttons: category navigation, button style and button shape.",
+          "Sections, footer and motion: section order, footer style and entrance animations.",
+        ],
+      },
+      { type: "p", text: "The preview beside the settings is your real store with your products, on desktop or phone. Changes show there at once and reach players only when you click Save (Ctrl+S). Theme default next to a setting puts back the theme's own value; Reset all clears every change. Leaving with unsaved changes asks first." },
+      { type: "note", text: "Your look is kept when you switch palettes and when the theme gets an update. It applies to whichever theme the shop uses, so after changing theme, check Look again." },
     ],
   },
   {
@@ -492,7 +514,7 @@ export const DOCS = [
     title: "Design your own theme",
     summary: "Build a theme and submit it to the theme store.",
     blocks: [
-      { type: "p", text: "Click Design your own in the theme store. Drafts are private to you and never change a live shop; you can keep up to 20. Start from Blank or from an existing theme (Pro themes can be a starting point on Pro and Network)." },
+      { type: "p", text: "Click Design your own in the theme store. Drafts are private to you and never change a live shop; you can keep up to 20. Start from Blank or from a free theme. Premium themes can't be a starting point on any plan, and a draft started from one can't be submitted." },
       { type: "p", text: "The editor groups every option: Details (name, slug, description, version, tags), Colors, Palettes, Typography, Layout (header, hero, product layout and columns, section order), Components (buttons, inputs, cards, corners, motion), Responsive and Custom CSS. The preview beside it uses sample products at desktop, tablet and mobile widths. Changes save on their own, Ctrl+S / Cmd+S saves at once, and Reset to base starts over from the theme you began with." },
       { type: "heading", text: "Custom CSS rules" },
       {
@@ -516,7 +538,7 @@ export const DOCS = [
     title: "Install the plugin",
     summary: "Connect your server to quickshop.",
     blocks: [
-      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper, Folia and their forks from Minecraft 1.8 to the latest version, and on a Velocity proxy, version 3.3 or newer (tested on 4.x). Get it with Download on the shop page, or from the plugin's GitHub releases." },
+      { type: "p", text: "The plugin runs on your server, polls quickshop for paid orders and runs their commands. One jar works on Spigot, Paper and their forks from Minecraft 1.8.8, on Folia from 1.20.1, and on a Velocity proxy (built for the Velocity 3.4 API, Java 17). On BungeeCord and Waterfall, install it on the backend servers, not on the proxy. Get it with Download on the shop page, or from the plugin's GitHub releases." },
       {
         type: "steps",
         items: [
@@ -590,7 +612,7 @@ export const DOCS = [
     title: "How delivery works",
     summary: "What happens after a purchase.",
     blocks: [
-      { type: "p", text: "When Stripe confirms a payment, quickshop records the order with its commands. Every few seconds (checkIntervalSeconds) the plugin asks for undelivered orders, claims each one, runs its commands in the console, and quickshop marks it delivered so it never runs twice. A paid order usually reaches the game within seconds." },
+      { type: "p", text: "When Stripe confirms a payment, quickshop records the order with its commands. Every few seconds (checkIntervalSeconds) the plugin asks for undelivered orders, claims each one (quickshop marks it delivered at that moment, so no other server can take it), then runs its commands in the console. A paid order usually reaches the game within seconds." },
       {
         type: "list",
         items: [
@@ -604,7 +626,7 @@ export const DOCS = [
         ],
       },
       { type: "heading", text: "Exactly once" },
-      { type: "p", text: "Each claim carries a claim token that the plugin saves in plugins/quickshop/delivery-journal.json before it asks. If the answer gets lost on the way, or the server crashes mid-order, the plugin retries with the same token and carries on from the first command that has not run, so nothing runs twice and nothing is lost. Another server, or a claim without the token, is told the order was already delivered. Do not edit the journal while the server is running." },
+      { type: "p", text: "Each claim carries a claim token that the plugin saves in plugins/quickshop/delivery-journal.json before it asks. If the answer gets lost on the way, or the server crashes mid-order, the plugin retries with the same token and carries on after the last command it recorded. A command that was running at the moment of a crash can run again, and an order whose journal is lost after the claim stays marked delivered without running, so keep plugins/quickshop on a disk that survives restarts. Another server, or a claim without the token, is told the order was already delivered. Do not edit the journal while the server is running." },
       { type: "note", text: "The plugin reads orders in pages of up to 50 and at most 512 KiB. An order too large for one page is listed without its commands and never claimed: run its commands yourself, then use Mark as delivered on the order. The orders behind it are delivered as usual." },
       { type: "p", text: "An order's page in the dashboard shows Delivered with the time, or Not delivered, plus the server it is routed to and the exact commands it carries." },
     ],
@@ -707,7 +729,7 @@ export const DOCS = [
         columns: ["State", "Meaning"],
         rows: [
           ["Waiting", "Paid, waiting for the plugin to deliver."],
-          ["Delivered", "The plugin ran the commands in game."],
+          ["Delivered", "A plugin claimed the order and runs its commands in game."],
           ["Held", "Held while the payment is disputed. The plugin will not deliver it until Stripe closes the dispute."],
           ["Refunded", "Money returned to the buyer. Not counted in totals and never delivered."],
         ],
@@ -724,11 +746,11 @@ export const DOCS = [
     title: "Refunds and disputes",
     summary: "Give money back and handle chargebacks.",
     blocks: [
-      { type: "p", text: "On an order's page, Refund order returns the full amount to the buyer through your Stripe account, including the platform fee. It cannot be undone. An undelivered order is then never delivered; items already delivered in game are not taken back, so remove them yourself if you need to." },
+      { type: "p", text: "On an order's page, Refund order returns the full amount to the buyer from your Stripe account, and quickshop returns its platform fee on that amount to you. It cannot be undone. An undelivered order is then never delivered; items already delivered in game are not taken back, so remove them yourself if you need to." },
       {
         type: "list",
         items: [
-          "A full refund made in the Stripe Dashboard marks the order refunded here too. A partial refund made in Stripe leaves the order as it is.",
+          "A full refund made in the Stripe Dashboard marks the order refunded here too, but it does not return the platform fee; refund from quickshop to get the fee back. A partial refund made in Stripe leaves the order as it is.",
           "The buyer gets an email that the money is on its way back. When the payment has an invoice, every refund gets a credit note, also one made in the Stripe Dashboard, and the email links it.",
           "Free orders have no payment, so there is nothing to refund.",
           "If Stripe refuses, nothing is returned and the message says why, for example that the payment is disputed or your Stripe balance is too low.",
@@ -747,7 +769,7 @@ export const DOCS = [
     summary: "What you pay and how you get paid.",
     blocks: [
       { type: "p", text: `Opening a shop is free. quickshop takes a platform fee from each sale that depends on the shop owner's plan: ${FEE} on Free, ${PRO_FEE} on Pro and ${PLANS.NETWORK.feePercent === 0 ? "none" : NETWORK_FEE} on Network. Stripe charges its own processing fee on top, taken from your Stripe balance. The Wallet page shows the platform fee that applies to you, including a custom rate if one was agreed with you.` },
-      { type: "p", text: "Stripe takes the platform fee at the moment of the sale, so there is nothing to pay later. Refunding an order returns the platform fee to the buyer too. Free orders carry no fees. Each month you get one document listing the platform fees you paid; see Invoices and receipts." },
+      { type: "p", text: "Stripe takes the platform fee at the moment of the sale, so there is nothing to pay later. Refunding an order from quickshop returns the platform fee to you. Free orders carry no fees. Each month you get one document listing the platform fees you paid; see Invoices and receipts." },
       { type: "p", text: "Stripe pays your balance out to your bank automatically on its normal schedule. There are no payout requests and no waiting on quickshop. Wallet shows what you earned per currency, after refunds, and your last 30 days." },
       { type: "note", text: "You are the seller of record for everything sold through your shop, so taxes, refunds and chargebacks are handled on your side and in your Stripe dashboard." },
     ],
@@ -817,7 +839,7 @@ export const DOCS = [
         type: "table",
         columns: ["", "Free", "Pro", "Network"],
         rows: [
-          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
+          ["Sales charts", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
           ["Ranges", "7d and 30d", "7d, 30d and 90d", "7d, 30d, 90d and 365d"],
           ["Compared with the period before", "7d", "7d and 30d", "7d, 30d and 90d"],
         ],
@@ -840,21 +862,21 @@ export const DOCS = [
           ["Price per month", "Free, forever", planPrices("PRO"), planPrices("NETWORK")],
           ["Platform fee per sale", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
           ["Shops you own", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
-          ["Sales history", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
-          ["Pro themes", "No", "Yes", "Yes"],
+          ["Sales charts", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
+          ["Premium themes", "No", "Yes", "Yes"],
           ...(DOMAINS ? [["Custom domain", DOMAINS_ON_BASIC ? "Yes" : "No", "Yes", "Yes"]] : []),
           ["Priority support", "No", "No", "Yes"],
         ],
       },
       { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. The Account page then shows the plan as granted and until when; you get the higher of the plan you pay for and the grant, and when the grant ends the plan you pay for applies again." },
       { type: "p", text: "You pay a paid plan in PLN, EUR or USD. The checkout suggests the currency from your browser's language and you can switch it; the subscription and its invoices stay in that currency. Stripe's processing fees apply on every plan, and a custom platform fee agreed with you replaces the plan's rate." },
-      { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD and teams work the same on every plan." },
+      { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD, the Look page and teams work the same on every plan. Sales charts show the last 30, 90 or 365 days depending on the plan; no plan deletes orders." },
       { type: "heading", text: "Changing plan" },
       { type: "p", text: "Open Account, then See plans or Manage plan. From Free, choosing Pro or Network opens a Stripe checkout, which asks for your billing address; company name and tax ID are optional. Your plan switches once the payment is confirmed and renews every month until you cancel." },
       { type: "p", text: "On a paid plan, Switch to Pro or Switch to Network opens a Stripe page that shows the prorated amount for the rest of the billing period before you confirm. The subscription keeps its currency; to pay in another one, cancel and start a new plan once the old one has ended." },
       { type: "p", text: "Switch to Free opens Stripe's billing page, where you cancel. Your plan stays active until the end of the period you paid for, and your Account page says until when." },
       { type: "p", text: "Each payment gets an invoice, listed under Invoices on the Account page with its PDF. See Invoices and receipts." },
-      { type: "p", text: `Back on Free, the ${FEE} platform fee applies to new sales, the longer sales history locks${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store" : ""}, and shops using a Pro theme switch to the default look. Moving down from Network keeps all your shops working, but you cannot create new ones while you are over the plan's limit of ${SHOP_LIMIT}.` },
+      { type: "p", text: `Back on Free, the ${FEE} platform fee applies to new sales, the longer sales charts lock${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store" : ""}, and shops using a premium theme switch to the default look. Moving down from Network keeps all your shops working, but you cannot create new ones while you are over the plan's limit of ${SHOP_LIMIT}.` },
       { type: "note", text: "quickshop and quickpay share one account, so one plan covers both." },
     ],
   },
@@ -943,7 +965,7 @@ export const DOCS = [
           [`Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.`, "Delete a shop you no longer need, or switch to Network."],
           ["Today's exchange rate could not be loaded", "Saving a new currency needs the rate. Try again in a few minutes."],
           ["... have an open Stripe dispute / are not delivered yet / are still open", "The shop cannot be deleted yet. See Shop settings."],
-          ["This theme comes with the Pro and Network plans", "Pro themes need Pro or Network on the shop owner's account."],
+          ["This theme comes with the Pro and Network plans", "Premium themes need Pro or Network on the shop owner's account."],
           ["Only the shop owner can change the theme", "Ask the owner to install it."],
           ["You can keep at most 10 credentials", "Delete a key you no longer use on the Account page."],
         ],

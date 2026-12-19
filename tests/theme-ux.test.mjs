@@ -65,7 +65,7 @@ test('tag cloud and badges describe the catalogue', () => {
     { tag: 'glass', count: 1 },
   ]);
   same(catalog.themeBadges(THEMES[0], 2).map((badge) => badge.label), ['Free', 'In use on 2 shops']);
-  same(catalog.themeBadges(THEMES[1]).map((badge) => badge.label), ['Pro', 'Needs Pro']);
+  same(catalog.themeBadges(THEMES[1]).map((badge) => badge.label), ['Premium', 'Needs Pro']);
   same(catalog.themeBadges(THEMES[3], 1).map((badge) => badge.label), ['Free', 'In use', 'Retired']);
 });
 

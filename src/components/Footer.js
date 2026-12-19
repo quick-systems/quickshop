@@ -24,7 +24,25 @@ const DEFAULT_COPY = {
   mojang: "quickshop is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.",
 };
 
-const columns = (copy) => [
+// The legal documents exist in Polish and English; other languages read the English text.
+const LEGAL = {
+  en: [
+    ["/terms", "Terms"],
+    ["/privacy", "Privacy"],
+    ["/seller-terms", "Seller terms"],
+    ["/cookies", "Cookies"],
+    ["/dpa", "Data processing"],
+  ],
+  pl: [
+    ["/terms", "Regulamin"],
+    ["/privacy", "Prywatność"],
+    ["/seller-terms", "Warunki dla sprzedawców"],
+    ["/cookies", "Cookies"],
+    ["/dpa", "Powierzenie danych"],
+  ],
+};
+
+const columns = (copy, lang) => [
   {
     title: copy.product,
     links: [
@@ -44,19 +62,13 @@ const columns = (copy) => [
     ],
   },
   {
-    // The legal documents are in English, so their names stay in English.
     title: copy.legal,
-    links: [
-      { href: "/terms", label: "Terms" },
-      { href: "/privacy", label: "Privacy" },
-      { href: "/seller-terms", label: "Seller terms" },
-      { href: "/cookies", label: "Cookies" },
-      { href: "/dpa", label: "Data processing" },
-    ],
+    // The documents open in Polish by default, so every link names its language.
+    links: (LEGAL[lang] ?? LEGAL.en).map(([href, label]) => ({ href: `${href}?lang=${LEGAL[lang] ? lang : "en"}`, label })),
   },
 ];
 
-export default function FooterWrapper({ copy = DEFAULT_COPY } = {}) {
+export default function FooterWrapper({ copy = DEFAULT_COPY, lang = "en" } = {}) {
   const year = new Date().getFullYear();
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.06] bg-[#050507]">
@@ -82,7 +94,7 @@ export default function FooterWrapper({ copy = DEFAULT_COPY } = {}) {
         </div>
 
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {columns(copy).map((column) => (
+          {columns(copy, lang).map((column) => (
             <nav key={column.title} aria-label={column.title}>
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/35">{column.title}</p>
               <ul className="mt-4 flex flex-col gap-2.5">
