@@ -35,6 +35,7 @@ export async function GET(request) {
       disputeOutcome: true,
       createdAt: true,
       shop: { select: { name: true } },
+      product: { select: { icon: true } },
     },
   });
 
@@ -49,6 +50,7 @@ export async function GET(request) {
       shop_id: order.shopId,
       shop: order.shop?.name ?? null,
       product: order.productName,
+      icon: order.product?.icon ?? null,
       nickname: order.nickname,
       price: Number(order.price),
       currency: order.currency,

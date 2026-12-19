@@ -154,7 +154,7 @@ export default function DeletePage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-20 sm:px-6 md:pl-72">
-      <div className="qs-rise w-full max-w-xl rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-6 sm:p-8">
+      <div className="qs-rise w-full max-w-xl rounded-2xl border border-red-500/20 qs-surface p-6 sm:p-8">
         <Link href="/app/account" className={`mb-6 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
           <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
           Account
@@ -233,7 +233,7 @@ export default function DeletePage() {
         )}
 
         {loaded && !loadFailed && warnings.some((warning) => warning?.code === 'buyer_subscriptions') && (
-          <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-sm font-medium text-white/60">
+          <p className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.04] p-4 text-sm font-medium text-white/60">
             You pay for {warnings.find((warning) => warning?.code === 'buyer_subscriptions').count} role subscription(s) in
             Discord servers. Deleting your account does not cancel them: they keep renewing with the seller until you cancel
             them with /subscriptions in each server.
@@ -264,7 +264,7 @@ export default function DeletePage() {
               autoComplete="off"
               placeholder={phrase}
               spellCheck={false}
-              className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-red-500/40 focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-40"
+              className="mt-3 w-full rounded-xl border border-white/[0.08] bg-white/5 px-4 py-2.5 text-sm font-medium text-white outline-none transition-colors duration-200 placeholder:text-white/25 focus:border-red-500/40 focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:opacity-40"
             />
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={remove} disabled={!ready} className={`${dangerSolidButton} qs-press`}>

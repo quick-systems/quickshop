@@ -27,11 +27,11 @@ const SITE_URL = (process.env.NEXTAUTH_URL || "https://quickshop.kotelek.dev").r
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "quickshop - free item shop for your Minecraft server",
+    default: "quickshop - the Minecraft webstore that pays you directly",
     template: "%s - quickshop",
   },
   description:
-    "Create a free item shop for your Minecraft server in minutes. Sell ranks, keys and items in 13 currencies, get paid straight to your own Stripe account, and have purchases delivered automatically.",
+    "Open a free webstore for your Minecraft server. Get paid straight to your own Stripe account with fees from 0%, sell in 19 languages and 13 currencies, and have purchases delivered automatically.",
   keywords: [
     "quickshop",
     "game server shop",
@@ -40,7 +40,8 @@ export const metadata = {
     "Minecraft store",
     "Minecraft item shop",
     "sell Minecraft ranks",
-    "Tebex alternative",
+    "Minecraft webstore",
+    "Minecraft server store",
     "game server webstore",
     "Stripe game payments",
   ],
@@ -52,16 +53,16 @@ export const metadata = {
     type: "website",
     siteName: "quickshop",
     url: SITE_URL,
-    title: "quickshop - free item shop for your Minecraft server",
+    title: "quickshop - the Minecraft webstore that pays you directly",
     description:
-      "Sell ranks, keys and items on your Minecraft server in 13 currencies. Free to open, paid straight to your own Stripe account, delivered automatically.",
+      "Sell ranks, keys and items on your Minecraft server in 19 languages and 13 currencies. Free to open, paid straight to your own Stripe account, delivered automatically.",
     images: [{ url: "/logo.png", width: 512, height: 512, alt: "quickshop" }],
   },
   twitter: {
     card: "summary",
-    title: "quickshop - free item shop for your Minecraft server",
+    title: "quickshop - the Minecraft webstore that pays you directly",
     description:
-      "Sell ranks, keys and items on your Minecraft server. Free to open, delivered automatically.",
+      "Sell ranks, keys and items on your Minecraft server. Free to open, paid to your own Stripe account, delivered automatically.",
     images: ["/logo.png"],
   },
   icons: { icon: "/logo.png", apple: "/logo.png" },

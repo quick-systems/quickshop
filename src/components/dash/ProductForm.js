@@ -69,7 +69,7 @@ function ProductPreview({ form, currency, locale }) {
     const description = String(form.description).trim();
     return (
         <div lang={localeInfo(locale).html} aria-label="Product preview">
-            <div className={`relative rounded-2xl border border-white/10 bg-[#0b0a0e] p-4 transition-opacity duration-300 ${form.hidden ? "opacity-45" : "opacity-100"}`}>
+            <div className={`relative rounded-2xl border border-white/[0.08] bg-[#0b0a0e] p-4 transition-opacity duration-300 ${form.hidden ? "opacity-45" : "opacity-100"}`}>
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.03]">
                     {form.icon ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -81,7 +81,7 @@ function ProductPreview({ form, currency, locale }) {
                 <p className={`mt-4 break-words font-bold ${name ? "text-white" : "text-white/30"}`}>{name || "Diamond rank"}</p>
                 {description && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-xs font-medium leading-5 text-white/50">{description}</p>}
                 <p className="mt-3 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                    {priceText ? <span className="text-lg font-black text-white">{priceText}</span> : <span className="text-sm font-bold text-white/30">Set a price</span>}
+                    {priceText ? <span className="text-lg font-semibold tracking-[-0.02em] text-white">{priceText}</span> : <span className="text-sm font-bold text-white/30">Set a price</span>}
                     {was && <s className="text-xs font-bold text-white/35">{was}</s>}
                 </p>
                 <span className="mt-4 block truncate rounded-lg bg-purple-500/80 px-3 py-2 text-center text-xs font-bold text-white">{storefrontText(locale, "addToCart")}</span>
@@ -95,7 +95,7 @@ function ProductPreview({ form, currency, locale }) {
 
 function FormSkeleton() {
     return (
-        <div className="mt-8 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8" aria-hidden="true">
+        <div className="mt-8 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8" aria-hidden="true">
             {[0, 1, 2, 3].map((index) => (
                 <div key={index} className={index ? "mt-6" : ""}>
                     <Skeleton className="h-3.5 w-24" />
@@ -472,7 +472,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                         </div>
                                     </div>
 
-                                    <div className="flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                                    <div className="flex items-start justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
                                         <div>
                                             <p id="visible-label" className="text-sm font-bold text-white">Show in store</p>
                                             <p id="visible-help" className="mt-1 text-xs font-medium text-white/40">

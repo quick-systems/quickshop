@@ -21,7 +21,7 @@ const choice = (active) =>
     `qs-press relative flex w-full cursor-pointer items-center gap-4 rounded-xl border p-4 text-left ${focusRing} ${
         active
             ? "border-purple-500/60 bg-purple-500/[0.08] text-white"
-            : "border-white/10 bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.05] hover:text-white"
+            : "border-white/[0.08] bg-white/[0.03] text-white/70 hover:border-white/20 hover:bg-white/[0.05] hover:text-white"
     }`;
 
 async function postJson(url, body) {
@@ -49,9 +49,9 @@ function PackageRow({ item, checked, onToggle, disabledByLimit }) {
     const id = useId();
     const disabled = Boolean(item.blocked) || (disabledByLimit && !checked);
     return (
-        <li className={`flex gap-3 rounded-xl border p-3 transition-colors duration-200 sm:gap-4 sm:p-4 ${checked ? "border-purple-500/40 bg-purple-500/[0.05]" : "border-white/10 bg-white/[0.02]"}`}>
+        <li className={`flex gap-3 rounded-xl border p-3 transition-colors duration-200 sm:gap-4 sm:p-4 ${checked ? "border-purple-500/40 bg-purple-500/[0.05]" : "border-white/[0.08] bg-white/[0.02]"}`}>
             <input id={id} type="checkbox" className="mt-1" checked={checked} disabled={disabled} onChange={() => onToggle(item.ref)} aria-describedby={`${id}-meta`} />
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.03]" aria-hidden="true">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.03]" aria-hidden="true">
                 {item.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain p-1" />
@@ -65,7 +65,7 @@ function PackageRow({ item, checked, onToggle, disabledByLimit }) {
                         {item.name || "Unnamed package"}
                     </label>
                     {item.price !== null && item.price !== undefined && (
-                        <span className="shrink-0 text-sm font-black tabular-nums text-white/80">{formatMoney(item.price, item.currency || "")}</span>
+                        <span className="shrink-0 text-sm font-semibold tracking-[-0.02em] tabular-nums text-white/80">{formatMoney(item.price, item.currency || "")}</span>
                     )}
                 </span>
                 {item.description && <span className="mt-1 line-clamp-2 block whitespace-pre-line break-words text-xs font-medium leading-5 text-white/40">{item.description}</span>}
@@ -231,7 +231,7 @@ export default function ImportProducts() {
                                             }}
                                             className={choice(active)}
                                         >
-                                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 font-mono text-xs font-bold text-white/70" aria-hidden="true">
+                                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/5 font-mono text-xs font-bold text-white/70" aria-hidden="true">
                                                 {IMPORT_SOURCES[sourceId].mark}
                                             </span>
                                             <span className="min-w-0 flex-1">
@@ -266,7 +266,7 @@ export default function ImportProducts() {
                                 <FieldError key={attempt} id={`${keyId}-error`}>{keyError}</FieldError>
                             </div>
 
-                            <p className="mt-6 flex gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3 text-xs font-medium leading-5 text-white/50">
+                            <p className="mt-6 flex gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-xs font-medium leading-5 text-white/50">
                                 <FontAwesomeIcon icon={faLock} className="mt-1 shrink-0 text-[10px] text-purple-400" aria-hidden="true" />
                                 quickshop uses this key only to read your catalog for this import. It is never stored or logged, and quickshop changes nothing on {meta.label}.
                             </p>
@@ -341,7 +341,7 @@ export default function ImportProducts() {
                             )}
                         </Panel>
 
-                        <div className="sticky bottom-4 z-10 rounded-2xl border border-white/10 bg-[#0d0d0f]/95 p-4 backdrop-blur sm:p-5">
+                        <div className="sticky bottom-4 z-10 rounded-2xl border border-white/[0.08] bg-[#0d0d0f]/95 p-4 backdrop-blur sm:p-5">
                             {importError && <p role="alert" className="mb-3 text-xs font-bold text-red-400">{importError}</p>}
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-xs font-medium text-white/50" aria-live="polite">
@@ -389,7 +389,7 @@ export default function ImportProducts() {
                             <Panel label="FINISH BY HAND" title="What each product still needs">
                                 <ul className="mt-6 flex flex-col gap-2">
                                     {result.created.map((product) => (
-                                        <li key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-3.5 sm:p-4">
+                                        <li key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 sm:p-4">
                                             <div className="min-w-0 flex-1">
                                                 <p className="break-words text-sm font-bold text-white">{product.name}</p>
                                                 <ul className="mt-2 flex flex-col gap-1">
@@ -414,7 +414,7 @@ export default function ImportProducts() {
                             <Panel label="NOT IMPORTED" title="Add these by hand if you still sell them">
                                 <ul className="mt-6 flex flex-col gap-2">
                                     {result.skipped.map((item) => (
-                                        <li key={item.ref} className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 sm:p-4">
+                                        <li key={item.ref} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 sm:p-4">
                                             <p className="break-words text-sm font-bold text-white">{item.name}</p>
                                             <p className="mt-1 text-xs font-medium leading-5 text-white/45">{item.reason}</p>
                                         </li>

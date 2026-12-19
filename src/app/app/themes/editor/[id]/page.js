@@ -88,7 +88,7 @@ const GROUP_KEYS = ["details", "colors", "palettes", "typography", "layout", "co
 function EditorSkeleton() {
   return (
     <div className="flex h-full min-h-0 flex-col pt-16 md:pl-64 md:pt-0" aria-busy="true" aria-label="Loading editor">
-      <div className="flex items-center gap-3 border-b border-white/10 px-5 py-3">
+      <div className="flex items-center gap-3 border-b border-white/[0.08] px-5 py-3">
         <div className="skeleton h-9 w-9 rounded-xl" />
         <div className="flex-1">
           <div className="skeleton h-3.5 w-40" />
@@ -97,7 +97,7 @@ function EditorSkeleton() {
         <div className="skeleton h-9 w-40 rounded-xl" />
       </div>
       <div className="flex min-h-0 flex-1">
-        <div className="hidden w-[400px] shrink-0 flex-col gap-4 border-r border-white/10 bg-[#0d0d0f] p-5 md:flex">
+        <div className="hidden w-[400px] shrink-0 flex-col gap-4 border-r border-white/[0.08] qs-surface p-5 md:flex">
           {Array.from({ length: 6 }).map((_, index) => (
             <div key={index} className="skeleton h-10 w-full rounded-xl" />
           ))}
@@ -124,7 +124,7 @@ const toolButton = `${smallButton} h-9`;
 const toolPrimary = `inline-flex h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-purple px-3 text-xs font-bold text-white transition-colors duration-200 hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
 const selectClass =
-  "h-[34px] cursor-pointer rounded-xl border border-white/10 bg-white/5 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
+  "h-[34px] cursor-pointer rounded-xl border border-white/[0.08] bg-white/5 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 const options = (values, labels = {}) => values.map((value) => ({ value, label: labels[value] ?? String(value) }));
 
@@ -577,7 +577,7 @@ export default function ThemeEditor() {
 
   return (
     <div className="flex h-full min-h-0 flex-col pt-16 md:pl-64 md:pt-0">
-      <header className="flex flex-wrap items-center gap-3 border-b border-white/10 bg-black/60 px-5 py-3">
+      <header className="flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-black/60 px-5 py-3">
         <Link href="/app/themes/editor" className={toolButton} aria-label="Back to your drafts">
           <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
         </Link>
@@ -613,11 +613,11 @@ export default function ThemeEditor() {
               <FontAwesomeIcon icon={faKeyboard} className="text-[11px]" />
             </button>
             {shortcutsOpen && (
-              <span id="qs-shortcuts" role="note" className="qs-pop absolute right-0 top-11 z-30 block w-64 rounded-xl border border-white/10 bg-[#0d0d0f] p-3 shadow-xl">
+              <span id="qs-shortcuts" role="note" className="qs-pop absolute right-0 top-11 z-30 block w-64 rounded-xl border border-white/[0.08] qs-surface p-3 shadow-xl">
                 <span className={`mb-2 block ${labelClass}`}>SHORTCUTS</span>
                 {SHORTCUTS.map(([keys, action]) => (
                   <span key={keys} className="flex items-center justify-between gap-3 py-1 text-[11px]">
-                    <kbd className="rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/70">{keys}</kbd>
+                    <kbd className="rounded-md border border-white/[0.08] bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/70">{keys}</kbd>
                     <span className="font-medium text-white/50">{action}</span>
                   </span>
                 ))}
@@ -648,7 +648,7 @@ export default function ThemeEditor() {
               <span
                 id="qs-submit-note"
                 role="tooltip"
-                className="pointer-events-none absolute right-0 top-11 z-20 w-64 rounded-xl border border-white/10 bg-[#0d0d0f] p-3 text-[11px] font-medium text-white/60 opacity-0 shadow-xl transition-opacity duration-200 group-hover:opacity-100 group-focus:opacity-100"
+                className="pointer-events-none absolute right-0 top-11 z-20 w-64 rounded-xl border border-white/[0.08] qs-surface p-3 text-[11px] font-medium text-white/60 opacity-0 shadow-xl transition-opacity duration-200 group-hover:opacity-100 group-focus:opacity-100"
               >
                 {submitNote}
               </span>
@@ -667,7 +667,7 @@ export default function ThemeEditor() {
       </header>
 
       {!editable && (
-        <div className="flex items-center gap-2 border-b border-white/10 bg-purple-500/10 px-5 py-2 text-xs font-medium text-white/70">
+        <div className="flex items-center gap-2 border-b border-white/[0.08] bg-purple-500/10 px-5 py-2 text-xs font-medium text-white/70">
           <FontAwesomeIcon icon={faLock} className="text-[10px] text-purple-400" />
           This draft is {STATUS_LABELS[draft.status]?.toLowerCase() ?? draft.status} and cannot be edited.
           {submission?.prUrl && (
@@ -686,7 +686,7 @@ export default function ThemeEditor() {
         <SubmitDialog draft={draft} theme={t} github={review.github} repo={review.repo} onClose={() => setSubmitOpen(false)} onSubmitted={onSubmitted} />
       )}
 
-      <div className="flex border-b border-white/10 md:hidden" role="tablist" aria-label="Editor view">
+      <div className="flex border-b border-white/[0.08] md:hidden" role="tablist" aria-label="Editor view">
         {["edit", "preview"].map((view) => (
           <button
             key={view}
@@ -704,9 +704,9 @@ export default function ThemeEditor() {
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label="Theme settings"
-          className={`${mobileView === "edit" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-r border-white/10 bg-[#0d0d0f] md:flex md:w-[400px]`}
+          className={`${mobileView === "edit" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-r border-white/[0.08] qs-surface md:flex md:w-[400px]`}
         >
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/10 bg-[#0d0d0f]/95 px-5 py-2.5 backdrop-blur">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0d0d0f]/95 px-5 py-2.5 backdrop-blur">
             <p className={`text-[11px] font-bold ${errorTotal ? "text-red-400" : checking ? "text-white/40" : "text-emerald-400/80"}`} aria-live="polite">
               {errorTotal ? `${errorTotal} problem${errorTotal === 1 ? "" : "s"} to fix` : checking ? "Checking..." : "No problems found"}
             </p>
@@ -832,7 +832,7 @@ export default function ThemeEditor() {
                     onClick={() => change(["tokens", "typography", "family"], family)}
                     style={{ fontFamily: FONT_STACKS[family] }}
                     className={`cursor-pointer rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
-                      t.tokens.typography.family === family ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/10 bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
+                      t.tokens.typography.family === family ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/[0.08] bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                     }`}
                   >
                     {FONT_LABELS[family] ?? family}
@@ -933,7 +933,7 @@ export default function ThemeEditor() {
         </aside>
 
         <section aria-label="Live preview" className={`${mobileView === "preview" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-black md:flex`}>
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2">
+          <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-2">
             <div role="group" aria-label="Preview width" className={segmentGroup}>
               {DEVICES.map((entry) => (
                 <button
@@ -989,7 +989,7 @@ export default function ThemeEditor() {
           </div>
           <div className="relative flex min-h-0 flex-1 justify-center overflow-auto p-3">
             {!previewReady && (
-              <div className="pointer-events-none absolute inset-3 z-[1] flex flex-col gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] p-6" aria-hidden="true">
+              <div className="pointer-events-none absolute inset-3 z-[1] flex flex-col gap-3 rounded-xl border border-white/[0.08] qs-surface p-6" aria-hidden="true">
                 <div className="skeleton mx-auto h-16 w-16 rounded-2xl" />
                 <div className="skeleton mx-auto h-6 w-64 max-w-full" />
                 <div className="skeleton mx-auto h-3 w-48 max-w-full" />
@@ -1009,7 +1009,7 @@ export default function ThemeEditor() {
               sandbox="allow-scripts allow-same-origin"
               referrerPolicy="no-referrer"
               style={{ width: deviceWidth ? `${deviceWidth}px` : "100%" }}
-              className="h-full min-h-[480px] max-w-full shrink-0 rounded-xl border border-white/10 bg-[#0d0d0f] transition-[width] duration-300 motion-reduce:transition-none"
+              className="h-full min-h-[480px] max-w-full shrink-0 rounded-xl border border-white/[0.08] qs-surface transition-[width] duration-300 motion-reduce:transition-none"
             />
           </div>
         </section>

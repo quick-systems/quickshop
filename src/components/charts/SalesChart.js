@@ -204,7 +204,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
         {active && (
           <div
-            className={`pointer-events-none absolute top-0 z-10 w-44 rounded-xl border border-white/10 bg-[#141416]/95 p-3 shadow-2xl backdrop-blur-sm ${
+            className={`pointer-events-none absolute top-0 z-10 w-44 rounded-xl border border-white/[0.08] bg-[#141416]/95 p-3 shadow-2xl backdrop-blur-sm ${
               active.x < W / 2 ? "translate-x-3" : "-translate-x-[calc(100%+0.75rem)]"
             }`}
             style={{ left: `${(active.x / W) * 100}%` }}
@@ -213,7 +213,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
               <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
               {formatDay(active.day)}
             </p>
-            <p className="mt-1.5 text-lg font-black leading-none text-white">
+            <p className="mt-1.5 text-lg font-semibold tracking-[-0.02em] leading-none text-white">
               {formatMoney(active.total, currency)}
             </p>
             <p className="mt-2 text-xs font-medium text-white/45">
@@ -241,7 +241,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
       </div>
 
       {hasSales && (
-        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/5 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.08] bg-white/5 sm:grid-cols-4">
           {mode === "orders" ? (
             <Stat
               label="BUSIEST DAY"
@@ -281,7 +281,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
 function Legend({ swatch, label, value }) {
   return (
-    <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.3em] text-white/35">
+    <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-white/35">
       {swatch}
       {label.toUpperCase()}
       {value && <span className="tracking-normal text-white/45">· {value}</span>}
@@ -291,9 +291,9 @@ function Legend({ swatch, label, value }) {
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="bg-[#0d0d0f] p-4">
-      <p className="font-mono text-[10px] tracking-[0.3em] text-white/35">{label}</p>
-      <p className="mt-1.5 truncate text-lg font-black text-white">{value}</p>
+    <div className="qs-surface p-4">
+      <p className="font-mono text-[10px] tracking-[0.14em] text-white/35">{label}</p>
+      <p className="mt-1.5 truncate text-lg font-semibold tracking-[-0.02em] text-white">{value}</p>
       {hint && <p className="mt-0.5 truncate font-mono text-[10px] text-white/40">{hint}</p>}
     </div>
   );

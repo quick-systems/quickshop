@@ -5,9 +5,9 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBagShopping, faChevronRight, faClock } from "@fortawesome/free-solid-svg-icons";
+import { faBagShopping, faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import { RowSkeleton } from "@/components/Skeleton";
-import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, SearchField, chipClass, focusRing, labelClass, pageClass, secondaryButton } from "@/components/dash/ui";
+import { Badge, EmptyState, ErrorState, ItemSlot, PageHeader, RedirectingNotice, SearchField, chipClass, labelClass, pageClass, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { ORDER_STATES, filterOrders, orderState, summariseOrders } from "@/lib/order-view";
 
@@ -31,6 +31,12 @@ function formatUnixTimestamp(timestamp) {
     const date = new Date(Number(timestamp) * 1000);
     const pad = (n) => n.toString().padStart(2, "0");
     return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} at ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatShortTimestamp(timestamp) {
+    const date = new Date(Number(timestamp) * 1000);
+    const pad = (n) => n.toString().padStart(2, "0");
+    return `${pad(date.getDate())}.${pad(date.getMonth() + 1)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export default function OrdersPage() {
@@ -126,7 +132,7 @@ export default function OrdersPage() {
 
     return (
         <main className={pageClass}>
-            <div className="mx-auto w-full max-w-4xl">
+            <div className="mx-auto w-full max-w-5xl">
                 <PageHeader
                     back={{ href: `/app/shop/${id}`, label: "Shop" }}
                     eyebrow="ORDERS"
@@ -135,7 +141,7 @@ export default function OrdersPage() {
                         !loading && !error && orders.length > 0 ? (
                             <>
                                 Kept revenue in this list:{" "}
-                                <span className="font-bold text-white">
+                                <span className="font-semibold text-white">
                                     {summary.revenue.length ? summary.revenue.map((line) => formatMoney(line.amount, line.currency)).join(", ") : formatMoney(0, "PLN")}
                                 </span>
                             </>
@@ -169,19 +175,19 @@ export default function OrdersPage() {
                     </div>
                 ) : (
                     <>
-                        <div className="qs-rise mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4" style={{ "--i": 1 }}>
+                        <div className="qs-rise mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.06] sm:grid-cols-4" style={{ "--i": 1 }}>
                             {tiles.map((tile) => (
                                 <button
                                     key={tile.key}
                                     type="button"
                                     onClick={() => choose(tile.key)}
                                     aria-pressed={state === tile.key}
-                                    className={`group relative cursor-pointer bg-[#0d0d0f] px-4 py-4 text-left outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-purple-500 after:transition-opacity after:duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:px-5 ${
+                                    className={`group relative cursor-pointer qs-surface px-4 py-4 text-left outline-none after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-purple-500 after:transition-opacity after:duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:px-5 ${
                                         state === tile.key ? "after:opacity-100" : "after:opacity-0"
                                     }`}
                                 >
                                     <span className={`block ${labelClass} transition-colors duration-200 group-hover:text-white/60`}>{tile.label}</span>
-                                    <span className="mt-1 block text-2xl font-black tabular-nums text-white">{tile.value}</span>
+                                    <span className="mt-1.5 block text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white">{tile.value}</span>
                                 </button>
                             ))}
                         </div>
@@ -219,9 +225,17 @@ export default function OrdersPage() {
                             {state !== "all" && ORDER_STATES[state] ? `. ${ORDER_STATES[state].hint}` : ""}
                         </p>
 
-                        <ul className="mt-3 grid grid-cols-1 gap-2">
+                        <ul className="mt-3 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08] qs-surface">
+                            {visible.length > 0 && (
+                                <li aria-hidden="true" className="hidden items-center gap-4 bg-white/[0.015] px-5 py-2.5 sm:flex">
+                                    <span className={`flex-1 ${labelClass}`}>Order</span>
+                                    <span className={`w-36 ${labelClass}`}>Placed</span>
+                                    <span className={`w-24 text-right ${labelClass}`}>Amount</span>
+                                    <span className="w-2.5" />
+                                </li>
+                            )}
                             {visible.length === 0 && (
-                                <li className="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+                                <li className="px-4 py-10 text-center">
                                     <p className="text-sm font-medium text-white/40">No orders match.</p>
                                     <button
                                         type="button"
@@ -241,27 +255,30 @@ export default function OrdersPage() {
                                     <li key={order.id} className="min-w-0">
                                         <Link
                                             href={`/app/shop/${id}/orders/${order.id}`}
-                                            className={`group flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40 sm:gap-4 ${focusRing} ${
+                                            className={`qs-row group flex items-center justify-between gap-3 px-4 py-3 outline-none focus-visible:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 sm:gap-4 sm:px-5 ${
                                                 current === "refunded" ? "opacity-60" : ""
                                             }`}
                                         >
                                             <span className="flex min-w-0 flex-1 items-center gap-3">
-                                                <span title={ORDER_STATES[current].hint} className={`h-2 w-2 shrink-0 rounded-full ${DOT[current]}`} aria-hidden="true" />
+                                                <span className="relative shrink-0">
+                                                    <ItemSlot src={order.icon} icon={faBagShopping} size="sm" />
+                                                    <span title={ORDER_STATES[current].hint} className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0c0c0e] ${DOT[current]}`} aria-hidden="true" />
+                                                </span>
                                                 <span className="min-w-0 flex-1">
-                                                    <span className="flex min-w-0 flex-wrap items-center gap-2 font-bold text-white">
+                                                    <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-white">
                                                         <span className="min-w-0 max-w-full truncate">{order.product}</span>
                                                         <Badge tone={TONE[current]}>{ORDER_STATES[current].label}</Badge>
                                                         {order.dispute === "open" && current !== "held" && <Badge tone="warning">Disputed</Badge>}
                                                     </span>
-                                                    <span className="mt-0.5 flex min-w-0 items-center gap-2 font-mono text-xs text-white/40">
-                                                        {order.nickname && <span className="truncate text-white/60">{order.nickname}</span>}
-                                                        <FontAwesomeIcon icon={faClock} className="shrink-0 text-[10px]" aria-hidden="true" />
-                                                        <span className="truncate">{formatUnixTimestamp(order.date)}</span>
+                                                    <span className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-white/45">
+                                                        {order.nickname && <span className="truncate font-mono text-white/60">{order.nickname}</span>}
+                                                        <span className="shrink-0 font-mono sm:hidden">{formatShortTimestamp(order.date)}</span>
                                                     </span>
                                                 </span>
                                             </span>
+                                            <span className="hidden w-36 shrink-0 truncate font-mono text-xs text-white/45 sm:block">{formatUnixTimestamp(order.date)}</span>
                                             <span className="flex shrink-0 items-center gap-3">
-                                                <span className={`font-bold tabular-nums ${current === "refunded" ? "text-white/40 line-through" : "text-white"}`}>
+                                                <span className={`text-sm font-semibold tabular-nums sm:w-24 sm:text-right ${current === "refunded" ? "text-white/40 line-through" : "text-white"}`}>
                                                     {formatMoney(order.price, order.currency)}
                                                 </span>
                                                 <span className="hidden sm:inline" aria-hidden="true">

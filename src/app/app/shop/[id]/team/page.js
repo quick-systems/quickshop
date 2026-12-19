@@ -17,7 +17,7 @@ import { copyText } from "@/lib/clipboard";
 
 function PersonRow({ name, email, image, badge, action, index = 0 }) {
   return (
-    <li style={{ "--i": Math.min(index, 8) }} className="qs-rise flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:gap-4 sm:p-4">
+    <li style={{ "--i": Math.min(index, 8) }} className="qs-rise flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 sm:gap-4 sm:p-4">
       {image ? (
         <Image src={image} width={40} height={40} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" unoptimized />
       ) : (
@@ -257,7 +257,7 @@ export default function TeamPage() {
               <Panel title="Pending invitations" description="Links stay valid until they are used, revoked or expire." className="qs-rise" style={{ "--i": 2 }}>
                 <ul className="mt-5 grid gap-2">
                   {team.invites.map((invite) => (
-                    <li key={invite.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:gap-4 sm:p-4">
+                    <li key={invite.id} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 sm:gap-4 sm:p-4">
                       <FontAwesomeIcon icon={invite.email ? faEnvelope : faDiscord} className="w-4 shrink-0 text-white/35" aria-hidden="true" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-bold text-white">{invite.label}</p>

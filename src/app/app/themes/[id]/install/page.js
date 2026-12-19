@@ -17,7 +17,7 @@ import { legalFetch } from "@/lib/legal-client";
 import { galleryScenes, inUseCounts, installState, sceneFor, sortShopsForInstall, themeBadges, themeTags } from "@/lib/theme-catalog";
 
 const selectClass =
-  "cursor-pointer rounded-xl border border-white/10 bg-white/5 py-2 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
+  "cursor-pointer rounded-xl border border-white/[0.08] bg-white/5 py-2 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 function BackLink({ href, label }) {
   return (
@@ -61,7 +61,7 @@ function ShopRow({ shop, theme, currentName, onInstall, busy, palette, paletteNa
   const canApply = state.action === "installed" && shop.owned !== false && !theme.locked && galleryPalettes(theme).length > 1 && knownPalette(theme, shopPalette) !== palette;
   const muted = state.action === "owner-only" || state.action === "unavailable";
   return (
-    <li className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors duration-200 sm:p-4 ${state.action === "installed" ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-white/10 bg-white/[0.03]"} ${muted ? "opacity-70" : ""}`}>
+    <li className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 transition-colors duration-200 sm:p-4 ${state.action === "installed" ? "border-emerald-500/25 bg-emerald-500/[0.04]" : "border-white/[0.08] bg-white/[0.03]"} ${muted ? "opacity-70" : ""}`}>
       <Image
         src={shop.logo ? `/api/image/?url=${encodeURIComponent(shop.logo)}` : "/logo-2.png"}
         alt=""
@@ -167,7 +167,7 @@ function Compare({ theme, others }) {
               [other, right],
             ].map(([item, shot]) => (
               <figure key={item.id} className="m-0">
-                <div className="overflow-hidden rounded-xl border border-white/10">
+                <div className="overflow-hidden rounded-xl border border-white/[0.08]">
                   <PreviewImage item={shot} alt={shot ? `${item.name}: ${shot.label}` : ""} sizes="(min-width: 1024px) 30vw, 100vw" />
                 </div>
                 <figcaption className="mt-2 flex items-center justify-between gap-2 text-xs font-bold text-white/70">
@@ -323,10 +323,10 @@ export default function ThemeInstallPage() {
       <div className="mx-auto w-full max-w-6xl">
         <div className="qs-rise">
           <BackLink href={back.href} label={back.label} />
-          <p className="font-mono text-xs tracking-[0.3em] text-purple-500">THEME</p>
+          <p className="font-mono text-xs tracking-[0.14em] text-purple-500">THEME</p>
           {theme ? (
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <h1 className="break-words text-2xl font-black text-white sm:text-3xl">{theme.name}</h1>
+              <h1 className="break-words text-2xl font-semibold tracking-[-0.02em] text-white sm:text-[28px]">{theme.name}</h1>
               <div className="flex flex-wrap gap-1.5">
                 {badges.map((badge) => (
                   <Badge key={badge.key} tone={badge.tone}>
