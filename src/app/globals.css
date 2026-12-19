@@ -157,9 +157,9 @@
 @theme {
   --color-purple: #611aa8;
 
-  --font-title1: "Permanent Marker", "cursive";
-  --font-title2: "Modak", "system-ui";
-  --font-title3: "Pacifico", "cursive";
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-pixel: "QS Pixelify Sans", var(--font-geist-mono), monospace;
 
   --animate-pulse: pulseScale 2s ease-in-out infinite;
 

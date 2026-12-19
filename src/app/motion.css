@@ -1,0 +1,507 @@
+/*
+ * quickshop design system: surfaces, light and motion.
+ *
+ * Motion is driven by attributes, so server components can use it without shipping JavaScript:
+ *   data-reveal="up|fade|scale|blur|left|right"  reveals once when scrolled into view
+ *   data-reveal-stagger                          reveals each child in turn
+ *   data-spotlight                               a soft light follows the pointer
+ *   data-tilt                                    a gentle 3D tilt follows the pointer
+ * MotionRuntime (src/components/motion/MotionRuntime.js) sets data-shown and the pointer variables.
+ * Everything here stands still under prefers-reduced-motion.
+ */
+
+@property --qs-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root {
+  --qs-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --qs-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --qs-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  --qs-ink-0: #050507;
+  --qs-ink-1: #0a0a0d;
+  --qs-ink-2: #0f0f13;
+  --qs-ink-3: #16161c;
+  --qs-line: rgba(255, 255, 255, 0.08);
+  --qs-line-strong: rgba(255, 255, 255, 0.14);
+
+  --qs-violet: #a855f7;
+  --qs-violet-soft: #c084fc;
+  --qs-violet-deep: #611aa8;
+  --qs-gold: #fcd34d;
+  --qs-mint: #34d399;
+}
+
+/* ---------- Page entrance ---------- */
+
+@keyframes qsPageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Opacity only, and no fill after it ends: a transform would trap the position: fixed menus and dialogs inside. */
+.qs-page {
+  animation: qsPageIn 0.45s var(--qs-ease-out) backwards;
+}
+
+/* ---------- Reveal on scroll ---------- */
+
+@media (scripting: enabled) {
+  [data-reveal]:not([data-shown]),
+  [data-reveal-stagger]:not([data-shown]) > * {
+    opacity: 0;
+  }
+  [data-reveal="up"]:not([data-shown]),
+  [data-reveal-stagger]:not([data-shown]) > * {
+    transform: translate3d(0, 22px, 0);
+  }
+  [data-reveal="left"]:not([data-shown]) {
+    transform: translate3d(-28px, 0, 0);
+  }
+  [data-reveal="right"]:not([data-shown]) {
+    transform: translate3d(28px, 0, 0);
+  }
+  [data-reveal="scale"]:not([data-shown]) {
+    transform: scale(0.96);
+  }
+  [data-reveal="blur"]:not([data-shown]) {
+    transform: translate3d(0, 14px, 0);
+    filter: blur(10px);
+  }
+}
+
+/* Until the reveal has settled it owns the transition; after that the element's own hover transitions apply. */
+[data-reveal]:not([data-settled]),
+[data-reveal-stagger]:not([data-settled]) > * {
+  transition:
+    opacity 0.8s var(--qs-ease-out),
+    transform 0.9s var(--qs-ease-out),
+    filter 0.9s var(--qs-ease-out);
+  transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+
+/* ---------- Load-time hero sequence ---------- */
+
+@keyframes qsWordIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.45em, 0);
+    filter: blur(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+.qs-word {
+  display: inline-block;
+  animation: qsWordIn 0.9s var(--qs-ease-out) both;
+  animation-delay: calc(120ms + var(--i, 0) * 75ms);
+}
+.qs-enter {
+  animation: qsWordIn 0.9s var(--qs-ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@layer components {
+/* ---------- Light and surfaces ---------- */
+
+.qs-hero-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.qs-hero-light::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -18rem;
+  width: min(1200px, 140vw);
+  height: 44rem;
+  transform: translateX(-50%);
+  background:
+    radial-gradient(closest-side, rgba(168, 85, 247, 0.32), rgba(168, 85, 247, 0) 70%),
+    radial-gradient(closest-side at 30% 60%, rgba(97, 26, 168, 0.4), rgba(97, 26, 168, 0) 70%);
+  filter: blur(20px);
+  animation: qsBreathe 9s ease-in-out infinite;
+}
+.qs-hero-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 55% at 50% 18%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse 70% 55% at 50% 18%, #000 20%, transparent 75%);
+}
+@keyframes qsBreathe {
+  0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.06); }
+}
+
+/* A faint pixel grid, the quickshop slot motif, for section backgrounds. */
+.qs-pixel-field {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.qs-panel {
+  position: relative;
+  border: 1px solid var(--qs-line);
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 140px),
+    var(--qs-ink-1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 30px 60px -30px rgba(0, 0, 0, 0.8);
+}
+
+.qs-glass {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(14, 14, 18, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 48px -16px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+
+/* A border light that runs around the edge. Put it on a positioned element with a border radius. */
+.qs-ring {
+  isolation: isolate;
+}
+.qs-ring::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--qs-angle),
+    rgba(168, 85, 247, 0.15),
+    rgba(192, 132, 252, 0.9) 12%,
+    rgba(168, 85, 247, 0.15) 26%,
+    rgba(168, 85, 247, 0.15) 60%,
+    rgba(252, 211, 77, 0.55) 70%,
+    rgba(168, 85, 247, 0.15) 82%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: qsSpin 6s linear infinite;
+}
+@keyframes qsSpin {
+  to { --qs-angle: 360deg; }
+}
+
+/* Text with a slow violet sheen. */
+.qs-sheen {
+  background: linear-gradient(100deg, #fff 0%, #e9d5ff 22%, #c084fc 42%, #fff 58%, #d8b4fe 78%, #fff 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: qsSheen 8s ease-in-out infinite;
+}
+@keyframes qsSheen {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+}
+
+/* ---------- Pointer effects ---------- */
+
+[data-spotlight] {
+  position: relative;
+  isolation: isolate;
+}
+[data-spotlight]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(168, 85, 247, 0.13), transparent 45%);
+  transition: opacity 0.4s ease;
+}
+[data-spotlight]:hover::after {
+  opacity: 1;
+}
+
+[data-tilt] {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.6s var(--qs-ease-out);
+  will-change: transform;
+}
+
+@layer components {
+/* Cards that lift and catch the light. */
+.qs-card-hover {
+  transition:
+    transform 0.45s var(--qs-ease-out),
+    border-color 0.3s ease,
+    box-shadow 0.45s var(--qs-ease-out);
+}
+@media (hover: hover) {
+  .qs-card-hover:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: rgba(168, 85, 247, 0.35);
+    box-shadow: 0 30px 60px -28px rgba(97, 26, 168, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* Buttons: a light sweep on hover, a press on click. */
+.qs-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.3s var(--qs-ease-out),
+    box-shadow 0.3s var(--qs-ease-out),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+.qs-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--qs-ease-out);
+}
+@media (hover: hover) {
+  .qs-cta:hover::before {
+    transform: translateX(120%);
+  }
+  .qs-cta:hover {
+    transform: translateY(-1px);
+  }
+}
+.qs-cta:active {
+  transform: translateY(0) scale(0.97);
+}
+.qs-cta-primary {
+  background: linear-gradient(180deg, #8b3fe0, #6b21c8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 1px rgba(168, 85, 247, 0.5),
+    0 10px 30px -10px rgba(147, 51, 234, 0.8);
+  color: #fff;
+}
+@media (hover: hover) {
+  .qs-cta-primary:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      0 0 0 1px rgba(192, 132, 252, 0.7),
+      0 16px 40px -10px rgba(147, 51, 234, 0.95);
+  }
+}
+.qs-cta-ghost {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.9);
+}
+@media (hover: hover) {
+  .qs-cta-ghost:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+  }
+}
+}
+
+/* ---------- Ambient loops ---------- */
+
+@keyframes qsFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -8px, 0); }
+}
+.qs-float {
+  animation: qsFloat 7s ease-in-out infinite;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes qsMarquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.qs-marquee {
+  display: flex;
+  width: max-content;
+  animation: qsMarquee var(--dur, 40s) linear infinite;
+}
+.qs-marquee[data-reverse] {
+  animation-direction: reverse;
+}
+.qs-marquee-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+@media (hover: hover) {
+  .qs-marquee-mask:hover .qs-marquee {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes qsPing {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+.qs-ping {
+  position: relative;
+}
+.qs-ping::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: qsPing 2s var(--qs-ease-out) infinite;
+}
+
+/* A light that runs along a track from left to right, used in the money flow. */
+@keyframes qsRun {
+  from { left: 0%; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  to { left: 100%; opacity: 0; }
+}
+.qs-run {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  animation: qsRun var(--dur, 2.8s) var(--qs-ease-in-out) infinite;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes qsCaret {
+  50% { opacity: 0; }
+}
+.qs-caret::after {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: qsCaret 1s steps(1) infinite;
+}
+
+@keyframes qsGrow {
+  from { transform: scaleY(0); }
+}
+[data-shown] .qs-grow,
+.qs-grow[data-shown] {
+  transform-origin: bottom;
+  animation: qsGrow 1.1s var(--qs-ease-out) both;
+  animation-delay: calc(200ms + var(--i, 0) * 120ms);
+}
+
+/* Swaps between two states of a demo: the new state rises in. */
+@keyframes qsStateIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+.qs-state-in {
+  animation: qsStateIn 0.55s var(--qs-ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+
+/* The hero product tilts up into view as the page scrolls, where scroll timelines exist. */
+@supports (animation-timeline: view()) {
+  @keyframes qsTiltIn {
+    from { transform: perspective(1400px) rotateX(14deg) scale(0.94); }
+    to { transform: perspective(1400px) rotateX(0deg) scale(1); }
+  }
+  .qs-scroll-tilt {
+    animation: qsTiltIn linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+  @keyframes qsDrift {
+    from { transform: translate3d(0, var(--drift, 40px), 0); }
+    to { transform: translate3d(0, calc(var(--drift, 40px) * -1), 0); }
+  }
+  .qs-drift {
+    animation: qsDrift linear both;
+    animation-timeline: view();
+  }
+}
+
+/* Sliding highlight behind tabs and nav links. */
+.qs-indicator {
+  position: absolute;
+  top: var(--top, 0);
+  left: 0;
+  height: var(--h, 100%);
+  width: var(--w, 0);
+  transform: translate3d(var(--x, 0), 0, 0);
+  transition:
+    transform 0.45s var(--qs-ease-out),
+    width 0.45s var(--qs-ease-out),
+    opacity 0.25s ease;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-page,
+  .qs-word,
+  .qs-enter,
+  .qs-float,
+  .qs-marquee,
+  .qs-run,
+  .qs-sheen,
+  .qs-ring::before,
+  .qs-hero-light::before,
+  .qs-ping::after,
+  .qs-caret::after,
+  .qs-state-in,
+  .qs-scroll-tilt,
+  .qs-drift,
+  [data-shown] .qs-grow,
+  .qs-grow[data-shown] {
+    animation: none !important;
+  }
+  .qs-run {
+    left: 50%;
+    opacity: 1;
+  }
+  [data-reveal],
+  [data-reveal-stagger] > *,
+  .qs-indicator,
+  .qs-card-hover,
+  .qs-cta,
+  .qs-cta::before,
+  [data-tilt] {
+    transition: none !important;
+  }
+  [data-reveal],
+  [data-reveal-stagger] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  [data-tilt] {
+    transform: none !important;
+  }
+  .qs-card-hover:hover,
+  .qs-cta:hover,
+  .qs-cta:active {
+    transform: none !important;
+  }
+}

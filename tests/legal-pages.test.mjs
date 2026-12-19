@@ -26,6 +26,7 @@ async function pages(mocks = {}) {
       'react/jsx-runtime': jsxRuntime(),
       'next/link': { default: (props) => ({ type: 'a', props }) },
       '@/components/legal/CookieSettingsButton': { default: () => ({ type: 'button', props: { children: 'cookie-settings' } }) },
+      '@/components/Footer': { default: () => null },
     },
   });
   const legalPages = await load('components/legal/legal-pages.js', {
