@@ -1,8 +1,6 @@
 import Home from "@/components/home/Home";
-import { homepageUsage } from "@/lib/homepage-stats";
+import { getHomeLang } from "@/lib/home-lang-server";
 import { homepageThemes } from "@/lib/homepage-themes";
-
-export const revalidate = 3600;
 
 const TITLE = "quickshop - the Minecraft webstore that pays you directly";
 const DESCRIPTION =
@@ -28,7 +26,9 @@ export const metadata = {
   },
 };
 
+// English or Polish per visitor (saved choice, country, browser), so the page renders per request;
+// the theme list behind it is cached.
 export default async function Page() {
-  const [usage, themes] = await Promise.all([homepageUsage(), homepageThemes()]);
-  return <Home usage={usage} themes={themes} />;
+  const [lang, themes] = await Promise.all([getHomeLang(), homepageThemes()]);
+  return <Home lang={lang} themes={themes} />;
 }

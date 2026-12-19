@@ -31,6 +31,12 @@ const nextConfig = {
                 protocol: 'https',
                 hostname: 'quickpay.kotelek.dev',
                 pathname: '/**'
+            },
+            {
+                // Theme preview screenshots, shown on the homepage.
+                protocol: 'https',
+                hostname: 'raw.githubusercontent.com',
+                pathname: '/quick-systems/quickshop-themes/**'
             }
         ],
     },

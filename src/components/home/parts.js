@@ -1,27 +1,37 @@
 // Shared pieces of the homepage sections. Server-safe: no hooks, no browser APIs.
 
-export function Eyebrow({ children, className = "" }) {
+import { focusRing } from "@/components/dash/ui";
+
+export const primaryCta = `qs-cta qs-cta-primary inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold ${focusRing}`;
+export const ghostCta = `qs-cta qs-cta-ghost inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold ${focusRing}`;
+
+export function Eyebrow({ children, tone = "dark", className = "" }) {
   return (
-    <p className={`inline-flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.18em] text-purple-300/90 ${className}`}>
-      <span className="qs-pip" aria-hidden="true" />
+    <p className={`qs-pixel-label ${tone === "light" ? "!text-purple-700" : ""} ${className}`}>
+      <span className="qs-pixel-dot" aria-hidden="true" />
       {children}
     </p>
   );
 }
 
-export function SectionHead({ eyebrow, title, lead, align = "center", id }) {
+/** One strong headline and one short sentence. */
+export function SectionHead({ eyebrow, title, sub, align = "center", id, tone = "dark", className = "" }) {
   const center = align === "center";
+  const light = tone === "light";
   return (
-    <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-2xl"} data-reveal="blur">
-      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-      <h2 id={id} className="mt-5 text-balance text-[2.15rem] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-5xl md:text-[3.5rem]">
+    <div className={`${center ? "mx-auto max-w-3xl px-5 text-center sm:px-6" : "max-w-xl"} ${className}`} data-reveal="blur">
+      {eyebrow && <Eyebrow tone={tone}>{eyebrow}</Eyebrow>}
+      <h2
+        id={id}
+        className={`mt-5 text-balance text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[4.1rem] ${light ? "text-[#0b0b10]" : "text-white"}`}
+      >
         {title}
       </h2>
-      {lead && <p className={`mt-5 text-pretty text-lg font-medium leading-relaxed text-white/50 ${center ? "mx-auto max-w-2xl" : ""}`}>{lead}</p>}
+      {sub && (
+        <p className={`mt-5 text-pretty text-lg font-medium leading-relaxed ${light ? "text-black/55" : "text-white/50"} ${center ? "mx-auto max-w-xl" : ""}`}>
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
-
-export const tile = "qs-panel qs-card-hover h-full overflow-hidden p-6 sm:p-8";
-export const tileTitle = "text-xl font-semibold tracking-[-0.02em] text-white";
-export const tileText = "mt-2.5 text-[15px] font-medium leading-relaxed text-white/50";
