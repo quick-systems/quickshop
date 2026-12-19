@@ -122,7 +122,7 @@ export default function HeaderWrapper() {
                     aria-haspopup="menu"
                     className={`${primaryButton} qs-press w-full`}
                   >
-                    <Image className="rounded-full" src={session.user?.image} width={20} height={20} alt="" />
+                    {session.user?.image ? <Image className="rounded-full" src={session.user.image} width={20} height={20} alt="" /> : null}
                     {session.user?.name}
                     <FontAwesomeIcon
                       icon={faChevronDown}
@@ -202,7 +202,7 @@ export default function HeaderWrapper() {
                     onClick={() => signOut({ callbackUrl: "/" })}
                     className={`${mobileItemBase} cursor-pointer hover:border-red-500/40 hover:text-red-400`}
                   >
-                    <Image className="rounded-full" src={session.user?.image} width={18} height={18} alt="" />
+                    {session.user?.image ? <Image className="rounded-full" src={session.user.image} width={18} height={18} alt="" /> : null}
                     Log out
                   </button>
                 </>
