@@ -18,7 +18,7 @@ const STATUS = {
     used_up: { label: "Used up", tone: "warning" },
 };
 
-const smallInput = "h-9 rounded-lg border border-white/10 bg-white/5 px-2 text-center text-sm font-bold text-white outline-none placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
+const smallInput = "h-9 rounded-lg border border-white/[0.08] bg-white/5 px-2 text-center text-sm font-bold text-white outline-none placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 export default function Codes() {
     const { data: session, status } = useSession();
@@ -267,7 +267,7 @@ export default function Codes() {
                                 <li
                                     key={item.id}
                                     style={{ "--i": Math.min(index, 10) }}
-                                    className={`${item.fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/10"} rounded-xl border bg-[#0d0d0f] p-4 transition-colors duration-200 hover:border-purple-500/40`}
+                                    className={`${item.fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/[0.08]"} rounded-xl border qs-surface p-4 transition-colors duration-200 hover:border-purple-500/40`}
                                 >
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div className="min-w-0">
@@ -315,8 +315,8 @@ export default function Codes() {
                                         )}
                                     </div>
                                     {percent !== null && (
-                                        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/5" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${item.value} usage`}>
-                                            <div className={`h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none ${percent >= 100 ? "bg-amber-400" : "bg-purple-500"}`} style={{ width: `${percent}%` }} />
+                                        <div className={`qs-xp mt-3 ${percent >= 100 ? "qs-xp-full" : ""}`} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${item.value} usage`}>
+                                            <div className="transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
                                         </div>
                                     )}
                                 </li>

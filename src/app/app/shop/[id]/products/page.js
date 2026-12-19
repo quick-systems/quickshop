@@ -9,7 +9,7 @@ import { faPlus, faPen, faTrash, faBox, faTerminal, faFileImport } from "@fortaw
 import { usePopup } from "@/components/PopUpContext";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
-import { Badge, ErrorState, PageHeader, RedirectingNotice, SearchField, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { Badge, ErrorState, ItemSlot, PageHeader, RedirectingNotice, SearchField, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { formatMoney } from "@/lib/currencies";
 import { splitCommands } from "@/lib/product-commands";
 
@@ -20,7 +20,7 @@ function CommandSummary({ action }) {
             <FontAwesomeIcon icon={faTerminal} className="shrink-0 text-[9px] text-purple-400/70" />
             <span className="truncate">{commands[0] || "No command set"}</span>
             {commands.length > 1 && (
-                <span className="shrink-0 rounded-full border border-white/10 px-1.5 py-px font-sans text-[10px] font-bold text-white/45">+{commands.length - 1}<span className="sr-only"> more commands</span></span>
+                <span className="shrink-0 rounded-full border border-white/[0.08] px-1.5 py-px font-sans text-[10px] font-bold text-white/45">+{commands.length - 1}<span className="sr-only"> more commands</span></span>
             )}
         </p>
     );
@@ -127,13 +127,13 @@ export default function Products() {
                 {loadingProducts ? (
                     <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {[0, 1, 2].map((i) => (
-                            <div key={i} className="flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
-                                <Skeleton className="h-4 w-28" />
+                            <div key={i} className="flex flex-col rounded-2xl border border-white/[0.08] qs-surface p-5">
+                                <div className="flex items-center gap-3"><Skeleton className="h-11 w-11 rounded-lg" /><Skeleton className="h-4 w-28" /></div>
                                 <Skeleton className="mt-3 h-8 w-20" />
                                 <Skeleton className="mt-2 h-2.5 w-24" />
                                 <div className="mt-6 flex gap-2">
-                                    <Skeleton className="h-10 flex-1 rounded-xl" />
-                                    <Skeleton className="h-10 w-10 rounded-xl" />
+                                    <Skeleton className="h-9 flex-1 rounded-lg" />
+                                    <Skeleton className="h-9 w-9 rounded-lg" />
                                 </div>
                             </div>
                         ))}
@@ -143,19 +143,14 @@ export default function Products() {
                         <ErrorState title="Products could not be loaded" text="Check your connection and try again." onRetry={retry} />
                     </div>
                 ) : products.length === 0 ? (
-                    <div className="qs-fade mt-8 flex flex-col items-center rounded-2xl border border-dashed border-white/10 px-6 py-12 text-center sm:py-16">
-                        <div className="relative h-28 w-48" aria-hidden="true">
-                            <div className="absolute bottom-0 left-0 h-24 w-36 -rotate-6 rounded-xl border border-white/10 bg-white/[0.02]" />
-                            <div className="qs-pop absolute right-0 top-0 w-36 rounded-xl border border-purple-500/40 bg-[#0d0d0f] p-3 text-left" style={{ animationDelay: "120ms" }}>
-                                <div className="flex h-9 items-center justify-center rounded-md bg-purple-500/20 text-purple-300">
-                                    <FontAwesomeIcon icon={faBox} className="text-sm" />
-                                </div>
-                                <div className="mt-2.5 h-2 w-16 rounded-full bg-white/25" />
-                                <div className="mt-1.5 h-2 w-10 rounded-full bg-white/10" />
-                            </div>
+                    <div className="qs-fade mt-8 flex flex-col items-center rounded-2xl border border-dashed border-white/[0.1] bg-white/[0.012] px-6 py-12 text-center sm:py-16">
+                        <div className="flex items-center gap-1.5" aria-hidden="true">
+                            <ItemSlot size="lg" className="opacity-40" />
+                            <ItemSlot size="lg" accent icon={faBox} className="qs-pop" />
+                            <ItemSlot size="lg" className="opacity-40" />
                         </div>
-                        <p className="mt-7 text-lg font-bold text-white">Add your first product</p>
-                        <p className="mt-1.5 max-w-sm text-sm font-medium text-white/40">Players see it in your store right away. A product is a price and the console commands that deliver it.</p>
+                        <p className="mt-7 text-lg font-semibold text-white">Add your first product</p>
+                        <p className="mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-white/45">Players see it in your store right away. A product is a price and the console commands that deliver it.</p>
                         <div className="mt-6 flex flex-wrap justify-center gap-2">
                             <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press px-5 py-2.5`}>
                                 <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
@@ -178,10 +173,13 @@ export default function Products() {
                             <div
                                 key={product.id}
                                 style={{ "--i": Math.min(index, 12) }}
-                                className="qs-rise flex flex-col rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 transition-colors duration-200 hover:border-purple-500/40 sm:p-6"
+                                className="qs-rise flex flex-col rounded-2xl border border-white/[0.08] qs-surface p-5 transition-colors duration-200 hover:border-white/[0.16]"
                             >
                                 <div className="flex items-start justify-between gap-3">
-                                    <h2 className="min-w-0 break-words font-bold text-white">{product.name}</h2>
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <ItemSlot src={product.icon} icon={faBox} />
+                                        <h2 className="min-w-0 break-words font-semibold text-white">{product.name}</h2>
+                                    </div>
                                     {(product.hidden || product.maxPerOrder) && (
                                         <div className="flex shrink-0 flex-wrap justify-end gap-1">
                                             {product.hidden && <Badge tone="muted">Hidden</Badge>}
@@ -189,15 +187,15 @@ export default function Products() {
                                         </div>
                                     )}
                                 </div>
-                                <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-2xl font-black tabular-nums text-white">
+                                <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-xl font-semibold tracking-[-0.02em] tabular-nums text-white">
                                     {formatMoney(product.price, product.currency)}
                                     {product.compareAtPrice > product.price && (
-                                        <s className="text-sm font-bold text-white/35">{formatMoney(product.compareAtPrice, product.currency)}</s>
+                                        <s className="text-sm font-medium text-white/35">{formatMoney(product.compareAtPrice, product.currency)}</s>
                                     )}
                                 </p>
                                 <CommandSummary action={product.action} />
 
-                                <div className="mt-auto flex items-center gap-2 pt-6">
+                                <div className="mt-auto flex items-center gap-2 pt-5">
                                     <Link href={`/app/shop/${id}/products/${product.id}`} className={`${secondaryButton} flex-1`}>
                                         <FontAwesomeIcon icon={faPen} className="text-xs" aria-hidden="true" /> Edit
                                     </Link>

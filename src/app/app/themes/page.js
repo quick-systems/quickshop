@@ -103,7 +103,7 @@ export default function Themes() {
           }
         />
 
-        <section aria-label="Search and filters" className="qs-rise mt-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 sm:p-5" style={{ "--i": 1 }}>
+        <section aria-label="Search and filters" className="qs-rise mt-4 rounded-2xl border border-white/[0.08] qs-surface p-4 sm:p-5" style={{ "--i": 1 }}>
           <div className="flex flex-col gap-3 md:flex-row md:items-center">
             <SearchField
               label="Search themes"
@@ -127,7 +127,7 @@ export default function Themes() {
               </button>
               <label>
                 <span className="sr-only">Sort themes</span>
-                <select value={sort} onChange={(event) => setSort(event.target.value)} className="cursor-pointer rounded-xl border border-white/10 bg-white/5 py-2 pl-3 pr-9 text-xs font-bold text-white/70 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30">
+                <select value={sort} onChange={(event) => setSort(event.target.value)} className="cursor-pointer rounded-xl border border-white/[0.08] bg-white/5 py-2 pl-3 pr-9 text-xs font-bold text-white/70 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30">
                   {THEME_SORTS.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}

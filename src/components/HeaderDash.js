@@ -67,24 +67,35 @@ export default function HeaderWrapper() {
   };
 
   const linkClass = (active) =>
-    `flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${
+    `relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${
       active
-        ? "border-purple-500/40 bg-purple/15 text-white"
-        : "border-transparent text-white/60 hover:bg-white/5 hover:text-white"
+        ? "bg-white/[0.06] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+        : "text-white/55 hover:bg-white/[0.03] hover:text-white"
     }`;
+
+  const NavItem = ({ href, icon, label, active }) => (
+    <Link onClick={closeAll} href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
+      {active && <span className="absolute left-0 top-1/2 h-3.5 w-[3px] -translate-y-1/2 rounded-r-[1px] bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.6)]" aria-hidden="true" />}
+      <FontAwesomeIcon icon={icon} fixedWidth className={`text-[13px] ${active ? "text-purple-400" : "text-white/35"}`} />
+      {label}
+    </Link>
+  );
 
   return (
     <>
-      <button
-        onClick={() => setMenuOpen(true)}
-        aria-label="Open menu"
-        aria-expanded={menuOpen}
-        className={`fixed top-4 left-4 z-[1000] flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-lg text-white transition-[color,border-color,transform,opacity] duration-200 hover:border-purple-500/40 active:scale-95 md:hidden ${focusRing} ${
-          menuOpen ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
-      >
-        <FontAwesomeIcon icon={faBars} />
-      </button>
+      <div className="fixed inset-x-0 top-0 z-[997] flex h-14 items-center justify-between border-b border-white/[0.06] bg-black/80 px-4 backdrop-blur-md md:hidden">
+        <Link href="/app" className={`rounded-lg ${focusRing}`}>
+          <Image src="/logo.png" width={40} height={40} alt="quickshop dashboard" className="h-8 w-auto" />
+        </Link>
+        <button
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          aria-expanded={menuOpen}
+          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 active:scale-95 ${focusRing}`}
+        >
+          <FontAwesomeIcon icon={faBars} />
+        </button>
+      </div>
 
       <div
         onClick={closeAll}
@@ -94,18 +105,18 @@ export default function HeaderWrapper() {
       />
 
       <aside
-        className={`fixed top-0 left-0 z-[999] flex h-full w-64 flex-col border-r border-white/10 bg-[#0a0a0b] p-4 duration-300 ease-out md:translate-x-0 ${
+        className={`fixed top-0 left-0 z-[999] flex h-full w-64 flex-col border-r border-white/[0.06] bg-[#09090b] px-4 pb-4 pt-5 duration-300 ease-out md:translate-x-0 ${
           menuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="relative mb-8 flex items-center justify-center">
-          <Link onClick={closeAll} href="/" className={`rounded-xl ${focusRing}`}>
-            <Image src="/logo.png" width={56} height={56} alt="quickshop home" />
+        <div className="relative mb-7 flex items-center justify-between px-2">
+          <Link onClick={closeAll} href="/" className={`rounded-lg ${focusRing}`}>
+            <Image src="/logo.png" width={48} height={48} alt="quickshop home" />
           </Link>
           <button
             onClick={closeAll}
             aria-label="Close menu"
-            className={`absolute right-0 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#0d0d0f] text-white transition-colors duration-200 hover:border-purple-500/40 md:hidden ${focusRing}`}
+            className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 md:hidden ${focusRing}`}
           >
             <FontAwesomeIcon icon={faXmark} />
           </button>
@@ -113,44 +124,18 @@ export default function HeaderWrapper() {
 
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto">
           {shopId && (
-            <nav aria-label="Shop" className="flex w-full flex-col gap-1">
-              <p className={`px-4 pb-2 ${labelClass}`}>SHOP</p>
+            <nav aria-label="Shop" className="flex w-full flex-col gap-0.5">
+              <p className={`px-3 pb-2 ${labelClass}`}>Shop</p>
               {SHOP_LINKS.map((link) => (
-                <Link
-                  key={link.key}
-                  onClick={closeAll}
-                  href={`/app/shop/${shopId}${link.suffix}`}
-                  aria-current={activeShopMenu === link.key ? "page" : undefined}
-                  className={linkClass(activeShopMenu === link.key)}
-                >
-                  <FontAwesomeIcon
-                    icon={link.icon}
-                    fixedWidth
-                    className={activeShopMenu === link.key ? "text-purple-500" : "text-white/40"}
-                  />
-                  {link.label}
-                </Link>
+                <NavItem key={link.key} href={`/app/shop/${shopId}${link.suffix}`} icon={link.icon} label={link.label} active={activeShopMenu === link.key} />
               ))}
             </nav>
           )}
 
-          <nav aria-label="Main" className="flex w-full flex-col gap-1">
-            <p className={`px-4 pb-2 ${labelClass}`}>MENU</p>
+          <nav aria-label="Main" className="flex w-full flex-col gap-0.5">
+            <p className={`px-3 pb-2 ${labelClass}`}>Menu</p>
             {MAIN_LINKS.map((link) => (
-              <Link
-                key={link.key}
-                onClick={closeAll}
-                href={link.href}
-                aria-current={activeMenu === link.key ? "page" : undefined}
-                className={linkClass(activeMenu === link.key)}
-              >
-                <FontAwesomeIcon
-                  icon={link.icon}
-                  fixedWidth
-                  className={activeMenu === link.key ? "text-purple-500" : "text-white/40"}
-                />
-                {link.label}
-              </Link>
+              <NavItem key={link.key} href={link.href} icon={link.icon} label={link.label} active={activeMenu === link.key} />
             ))}
           </nav>
         </div>
@@ -159,7 +144,7 @@ export default function HeaderWrapper() {
           <button
             onClick={handleLoginBtn}
             aria-expanded={session ? profileMenuToggle : undefined}
-            className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-[#0d0d0f] px-3 py-2.5 text-sm font-bold text-white transition-colors duration-200 hover:border-purple-500/40 ${focusRing}`}
+            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border border-white/[0.08] qs-surface px-3 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:border-white/20 ${focusRing}`}
           >
             {session ? (
               <>
@@ -192,7 +177,7 @@ export default function HeaderWrapper() {
               <button
                 onClick={() => { closeAll(); signOut({ callbackUrl: '/' }); }}
                 tabIndex={profileMenuToggle && session ? 0 : -1}
-                className={`mt-2 w-full cursor-pointer rounded-xl border border-white/10 px-4 py-2.5 text-sm font-bold text-white/70 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 ${focusRing}`}
+                className={`mt-2 w-full cursor-pointer rounded-lg border border-white/[0.08] px-4 py-2.5 text-sm font-bold text-white/70 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 ${focusRing}`}
               >
                 Log out
               </button>

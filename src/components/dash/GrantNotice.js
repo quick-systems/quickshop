@@ -19,7 +19,7 @@ export default function GrantNotice({ status, cancelAt, className = "" }) {
         <div
             role={action ? "status" : undefined}
             className={`qs-fade flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
-                action ? "border-amber-500/30 bg-amber-500/10" : "border-white/10 bg-white/5"
+                action ? "border-amber-500/30 bg-amber-500/10" : "border-white/[0.08] bg-white/5"
             } ${className}`}
         >
             <p className={`min-w-0 text-sm font-medium ${action ? "text-amber-200" : "text-white/70"}`}>{text}</p>

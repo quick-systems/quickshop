@@ -27,15 +27,15 @@ import { createdCredential, usableForShop } from "@/lib/credential-view";
 const STATUS_STYLE = {
     connected: { box: "border-emerald-500/30 bg-emerald-500/5", dot: "bg-emerald-400", text: "text-emerald-300" },
     stale: { box: "border-amber-500/30 bg-amber-500/5", dot: "bg-amber-400", text: "text-amber-300" },
-    never: { box: "border-white/10 bg-white/5", dot: "bg-white/25", text: "text-white/70" },
-    "no-key": { box: "border-white/10 bg-white/5", dot: "bg-white/25", text: "text-white/70" },
+    never: { box: "border-white/[0.08] bg-white/5", dot: "bg-white/25", text: "text-white/70" },
+    "no-key": { box: "border-white/[0.08] bg-white/5", dot: "bg-white/25", text: "text-white/70" },
 };
 
 function SettingsSkeleton() {
     return (
         <div className="mt-8 flex flex-col gap-4" aria-hidden="true">
             {[0, 1, 2].map((index) => (
-                <div key={index} className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                <div key={index} className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                     <Skeleton className="h-2.5 w-24" />
                     <Skeleton className="mt-6 h-3.5 w-28" />
                     <Skeleton className="mt-3 h-11 w-full rounded-xl" />
@@ -401,7 +401,7 @@ export default function SetupShopPage() {
                         <Panel label="THEME" className="qs-rise" style={{ "--i": 1 }}>
                             {shop.theme ? (
                                 <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
-                                    <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/10 sm:w-44">
+                                    <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] sm:w-44">
                                         {themeMeta ? (
                                             <PreviewImage
                                                 item={paletteCover(themeMeta, knownPalette(themeMeta, shop.themePalette)) ?? themeMeta.previews?.[0] ?? (themeMeta.image ? { url: themeMeta.image, width: 1440, height: 900 } : null)}
@@ -460,7 +460,7 @@ export default function SetupShopPage() {
                                         <div className="mt-2 flex flex-wrap items-center gap-2">
                                             {shopKey ? (
                                                 <>
-                                                    <code className="break-all rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shopKey.value}</code>
+                                                    <code className="break-all rounded-lg border border-white/[0.08] bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shopKey.value}</code>
                                                     <button type="button" onClick={copyShopKey} className={smallButton}>
                                                         <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
                                                         Copy
@@ -480,7 +480,7 @@ export default function SetupShopPage() {
                                     <div className="min-w-0 text-sm font-medium text-white/55">
                                         Copy this shop ID:
                                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                                            <code className="break-all rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shop.id}</code>
+                                            <code className="break-all rounded-lg border border-white/[0.08] bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shop.id}</code>
                                             <button type="button" onClick={copyShopId} className={smallButton}>
                                                 <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
                                                 Copy ID

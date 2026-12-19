@@ -95,7 +95,7 @@ function PreviewFrame({ preview, motd, mobile }) {
                 srcDoc={FRAME_DOC}
                 sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                 onLoad={(event) => setFrameBody(event.currentTarget.contentDocument?.body ?? null)}
-                className="mx-auto block h-[420px] max-w-full rounded-xl border border-white/10 bg-black transition-[width] duration-300 motion-reduce:transition-none sm:h-[520px]"
+                className="mx-auto block h-[420px] max-w-full rounded-xl border border-white/[0.08] bg-black transition-[width] duration-300 motion-reduce:transition-none sm:h-[520px]"
                 style={{ width: mobile ? 390 : "100%" }}
             />
             {frameBody &&
@@ -310,7 +310,7 @@ export default function MotdEditor() {
                 ) : (
                     <div className="mt-8 grid gap-6 lg:grid-cols-2">
                         <div className="flex flex-col gap-4">
-                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
+                            <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div>
                                     <h2 className="text-sm font-bold text-white">Show on my store</h2>
                                     <p className="mt-1 text-xs font-medium text-white/40">
@@ -322,7 +322,7 @@ export default function MotdEditor() {
                                 <Switch checked={draft.enabled} onChange={(value) => update("enabled", value)} aria-label="Show the MOTD on my store" />
                             </div>
 
-                            <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
+                            <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div>
                                     <div className="flex items-center justify-between">
                                         <label htmlFor="motd-highlight" className={labelClass}>HIGHLIGHT</label>
@@ -344,7 +344,7 @@ export default function MotdEditor() {
                                                 onClick={() => updateHighlight({ tone })}
                                                 aria-pressed={draft.highlight.tone === tone}
                                                 className={`inline-flex cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-bold transition-colors duration-200 ${focusRing} ${
-                                                    draft.highlight.tone === tone ? TONES[tone].active : "border-white/10 bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
+                                                    draft.highlight.tone === tone ? TONES[tone].active : "border-white/[0.08] bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                                                 }`}
                                             >
                                                 {TONES[tone].label}
@@ -429,7 +429,7 @@ export default function MotdEditor() {
                                 </div>
                             </div>
 
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
+                            <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div className="flex items-center justify-between">
                                     <p className={labelClass}>LINKS</p>
                                     <span className="font-mono text-[10px] text-white/30">
@@ -438,7 +438,7 @@ export default function MotdEditor() {
                                 </div>
                                 <div className="mt-3 flex flex-col gap-2">
                                     {draft.links.length === 0 && (
-                                        <p className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-xs font-medium text-white/30">
+                                        <p className="rounded-xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-xs font-medium text-white/30">
                                             Add buttons for your Discord, rules or website.
                                         </p>
                                     )}
@@ -489,7 +489,7 @@ export default function MotdEditor() {
                                 </p>
                             )}
 
-                            <div className="sticky bottom-0 z-10 -mx-2 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-black/80 p-2 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                            <div className="sticky bottom-0 z-10 -mx-2 flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] bg-black/80 p-2 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
                                 <span
                                     aria-live="polite"
                                     className={`order-last w-full text-xs font-bold lg:order-none lg:w-auto ${dirty ? "text-amber-300" : "text-white/30"}`}
@@ -526,7 +526,7 @@ export default function MotdEditor() {
                         </div>
 
                         <div className="lg:sticky lg:top-10 lg:self-start">
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-6">
+                            <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <p className={labelClass}>PREVIEW</p>
                                     <div role="group" aria-label="Preview width" className={segmentGroup}>
@@ -553,7 +553,7 @@ export default function MotdEditor() {
                                     </p>
                                 )}
                                 {previewEmpty && (
-                                    <p className="mt-3 rounded-xl border border-dashed border-white/10 px-4 py-2 text-xs font-medium text-white/40">
+                                    <p className="mt-3 rounded-xl border border-dashed border-white/[0.08] px-4 py-2 text-xs font-medium text-white/40">
                                         Fill in a field to see the preview.
                                     </p>
                                 )}

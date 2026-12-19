@@ -172,10 +172,10 @@ export default function OrderDetailPage() {
                 <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title={<span className="font-mono">#{displayOrderId}</span>} />
 
                 <div className="mt-8 flex flex-col gap-4">
-                    <div className="qs-rise flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                    <div className="qs-rise flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                         <div>
                             <p className={labelClass}>PAID</p>
-                            <p className="mt-2 text-2xl font-black tabular-nums text-white sm:text-3xl">{formatMoney(order.price, order.currency)}</p>
+                            <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white sm:text-[28px]">{formatMoney(order.price, order.currency)}</p>
                         </div>
                         <Badge tone={delivered ? "success" : order.held ? "danger" : "warning"}>
                             <FontAwesomeIcon icon={delivered ? faCheck : faXmark} aria-hidden="true" />
@@ -184,8 +184,8 @@ export default function OrderDetailPage() {
                     </div>
 
                     {order.dispute && (
-                        <div className={`rounded-2xl border bg-[#0d0d0f] p-5 sm:p-8 ${order.dispute === "open" ? "border-amber-400/30" : "border-white/10"}`}>
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/80">DISPUTE</p>
+                        <div className={`rounded-2xl border qs-surface p-5 sm:p-8 ${order.dispute === "open" ? "border-amber-400/30" : "border-white/[0.08]"}`}>
+                            <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">DISPUTE</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 {order.dispute === "open"
                                     ? `The buyer disputed this payment${order.disputed_at ? ` on ${formatUnixTimestamp(order.disputed_at)}` : ""}.${order.held ? " The plugin will not deliver the order until Stripe closes the dispute." : ""} Respond to it in your Stripe Dashboard.`
@@ -207,7 +207,7 @@ export default function OrderDetailPage() {
                         </div>
                     )}
 
-                    <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                    <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                         <p className={labelClass}>
                             ITEMS{items.length > 0 ? ` (${items.reduce((n, i) => n + (i.qty || 1), 0)})` : ""}
                         </p>
@@ -215,7 +215,7 @@ export default function OrderDetailPage() {
                             {items.length > 0 ? (
                                 items.map((it, idx) => {
                                     const line = (
-                                        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4">
+                                        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/5 p-4">
                                             <div className="min-w-0">
                                                 <p className="truncate font-bold text-white">{it.name}</p>
                                                 <p className="mt-1 font-mono text-xs text-white/30">
@@ -236,7 +236,7 @@ export default function OrderDetailPage() {
                                     );
                                 })
                             ) : (
-                                <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-4">
+                                <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/5 p-4">
                                     <p className="truncate font-bold text-white">{order.product}</p>
                                     <span className="shrink-0 font-bold text-white">{formatMoney(order.price, order.currency)}</span>
                                 </div>
@@ -245,7 +245,7 @@ export default function OrderDetailPage() {
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                             <p className={labelClass}>CUSTOMER</p>
                             <div className="mt-4">
                                 <Row label="IN-GAME NAME">{order.nickname || "-"}</Row>
@@ -254,7 +254,7 @@ export default function OrderDetailPage() {
                             </div>
                         </div>
 
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                             <p className={labelClass}>DETAILS</p>
                             <div className="mt-4">
                                 <Row label="ORDERED" mono>{formatUnixTimestamp(order.date)}</Row>
@@ -272,7 +272,7 @@ export default function OrderDetailPage() {
                     </div>
 
                     {Array.isArray(order.parts) && order.parts.length > 0 && (
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                             <p className={labelClass}>DELIVERIES</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 A server mode changed while the buyer was paying, so this order&apos;s products belong to different servers. Each server delivers its own part.
@@ -288,8 +288,8 @@ export default function OrderDetailPage() {
                     )}
 
                     {order.unroutable && !delivered && !order.refunded_at && (
-                        <div className="rounded-2xl border border-amber-400/30 bg-[#0d0d0f] p-5 sm:p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-amber-300/80">DELIVER BY HAND</p>
+                        <div className="rounded-2xl border border-amber-400/30 qs-surface p-5 sm:p-8">
+                            <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">DELIVER BY HAND</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 This order spans the servers {order.server_ip} and was recorded before quickshop split such orders, so no plugin delivers it. Run its commands yourself on the right servers, then mark it as delivered below.
                             </p>
@@ -310,7 +310,7 @@ export default function OrderDetailPage() {
                         }
 
                         return (
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                                 <div className="flex items-center justify-between gap-4">
                                     <p className={labelClass}>DELIVERY COMMANDS</p>
                                     {commands.length > 0 && (
@@ -324,7 +324,7 @@ export default function OrderDetailPage() {
                                         {commands.map((cmd, i) => (
                                             <div
                                                 key={i}
-                                                className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/40 px-4 py-3"
+                                                className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-black/40 px-4 py-3"
                                             >
                                                 <span className="mt-px select-none font-mono text-xs font-bold text-purple-500">&gt;</span>
                                                 <code className="flex-1 break-all font-mono text-xs text-white/70">{cmd}</code>
@@ -332,7 +332,7 @@ export default function OrderDetailPage() {
                                         ))}
                                     </div>
                                 ) : (
-                                    <pre className="mt-4 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/10 bg-black/40 p-4 font-mono text-xs text-white/50">
+                                    <pre className="mt-4 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/[0.08] bg-black/40 p-4 font-mono text-xs text-white/50">
                                         {order.actions}
                                     </pre>
                                 )}
@@ -341,7 +341,7 @@ export default function OrderDetailPage() {
                     })()}
 
                     {order.manual ? (
-                        <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                        <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                             <p className={labelClass}>DELIVERY</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 Marked as delivered by hand{order.manual.by_you ? " by you" : " by the shop owner"}
@@ -350,7 +350,7 @@ export default function OrderDetailPage() {
                         </div>
                     ) : (
                         order.owned && !delivered && !order.refunded_at && !order.held && (
-                            <div className="rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+                            <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                                 <p className={labelClass}>DELIVERY</p>
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                                     <p className="max-w-md text-sm font-medium text-white/40">
@@ -369,8 +369,8 @@ export default function OrderDetailPage() {
                     )}
 
                     {order.price > 0 && (
-                        <div className="rounded-2xl border border-red-500/20 bg-[#0d0d0f] p-5 sm:p-8">
-                            <p className="font-mono text-[10px] tracking-[0.3em] text-red-400/80">REFUND</p>
+                        <div className="rounded-2xl border border-red-500/20 qs-surface p-5 sm:p-8">
+                            <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">REFUND</p>
                             {order.refunded_at ? (
                                 <p className="mt-4 text-sm font-medium text-white/50">
                                     Refunded on {formatUnixTimestamp(order.refunded_at)}. {formatMoney(order.price, order.currency)} returned to the buyer.

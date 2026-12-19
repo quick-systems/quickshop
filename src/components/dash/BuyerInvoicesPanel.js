@@ -43,7 +43,7 @@ export default function BuyerInvoicesPanel({ enabled, onSaved, index = 2 }) {
             className="qs-rise"
             style={{ "--i": index }}
         >
-            <div className="mt-6 flex items-start justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="mt-6 flex items-start justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
                 <div className="min-w-0">
                     <p id="buyer-invoices-label" className="text-sm font-bold text-white">Make an invoice for every payment</p>
                     <p id="buyer-invoices-help" className="mt-1 max-w-xl text-xs font-medium leading-5 text-white/45">

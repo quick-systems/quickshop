@@ -64,11 +64,11 @@ export default function InvitePage() {
   return (
     <main className={pageClass}>
       <div className="mx-auto flex min-h-[calc(100vh-12rem)] w-full max-w-md items-center">
-        <section className="qs-rise w-full rounded-2xl border border-white/10 bg-[#0d0d0f] p-5 sm:p-8">
+        <section className="qs-rise w-full rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
           {problem ? (
             <>
-              <p className="font-mono text-xs tracking-[0.3em] text-purple-500">INVITATION</p>
-              <h1 className="mt-3 text-2xl font-black text-white">Invitation unavailable</h1>
+              <p className="font-mono text-xs tracking-[0.14em] text-purple-500">INVITATION</p>
+              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white">Invitation unavailable</h1>
               <p className="mt-2 text-sm font-medium text-white/45">{problem}</p>
               <p className="mt-2 text-sm font-medium text-white/45">
                 Invitations expire after a week, and each one can only be used once. Ask the shop
@@ -91,13 +91,13 @@ export default function InvitePage() {
                     unoptimized
                   />
                 ) : (
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-purple-400" aria-hidden="true">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/5 text-purple-400" aria-hidden="true">
                     <FontAwesomeIcon icon={faStore} />
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="font-mono text-xs tracking-[0.3em] text-purple-500">INVITATION</p>
-                  <h1 className="mt-1 break-words text-2xl font-black text-white">{invite.shopName}</h1>
+                  <p className="font-mono text-xs tracking-[0.14em] text-purple-500">INVITATION</p>
+                  <h1 className="mt-1 break-words text-2xl font-semibold tracking-[-0.02em] text-white">{invite.shopName}</h1>
                 </div>
               </div>
 
