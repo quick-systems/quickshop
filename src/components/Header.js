@@ -15,19 +15,42 @@ import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
 import ConditionalHeader from "./ConditionalHeader";
 import { focusRing } from "@/components/dash/ui";
+import LanguageToggle from "@/components/home/LanguageToggle";
 
-const NAV_LINKS = [
-  { href: "/#demo", section: "demo", label: "Live demo" },
-  { href: "/#how-it-works", section: "how-it-works", label: "How it works" },
-  { href: "/#features", section: "features", label: "Features" },
-  { href: "/#pricing", section: "pricing", label: "Pricing" },
-  { href: "/docs", label: "Docs" },
-];
+// English labels; the homepage passes its own (English or Polish).
+const DEFAULT_NAV = {
+  store: "Store",
+  themes: "Themes",
+  checkout: "Checkout",
+  pricing: "Pricing",
+  docs: "Docs",
+  login: "Log in",
+  loginDiscord: "Log in with Discord",
+  start: "Start for free",
+  dashboard: "Dashboard",
+  account: "Your account",
+  logout: "Log out",
+  menuOpen: "Open menu",
+  menuClose: "Close menu",
+  main: "Main",
+  language: "Language",
+};
 
-const ACCOUNT_LINKS = [
-  { href: "/app", label: "Dashboard", icon: faGaugeHigh },
-  { href: "/app/account", label: "Your account", icon: faUser },
-];
+const SECTIONS = ["store", "themes", "checkout", "pricing"];
+
+function navLinks(copy) {
+  return [
+    ...SECTIONS.map((section) => ({ href: `/#${section}`, section, label: copy[section] })),
+    { href: "/docs", key: "docs", label: copy.docs },
+  ];
+}
+
+function accountLinks(copy) {
+  return [
+    { href: "/app", key: "dashboard", label: copy.dashboard, icon: faGaugeHigh },
+    { href: "/app/account", key: "account", label: copy.account, icon: faUser },
+  ];
+}
 
 const menuItem = `flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-white/70 transition-colors duration-200 hover:bg-white/[0.06] hover:text-white ${focusRing}`;
 
@@ -36,7 +59,7 @@ function useActiveSection(enabled) {
   const [active, setActive] = useState(null);
   useEffect(() => {
     if (!enabled) return undefined;
-    const ids = NAV_LINKS.map((link) => link.section).filter(Boolean);
+    const ids = SECTIONS;
     const seen = new Map();
     const observer = new IntersectionObserver(
       (entries) => {
@@ -52,10 +75,16 @@ function useActiveSection(enabled) {
   return enabled ? active : null;
 }
 
-export default function HeaderWrapper() {
+/**
+ * The site header. The root layout renders it everywhere but the homepage, which
+ * renders its own (standalone) with its language.
+ */
+export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, standalone = false }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const home = pathname === "/";
+  const NAV_LINKS = navLinks(copy);
+  const ACCOUNT_LINKS = accountLinks(copy);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -68,7 +97,7 @@ export default function HeaderWrapper() {
   const links = useRef({});
 
   const active = useActiveSection(home);
-  const target = hovered ?? (home ? active : pathname.startsWith("/docs") ? "Docs" : null);
+  const target = hovered ?? (home ? active : pathname.startsWith("/docs") ? "docs" : null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -135,6 +164,8 @@ export default function HeaderWrapper() {
 
   const raised = scrolled || menuOpen;
 
+  if (home && !standalone) return null;
+
   return (
     <ConditionalHeader>
       <header
@@ -153,14 +184,14 @@ export default function HeaderWrapper() {
               <span className="text-[17px] font-semibold tracking-[-0.02em] text-white">quickshop</span>
             </Link>
 
-            <nav ref={nav} aria-label="Main" className="relative hidden items-center md:flex" onMouseLeave={() => setHovered(null)}>
+            <nav ref={nav} aria-label={copy.main} className="relative hidden items-center md:flex" onMouseLeave={() => setHovered(null)}>
               <span
                 aria-hidden="true"
                 className="qs-indicator rounded-lg bg-white/[0.07]"
                 style={{ "--x": `${indicator?.x ?? 0}px`, "--w": `${indicator?.w ?? 0}px`, opacity: indicator?.visible ? 1 : 0 }}
               />
               {NAV_LINKS.map((link) => {
-                const key = link.section ?? link.label;
+                const key = link.section ?? link.key;
                 const current = link.section ? home && active === link.section : pathname.startsWith(link.href);
                 return (
                   <Link
@@ -183,6 +214,7 @@ export default function HeaderWrapper() {
             </nav>
 
             <div className="hidden items-center gap-2 md:flex">
+              {lang && <LanguageToggle value={lang} label={copy.language} />}
               {session ? (
                 <div className="relative" data-account-menu>
                   <button
@@ -215,7 +247,7 @@ export default function HeaderWrapper() {
                     }`}
                   >
                     {ACCOUNT_LINKS.map((link) => (
-                      <Link key={link.label} role="menuitem" href={link.href} onClick={closeAll} className={menuItem}>
+                      <Link key={link.key} role="menuitem" href={link.href} onClick={closeAll} className={menuItem}>
                         <FontAwesomeIcon icon={link.icon} className="w-3.5 text-xs text-white/40" aria-hidden="true" />
                         {link.label}
                       </Link>
@@ -223,7 +255,7 @@ export default function HeaderWrapper() {
                     <div className="my-1 h-px bg-white/[0.06]" />
                     <button type="button" role="menuitem" onClick={() => signOut({ callbackUrl: "/" })} className={`${menuItem} hover:text-red-300`}>
                       <FontAwesomeIcon icon={faRightFromBracket} className="w-3.5 text-xs text-white/40" aria-hidden="true" />
-                      Log out
+                      {copy.logout}
                     </button>
                   </div>
                 </div>
@@ -235,10 +267,10 @@ export default function HeaderWrapper() {
                     disabled={status === "loading"}
                     className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl px-3.5 text-sm font-semibold text-white/70 transition-colors hover:bg-white/[0.05] hover:text-white disabled:opacity-50 ${focusRing}`}
                   >
-                    <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> Log in
+                    <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> {copy.login}
                   </button>
                   <Link href="/app/new" className={`qs-cta qs-cta-primary inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold ${focusRing}`}>
-                    Start for free
+                    {copy.start}
                   </Link>
                 </>
               )}
@@ -250,7 +282,7 @@ export default function HeaderWrapper() {
                 setAccountOpen(false);
                 setMenuOpen((open) => !open);
               }}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-label={menuOpen ? copy.menuClose : copy.menuOpen}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               className={`qs-press relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] md:hidden ${focusRing}`}
@@ -273,7 +305,7 @@ export default function HeaderWrapper() {
               <nav aria-label="Mobile" className="flex flex-col px-2 pb-3 pt-1">
                 {[...NAV_LINKS, ...(session ? ACCOUNT_LINKS : [])].map((link, index) => (
                   <Link
-                    key={link.label}
+                    key={link.section ?? link.key}
                     href={link.href}
                     onClick={closeAll}
                     style={{ transitionDelay: menuOpen ? `${80 + index * 40}ms` : "0ms" }}
@@ -285,6 +317,12 @@ export default function HeaderWrapper() {
                     <FontAwesomeIcon icon={faArrowRight} className="text-xs text-white/30" aria-hidden="true" />
                   </Link>
                 ))}
+                {lang && (
+                  <div className="flex items-center justify-between px-3 py-2.5">
+                    <span className="text-sm font-semibold text-white/50">{copy.language}</span>
+                    <LanguageToggle value={lang} label={copy.language} />
+                  </div>
+                )}
                 <div className="mt-2 grid grid-cols-1 gap-2 border-t border-white/[0.06] px-1 pt-3">
                   {session ? (
                     <button
@@ -292,12 +330,12 @@ export default function HeaderWrapper() {
                       onClick={() => signOut({ callbackUrl: "/" })}
                       className={`qs-cta qs-cta-ghost inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold ${focusRing}`}
                     >
-                      <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" /> Log out
+                      <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" /> {copy.logout}
                     </button>
                   ) : (
                     <>
                       <Link href="/app/new" onClick={closeAll} className={`qs-cta qs-cta-primary inline-flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-semibold ${focusRing}`}>
-                        Start for free
+                        {copy.start}
                       </Link>
                       <button
                         type="button"
@@ -307,7 +345,7 @@ export default function HeaderWrapper() {
                         }}
                         className={`qs-cta qs-cta-ghost inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl text-sm font-semibold ${focusRing}`}
                       >
-                        <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> Log in with Discord
+                        <FontAwesomeIcon icon={faDiscord} aria-hidden="true" /> {copy.loginDiscord}
                       </button>
                     </>
                   )}

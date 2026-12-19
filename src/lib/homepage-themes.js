@@ -2,23 +2,44 @@ import { unstable_cache } from "next/cache";
 
 import { prisma } from "@/lib/prisma";
 import { THEME_ROW_SELECT, isListed, themePaletteList } from "@/lib/theme-public";
+import { publicPaletteCovers, publicPreviews } from "@/lib/theme-previews";
 
-const LIMIT = 8;
 const PALETTES = 5;
 
-/** Listed themes for the homepage storefront demo: free ones first, each with a few palettes. */
+// Themes the homepage stage offers first, in this order, so the first few look
+// unlike each other. Missing or unlisted ones are skipped; the rest follow by name.
+export const FEATURED_THEMES = Object.freeze(["aurora", "blocky", "holo", "neon", "fjord", "deco", "sakura", "cyber", "nebula", "forge"]);
+
+const rank = (id) => {
+  const index = FEATURED_THEMES.indexOf(id);
+  return index === -1 ? FEATURED_THEMES.length : index;
+};
+
+function shotsOf(data) {
+  const shots = {};
+  for (const item of publicPreviews(data?.previews)) shots[item.scene] = { url: item.url, width: item.width, height: item.height };
+  return shots;
+}
+
+/** Listed themes for the homepage: palettes, the preview screenshots and one cover per palette. */
 export function homepageThemeList(rows) {
   return (Array.isArray(rows) ? rows : [])
     .filter(isListed)
-    .map((row) => ({
-      id: row.id,
-      name: row.name,
-      author: row.author ?? (typeof row.data?.author === "string" ? row.data.author : null),
-      proOnly: Boolean(row.proOnly),
-      palettes: themePaletteList(row.data).slice(0, PALETTES),
-    }))
-    .sort((a, b) => Number(a.proOnly) - Number(b.proOnly) || a.name.localeCompare(b.name))
-    .slice(0, LIMIT);
+    .map((row) => {
+      const palettes = themePaletteList(row.data).slice(0, PALETTES);
+      const covers = {};
+      for (const cover of publicPaletteCovers(row.data?.paletteCovers, palettes.map((palette) => palette.id))) covers[cover.palette] = cover.url;
+      return {
+        id: row.id,
+        name: row.name,
+        author: row.author ?? (typeof row.data?.author === "string" ? row.data.author : null),
+        proOnly: Boolean(row.proOnly),
+        palettes,
+        shots: shotsOf(row.data),
+        covers,
+      };
+    })
+    .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
 }
 
 const cachedThemes = unstable_cache(
@@ -31,7 +52,7 @@ const cachedThemes = unstable_cache(
       return [];
     }
   },
-  ["homepage-themes-v1"],
+  ["homepage-themes-v2"],
   { revalidate: 3600, tags: ["themes"] },
 );
 

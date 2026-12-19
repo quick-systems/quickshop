@@ -5,27 +5,47 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-purple-5
 
 const QUICKPAY_URL = (process.env.NEXT_PUBLIC_QUICKPAY_URL || "https://quickpay.kotelek.dev").replace(/\/$/, "");
 
-const COLUMNS = [
+const DEFAULT_COPY = {
+  tagline: "Webstores for Minecraft servers. Payments on your own Stripe account, delivery by one plugin.",
+  status: "Service status",
+  product: "Product",
+  resources: "Resources",
+  legal: "Legal",
+  links: {
+    store: "Live store",
+    themes: "Themes",
+    checkout: "Checkout",
+    pricing: "Pricing",
+    dashboard: "Dashboard",
+    docs: "Documentation",
+    status: "Status",
+    quickpay: "quickpay",
+  },
+  mojang: "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+};
+
+const columns = (copy) => [
   {
-    title: "Product",
+    title: copy.product,
     links: [
-      { href: "/#demo", label: "Live demo" },
-      { href: "/#features", label: "Features" },
-      { href: "/#customize", label: "Themes" },
-      { href: "/#pricing", label: "Pricing" },
-      { href: "/app", label: "Dashboard" },
+      { href: "/#store", label: copy.links.store },
+      { href: "/#themes", label: copy.links.themes },
+      { href: "/#checkout", label: copy.links.checkout },
+      { href: "/#pricing", label: copy.links.pricing },
+      { href: "/app", label: copy.links.dashboard },
     ],
   },
   {
-    title: "Resources",
+    title: copy.resources,
     links: [
-      { href: "/docs", label: "Documentation" },
-      { href: "https://status.kotelek.dev", label: "Status", external: true },
-      { href: QUICKPAY_URL, label: "quickpay", external: true },
+      { href: "/docs", label: copy.links.docs },
+      { href: "https://status.kotelek.dev", label: copy.links.status, external: true },
+      { href: QUICKPAY_URL, label: copy.links.quickpay, external: true },
     ],
   },
   {
-    title: "Legal",
+    // The legal documents are in English, so their names stay in English.
+    title: copy.legal,
     links: [
       { href: "/terms", label: "Terms" },
       { href: "/privacy", label: "Privacy" },
@@ -36,7 +56,7 @@ const COLUMNS = [
   },
 ];
 
-export default function FooterWrapper() {
+export default function FooterWrapper({ copy = DEFAULT_COPY } = {}) {
   const year = new Date().getFullYear();
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.06] bg-[#050507]">
@@ -48,7 +68,7 @@ export default function FooterWrapper() {
             <span className="text-lg font-semibold tracking-[-0.02em] text-white">quickshop</span>
           </Link>
           <p className="mt-5 max-w-xs text-sm font-medium leading-relaxed text-white/45">
-            Webstores for Minecraft servers. Payments on your own Stripe account, delivery by one plugin.
+            {copy.tagline}
           </p>
           <a
             href="https://status.kotelek.dev"
@@ -57,12 +77,12 @@ export default function FooterWrapper() {
             className={`mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-white/60 transition-colors hover:border-white/20 hover:text-white ${focusRing}`}
           >
             <span className="qs-ping h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-            Service status
+            {copy.status}
           </a>
         </div>
 
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-          {COLUMNS.map((column) => (
+          {columns(copy).map((column) => (
             <nav key={column.title} aria-label={column.title}>
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/35">{column.title}</p>
               <ul className="mt-4 flex flex-col gap-2.5">
@@ -100,7 +120,7 @@ export default function FooterWrapper() {
               xKotelek
             </Link>
           </p>
-          <p className="text-xs font-medium text-white/35">Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+          <p className="text-xs font-medium text-white/35">{copy.mojang}</p>
         </div>
       </div>
     </footer>

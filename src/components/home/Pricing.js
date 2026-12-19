@@ -1,24 +1,20 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faMinus } from "@fortawesome/free-solid-svg-icons";
 
 import { usePlanCurrency } from "@/components/PlanCurrencySwitch";
 import { focusRing } from "@/components/dash/ui";
-import { planCards, priceParts } from "@/lib/plan-view";
-import { PLAN_CURRENCIES, formatPercent, formatPlanAmount, planCatalog } from "@/lib/plans";
+import { SectionHead } from "@/components/home/parts";
+import { fill } from "@/content/home/copy";
+import { priceParts } from "@/lib/plan-view";
+import { PLAN_CURRENCIES, PLAN_IDS, formatPercent, formatPlanAmount, planCatalog } from "@/lib/plans";
 
 const CATALOG = planCatalog();
-
-const PLAN_CTA = {
-  BASIC: { label: "Start for free", href: "/app/new" },
-  PRO: { label: "Go Pro", href: "/app/account/change-plan" },
-  NETWORK: { label: "Go Network", href: "/app/account/change-plan" },
-};
-
-// Monthly sales the calculator goes up to, per plan currency.
+const PLAN_HREF = { BASIC: "/app/new", PRO: "/app/account/change-plan", NETWORK: "/app/account/change-plan" };
+// Monthly sales the slider goes up to, per plan currency.
 const SALES_MAX = { PLN: 20000, EUR: 5000, USD: 5000 };
 
 /** A number that eases from the last value to the next one. */
@@ -35,7 +31,7 @@ function Tween({ value, decimals = 0 }) {
     let frame = 0;
     const began = performance.now();
     const tick = (now) => {
-      const progress = Math.min(1, (now - began) / 650);
+      const progress = Math.min(1, (now - began) / 600);
       const next = start + (value - start) * (1 - Math.pow(1 - progress, 3));
       from.current = next;
       setShown(next);
@@ -47,148 +43,188 @@ function Tween({ value, decimals = 0 }) {
   return <>{shown.toFixed(decimals)}</>;
 }
 
-function CurrencyTabs({ value, onChange }) {
-  const index = Math.max(0, PLAN_CURRENCIES.indexOf(value));
+function Money({ amount, currency }) {
+  const parts = priceParts(Math.round(amount * 100) / 100, currency);
   return (
-    <div role="group" aria-label="Currency" className="relative inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
-      <span aria-hidden="true" className="qs-indicator rounded-full bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]" style={{ "--w": "4rem", "--x": `calc(${index} * 4rem + 4px)`, "--top": "4px", "--h": "calc(100% - 8px)" }} />
-      {PLAN_CURRENCIES.map((code) => (
-        <button
-          key={code}
-          type="button"
-          onClick={() => onChange(code)}
-          aria-pressed={value === code}
-          className={`relative h-8 w-16 cursor-pointer rounded-full font-mono text-xs font-bold transition-colors duration-300 ${value === code ? "text-white" : "text-white/45 hover:text-white/80"} ${focusRing}`}
-        >
-          {code}
-        </button>
-      ))}
-    </div>
+    <>
+      {parts.prefix}
+      <Tween value={parts.value} decimals={parts.decimals} />
+      {parts.suffix}
+    </>
   );
 }
 
-function Calculator({ currency }) {
-  const id = useId();
-  const max = SALES_MAX[currency] ?? 5000;
+function Mark({ on, label }) {
+  return on ? (
+    <FontAwesomeIcon icon={faCheck} className="text-[13px] text-purple-300" aria-label={label} />
+  ) : (
+    <FontAwesomeIcon icon={faMinus} className="text-[12px] text-white/20" aria-label={label} />
+  );
+}
+
+export default function Pricing({ t, lang }) {
+  const sliderId = useId();
+  const [detected, setCurrency] = usePlanCurrency();
+  const [picked, setPicked] = useState(false);
+  const currency = picked ? detected : lang === "pl" ? "PLN" : detected;
   const [ratio, setRatio] = useState(0.2);
+  const max = SALES_MAX[currency] ?? 5000;
   const sales = Math.round((max * ratio) / 50) * 50;
-  const rows = ["BASIC", "PRO", "NETWORK"].map((plan) => {
-    const item = CATALOG[plan];
-    const price = item.prices[currency] ?? 0;
-    const fee = (sales * item.feePercent) / 100;
-    return { id: plan, name: item.name, percent: item.feePercent, cost: price + fee };
+
+  const plans = PLAN_IDS.map((id) => {
+    const plan = CATALOG[id];
+    const price = plan.prices[currency] ?? 0;
+    return { ...plan, price, cost: price + (sales * plan.feePercent) / 100 };
   });
-  const cheapest = rows.reduce((best, row) => (row.cost < best.cost ? row : best), rows[0]);
-  const top = Math.max(...rows.map((row) => row.cost), 1);
+  const lowest = plans.reduce((best, plan) => (plan.cost < best.cost ? plan : best), plans[0]);
+
+  const rows = [
+    { key: "fee", value: (plan) => (plan.feePercent === 0 ? t.noFee : formatPercent(plan.feePercent)) },
+    { key: "shops", value: (plan) => (plan.maxShops == null ? t.unlimited : fill(t.upTo, { n: plan.maxShops })) },
+    { key: "history", value: (plan) => fill(t.days, { n: plan.analyticsDays }) },
+    { key: "proThemes", on: (plan) => plan.proThemes },
+    { key: "domain", on: (plan) => plan.customDomain },
+    { key: "early", on: (plan) => plan.id !== "BASIC" },
+    { key: "support", on: (plan) => plan.id !== "BASIC" },
+    { key: "priority", on: (plan) => plan.prioritySupport },
+  ];
 
   return (
-    <div className="qs-panel qs-ui mt-6 p-6 sm:p-8" data-reveal="up">
-      <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/40">What a month costs you</p>
-          <label htmlFor={id} className="mt-3 block text-lg font-semibold text-white">
-            If your store sells <span className="tabular-nums text-purple-200">{formatPlanAmount(sales, currency)}</span> a month
-          </label>
-          <input
-            id={id}
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={ratio}
-            onChange={(event) => setRatio(Number(event.target.value))}
-            className="mt-5 w-full"
-          />
-          <p className="mt-3 text-sm font-medium text-white/40">The plan price plus the platform fee. Stripe&apos;s own processing fees come on top on every plan.</p>
+    <section id="pricing" aria-labelledby="pricing-title" className="relative scroll-mt-16 py-28 sm:py-36">
+      <SectionHead id="pricing-title" eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
+
+      <div className="relative mx-auto mt-12 max-w-6xl px-4 sm:mt-16 sm:px-6">
+        <div className="flex flex-col items-center gap-7" data-reveal="fade">
+          <div role="group" aria-label={t.currency} className="inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
+            {PLAN_CURRENCIES.map((code) => (
+              <button
+                key={code}
+                type="button"
+                onClick={() => {
+                  setPicked(true);
+                  setCurrency(code);
+                }}
+                aria-pressed={currency === code}
+                className={`h-8 w-16 cursor-pointer rounded-full font-mono text-xs font-bold transition-colors duration-300 ${currency === code ? "bg-white text-black" : "text-white/45 hover:text-white/80"} ${focusRing}`}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+          <div className="w-full max-w-xl">
+            <label htmlFor={sliderId} className="flex flex-wrap items-baseline justify-center gap-x-2 text-center text-[15px] font-medium text-white/55">
+              {t.sales}
+              <span className="text-2xl font-semibold tracking-tight text-white tabular-nums">{formatPlanAmount(sales, currency)}</span>
+              {t.perMonthShort}
+            </label>
+            <input id={sliderId} type="range" min={0} max={1} step={0.01} value={ratio} onChange={(event) => setRatio(Number(event.target.value))} className="qs-range mt-4 w-full cursor-pointer" />
+          </div>
         </div>
-        <ul className="flex flex-col gap-3">
-          {rows.map((row) => {
-            const best = row.id === cheapest.id;
+
+        <div className="mt-10 grid gap-3 md:hidden" data-reveal-stagger>
+          {plans.map((plan) => {
+            const best = plan.id === lowest.id;
             return (
-              <li key={row.id} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3">
-                <span className={`text-sm font-semibold ${best ? "text-white" : "text-white/55"}`}>{row.name}</span>
-                <span className="relative h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
-                  <span
-                    className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${best ? "bg-gradient-to-r from-purple-600 to-purple-300" : "bg-white/20"}`}
-                    style={{ width: `${Math.max(2, (row.cost / top) * 100)}%` }}
-                  />
-                </span>
-                <span className={`min-w-[6.5rem] text-right text-sm font-semibold tabular-nums ${best ? "text-purple-200" : "text-white/70"}`}>
-                  {formatPlanAmount(Math.round(row.cost * 100) / 100, currency)}
-                  {best && <span className="sr-only"> (lowest)</span>}
-                </span>
-              </li>
+              <article key={plan.id} className={`qs-price-table rounded-[22px] p-5 ${best ? "qs-price-best" : ""}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
+                  {plan.id === "PRO" && <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-purple-200 ring-1 ring-purple-400/30">{t.popular}</span>}
+                </div>
+                <p className="mt-3 flex items-baseline gap-2">
+                  <span className="text-4xl font-semibold tracking-[-0.045em] text-white tabular-nums">
+                    <Money amount={plan.price} currency={currency} />
+                  </span>
+                  <span className="text-[13px] font-medium text-white/40">{plan.id === "BASIC" ? t.forever : t.perMonth}</span>
+                </p>
+                <p className={`mt-3 flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-[13px] font-medium ${best ? "bg-purple-500/15 text-purple-100 ring-1 ring-purple-400/30" : "bg-white/[0.03] text-white/50"}`}>
+                  <span>
+                    {t.youPay}{" "}
+                    <span className="font-semibold tabular-nums text-white">
+                      <Money amount={plan.cost} currency={currency} />
+                    </span>
+                  </span>
+                  {best && <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-purple-300">{t.lowest}</span>}
+                </p>
+                <dl className="mt-4 grid gap-2 text-[13px]">
+                  {rows.map((row) => {
+                    const on = row.on ? row.on(plan) : true;
+                    return (
+                      <div key={row.key} className={`flex items-center justify-between gap-3 ${on ? "" : "opacity-40"}`}>
+                        <dt className="font-medium text-white/55">{t.rows[row.key]}</dt>
+                        <dd className="font-semibold text-white/85 tabular-nums">{row.value ? row.value(plan) : <Mark on={on} label={on ? t.yes : t.no} />}</dd>
+                      </div>
+                    );
+                  })}
+                </dl>
+                <Link
+                  href={PLAN_HREF[plan.id]}
+                  className={`qs-cta mt-5 inline-flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold ${plan.id === "PRO" ? "qs-cta-primary" : "qs-cta-ghost"} ${focusRing}`}
+                >
+                  {t.cta[plan.id]}
+                </Link>
+              </article>
             );
           })}
-        </ul>
-      </div>
-    </div>
-  );
-}
+        </div>
 
-export default function Pricing() {
-  const [currency, setCurrency] = usePlanCurrency();
-  const plans = planCards(currency, CATALOG);
-
-  return (
-    <div>
-      <div className="flex justify-center" data-reveal="fade">
-        <CurrencyTabs value={currency} onChange={setCurrency} />
+        <div className="qs-price-table mt-12 hidden overflow-hidden rounded-[26px] md:block" data-reveal="up">
+          <table className="w-full border-collapse text-left">
+            <caption className="sr-only">{t.title}</caption>
+            <thead>
+              <tr>
+                <td className="w-[26%] p-5 sm:p-6" />
+                {plans.map((plan) => {
+                  const best = plan.id === lowest.id;
+                  return (
+                    <th key={plan.id} scope="col" className={`relative p-5 align-top font-normal transition-colors duration-500 sm:p-6 ${best ? "qs-price-best" : ""}`}>
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg font-semibold text-white">{plan.name}</span>
+                        {plan.id === "PRO" && <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-purple-200 ring-1 ring-purple-400/30">{t.popular}</span>}
+                      </div>
+                      <p className="mt-3 text-[2.6rem] font-semibold leading-none tracking-[-0.045em] text-white tabular-nums">
+                        <Money amount={plan.price} currency={currency} />
+                      </p>
+                      <p className="mt-1.5 text-[13px] font-medium text-white/40">{plan.id === "BASIC" ? t.forever : t.perMonth}</p>
+                      <p className={`mt-4 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors duration-500 ${best ? "bg-purple-500/15 text-purple-100 ring-1 ring-purple-400/30" : "bg-white/[0.03] text-white/50"}`}>
+                        {t.youPay}{" "}
+                        <span className="font-semibold tabular-nums text-white">
+                          <Money amount={plan.cost} currency={currency} />
+                        </span>
+                        <span className={`mt-0.5 block text-[10px] font-bold uppercase tracking-[0.1em] ${best ? "text-purple-300" : "text-transparent"}`} aria-hidden={!best}>
+                          {t.lowest}
+                        </span>
+                      </p>
+                      <Link
+                        href={PLAN_HREF[plan.id]}
+                        className={`qs-cta mt-4 inline-flex h-10 w-full items-center justify-center rounded-xl text-sm font-semibold ${plan.id === "PRO" ? "qs-cta-primary" : "qs-cta-ghost"} ${focusRing}`}
+                      >
+                        {t.cta[plan.id]}
+                      </Link>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.key} className="border-t border-white/[0.06]">
+                  <th scope="row" className="px-5 py-3.5 text-[14px] font-medium text-white/55 sm:px-6">
+                    {t.rows[row.key]}
+                  </th>
+                  {plans.map((plan) => (
+                    <td key={plan.id} className={`px-5 py-3.5 text-[14px] font-semibold text-white/85 tabular-nums transition-colors duration-500 sm:px-6 ${plan.id === lowest.id ? "qs-price-best" : ""}`}>
+                      {row.value ? row.value(plan) : <Mark on={row.on(plan)} label={row.on(plan) ? t.yes : t.no} />}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mx-auto mt-6 max-w-2xl text-center text-sm font-medium leading-relaxed text-white/40">
+          {t.note} {t.footnote}
+        </p>
       </div>
-      <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-3" data-reveal-stagger>
-        {plans.map((plan) => {
-          const primary = plan.id === "PRO";
-          const price = priceParts(plan.amount, plan.currency);
-          return (
-            <div
-              key={plan.id}
-              className={`qs-panel qs-card-hover flex flex-col p-6 sm:p-8 ${primary ? "qs-ring border-transparent bg-[linear-gradient(180deg,rgba(147,51,234,0.12),rgba(147,51,234,0)_45%),var(--qs-ink-1)]" : ""}`}
-              data-spotlight
-            >
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
-                {primary ? (
-                  <span className="rounded-full border border-purple-400/40 bg-purple-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-purple-200">Most popular</span>
-                ) : (
-                  <span className="font-mono text-[11px] font-semibold text-white/40">{formatPercent(plan.feePercent)} fee</span>
-                )}
-              </div>
-              <div className="mt-6 flex flex-wrap items-baseline gap-x-2">
-                <div className="text-5xl font-semibold tracking-[-0.04em] tabular-nums text-white">
-                  {price.prefix}
-                  <Tween value={price.value} decimals={price.decimals} />
-                  {price.suffix}
-                </div>
-                <div className="text-sm font-medium text-white/40">{plan.period}</div>
-              </div>
-              <p className="mt-3 text-[15px] font-medium text-white/50">{plan.blurb}</p>
-              <ul className="mt-8 flex flex-col gap-3 border-t border-white/[0.06] pt-6">
-                {plan.features.map((feature) => (
-                  <li key={feature.label} className={`flex items-center gap-3 text-[15px] font-medium ${feature.on ? "text-white/80" : "text-white/25"}`}>
-                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${feature.on ? "bg-purple-500/15 text-purple-300" : "bg-white/[0.04] text-white/25"}`} aria-hidden="true">
-                      <FontAwesomeIcon icon={feature.on ? faCheck : faXmark} className="text-[10px]" />
-                    </span>
-                    {feature.label}
-                    {!feature.on && <span className="sr-only">(not included)</span>}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto pt-10">
-                <Link
-                  href={PLAN_CTA[plan.id].href}
-                  className={`qs-cta inline-flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold ${primary ? "qs-cta-primary" : "qs-cta-ghost"} ${focusRing}`}
-                >
-                  {PLAN_CTA[plan.id].label}
-                </Link>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <Calculator currency={currency} />
-      <p className="mt-6 text-center text-sm font-medium text-white/40">
-        One plan covers quickshop and quickpay. Paid plans renew monthly and can be switched or cancelled at any time.
-      </p>
-    </div>
+    </section>
   );
 }
