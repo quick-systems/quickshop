@@ -407,9 +407,9 @@ export default function ThemeInstallPage() {
                 {theme.locked && (
                   <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
                     <p className="flex items-center gap-2 text-sm font-bold text-amber-200">
-                      <FontAwesomeIcon icon={faCrown} className="text-xs" /> Pro theme
+                      <FontAwesomeIcon icon={faCrown} className="text-xs" /> Premium theme
                     </p>
-                    <p className="mt-1 text-xs font-medium text-white/55">Pro themes come with the Pro and Network plans. Upgrade your account to install this theme on your shops.</p>
+                    <p className="mt-1 text-xs font-medium text-white/55">Premium themes come with the Pro and Network plans. Upgrade your account to install this theme on your shops.</p>
                     <Link href="/app/account/change-plan" className={`${primaryButton} mt-3`}>
                       See plans
                     </Link>

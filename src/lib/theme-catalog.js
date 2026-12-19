@@ -3,7 +3,7 @@ export { coverPreview, galleryScenes, nextIndex, sceneFor } from "@/lib/gallery"
 export const PLAN_FILTERS = Object.freeze([
   { value: "all", label: "All" },
   { value: "free", label: "Free" },
-  { value: "pro", label: "Pro" },
+  { value: "pro", label: "Premium" },
 ]);
 
 export const THEME_SORTS = Object.freeze([
@@ -92,7 +92,7 @@ export function sortThemes(themes, sort = "featured", inUse = new Map()) {
 
 export function themeBadges(theme, inUseCount = 0) {
   if (!theme) return [];
-  const badges = [theme.proOnly ? { key: "pro", label: "Pro", tone: "pro" } : { key: "free", label: "Free", tone: "free" }];
+  const badges = [theme.proOnly ? { key: "pro", label: "Premium", tone: "pro" } : { key: "free", label: "Free", tone: "free" }];
   if (inUseCount > 0) badges.push({ key: "in-use", label: inUseCount > 1 ? `In use on ${inUseCount} shops` : "In use", tone: "success" });
   if (theme.retired) badges.push({ key: "retired", label: "Retired", tone: "muted" });
   if (theme.locked) badges.push({ key: "locked", label: "Needs Pro", tone: "locked" });
@@ -104,7 +104,7 @@ export function installState(shop, theme) {
   if (shop.theme === theme.id) return { action: "installed", label: "Installed", hint: "This shop already uses this theme." };
   if (shop.owned === false) return { action: "owner-only", label: "Owner only", hint: "Only the shop owner can change the theme." };
   if (theme.retired) return { action: "unavailable", label: "Retired", hint: "Retired themes cannot be installed on another shop." };
-  if (theme.locked) return { action: "needs-pro", label: "Needs Pro", hint: "Pro themes come with the Pro and Network plans on the shop owner account." };
+  if (theme.locked) return { action: "needs-pro", label: "Needs Pro", hint: "Premium themes come with the Pro and Network plans on the shop owner account." };
   return { action: "install", label: "Install", hint: null };
 }
 

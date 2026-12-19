@@ -74,7 +74,7 @@ export default function Home({ lang = "en", themes = [] }) {
         <Quickpay t={copy.quickpay} />
         <FinalCta themes={themes} t={copy.cta} />
       </main>
-      <Footer copy={copy.footer} />
+      <Footer copy={copy.footer} lang={lang} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default function DocsPage() {
       name="quickshop"
       accent="#a855f7"
       homeHref="/"
-      logo={<Image src="/logo.png" width={28} height={28} alt="quickshop" />}
+      logo={<Image key="logo" src="/logo.png" width={28} height={28} alt="quickshop" />}
     />
   );
 }

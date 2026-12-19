@@ -35,7 +35,7 @@ export const IMPORT_DOC = {
       type: "list",
       items: [
         "Commands. Neither Tebex nor CraftingStore shares package commands with other apps, so every product arrives without them. See Commands and variables; the buyer's name is {player}.",
-        "Subscriptions. quickshop sells one-time purchases, so Tebex subscription packages are not imported.",
+        "Subscriptions. quickshop sells one-time purchases, so subscription-only Tebex packages are not imported; packages sold both ways come in as one-time purchases.",
         "Free packages and prices outside your shop's range are not imported. Give free items away with a voucher or a 100% promo code.",
         "Options, variables, per player limits, sales and discounts are not copied.",
         "Images hosted anywhere else are not copied. Upload them in the product form.",
@@ -156,7 +156,7 @@ export const SELLER_GUIDE_DOCS = [
           "In some places consumers have a legal right to cancel online purchases, with special rules for digital items delivered right away. What applies depends on where you and your buyers are, so check your local consumer rules.",
         ],
       },
-      { type: "note", text: "Refund order on an order's page returns the full amount, including the platform fee. It cannot be undone, and items already delivered stay in game unless you remove them." },
+      { type: "note", text: "Refund order on an order's page returns the full amount to the buyer, and quickshop returns its platform fee to you. It cannot be undone, and items already delivered stay in game unless you remove them." },
     ],
   },
   {

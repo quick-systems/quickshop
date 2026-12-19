@@ -302,7 +302,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
             }`}
           >
             <div className="overflow-hidden">
-              <nav aria-label="Mobile" className="flex flex-col px-2 pb-3 pt-1">
+              <nav aria-label={copy.mobileNav ?? "Mobile"} className="flex flex-col px-2 pb-3 pt-1">
                 {[...NAV_LINKS, ...(session ? ACCOUNT_LINKS : [])].map((link, index) => (
                   <Link
                     key={link.section ?? link.key}

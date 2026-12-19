@@ -410,8 +410,8 @@ export default function ShopPage() {
                                 >
                                     <span className="text-sm font-medium text-white/60">
                                         {sales.plan === "PRO"
-                                            ? `Network keeps ${ANALYTICS_DAYS.NETWORK} days of sales history, not ${ANALYTICS_DAYS.PRO}.`
-                                            : `Pro keeps ${ANALYTICS_DAYS.PRO} days of sales history and Network ${ANALYTICS_DAYS.NETWORK}, not ${ANALYTICS_DAYS.BASIC}.`}
+                                            ? `Network charts ${ANALYTICS_DAYS.NETWORK} days of sales, not ${ANALYTICS_DAYS.PRO}. Orders are never removed by a plan.`
+                                            : `Pro charts ${ANALYTICS_DAYS.PRO} days of sales and Network ${ANALYTICS_DAYS.NETWORK}, not ${ANALYTICS_DAYS.BASIC}. Orders are never removed by a plan.`}
                                     </span>
                                     <span className="whitespace-nowrap text-sm font-bold text-purple-300">Upgrade</span>
                                 </Link>

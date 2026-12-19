@@ -150,13 +150,18 @@ test('old storefronts render exactly as before: token CSS, theme CSS, protection
     else if (entry.kind === 'none') theme = look.resolveStoreTheme(null, 'BASIC').theme;
     else theme = valid(entry.theme);
     const root = css.storeRootProps(theme);
+    // The two shadow attributes came later, so themes with their own shadows can follow the shadow settings.
+    // They must carry the token values; every other attribute still has to match the baseline exactly.
+    const { 'data-card-shadow': cardShadow, 'data-btn-shadow': buttonShadow, ...attributes } = root.attributes;
+    assert.equal(cardShadow, theme.tokens?.shadow?.card, `${name} card shadow`);
+    assert.equal(buttonShadow, theme.tokens?.shadow?.button, `${name} button shadow`);
     assert.deepEqual(
       {
         tokensCss: sha(css.tokensCss(theme)),
         responsiveCss: sha(css.responsiveCss(theme)),
         themeCss: sha(css.themeCss(theme)),
         protectionCss: sha(protect.protectionCss(theme)),
-        root: sha(JSON.stringify([root.className, Object.entries(root.attributes).sort()])),
+        root: sha(JSON.stringify([root.className, Object.entries(attributes).sort()])),
       },
       fixture.expected[name],
       name

@@ -70,7 +70,7 @@ function confirmCopy(action, plan, current, grant) {
                 You cancel the subscription on the Stripe billing page. {planName(current)} stays active until the end of the period you already paid for.{" "}
                 {grant
                     ? `After that, your granted ${planName(grant.plan)} plan applies${grant.until ? ` until ${formatPlanDate(grant.until)}` : ""}.`
-                    : `After that, new sales pay the ${formatPercent(CATALOG.BASIC.feePercent)} platform fee, Pro themes, custom domains and the longer sales history lock, and you cannot add shops above ${CATALOG.BASIC.maxShops}.`}
+                    : `After that, new sales pay the ${formatPercent(CATALOG.BASIC.feePercent)} platform fee, premium themes, custom domains and the longer sales charts lock, and you cannot add shops above ${CATALOG.BASIC.maxShops}.`}
             </>
         ),
     };
@@ -165,7 +165,7 @@ export default function ChangePlan() {
                     back={{ href: "/app/account", label: "Account" }}
                     eyebrow="PLAN"
                     title={plan ? `You are on ${planName(plan)}` : "Your plan"}
-                    description={`Pro lowers the platform fee to ${formatPercent(CATALOG.PRO.feePercent)} and adds Pro themes, a custom domain and ${CATALOG.PRO.analyticsDays} days of sales history. Network removes the fee and the shop limit and keeps ${CATALOG.NETWORK.analyticsDays} days of history.`}
+                    description={`Pro lowers the platform fee to ${formatPercent(CATALOG.PRO.feePercent)} and adds premium themes, a custom domain and ${CATALOG.PRO.analyticsDays} days of sales charts. Network removes the fee and the shop limit and charts ${CATALOG.NETWORK.analyticsDays} days.`}
                     actions={
                         plan && (
                             <div className="flex flex-col items-start gap-2 sm:items-end">

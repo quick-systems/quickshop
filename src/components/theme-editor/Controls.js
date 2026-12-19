@@ -57,7 +57,7 @@ export function Field({ label, hint, error, children, htmlFor }) {
   );
 }
 
-export function Segmented({ label, value, options, onChange, disabled, error }) {
+export function Segmented({ label, value, options, onChange, disabled, error, hint }) {
   const labelId = useId();
   return (
     <div data-field={label}>
@@ -76,6 +76,7 @@ export function Segmented({ label, value, options, onChange, disabled, error }) 
           );
         })}
       </div>
+      {hint ? <p className="mt-1 text-[11px] leading-snug text-white/40">{hint}</p> : null}
       <FieldError message={error} />
     </div>
   );
@@ -96,7 +97,7 @@ export function Toggle({ label, hint, checked, onChange, disabled }) {
   );
 }
 
-export function Range({ label, value, min, max, step = 1, unit = "", onChange, disabled, error, format }) {
+export function Range({ label, value, min, max, step = 1, unit = "", onChange, disabled, error, format, hint }) {
   const id = useId();
   const shown = format ? format(value) : `${value}${unit}`;
   return (
@@ -118,6 +119,7 @@ export function Range({ label, value, min, max, step = 1, unit = "", onChange, d
         onChange={(event) => onChange(Number(event.target.value))}
         className="w-full cursor-pointer accent-purple-500 disabled:cursor-not-allowed"
       />
+      {hint ? <p className="mt-1 text-[11px] leading-snug text-white/40">{hint}</p> : null}
       <FieldError message={error} />
     </div>
   );

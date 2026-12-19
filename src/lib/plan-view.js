@@ -10,7 +10,7 @@ export function shopsLabel(maxShops) {
 
 const BLURB = {
   BASIC: "Everything you need to open your first shop.",
-  PRO: "A lower fee, Pro themes and your own domain.",
+  PRO: "A lower fee, premium themes and your own domain.",
   NETWORK: "No platform fee and no shop limit, for bigger networks.",
 };
 
@@ -34,8 +34,8 @@ export function planCards(currency = DEFAULT_PLAN_CURRENCY, catalog = planCatalo
         { label: "Unlimited items", on: true },
         { label: "Fast and secure checkout", on: true },
         { label: shopsLabel(plan.maxShops), on: true },
-        { label: `${plan.analyticsDays} days of sales history`, on: true },
-        { label: "Pro themes", on: plan.proThemes },
+        { label: `${plan.analyticsDays} days of sales charts`, on: true },
+        { label: "Premium themes", on: plan.proThemes },
         { label: "Custom domain", on: plan.customDomain },
         { label: "Priority support", on: plan.prioritySupport },
       ],

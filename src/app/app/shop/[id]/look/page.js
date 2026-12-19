@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowUpRightFromSquare, faDesktop, faMobileScreenButton, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { faArrowUpRightFromSquare, faCrosshairs, faDesktop, faMagnifyingGlass, faMobileScreenButton, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { PageSkeleton } from "@/components/Skeleton";
@@ -34,14 +34,42 @@ const GROUPS = [
   { id: "footer", title: "Footer and motion" },
 ];
 
+// Clicking a part of the preview opens the setting that changes it; the first match walking up from the click wins.
+const PICK_TARGETS = [
+  { selector: ".qs-btn, .qs-btn-ghost", field: "buttonVariant" },
+  { selector: ".qs-price-badge, .qs-card-price", field: "priceBadge" },
+  { selector: ".qs-card", field: "cardStyle" },
+  { selector: ".qs-tabs", field: "navigation" },
+  { selector: ".qs-title, .qs-brand, .qs-logo", field: "header" },
+  { selector: ".qs-header", field: "hero" },
+  { selector: ".qs-top, .qs-motd, .qs-section-motd", field: "sections" },
+  { selector: ".qs-catalog, .qs-grid", field: "productLayout" },
+  { selector: ".qs-footer", field: "footer" },
+];
+
+const PICK_STYLE = "[data-qs-pick]{outline:2px solid #a855f7 !important;outline-offset:2px !important}html,html *{cursor:crosshair !important}";
+
+/** CSS that shows only the settings whose label (or group title) contains the query. */
+function searchCss(query) {
+  const q = query.trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  if (!q) return "";
+  const field = `[data-field*="${q}" i]`;
+  const title = `[data-title*="${q}" i]`;
+  return [
+    `[data-look-settings] [data-look-group]:not(${title}) [data-look-setting]:not(:has(${field})){display:none !important}`,
+    `[data-look-settings] [data-look-group]:not(${title}):not(:has(${field})){display:none !important}`,
+    `[data-look-settings]:not(:has(${field}, ${title})) .qs-no-results{display:block !important}`,
+  ].join("\n");
+}
+
 function same(a, b) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
 /** One setting with a "Reset" link while it differs from the theme. */
-function Setting({ changed, onReset, disabled, children }) {
+function Setting({ field, changed, onReset, disabled, children }) {
   return (
-    <div className="relative">
+    <div className="relative rounded-lg" data-look-setting="" data-look-field={field}>
       {changed && !disabled && (
         <button
           type="button"
@@ -71,6 +99,27 @@ export default function ShopLook() {
   const [previewError, setPreviewError] = useState(null);
   const [device, setDevice] = useState("desktop");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [query, setQuery] = useState("");
+  const [picking, setPicking] = useState(false);
+  const settingsRef = useRef(null);
+
+  // Opens one setting: clears the search, scrolls to it, flashes it and focuses its first control.
+  const reveal = useCallback((field) => {
+    setQuery("");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const target = settingsRef.current?.querySelector(`[data-look-field="${field}"]`);
+        if (!target) return;
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+        target.classList.remove("qs-flash");
+        void target.offsetWidth;
+        target.classList.add("qs-flash");
+        setTimeout(() => target.classList.remove("qs-flash"), 1500);
+        target.querySelector("button:not([disabled]), input:not([disabled]), select:not([disabled])")?.focus({ preventScroll: true });
+      }),
+    );
+  }, []);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -136,6 +185,52 @@ export default function ShopLook() {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, []);
+
+  // Pick mode: hovering the preview outlines a store part, clicking it opens its setting.
+  useEffect(() => {
+    if (!picking || !ready) return undefined;
+    const doc = frame.current?.contentDocument;
+    if (!doc?.head) return undefined;
+    const style = doc.createElement("style");
+    style.textContent = PICK_STYLE;
+    doc.head.appendChild(style);
+    let hovered = null;
+    const find = (node) => {
+      for (let element = node; element && element !== doc.documentElement; element = element.parentElement) {
+        const hit = PICK_TARGETS.find((entry) => element.matches?.(entry.selector));
+        if (hit) return { element, hit };
+      }
+      return null;
+    };
+    const over = (event) => {
+      const element = find(event.target)?.element ?? null;
+      if (element === hovered) return;
+      hovered?.removeAttribute("data-qs-pick");
+      hovered = element;
+      element?.setAttribute("data-qs-pick", "");
+    };
+    const click = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setPicking(false);
+      reveal(find(event.target)?.hit.field ?? "accent");
+    };
+    const key = (event) => {
+      if (event.key === "Escape") setPicking(false);
+    };
+    doc.addEventListener("mouseover", over, true);
+    doc.addEventListener("click", click, true);
+    doc.addEventListener("keydown", key, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      doc.removeEventListener("mouseover", over, true);
+      doc.removeEventListener("click", click, true);
+      doc.removeEventListener("keydown", key, true);
+      window.removeEventListener("keydown", key);
+      hovered?.removeAttribute("data-qs-pick");
+      style.remove();
+    };
+  }, [picking, ready, reveal]);
 
   const save = useCallback(async () => {
     if (!dirty || busy || !canEdit) return;
@@ -221,7 +316,7 @@ export default function ShopLook() {
     colors: (
       <>
         {palettes.length > 1 && (
-          <div data-field="Palette">
+          <div data-field="Palette" data-look-setting="" data-look-field="palette" className="rounded-lg">
             <p className={`mb-1.5 ${fieldLabel}`}>Palette</p>
             <div role="group" aria-label="Palette" className="flex flex-wrap gap-1.5">
               {palettes.map((entry) => (
@@ -248,7 +343,7 @@ export default function ShopLook() {
           { key: "accent", label: "Accent", hint: "Buttons, prices and links. Text on buttons adjusts so it stays readable." },
           { key: "accent2", label: "Highlight", hint: "Glows, focus rings and second accents." },
         ].map((field) => (
-          <Setting key={field.key} changed={changed(field.key)} onReset={() => clear(field.key)} disabled={disabled}>
+          <Setting key={field.key} field={field.key} changed={changed(field.key)} onReset={() => clear(field.key)} disabled={disabled}>
             <div data-field={field.label}>
               <ColorPicker
                 label={field.label}
@@ -269,7 +364,7 @@ export default function ShopLook() {
     ),
     type: (
       <>
-        <Setting changed={changed("font")} onReset={() => clear("font")} disabled={disabled}>
+        <Setting field="font" changed={changed("font")} onReset={() => clear("font")} disabled={disabled}>
           <div data-field="Font">
             <p className={`mb-1.5 ${fieldLabel}`}>Font</p>
             <div role="group" aria-label="Font" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -291,7 +386,7 @@ export default function ShopLook() {
             </div>
           </div>
         </Setting>
-        <Setting changed={changed("headingFont")} onReset={() => clear("headingFont")} disabled={disabled}>
+        <Setting field="headingFont" changed={changed("headingFont")} onReset={() => clear("headingFont")} disabled={disabled}>
           <Select
             label="Heading font"
             value={value("headingFont") ?? ""}
@@ -304,20 +399,20 @@ export default function ShopLook() {
     ),
     header: (
       <>
-        <Setting changed={changed("header")} onReset={() => clear("header")} disabled={disabled}>
+        <Setting field="header" changed={changed("header")} onReset={() => clear("header")} disabled={disabled}>
           <Segmented label="Header" value={value("header")} options={labels(ENUMS.headerStyle)} disabled={disabled} onChange={(next) => set("header", next)} />
         </Setting>
-        <Setting changed={changed("stickyHeader")} onReset={() => clear("stickyHeader")} disabled={disabled}>
+        <Setting field="stickyHeader" changed={changed("stickyHeader")} onReset={() => clear("stickyHeader")} disabled={disabled}>
           <Toggle label="Sticky header" hint="Keeps the header visible while scrolling" checked={Boolean(value("stickyHeader"))} disabled={disabled} onChange={(next) => set("stickyHeader", next)} />
         </Setting>
-        <Setting changed={changed("hero")} onReset={() => clear("hero")} disabled={disabled}>
+        <Setting field="hero" changed={changed("hero")} onReset={() => clear("hero")} disabled={disabled}>
           <Segmented label="Hero" value={value("hero")} options={labels(ENUMS.heroStyle)} disabled={disabled} onChange={(next) => set("hero", next)} />
         </Setting>
       </>
     ),
     products: (
       <>
-        <Setting changed={changed("productLayout")} onReset={() => clear("productLayout")} disabled={disabled}>
+        <Setting field="productLayout" changed={changed("productLayout")} onReset={() => clear("productLayout")} disabled={disabled}>
           <Segmented
             label="Product layout"
             value={value("productLayout")}
@@ -326,16 +421,23 @@ export default function ShopLook() {
             onChange={(next) => set("productLayout", next)}
           />
         </Setting>
-        <Setting changed={changed("columns")} onReset={() => clear("columns")} disabled={disabled}>
-          <Segmented label="Columns" value={value("columns")} options={labels([2, 3, 4])} disabled={disabled} onChange={(next) => set("columns", next)} />
+        <Setting field="columns" changed={changed("columns")} onReset={() => clear("columns")} disabled={disabled}>
+          <Segmented
+            label="Columns"
+            value={value("columns")}
+            options={labels([2, 3, 4])}
+            disabled={disabled || value("productLayout") === "list"}
+            hint={value("productLayout") === "list" ? "A list shows one product per row, so columns apply to the grid and feature layouts." : undefined}
+            onChange={(next) => set("columns", next)}
+          />
         </Setting>
-        <Setting changed={changed("cardStyle")} onReset={() => clear("cardStyle")} disabled={disabled}>
+        <Setting field="cardStyle" changed={changed("cardStyle")} onReset={() => clear("cardStyle")} disabled={disabled}>
           <Segmented label="Card style" value={value("cardStyle")} options={labels(ENUMS.cardStyle)} disabled={disabled} onChange={(next) => set("cardStyle", next)} />
         </Setting>
-        <Setting changed={changed("productCard")} onReset={() => clear("productCard")} disabled={disabled}>
+        <Setting field="productCard" changed={changed("productCard")} onReset={() => clear("productCard")} disabled={disabled}>
           <Segmented label="Product card" value={value("productCard")} options={labels(ENUMS.productCardVariant)} disabled={disabled} onChange={(next) => set("productCard", next)} />
         </Setting>
-        <Setting changed={changed("priceBadge")} onReset={() => clear("priceBadge")} disabled={disabled}>
+        <Setting field="priceBadge" changed={changed("priceBadge")} onReset={() => clear("priceBadge")} disabled={disabled}>
           <Toggle
             label="Price badge on cards"
             hint="Shows the price as a badge on the product image"
@@ -348,28 +450,28 @@ export default function ShopLook() {
     ),
     controls: (
       <>
-        <Setting changed={changed("navigation")} onReset={() => clear("navigation")} disabled={disabled}>
+        <Setting field="navigation" changed={changed("navigation")} onReset={() => clear("navigation")} disabled={disabled}>
           <Segmented label="Category navigation" value={value("navigation")} options={labels(ENUMS.navigation)} disabled={disabled} onChange={(next) => set("navigation", next)} />
         </Setting>
-        <Setting changed={changed("buttonVariant")} onReset={() => clear("buttonVariant")} disabled={disabled}>
+        <Setting field="buttonVariant" changed={changed("buttonVariant")} onReset={() => clear("buttonVariant")} disabled={disabled}>
           <Segmented label="Button" value={value("buttonVariant")} options={labels(ENUMS.buttonVariant)} disabled={disabled} onChange={(next) => set("buttonVariant", next)} />
         </Setting>
-        <Setting changed={changed("buttonShape")} onReset={() => clear("buttonShape")} disabled={disabled}>
+        <Setting field="buttonShape" changed={changed("buttonShape")} onReset={() => clear("buttonShape")} disabled={disabled}>
           <Segmented label="Button shape" value={value("buttonShape")} options={labels(ENUMS.buttonShape)} disabled={disabled} onChange={(next) => set("buttonShape", next)} />
         </Setting>
       </>
     ),
     sections: (
-      <Setting changed={changed("sections")} onReset={() => clear("sections")} disabled={disabled}>
+      <Setting field="sections" changed={changed("sections")} onReset={() => clear("sections")} disabled={disabled}>
         <SectionOrder sections={value("sections") ?? []} onChange={(next) => set("sections", next)} disabled={disabled} />
       </Setting>
     ),
     footer: (
       <>
-        <Setting changed={changed("footer")} onReset={() => clear("footer")} disabled={disabled}>
+        <Setting field="footer" changed={changed("footer")} onReset={() => clear("footer")} disabled={disabled}>
           <Segmented label="Footer" value={value("footer")} options={labels(ENUMS.footerStyle)} disabled={disabled} onChange={(next) => set("footer", next)} />
         </Setting>
-        <Setting changed={changed("entrance")} onReset={() => clear("entrance")} disabled={disabled}>
+        <Setting field="entrance" changed={changed("entrance")} onReset={() => clear("entrance")} disabled={disabled}>
           <Toggle label="Entrance animation" hint="Products fade in as the store loads" checked={value("entrance") !== false} disabled={disabled} onChange={(next) => set("entrance", next)} />
         </Setting>
       </>
@@ -393,9 +495,25 @@ export default function ShopLook() {
         )}
 
         <div className="mt-8 flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-4 lg:order-1">
+          <div ref={settingsRef} data-look-settings="" className="flex flex-col gap-4 lg:order-1">
+            <label className="relative block">
+              <span className="sr-only">Search settings</span>
+              <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/35" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setQuery("");
+                }}
+                placeholder="Search settings"
+                className={`h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-sm font-medium text-white placeholder:text-white/35 outline-none transition-colors duration-200 hover:border-white/20 focus:border-purple-500/60 ${focusRing}`}
+              />
+            </label>
+            {query.trim() && <style>{searchCss(query)}</style>}
+            <p className="qs-no-results hidden rounded-2xl border border-white/[0.08] px-5 py-6 text-center text-xs font-medium text-white/40">No setting matches &ldquo;{query.trim()}&rdquo;.</p>
             {GROUPS.map((group) => (
-              <section key={group.id} aria-labelledby={`look-${group.id}`} className="rounded-2xl border border-white/[0.08] qs-surface p-5">
+              <section key={group.id} data-look-group="" data-title={group.title} aria-labelledby={`look-${group.id}`} className="rounded-2xl border border-white/[0.08] qs-surface p-5">
                 <h2 id={`look-${group.id}`} className="mb-4 text-sm font-semibold text-white">
                   {group.title}
                 </h2>
@@ -410,15 +528,28 @@ export default function ShopLook() {
                 <p className="truncate text-xs font-semibold text-white/50" role="status">
                   {previewError ? <span className="text-red-300">{previewError}</span> : dirty ? "Preview of unsaved changes" : "Your store as it is live"}
                 </p>
-                <div role="group" aria-label="Preview size" className={segmentGroup}>
-                  <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={segmentClass(device === "desktop")} title="Desktop">
-                    <FontAwesomeIcon icon={faDesktop} className="text-xs" aria-hidden="true" />
-                    <span className="sr-only">Desktop</span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPicking((value) => !value)}
+                    disabled={!ready}
+                    aria-pressed={picking}
+                    title="Click a part of the store to open its setting (Esc to stop)"
+                    className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${picking ? "border-purple-500/60 bg-purple-500/20 text-white" : "border-white/[0.08] bg-white/[0.04] text-white/70 hover:text-white"} ${focusRing}`}
+                  >
+                    <FontAwesomeIcon icon={faCrosshairs} className="text-[11px]" aria-hidden="true" />
+                    <span className="hidden sm:inline">{picking ? "Click the preview" : "Pick in preview"}</span>
                   </button>
-                  <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")} className={segmentClass(device === "phone")} title="Phone">
-                    <FontAwesomeIcon icon={faMobileScreenButton} className="text-xs" aria-hidden="true" />
-                    <span className="sr-only">Phone</span>
-                  </button>
+                  <div role="group" aria-label="Preview size" className={segmentGroup}>
+                    <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={segmentClass(device === "desktop")} title="Desktop">
+                      <FontAwesomeIcon icon={faDesktop} className="text-xs" aria-hidden="true" />
+                      <span className="sr-only">Desktop</span>
+                    </button>
+                    <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")} className={segmentClass(device === "phone")} title="Phone">
+                      <FontAwesomeIcon icon={faMobileScreenButton} className="text-xs" aria-hidden="true" />
+                      <span className="sr-only">Phone</span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div className="flex h-[38svh] justify-center bg-black/30 lg:h-[calc(100svh-9rem)]">

@@ -1002,7 +1002,14 @@ export default function ThemeEditor() {
               disabled={disabled}
               onChange={(value) => change(["layout", "products", "layout"], value === "grid" && t.layout.products.layout === undefined ? undefined : value)}
             />
-            <Segmented label="Product columns" value={t.layout.products.columns} options={[2, 3, 4]} disabled={disabled} onChange={(value) => change(["layout", "products", "columns"], value)} />
+            <Segmented
+              label="Product columns"
+              value={t.layout.products.columns}
+              options={[2, 3, 4]}
+              disabled={disabled || t.layout.products.layout === "list"}
+              hint={t.layout.products.layout === "list" ? "A list shows one product per row, so columns apply to the grid and feature layouts." : undefined}
+              onChange={(value) => change(["layout", "products", "columns"], value)}
+            />
             <Range label="Grid gap" value={t.layout.products.gap} min={8} max={32} unit="px" disabled={disabled} onChange={(value) => change(["layout", "products", "gap"], value)} />
             <Segmented label="Card style" value={t.layout.products.cardStyle} options={ENUMS.cardStyle} disabled={disabled} onChange={(value) => change(["layout", "products", "cardStyle"], value)} />
             <Segmented label="Category navigation" value={t.layout.navigation.style} options={ENUMS.navigation} disabled={disabled} onChange={(value) => change(["layout", "navigation", "style"], value)} />
@@ -1027,8 +1034,26 @@ export default function ThemeEditor() {
             <Segmented label="Badges" value={t.components.badge.style} options={ENUMS.badgeStyle} disabled={disabled} onChange={(value) => change(["components", "badge", "style"], value)} />
             <Segmented label="Notices" value={t.components.notice.variant} options={ENUMS.noticeVariant} disabled={disabled} onChange={(value) => change(["components", "notice", "variant"], value)} />
             <Range label="Card corners" value={t.tokens.radius.card} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "card"], value)} />
-            <Range label="Button corners" value={t.tokens.radius.button} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "button"], value)} />
-            <Range label="Input corners" value={t.tokens.radius.input} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "input"], value)} />
+            <Range
+              label="Button corners"
+              value={t.tokens.radius.button}
+              min={0}
+              max={40}
+              unit="px"
+              disabled={disabled || t.components.button.shape !== "rounded"}
+              hint={t.components.button.shape === "rounded" ? undefined : "Pill and square buttons have fixed corners. Pick the rounded shape to set them here."}
+              onChange={(value) => change(["tokens", "radius", "button"], value)}
+            />
+            <Range
+              label="Input corners"
+              value={t.tokens.radius.input}
+              min={0}
+              max={40}
+              unit="px"
+              disabled={disabled || t.components.input.style === "underline"}
+              hint={t.components.input.style === "underline" ? "Underlined inputs have no corners. Pick the filled or outline input style to round them." : undefined}
+              onChange={(value) => change(["tokens", "radius", "input"], value)}
+            />
             <Segmented label="Spacing" value={t.tokens.spacing.scale} options={ENUMS.spacing} disabled={disabled} onChange={(value) => change(["tokens", "spacing", "scale"], value)} />
             <Segmented
               label="Motion"
