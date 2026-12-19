@@ -80,8 +80,8 @@ was needed for any of this.
 
 | | |
 |---|---|
-| **Storefronts** | A hosted shop page per server, with server modes, item images, sale prices, a cart, top buyers and a live player count. |
-| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching currency converts every price at the day's rate. |
+| **Storefronts** | A hosted shop page per server, with server modes, item descriptions and images, sale prices, hidden items, per order limits, a cart, top buyers and a live player count. |
+| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching the shop's currency converts every price at the day's rate. |
 | **23 themes** | Swap the whole look from the theme store, each theme with its own color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Pro themes come with Pro and Network. Sellers can design their own in the theme editor and submit it for review. |
 | **Custom domains** | Pro and Network stores can open on the seller's own domain, with automatic HTTPS through our proxy. Sellers add a CNAME (or A record) and a TXT record. Connect with Cloudflare, which adds both in one click, is built and waits for Cloudflare's onboarding, so it is not live yet. |
 | **Import** | Bring categories and packages over from Tebex or CraftingStore: names, prices, descriptions and images. Neither shares package commands, so sellers add those by hand. |
@@ -98,36 +98,44 @@ was needed for any of this.
 | **Receipts and invoices** | Buyer receipts linking Stripe's receipt, opt-in Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
 | **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
-| **Plans** | Free (5% per sale), Pro (49 PLN, 12 EUR or 12 USD a month, 1.5%) and Network (119 PLN, 29 EUR or 29 USD a month, 0% and no shop limit), shared with quickpay. Admins can grant Pro or Network, and a seller's individual fee rate overrides the plan's. |
+| **Plans** | Start free. Lower fees as you grow. Free (5% per sale, up to 10 shops, 30 days of sales history), Pro (49 PLN, 12 EUR or 12 USD a month: 1.5%, up to 10 shops, Pro themes, a custom domain, 90 days of history) and Network (119 PLN, 29 EUR or 29 USD a month: 0%, no shop limit, 365 days of history, priority support), shared with quickpay. Admins can grant Pro or Network from quickpay's admin, with or without an end date, and the seller gets the higher of the grant and their subscription. A seller's individual fee rate overrides the plan's. |
 | **Legal documents** | Terms, seller terms, data processing agreement, privacy and cookie policies in Polish and English at `/terms`, `/seller-terms`, `/dpa`, `/privacy` and `/cookies` (`?lang=en` for English), shared word for word with quickpay. Sellers accept the current versions before creating a shop, connecting Stripe or changing a paid plan, a banner asks again after a new version, and analytics load only after cookie consent. |
 | **Seller guide** | Payment methods, a healthy Stripe account, disputes, minors and refunds, fraud, Mojang's rules and taxes, in the docs and linked from the dashboard. |
 
 ## Stack
 
 - **Next.js 16** (App Router, React 19, Turbopack dev)
-- **Tailwind CSS 4** with a small shadcn style component layer
+- **Tailwind CSS 4** with shared dashboard class helpers
 - **Prisma 7** on **Postgres**, in a shared `quicksystems` schema
 - **NextAuth** with Discord OAuth and database sessions
 - **Stripe** Connect direct charges plus application fees
 - **Cloudflare R2** for logo and asset uploads
-- **Recharts** for the analytics views
+- **Nodemailer** over SMTP for receipts and notices
+- Hand drawn **SVG** charts for the analytics views, no chart library
 
 ## Repository layout
 
 ```
 img/banner.png       repo banner
+deploy/              custom domain proxy and Domain Connect templates
 prisma/schema.prisma shared with quickpay
 public/              static assets
+scripts/             theme preview generator
 src/
   app/
     api/             route handlers
+      plugin/        the endpoints the Minecraft plugin polls and claims
       storefront/    the public shop and checkout endpoints
       webhooks/      Stripe webhook, where orders are recorded
       themes/        theme sync from quickshop-themes
     app/             the seller dashboard
+    shop/            the public storefront pages
     docs/            public documentation
   components/        UI, including onboarding and storefront pieces
-  lib/               stripe, config, currencies, auth, theme sync
+  content/           docs, seller guide and the legal documents
+  lib/               stripe, plans, config, currencies, locales, auth, theme sync
+  proxy.js           custom domain routing and same origin checks for the API
+tests/               node:test suite
 ```
 
 ## Running locally
@@ -161,6 +169,8 @@ Every environment variable is documented in detail in
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | yes | Discord OAuth app for sign-in. |
 | `STRIPE_SECRET_KEY` | for payments | Platform Stripe key. Without it checkout, Connect and paid plans are switched off. |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT` | for payments | Signing secrets of the platform and the connected accounts webhook endpoints, both at `/api/webhooks/stripe`. The events each needs are listed under Release checks. |
+| `STRIPE_SHOP_PAYMENT_METHOD_CONFIGURATION` | no | A payment method configuration for connected accounts (`pmc_...`), made in Settings, Connect, Payment methods, used for shop checkouts instead of the default one. |
+| `STRIPE_CONNECT_APPLICATION_ID` | no | The platform's Connect client id (`ca_...`). Without a configuration above, it helps the dashboard pick quickshop's payment method configuration on the seller's account. Not in `.env.example`. |
 | `STRIPE_PRO_PRICE_ID` | no | The Pro price sold before Network existed; subscriptions on it stay Pro. New plan prices are found or created by lookup key `quicksystems_{pro,network}_monthly_{pln,eur,usd}`. |
 | `STRIPE_PORTAL_CONFIG_ID` | no | Pins the Billing Portal configuration behind Manage plan and Billing details. Turn on Customer information (name, email, address, tax ID) and Invoice history in it. |
 | `NEXT_PUBLIC_PLAN_FEE_PERCENT_FREE`, `_PRO`, `_NETWORK` | no | Platform fee per plan, in percent. Defaults `5`, `1.5`, `0`. A per-account `feePercentOverride` wins. Keep equal to quickpay's `PLAN_FEE_PERCENT_*`. |
@@ -288,22 +298,27 @@ endpoint and the custom domain proxy every five minutes.
 
 Apply the quickpay migrations first. This version reads columns and calls SQL
 functions that only exist after quickpay's migrations up to and including
+`20261213200820_product_pages`: everything through
 `20261205100000_plugin_key_hashes` (`users.deletedAt`, `deletionRequestedAt`
 and `stripeSubscriptionStatus`, `sessions.createdAt`, `orders.claimToken` and
 the dispute columns, `shop_invites.discordUserId`, `promo_code_reservations`,
 the legal, theme draft, GitHub and admin tables, `credentials.keyHash`,
 `keyPrefix` and `shopId`, and the `account_deletion_*` and
-`account_data_export` functions). Run
+`account_data_export` functions), then `shops.themePalette`, `locale` and
+`customDomain`, the product options, the `NETWORK` plan, `users.grantedPlan`
+and `grantedPlanUntil`, `users.affiliateCookieDays`, `websites.linkOnly` and
+the role subscription, tip and affiliate tables the data export reads. Run
 `node scripts/migrate.mjs` in quickpay, confirm
 `node scripts/migrate.mjs --status` reports nothing pending, and only then
 deploy quickshop. Deployed before them, every signed-in API route, the plugin
 routes and the Stripe webhook fail with a missing column, and account deletion
 and export fail on the missing functions.
 
-The legal documents in `src/content/legal-v2` must stay byte-identical to
-quickpay's, which a test checks. A document whose status is not `FINAL`, or
-whose text still contains `OWNER CONFIRMATION REQUIRED`, fails the tests and
-`npm run build`, so an unfinished edit cannot ship.
+The legal documents in `src/content/legal-v2` are always live, with no flag to
+switch them off, and must stay byte-identical to quickpay's, which a test
+checks. A document whose status is not `FINAL`, or whose text still contains
+`OWNER CONFIRMATION REQUIRED`, fails the tests and `npm run build`, so an
+unfinished edit cannot ship.
 
 ```bash
 npm run lint
@@ -370,7 +385,11 @@ subscription that has not ended. An event for a deleted account never writes to
 it; a quickshop plan subscription still running on a deleted account is
 canceled in Stripe. The plan lives in the `users.accountType` column shared with
 quickpay (`BASIC`, `PRO`, `NETWORK`), so one plan covers both apps and both
-webhooks write the same value for any plan subscription.
+webhooks write the same value for any plan subscription. A grant from
+quickpay's admin (`users.grantedPlan`, optionally until `grantedPlanUntil`)
+sits next to it and is never touched by a webhook: the seller gets the higher of
+the two, and the plan page points out a subscription that a grant with no end
+date already covers, so the seller can cancel it.
 
 A plan checkout takes the plan and a currency (PLN, EUR or USD, preselected from
 the browser language), first creates the user's Stripe customer (idempotently,
