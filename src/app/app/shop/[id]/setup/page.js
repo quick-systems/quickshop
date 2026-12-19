@@ -9,7 +9,7 @@ import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCopy, faTrash, faStore, faPalette, faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faTrash, faStore, faPalette, faArrowRight, faSliders } from "@fortawesome/free-solid-svg-icons";
 import CurrencySelect from "@/components/CurrencySelect";
 import LanguageSelect from "@/components/LanguageSelect";
 import LogoUpload from "@/components/LogoUpload";
@@ -425,10 +425,16 @@ export default function SetupShopPage() {
                                             />
                                         )}
                                     </div>
-                                    <Link href="/app/themes" className={`${secondaryButton} self-start sm:self-center`}>
-                                        <FontAwesomeIcon icon={faPalette} className="text-xs" aria-hidden="true" />
-                                        Change theme
-                                    </Link>
+                                    <div className="flex flex-wrap gap-2 self-start sm:self-center">
+                                        <Link href={`/app/shop/${id}/look`} className={secondaryButton}>
+                                            <FontAwesomeIcon icon={faSliders} className="text-xs" aria-hidden="true" />
+                                            Customize look
+                                        </Link>
+                                        <Link href="/app/themes" className={secondaryButton}>
+                                            <FontAwesomeIcon icon={faPalette} className="text-xs" aria-hidden="true" />
+                                            Change theme
+                                        </Link>
+                                    </div>
                                 </div>
                             ) : (
                                 <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
@@ -535,7 +541,7 @@ export default function SetupShopPage() {
 
             {shop && (
                 <div
-                    className={`fixed inset-x-0 bottom-0 z-[900] px-4 pb-4 transition-[opacity,transform] duration-300 motion-reduce:transition-none md:pl-72 ${
+                    className={`fixed inset-x-0 bottom-0 z-[900] px-4 pb-4 transition-[opacity,transform] duration-300 motion-reduce:transition-none qs-dash-pad-wide ${
                         dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
                     }`}
                     aria-hidden={!dirty}

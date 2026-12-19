@@ -264,7 +264,6 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
               {hero.secondary}
             </button>
           </div>
-          <p className="qs-enter mt-4 text-xs font-medium text-white/35" style={{ "--d": "460ms" }}>{hero.note}</p>
         </div>
 
         <div

@@ -37,8 +37,6 @@ export function planCards(currency = DEFAULT_PLAN_CURRENCY, catalog = planCatalo
         { label: `${plan.analyticsDays} days of sales history`, on: true },
         { label: "Pro themes", on: plan.proThemes },
         { label: "Custom domain", on: plan.customDomain },
-        { label: "Early access to new features", on: paid },
-        { label: "24/7 customer support", on: paid },
         { label: "Priority support", on: plan.prioritySupport },
       ],
     };

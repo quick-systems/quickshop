@@ -10,12 +10,14 @@ import {
   faArrowRotateLeft,
   faCircleInfo,
   faCode,
+  faCrosshairs,
   faCubes,
   faDesktop,
   faFloppyDisk,
   faFont,
   faKeyboard,
   faLock,
+  faMagnifyingGlass,
   faMobileScreenButton,
   faPalette,
   faPaperPlane,
@@ -41,20 +43,7 @@ import { contrastWarnings } from "@/lib/color-contrast";
 import { GITHUB_RESULTS, PR_STATE_LABELS } from "@/lib/submission-status";
 import { ENUMS, FONT_STACKS } from "@/lib/theme-contract";
 import { defaultTheme, themeFromData, themePalettes } from "@/lib/theme-schema";
-import {
-  COLOR_FIELDS,
-  DEVICES,
-  FONT_LABELS,
-  MOTION_LABELS,
-  createHistory,
-  errorsByPath,
-  getIn,
-  pushHistory,
-  redo,
-  resetToBase,
-  setIn,
-  undo,
-} from "@/lib/theme-editor";
+import { COLOR_FIELDS, DEVICES, FONT_LABELS, MOTION_LABELS, createHistory, errorsByPath, getIn, pushHistory, redo, resetToBase, setIn, undo } from "@/lib/theme-editor";
 
 const VALIDATE_DELAY = 400;
 const PREVIEW_DELAY = 250;
@@ -85,9 +74,40 @@ const SHORTCUTS = [
 
 const GROUP_KEYS = ["details", "colors", "palettes", "typography", "layout", "components", "responsive", "css"];
 
+// "Pick in preview": the store part under the pointer, mapped to the setting that styles it.
+// Checked from the clicked element outwards, so a button inside a card picks the button.
+const PICK_TARGETS = [
+  { selector: ".qs-btn, .qs-btn-ghost", group: "components", field: "Button" },
+  { selector: ".qs-input", group: "components", field: "Inputs" },
+  { selector: ".qs-card", group: "components", field: "Product card" },
+  { selector: ".qs-tabs", group: "layout", field: "Category navigation" },
+  { selector: ".qs-banner", group: "layout", field: "Banners" },
+  { selector: ".qs-title, .qs-brand, .qs-logo", group: "layout", field: "Header" },
+  { selector: ".qs-header", group: "layout", field: "Hero" },
+  { selector: ".qs-top", group: "layout", field: "Section order" },
+  { selector: ".qs-catalog, .qs-catalog-main", group: "layout", field: "Product layout" },
+  { selector: ".qs-footer", group: "layout", field: "Footer" },
+  { selector: ".qs-motd", group: "typography", field: "Font" },
+];
+
+const PICK_STYLE = "[data-qs-pick]{outline:2px solid #a855f7 !important;outline-offset:2px !important}html,html *{cursor:crosshair !important}";
+
+/** CSS that shows only the settings whose label (or group title) contains the query. */
+function searchCss(query) {
+  const q = query.trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  if (!q) return "";
+  const field = `[data-field*="${q}" i]`;
+  const title = `[data-title*="${q}" i]`;
+  return [
+    `aside[data-searching] [data-group]:not(${title}) [data-field]:not(${field}){display:none !important}`,
+    `aside[data-searching] [data-group]:not(${title}):not(:has(${field})){display:none !important}`,
+    `aside[data-searching]:not(:has(${field}, ${title})) .qs-no-results{display:block !important}`,
+  ].join("\n");
+}
+
 function EditorSkeleton() {
   return (
-    <div className="flex h-full min-h-0 flex-col pt-16 md:pl-64 md:pt-0" aria-busy="true" aria-label="Loading editor">
+    <div className="flex h-full min-h-0 flex-col pt-16 qs-dash-pad md:pt-0" aria-busy="true" aria-label="Loading editor">
       <div className="flex items-center gap-3 border-b border-white/[0.08] px-5 py-3">
         <div className="skeleton h-9 w-9 rounded-xl" />
         <div className="flex-1">
@@ -164,6 +184,9 @@ export default function ThemeEditor() {
   const [previewPalette, setPreviewPalette] = useState("default");
   const [previewSync, setPreviewSync] = useState("loading");
   const [previewKey, setPreviewKey] = useState(0);
+  const [query, setQuery] = useState("");
+  const [picking, setPicking] = useState(false);
+  const asideRef = useRef(null);
 
   const frame = useRef(null);
   const savedJson = useRef("");
@@ -274,6 +297,74 @@ export default function ThemeEditor() {
     return () => window.removeEventListener("message", onMessage);
   }, [sendPreview]);
 
+  // Opens a group, brings one of its settings into view and flashes it.
+  const reveal = useCallback((group, field) => {
+    setQuery("");
+    setMobileView("edit");
+    setOpen((current) => ({ ...current, [group]: true }));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const box = asideRef.current?.querySelector(`[data-group="${group}"]`);
+        const target = (field && box?.querySelector(`[data-field="${field.replace(/"/g, '\\"')}"]`)) || box;
+        if (!target) return;
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+        target.classList.remove("qs-flash");
+        void target.offsetWidth;
+        target.classList.add("qs-flash");
+        setTimeout(() => target.classList.remove("qs-flash"), 1500);
+        target.querySelector("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])")?.focus({ preventScroll: true });
+      }),
+    );
+  }, []);
+
+  // Pick mode: hovering the preview outlines a store part, clicking it opens its setting.
+  useEffect(() => {
+    if (!picking || !previewReady) return undefined;
+    const doc = frame.current?.contentDocument;
+    if (!doc?.head) return undefined;
+    const style = doc.createElement("style");
+    style.textContent = PICK_STYLE;
+    doc.head.appendChild(style);
+    let hovered = null;
+    const find = (node) => {
+      for (let element = node; element && element !== doc.documentElement; element = element.parentElement) {
+        const hit = PICK_TARGETS.find((entry) => element.matches?.(entry.selector));
+        if (hit) return { element, hit };
+      }
+      return null;
+    };
+    const over = (event) => {
+      const element = find(event.target)?.element ?? null;
+      if (element === hovered) return;
+      hovered?.removeAttribute("data-qs-pick");
+      hovered = element;
+      element?.setAttribute("data-qs-pick", "");
+    };
+    const click = (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const found = find(event.target);
+      setPicking(false);
+      reveal(found?.hit.group ?? "colors", found?.hit.field ?? null);
+    };
+    const key = (event) => {
+      if (event.key === "Escape") setPicking(false);
+    };
+    doc.addEventListener("mouseover", over, true);
+    doc.addEventListener("click", click, true);
+    doc.addEventListener("keydown", key, true);
+    window.addEventListener("keydown", key);
+    return () => {
+      doc.removeEventListener("mouseover", over, true);
+      doc.removeEventListener("click", click, true);
+      doc.removeEventListener("keydown", key, true);
+      window.removeEventListener("keydown", key);
+      hovered?.removeAttribute("data-qs-pick");
+      style.remove();
+    };
+  }, [picking, previewReady, previewKey, reveal]);
+
   const save = useCallback(
     async (snapshot) => {
       if (!snapshot || !editable) return;
@@ -320,7 +411,7 @@ export default function ThemeEditor() {
         }
       }
     },
-    [editable, id, toast]
+    [editable, id, toast],
   );
 
   useEffect(() => {
@@ -409,7 +500,7 @@ export default function ThemeEditor() {
       setLeaving(null);
       router.push(target);
     },
-    [leaving, router, toast]
+    [leaving, router, toast],
   );
 
   const change = useCallback((path, value) => {
@@ -452,8 +543,8 @@ export default function ThemeEditor() {
         const res = await fetch(`/api/themes/${encodeURIComponent(baseThemeId)}`);
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.theme) throw new Error("missing");
-        if (data.theme.locked) {
-          toast("Base theme unavailable", "This base theme needs the Pro or Network plan.", { type: "error" });
+        if (data.theme.locked || data.theme.proOnly) {
+          toast("Base theme unavailable", "Premium themes can't be used as a base. Nothing was changed.", { type: "error" });
           return;
         }
         base = themeFromData(data.theme.data);
@@ -477,7 +568,7 @@ export default function ThemeEditor() {
       resetTheme,
       "Reset",
       "Cancel",
-      true
+      true,
     );
 
   const saveSlug = async () => {
@@ -524,7 +615,7 @@ export default function ThemeEditor() {
 
   if (state === "missing" || state === "error") {
     return (
-      <div className="flex h-full items-center justify-center px-4 pt-20 sm:px-6 md:pl-72 md:pt-0">
+      <div className="flex h-full items-center justify-center px-4 pt-20 sm:px-6 qs-dash-pad-wide md:pt-0">
         <div className="w-full max-w-lg">
           {state === "missing" ? (
             <EmptyState
@@ -553,6 +644,9 @@ export default function ThemeEditor() {
   }
 
   const toggleGroup = (key) => setOpen((current) => ({ ...current, [key]: !current[key] }));
+  // While searching every group is open, so matching settings anywhere can show.
+  const isOpen = (key) => Boolean(open[key] || query.trim());
+
   const allOpen = GROUP_KEYS.every((key) => open[key]);
   const toggleAll = () => setOpen(Object.fromEntries(GROUP_KEYS.map((key) => [key, !allOpen])));
   const errorTotal = errors.length + cssErrors.length;
@@ -576,7 +670,7 @@ export default function ThemeEditor() {
   else if (saveState !== "saved") submitNote = "Wait until all changes are saved, then submit.";
 
   return (
-    <div className="flex h-full min-h-0 flex-col pt-16 md:pl-64 md:pt-0">
+    <div className="flex h-full min-h-0 flex-col pt-16 qs-dash-pad md:pt-0">
       <header className="flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-black/60 px-5 py-3">
         <Link href="/app/themes/editor" className={toolButton} aria-label="Back to your drafts">
           <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
@@ -629,13 +723,7 @@ export default function ThemeEditor() {
             <FontAwesomeIcon icon={faArrowRotateLeft} className="text-[11px]" />
             <span className="hidden sm:inline">Reset to base</span>
           </button>
-          <button
-            type="button"
-            className={toolButton}
-            onClick={() => save(latest.current)}
-            disabled={disabled || saveState === "saving" || saveState === "saved"}
-            title="Save (Ctrl+S)"
-          >
+          <button type="button" className={toolButton} onClick={() => save(latest.current)} disabled={disabled || saveState === "saving" || saveState === "saved"} title="Save (Ctrl+S)">
             <FontAwesomeIcon icon={faFloppyDisk} className="text-[11px]" />
             Save
           </button>
@@ -654,11 +742,7 @@ export default function ThemeEditor() {
               </span>
             </span>
           ) : (
-            <button
-              type="button"
-              onClick={() => setSubmitOpen(true)}
-              className={`${toolPrimary} qs-press`}
-            >
+            <button type="button" onClick={() => setSubmitOpen(true)} className={`${toolPrimary} qs-press`}>
               <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
               Submit for review
             </button>
@@ -703,17 +787,39 @@ export default function ThemeEditor() {
 
       <div className="flex min-h-0 flex-1">
         <aside
+          ref={asideRef}
           aria-label="Theme settings"
-          className={`${mobileView === "edit" ? "flex" : "hidden"} w-full shrink-0 flex-col overflow-y-auto border-r border-white/[0.08] qs-surface md:flex md:w-[400px]`}
+          data-searching={query.trim() ? "" : undefined}
+          className={`${mobileView === "edit" ? "flex" : "hidden"} relative w-full shrink-0 flex-col overflow-y-auto border-r border-white/[0.08] qs-surface md:flex md:w-[400px]`}
         >
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0d0d0f]/95 px-5 py-2.5 backdrop-blur">
-            <p className={`text-[11px] font-bold ${errorTotal ? "text-red-400" : checking ? "text-white/40" : "text-emerald-400/80"}`} aria-live="polite">
-              {errorTotal ? `${errorTotal} problem${errorTotal === 1 ? "" : "s"} to fix` : checking ? "Checking..." : "No problems found"}
-            </p>
-            <button type="button" onClick={toggleAll} className={`cursor-pointer rounded text-[11px] font-bold text-white/45 transition-colors duration-200 hover:text-white ${focusRing}`}>
-              {allOpen ? "Collapse all" : "Expand all"}
-            </button>
+          <div className="sticky top-0 z-10 border-b border-white/[0.08] bg-[#0d0d0f]/95 backdrop-blur">
+            <div className="flex items-center justify-between gap-3 px-5 pt-2.5">
+              <p className={`text-[11px] font-bold ${errorTotal ? "text-red-400" : checking ? "text-white/40" : "text-emerald-400/80"}`} aria-live="polite">
+                {errorTotal ? `${errorTotal} problem${errorTotal === 1 ? "" : "s"} to fix` : checking ? "Checking..." : "No problems found"}
+              </p>
+              <button type="button" onClick={toggleAll} className={`cursor-pointer rounded text-[11px] font-bold text-white/45 transition-colors duration-200 hover:text-white ${focusRing}`}>
+                {allOpen ? "Collapse all" : "Expand all"}
+              </button>
+            </div>
+            <div className="px-4 pb-2.5 pt-2">
+              <label className="relative block">
+                <span className="sr-only">Find a setting</span>
+                <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-white/30" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setQuery("");
+                  }}
+                  placeholder="Find a setting, for example button or footer"
+                  className={`h-9 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] pl-8 pr-3 text-xs font-medium text-white placeholder:text-white/30 focus:border-purple-500/60 ${focusRing}`}
+                />
+              </label>
+            </div>
           </div>
+          {query.trim() && <style>{searchCss(query)}</style>}
+          <p className="qs-no-results hidden px-5 py-6 text-center text-xs font-medium text-white/40">No setting matches &ldquo;{query.trim()}&rdquo;.</p>
 
           {otherErrors.length > 0 && (
             <div role="alert" className="m-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3">
@@ -726,7 +832,7 @@ export default function ThemeEditor() {
             </div>
           )}
 
-          <Group id="details" title="Details" icon={faTag} open={open.details} onToggle={() => toggleGroup("details")} badge={badge("details")}>
+          <Group id="details" title="Details" icon={faTag} open={isOpen("details")} onToggle={() => toggleGroup("details")} badge={badge("details")}>
             <TextField label="Theme name" value={t.meta?.name} maxLength={100} disabled={disabled} error={fieldErrors["meta.name"]} onChange={(value) => change(["meta", "name"], value)} />
             <div>
               <TextField
@@ -760,7 +866,15 @@ export default function ThemeEditor() {
               )}
             </div>
             <TextField label="Description" multiline maxLength={500} value={t.meta?.description} disabled={disabled} error={fieldErrors["meta.description"]} onChange={(value) => change(["meta", "description"], value)} />
-            <TextField label="Version" value={t.meta?.version} maxLength={32} disabled={disabled} error={fieldErrors["meta.version"]} hint="Semantic version, for example 1.0.0" onChange={(value) => change(["meta", "version"], value)} />
+            <TextField
+              label="Version"
+              value={t.meta?.version}
+              maxLength={32}
+              disabled={disabled}
+              error={fieldErrors["meta.version"]}
+              hint="Semantic version, for example 1.0.0"
+              onChange={(value) => change(["meta", "version"], value)}
+            />
             <TextField
               label="Tags"
               value={tagsDraft ?? (t.meta?.tags ?? []).join(", ")}
@@ -775,13 +889,13 @@ export default function ThemeEditor() {
                   value
                     .split(",")
                     .map((tag) => tag.trim().toLowerCase())
-                    .filter(Boolean)
+                    .filter(Boolean),
                 );
               }}
             />
           </Group>
 
-          <Group id="colors" title="Colors" icon={faPalette} open={open.colors} onToggle={() => toggleGroup("colors")} badge={badge("colors")}>
+          <Group id="colors" title="Colors" icon={faPalette} open={isOpen("colors")} onToggle={() => toggleGroup("colors")} badge={badge("colors")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {COLOR_FIELDS.map((field) => (
                 <ColorField
@@ -813,11 +927,11 @@ export default function ThemeEditor() {
             )}
           </Group>
 
-          <Group id="palettes" title="Palettes" icon={faSwatchbook} open={open.palettes} onToggle={() => toggleGroup("palettes")} badge={badge("palettes")}>
+          <Group id="palettes" title="Palettes" icon={faSwatchbook} open={isOpen("palettes")} onToggle={() => toggleGroup("palettes")} badge={badge("palettes")}>
             <Palettes theme={t} disabled={disabled} errors={fieldErrors} previewPalette={previewPalette} onPreview={setPreviewPalette} onChange={change} />
           </Group>
 
-          <Group id="typography" title="Typography" icon={faFont} open={open.typography} onToggle={() => toggleGroup("typography")} badge={badge("typography")}>
+          <Group id="typography" title="Typography" icon={faFont} open={isOpen("typography")} onToggle={() => toggleGroup("typography")} badge={badge("typography")}>
             <div>
               <p className="mb-1.5 text-xs font-bold text-white/60" id="qs-font-label">
                 Font
@@ -848,8 +962,23 @@ export default function ThemeEditor() {
               error={fieldErrors["tokens.typography.headingFamily"]}
               onChange={(value) => change(["tokens", "typography", "headingFamily"], value || undefined)}
             />
-            <Range label="Base size" value={t.tokens.typography.baseSize} min={12} max={20} unit="px" disabled={disabled} error={fieldErrors["tokens.typography.baseSize"]} onChange={(value) => change(["tokens", "typography", "baseSize"], value)} />
-            <Segmented label="Heading weight" value={t.tokens.typography.headingWeight} options={[400, 500, 600, 700, 800, 900]} disabled={disabled} onChange={(value) => change(["tokens", "typography", "headingWeight"], value)} />
+            <Range
+              label="Base size"
+              value={t.tokens.typography.baseSize}
+              min={12}
+              max={20}
+              unit="px"
+              disabled={disabled}
+              error={fieldErrors["tokens.typography.baseSize"]}
+              onChange={(value) => change(["tokens", "typography", "baseSize"], value)}
+            />
+            <Segmented
+              label="Heading weight"
+              value={t.tokens.typography.headingWeight}
+              options={[400, 500, 600, 700, 800, 900]}
+              disabled={disabled}
+              onChange={(value) => change(["tokens", "typography", "headingWeight"], value)}
+            />
             <Range
               label="Heading letter spacing"
               value={t.tokens.typography.letterSpacing}
@@ -862,7 +991,7 @@ export default function ThemeEditor() {
             />
           </Group>
 
-          <Group id="layout" title="Layout" icon={faTableCellsLarge} open={open.layout} onToggle={() => toggleGroup("layout")} badge={badge("layout")}>
+          <Group id="layout" title="Layout" icon={faTableCellsLarge} open={isOpen("layout")} onToggle={() => toggleGroup("layout")} badge={badge("layout")}>
             <Segmented label="Header" value={t.layout.header.style} options={ENUMS.headerStyle} disabled={disabled} onChange={(value) => change(["layout", "header", "style"], value)} />
             <Toggle label="Sticky header" hint="Keeps the header visible while scrolling" checked={t.layout.header.sticky} disabled={disabled} onChange={(value) => change(["layout", "header", "sticky"], value)} />
             <Segmented label="Hero" value={t.layout.hero.style} options={ENUMS.heroStyle} disabled={disabled} onChange={(value) => change(["layout", "hero", "style"], value)} />
@@ -887,7 +1016,7 @@ export default function ThemeEditor() {
             />
           </Group>
 
-          <Group id="components" title="Components" icon={faCubes} open={open.components} onToggle={() => toggleGroup("components")} badge={badge("components")}>
+          <Group id="components" title="Components" icon={faCubes} open={isOpen("components")} onToggle={() => toggleGroup("components")} badge={badge("components")}>
             <Segmented label="Button" value={t.components.button.variant} options={ENUMS.buttonVariant} disabled={disabled} onChange={(value) => change(["components", "button", "variant"], value)} />
             <Segmented label="Button shape" value={t.components.button.shape} options={ENUMS.buttonShape} disabled={disabled} onChange={(value) => change(["components", "button", "shape"], value)} />
             <Segmented label="Button shadow" value={t.tokens.shadow.button} options={ENUMS.buttonShadow} disabled={disabled} onChange={(value) => change(["tokens", "shadow", "button"], value)} />
@@ -911,13 +1040,25 @@ export default function ThemeEditor() {
             <Toggle label="Entrance animation" checked={t.tokens.motion.entrance} disabled={disabled} onChange={(value) => change(["tokens", "motion", "entrance"], value)} />
           </Group>
 
-          <Group id="responsive" title="Responsive" icon={faMobileScreenButton} open={open.responsive} onToggle={() => toggleGroup("responsive")} badge={badge("responsive")}>
+          <Group id="responsive" title="Responsive" icon={faMobileScreenButton} open={isOpen("responsive")} onToggle={() => toggleGroup("responsive")} badge={badge("responsive")}>
             <p className="flex items-start gap-2 text-[11px] font-medium text-white/40">
               <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 text-[10px]" />
               Switch the preview to Mobile to see these settings.
             </p>
-            <Segmented label="Mobile breakpoint" value={t.responsive.breakpoint} options={options(ENUMS.breakpoints, Object.fromEntries(ENUMS.breakpoints.map((value) => [value, `${value}px`])))} disabled={disabled} onChange={(value) => change(["responsive", "breakpoint"], value)} />
-            <Segmented label="Mobile columns" value={t.responsive.mobile.columns} options={options(["auto", 1, 2], { auto: "Auto" })} disabled={disabled} onChange={(value) => change(["responsive", "mobile", "columns"], value)} />
+            <Segmented
+              label="Mobile breakpoint"
+              value={t.responsive.breakpoint}
+              options={options(ENUMS.breakpoints, Object.fromEntries(ENUMS.breakpoints.map((value) => [value, `${value}px`])))}
+              disabled={disabled}
+              onChange={(value) => change(["responsive", "breakpoint"], value)}
+            />
+            <Segmented
+              label="Mobile columns"
+              value={t.responsive.mobile.columns}
+              options={options(["auto", 1, 2], { auto: "Auto" })}
+              disabled={disabled}
+              onChange={(value) => change(["responsive", "mobile", "columns"], value)}
+            />
             <Select
               label="Mobile header"
               value={t.responsive.mobile.headerStyle}
@@ -927,7 +1068,7 @@ export default function ThemeEditor() {
             />
           </Group>
 
-          <Group id="css" title="Custom CSS" icon={faCode} open={open.css} onToggle={() => toggleGroup("css")} badge={badge("css")}>
+          <Group id="css" title="Custom CSS" icon={faCode} open={isOpen("css")} onToggle={() => toggleGroup("css")} badge={badge("css")}>
             <CssEditor value={t.customCss} errors={cssErrors} checking={checking && open.css} disabled={disabled} onChange={(value) => change(["customCss"], value)} />
           </Group>
         </aside>
@@ -936,27 +1077,26 @@ export default function ThemeEditor() {
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-2">
             <div role="group" aria-label="Preview width" className={segmentGroup}>
               {DEVICES.map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  aria-pressed={device === entry.key}
-                  onClick={() => setDevice(entry.key)}
-                  title={entry.label}
-                  className={segmentClass(device === entry.key)}
-                >
+                <button key={entry.key} type="button" aria-pressed={device === entry.key} onClick={() => setDevice(entry.key)} title={entry.label} className={segmentClass(device === entry.key)}>
                   <FontAwesomeIcon icon={DEVICE_ICONS[entry.key]} className="text-[11px]" />
                   <span className="hidden lg:inline">{entry.label}</span>
                 </button>
               ))}
             </div>
             <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPicking((value) => !value)}
+                disabled={!previewReady}
+                aria-pressed={picking}
+                title="Click a part of the store to open its setting (Esc to stop)"
+                className={`${smallButton} shrink-0 ${picking ? "!border-purple-500/60 !bg-purple-500/20 !text-white" : ""}`}
+              >
+                <FontAwesomeIcon icon={faCrosshairs} className="text-[11px]" />
+                <span className="hidden xl:inline">{picking ? "Click the preview" : "Pick in preview"}</span>
+              </button>
               {Array.isArray(t.palettes) && t.palettes.length ? (
-                <select
-                  aria-label="Preview palette"
-                  value={previewPalette}
-                  onChange={(event) => setPreviewPalette(event.target.value)}
-                  className={`${selectClass} max-w-[10rem]`}
-                >
+                <select aria-label="Preview palette" value={previewPalette} onChange={(event) => setPreviewPalette(event.target.value)} className={`${selectClass} max-w-[10rem]`}>
                   <option value="default">{t.tokens?.palette?.name || "Default palette"}</option>
                   {t.palettes.map((palette) => (
                     <option key={palette.id} value={palette.id}>
@@ -970,8 +1110,17 @@ export default function ThemeEditor() {
                 aria-live="polite"
                 title="Draft preview only. Official store screenshots are rendered after the theme is merged and published."
               >
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${previewSync === "current" ? "bg-emerald-400" : previewSync === "invalid" ? "bg-amber-400" : "animate-pulse bg-white/40 motion-reduce:animate-none"}`} aria-hidden="true" />
-                {previewSync === "current" ? "Preview matches your draft" : previewSync === "invalid" ? (previewNote ?? "Preview shows the last valid version") : previewSync === "loading" ? "Loading preview..." : "Updating preview..."}
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${previewSync === "current" ? "bg-emerald-400" : previewSync === "invalid" ? "bg-amber-400" : "animate-pulse bg-white/40 motion-reduce:animate-none"}`}
+                  aria-hidden="true"
+                />
+                {previewSync === "current"
+                  ? "Preview matches your draft"
+                  : previewSync === "invalid"
+                    ? (previewNote ?? "Preview shows the last valid version")
+                    : previewSync === "loading"
+                      ? "Loading preview..."
+                      : "Updating preview..."}
               </span>
               <button
                 type="button"
@@ -1025,11 +1174,7 @@ export default function ThemeEditor() {
         onConfirm={() => leave(saveState !== "invalid")}
         onCancel={() => !leaveBusy && setLeaving(null)}
       >
-        <p>
-          {saveState === "invalid"
-            ? "The theme has errors, so the latest changes are not saved. If you leave now they are lost."
-            : "Some changes are not saved yet. Save them now, or stay and keep editing."}
-        </p>
+        <p>{saveState === "invalid" ? "The theme has errors, so the latest changes are not saved. If you leave now they are lost." : "Some changes are not saved yet. Save them now, or stay and keep editing."}</p>
       </ConfirmDialog>
     </div>
   );

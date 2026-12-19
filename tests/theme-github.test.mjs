@@ -825,8 +825,14 @@ test('a possible copy of a premium theme is flagged for the reviewer but not blo
   const t = await setup({ db, user: { id: OWNER.id, accountType: 'PRO' } });
   const copy = structuredClone(proDefinition);
   copy.meta.name = 'Totally mine';
-  const draft = await t.addDraft(OWNER.id, { slug: 'totally-mine', data: copy, baseThemeId: 'obsidian' });
+  // A draft started from a premium theme (made before bases were closed) is not submitted at all.
+  const based = await t.addDraft(OWNER.id, { slug: 'based-on-premium', data: copy, baseThemeId: 'obsidian' });
   await t.connect();
+  const refused = await t.api.submit(based.id);
+  assert.equal(refused.status, 403);
+  assert.match((await json(refused)).message, /premium theme/);
+  // A copy made by hand is let through but flagged for the reviewer.
+  const draft = await t.addDraft(OWNER.id, { slug: 'totally-mine', data: copy });
   const res = await t.api.submit(draft.id);
   assert.equal(res.status, 201);
   const { submission } = await json(res);
@@ -837,7 +843,7 @@ test('a possible copy of a premium theme is flagged for the reviewer but not blo
   assert.equal(row.validation.warnings[0].themeId, 'obsidian');
   assert.ok(row.validation.warnings[0].reasons.includes('design tokens are identical'));
   assert.ok(row.validation.warnings[0].reasons.includes('custom CSS is identical'));
-  assert.ok(row.validation.warnings[0].reasons.includes('started from this premium theme'));
+  assert.ok(!row.validation.warnings[0].reasons.includes('started from this premium theme'));
   const pr = t.github.find(`POST api.github.com/repos/${UPSTREAM}/pulls`)[0].body;
   assert.match(pr.body, /Possible copy of a premium theme/);
 

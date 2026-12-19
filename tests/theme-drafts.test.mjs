@@ -179,11 +179,11 @@ test('another user cannot read, update, delete, validate or preview a draft', as
   assert.equal((await api.get(draft.id)).status, 404);
 });
 
-test('Pro base themes are gated to Pro users, retired and unknown bases are refused', async () => {
+test('premium themes are never a starting point, retired and unknown bases are refused', async () => {
   const { api, as } = await routes();
   const locked = await api.create({ baseThemeId: 'neon' });
   assert.equal(locked.status, 403);
-  assert.match((await json(locked)).message, /Pro/);
+  assert.match((await json(locked)).message, /Premium themes can't be used as a starting point/);
   assert.equal((await api.create({ baseThemeId: 'gone' })).status, 404);
   assert.equal((await api.create({ baseThemeId: 'missing' })).status, 404);
   assert.equal((await api.create({ baseThemeId: { $ne: null } })).status, 404);
@@ -195,10 +195,10 @@ test('Pro base themes are gated to Pro users, retired and unknown bases are refu
   assert.equal(free.draft.theme.customCss, '.qs-store .qs-card{border-width:2px}');
   assert.equal(free.draft.theme.meta.author, '');
 
+  // Not even on Pro: a copy could be submitted as a free 1:1 version of the premium theme.
   as(PRO);
   const pro = await api.create({ baseThemeId: 'neon', name: 'My neon' });
-  assert.equal(pro.status, 201);
-  assert.equal((await json(pro)).draft.theme.tokens.colors.accent, '#ff00aa');
+  assert.equal(pro.status, 403);
 });
 
 test('drafts are capped per user and request bodies are size limited', async () => {

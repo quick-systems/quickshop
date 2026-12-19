@@ -3,7 +3,7 @@ import { DELETION_SELECT, publicDeletion } from "@/lib/theme-deletion";
 import { requireUser, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { sameOrigin } from "@/lib/same-origin";
-import { THEME_ROW_SELECT, canUseFullTheme, isOffered } from "@/lib/theme-public";
+import { THEME_ROW_SELECT, isOffered } from "@/lib/theme-public";
 import { THEME_LIMITS } from "@/lib/theme-schema";
 import {
   DRAFT_LIMITS,
@@ -61,7 +61,9 @@ export async function POST(request) {
     }
     base = await prisma.theme.findUnique({ where: { id: body.baseThemeId }, select: THEME_ROW_SELECT });
     if (!base || !isOffered(base)) return fail("Unknown base theme", 404);
-    if (!canUseFullTheme(base, user)) return fail("This base theme comes with the Pro and Network plans", 403);
+    // A draft is a full copy of its base. Premium themes are never a base, on any plan,
+    // so nobody can republish a premium theme as a free one.
+    if (base.proOnly) return fail("Premium themes can't be used as a starting point. Start from a free theme or a blank one.", 403);
   }
 
   const fallbackName = base ? `${base.name} copy`.slice(0, THEME_LIMITS.name) : "Untitled theme";

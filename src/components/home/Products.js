@@ -54,7 +54,11 @@ function flyToCart(from, to) {
   const animation = ghost.animate(
     [
       { transform: "translate(0, 0) scale(1)", opacity: 1 },
-      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 120}px) scale(0.5)`, opacity: 1, offset: 0.55 },
+      {
+        transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 120}px) scale(0.5)`,
+        opacity: 1,
+        offset: 0.55,
+      },
       { transform: `translate(${dx}px, ${dy}px) scale(0.08)`, opacity: 0.3 },
     ],
     { duration: 780, easing: "cubic-bezier(0.5, 0, 0.3, 1)" },
@@ -71,7 +75,6 @@ export default function Products({ products, currency, t }) {
   const { rows, total, count } = cartView(cart, products);
   const [selectedId, setSelectedId] = useState(products[1]?.id ?? products[0]?.id);
   const [justAdded, setJustAdded] = useState(null);
-  const [cartOpen, setCartOpen] = useState(false);
   const artRef = useRef(null);
   const cartRef = useRef(null);
   const selected = products.find((product) => product.id === selectedId) ?? products[0];
@@ -98,7 +101,6 @@ export default function Products({ products, currency, t }) {
             key={selected.id}
             className="qs-spotlight relative flex flex-col justify-center overflow-hidden rounded-[28px] bg-white p-6 shadow-[0_1px_0_rgba(0,0,0,0.04),0_30px_80px_-40px_rgba(15,15,30,0.35)] ring-1 ring-black/[0.06] sm:p-9"
             style={{ "--tint": tint }}
-            aria-live="polite"
           >
             <div className="qs-spotlight-glow" aria-hidden="true" />
             <div className="relative grid items-center gap-6 sm:grid-cols-[1.05fr_1fr] sm:gap-8">
@@ -131,7 +133,7 @@ export default function Products({ products, currency, t }) {
                   className={`mt-6 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0b0b10] px-6 text-[15px] font-semibold text-white transition-[transform,background-color] duration-200 hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto ${focusRing}`}
                 >
                   <FontAwesomeIcon icon={justAdded === selected.id ? faCheck : faCartPlus} className="text-sm" aria-hidden="true" />
-                  {justAdded === selected.id ? t.added : t.add}
+                  {justAdded === selected.id ? t.added : atLimit ? t.limitReached : t.add}
                 </button>
               </div>
             </div>
@@ -143,15 +145,14 @@ export default function Products({ products, currency, t }) {
           </article>
 
           <div className="grid content-start gap-4">
-            <div role="radiogroup" aria-label={t.choose} className="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div role="group" aria-label={t.choose} className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {products.map((product) => {
                 const active = product.id === selected.id;
                 return (
                   <button
                     key={product.id}
                     type="button"
-                    role="radio"
-                    aria-checked={active}
+                    aria-pressed={active}
                     onClick={() => setSelectedId(product.id)}
                     className={`group relative flex cursor-pointer flex-col items-center rounded-2xl bg-white px-2 pb-3 pt-2 text-center transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 ${
                       active ? "shadow-[0_18px_40px_-22px_rgba(15,15,30,0.45)] ring-2 ring-[#0b0b10]" : "ring-1 ring-black/[0.07] hover:shadow-[0_18px_40px_-26px_rgba(15,15,30,0.4)]"
@@ -170,24 +171,18 @@ export default function Products({ products, currency, t }) {
 
             <div className="rounded-[22px] bg-white p-4 ring-1 ring-black/[0.07] sm:p-5">
               <div className="flex items-center justify-between gap-3">
-                <button
-                  ref={cartRef}
-                  type="button"
-                  onClick={() => setCartOpen((open) => !open)}
-                  aria-expanded={cartOpen}
-                  className={`relative inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-black/[0.05] pl-3.5 pr-4 text-sm font-semibold ${focusRing}`}
-                >
+                <h3 ref={cartRef} className="relative inline-flex h-10 items-center gap-2 rounded-full bg-black/[0.05] pl-3.5 pr-4 text-sm font-semibold">
                   <FontAwesomeIcon icon={faBagShopping} className="text-[13px]" aria-hidden="true" />
                   {t.cart}
                   <span className={`ml-0.5 min-w-5 rounded-full px-1.5 text-center text-[11px] font-bold leading-5 tabular-nums ${count ? "bg-[#0b0b10] text-white" : "bg-black/10 text-black/50"}`}>{count}</span>
-                </button>
+                </h3>
                 <p className="text-right">
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-black/40">{t.total}</span>
                   <span className="text-lg font-semibold tabular-nums">{formatMoney(total, currency)}</span>
                 </p>
               </div>
-              <div className={`grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${cartOpen || count > 0 ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                <div className="overflow-hidden">
+              <div aria-live="polite">
+                <div>
                   {rows.length === 0 ? (
                     <p className="pt-3 text-sm font-medium text-black/40">{t.empty}</p>
                   ) : (
@@ -202,7 +197,12 @@ export default function Products({ products, currency, t }) {
                             {row.qty > 1 && <span className="ml-1.5 text-black/40">×{row.qty}</span>}
                           </span>
                           <span className="text-sm font-semibold tabular-nums">{formatMoney(row.lineTotal, currency)}</span>
-                          <button type="button" onClick={() => demoCart.remove(row.id)} aria-label={`${t.remove} ${row.name}`} className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-black/35 hover:bg-black/5 hover:text-black ${focusRing}`}>
+                          <button
+                            type="button"
+                            onClick={() => demoCart.remove(row.id)}
+                            aria-label={`${t.remove} ${row.name}`}
+                            className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-black/35 hover:bg-black/5 hover:text-black ${focusRing}`}
+                          >
                             <FontAwesomeIcon icon={faXmark} className="text-xs" aria-hidden="true" />
                           </button>
                         </li>
@@ -214,6 +214,7 @@ export default function Products({ products, currency, t }) {
               <a
                 href="#checkout"
                 aria-disabled={count === 0}
+                tabIndex={count === 0 ? -1 : undefined}
                 onClick={(event) => {
                   if (count === 0) event.preventDefault();
                 }}

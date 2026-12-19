@@ -87,7 +87,8 @@ export default function ThemeDrafts() {
         if (!draftsRes.ok || !Array.isArray(draftsData.drafts)) throw new Error("drafts");
         setDrafts(draftsData.drafts);
         if (Number.isInteger(draftsData.limit)) setLimit(draftsData.limit);
-        setBases(Array.isArray(themesData.themes) ? themesData.themes.filter((theme) => !theme.retired) : []);
+        // Premium themes are never a starting point, on any plan: a copy would be a free premium theme.
+        setBases(Array.isArray(themesData.themes) ? themesData.themes.filter((theme) => !theme.retired && !theme.proOnly) : []);
         setError(null);
       })
       .catch(() => active && setError("Your drafts could not be loaded. Check your connection and try again."))
@@ -104,7 +105,7 @@ export default function ThemeDrafts() {
   }, []);
 
   const baseMap = useMemo(() => new Map(bases.map((theme) => [theme.id, theme])), [bases]);
-  const orderedBases = useMemo(() => [...bases].sort((a, b) => Number(a.locked) - Number(b.locked) || a.name.localeCompare(b.name)), [bases]);
+  const orderedBases = useMemo(() => [...bases].sort((a, b) => a.name.localeCompare(b.name)), [bases]);
 
   const create = async (event) => {
     event.preventDefault();
@@ -212,19 +213,15 @@ export default function ThemeDrafts() {
                       name={theme.name}
                       theme={theme}
                       checked={base === theme.id}
-                      disabled={theme.locked}
                       onChange={setBase}
-                      hint={theme.proOnly ? <Badge tone={theme.locked ? "locked" : "pro"}>{theme.locked ? <FontAwesomeIcon icon={faLock} className="text-[8px]" /> : null}Pro</Badge> : null}
                     />
                   ))}
                 </>
               )}
             </ScrollRail>
-            {bases.some((theme) => theme.locked) && (
-              <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/35">
-                <FontAwesomeIcon icon={faLock} className="text-[9px]" /> Pro themes can be used as a starting point on the Pro and Network plans.
-              </p>
-            )}
+            <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/35">
+              <FontAwesomeIcon icon={faLock} className="text-[9px]" /> Premium themes can&apos;t be used as a starting point, on any plan.
+            </p>
           </fieldset>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
@@ -234,7 +231,7 @@ export default function ThemeDrafts() {
               </label>
               <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? `${selected.name} copy` : "My theme"} onChange={(event) => setName(event.target.value)} className={inputBase} />
             </div>
-            <button type="submit" disabled={creating || full || loading || Boolean(selected?.locked)} className={`${primaryButton} qs-press h-[38px] px-5`}>
+            <button type="submit" disabled={creating || full || loading} className={`${primaryButton} qs-press h-[38px] px-5`}>
               {creating ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" />}
               {creating ? "Creating..." : "Create draft"}
             </button>

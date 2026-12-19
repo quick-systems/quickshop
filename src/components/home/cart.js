@@ -37,6 +37,10 @@ export const demoCart = {
   clear() {
     emit([]);
   },
+  /** Puts back the lines of an earlier order, for "run it again". */
+  restore(previous) {
+    emit(previous.map((line) => ({ id: line.id, qty: line.qty })));
+  },
 };
 
 export function useDemoCart() {

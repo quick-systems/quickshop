@@ -148,7 +148,7 @@ function Compare({ theme, others }) {
         <p className="mt-3 text-xs font-medium text-white/35">Every theme is captured in the same scenes, so you can compare them one to one.</p>
       ) : (
         <div className="qs-fade mt-4">
-          <div role="group" aria-label="Scene" className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+          <div role="group" aria-label="Scene" className="flex flex-wrap gap-1.5">
             {scenes.map((item) => (
               <button
                 key={item.scene}

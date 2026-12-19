@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
-import { faArrowLeft, faArrowRight, faBuildingColumns, faCheck, faCreditCard, faLock, faPercent, faPlug, faRotateRight, faServer } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faArrowRight, faBagShopping, faBuildingColumns, faCartPlus, faCheck, faCreditCard, faLock, faPercent, faRotateRight, faServer } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
-import { cartView, useDemoCart } from "@/components/home/cart";
+import { cartView, demoCart, useDemoCart } from "@/components/home/cart";
 import { Eyebrow } from "@/components/home/parts";
 import { DEMO_COMMANDS } from "@/components/home/Products";
 import { fill } from "@/content/home/copy";
@@ -24,9 +24,18 @@ const METHODS = {
   PLN: ["Card", "BLIK", "Przelewy24"],
   EUR: ["Card", "iDEAL", "Bancontact"],
   USD: ["Card", "Apple Pay", "Google Pay"],
-  BRL: ["Card", "Pix", "Google Pay"],
 };
 const FLOW_ICONS = [faStripe, faBuildingColumns, faPercent];
+
+/** Names the part of the purchase the panel stands for: the store, Stripe or the server. */
+function Zone({ icon, children }) {
+  return (
+    <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-white/40">
+      {icon && <FontAwesomeIcon icon={icon} className={icon === faStripe ? "text-base text-[#a5a0ff]" : "text-[10px]"} aria-hidden="true" />}
+      {children}
+    </p>
+  );
+}
 
 function Avatar({ nickname, size = 40 }) {
   const [failed, setFailed] = useState(null);
@@ -50,13 +59,12 @@ function Avatar({ nickname, size = 40 }) {
 
 export default function Checkout({ products, currency, t }) {
   const cart = useDemoCart();
-  const view = cartView(cart, products);
-  // An empty cart still shows a real order: one of the demo store's products.
-  const fallback = products.find((product) => product.id === "prod_mvp") ?? products[0];
-  const rows = view.rows.length ? view.rows : fallback ? [{ ...fallback, qty: 1, lineTotal: fallback.price }] : [];
-  const subtotal = view.rows.length ? view.total : (fallback?.price ?? 0);
+  const { rows, total: subtotal } = cartView(cart, products);
+  const empty = rows.length === 0;
+  // What an empty cart offers to add, so the simulation always runs on the real cart.
+  const suggestion = products.find((product) => product.id === "prod_mvp") ?? products[0];
 
-  const [step, setStep] = useState(0);
+  const [chosenStep, setStep] = useState(0);
   const [nickname, setNickname] = useState("Steve");
   const [debounced, setDebounced] = useState("Steve");
   const [code, setCode] = useState("");
@@ -65,6 +73,8 @@ export default function Checkout({ products, currency, t }) {
   const timer = useRef(0);
   const methods = METHODS[currency] ?? METHODS.USD;
   const [method, setMethod] = useState(0);
+  // Emptying the cart on the payment page sends the player back to the store.
+  const step = chosenStep === 1 && empty && !paying ? 0 : chosenStep;
 
   useEffect(() => {
     const id = window.setTimeout(() => setDebounced(nickname), 350);
@@ -82,15 +92,19 @@ export default function Checkout({ products, currency, t }) {
   const pay = () => {
     if (paying) return;
     setPaying(true);
+    const order = { player, rows, amount, lines: cart };
     timer.current = window.setTimeout(() => {
       setPaying(false);
-      setPaidFor({ player, rows, amount });
+      setPaidFor(order);
       setStep(2);
+      // A paid order empties the cart, as it does in a real store.
+      demoCart.clear();
     }, 1500);
   };
 
   const restart = () => {
     window.clearTimeout(timer.current);
+    if (paidFor && empty) demoCart.restore(paidFor.lines);
     setPaying(false);
     setPaidFor(null);
     setStep(0);
@@ -100,7 +114,7 @@ export default function Checkout({ products, currency, t }) {
     <section id="checkout" aria-labelledby="checkout-title" className="relative scroll-mt-16 overflow-hidden py-28 sm:py-36">
       <div className="qs-checkout-light" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
-        <div data-reveal="blur">
+        <div data-reveal="fade">
           <Eyebrow>{t.eyebrow}</Eyebrow>
           <h2 id="checkout-title" className="mt-5 text-balance text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[3.6rem]">
             {t.title}
@@ -119,10 +133,6 @@ export default function Checkout({ products, currency, t }) {
               </li>
             ))}
           </ul>
-          <p className="mt-8 inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-[13px] font-semibold text-white/60">
-            <FontAwesomeIcon icon={faPlug} className="text-[11px] text-emerald-300" aria-hidden="true" />
-            {t.plugin}
-          </p>
         </div>
 
         <div data-reveal="up">
@@ -149,8 +159,28 @@ export default function Checkout({ products, currency, t }) {
             </div>
 
             <div className="relative sm:min-h-[27rem]">
-              {step === 0 && (
+              {step === 0 && empty && (
+                <div key="empty" className="qs-sim-step grid place-items-center gap-4 p-8 text-center sm:min-h-[27rem]">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.05] text-white/40 ring-1 ring-white/10">
+                    <FontAwesomeIcon icon={faBagShopping} aria-hidden="true" />
+                  </span>
+                  <p className="text-[15px] font-semibold text-white/70">{t.empty}</p>
+                  {suggestion && (
+                    <button
+                      type="button"
+                      onClick={() => demoCart.add(suggestion)}
+                      className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black transition-transform active:scale-[0.98] ${focusRing}`}
+                    >
+                      <FontAwesomeIcon icon={faCartPlus} className="text-xs" aria-hidden="true" />
+                      {fill(t.addSample, { product: suggestion.name })}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {step === 0 && !empty && (
                 <div key="nick" className="qs-sim-step grid gap-5 p-5 sm:p-6">
+                  <Zone>{t.zones.store}</Zone>
                   <div className="grid gap-2">
                     {rows.map((row) => (
                       <div key={row.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-2 pr-3 ring-1 ring-white/[0.06]">
@@ -193,7 +223,11 @@ export default function Checkout({ products, currency, t }) {
                       placeholder={DEMO_CODE.code}
                       className={`h-11 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 font-mono text-sm uppercase text-white placeholder:text-white/20 focus:border-purple-400/60 focus:bg-white/[0.06] ${focusRing}`}
                     />
-                    {discount > 0 && <span className="text-[11px] font-semibold text-emerald-300">−{DEMO_CODE.percent}% · −{formatMoney(discount, currency)}</span>}
+                    {discount > 0 && (
+                      <span className="text-[11px] font-semibold text-emerald-300">
+                        −{DEMO_CODE.percent}% · −{formatMoney(discount, currency)}
+                      </span>
+                    )}
                     {codeWrong && <span className="text-[11px] font-medium text-white/35">{fill(t.promoHint, { code: DEMO_CODE.code })}</span>}
                   </label>
                   <div className="mt-1 flex items-center justify-between gap-4">
@@ -217,7 +251,8 @@ export default function Checkout({ products, currency, t }) {
               {step === 1 && (
                 <div key="pay" className="qs-sim-step grid h-full sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                   <div className="border-b border-white/[0.07] bg-white/[0.02] p-5 sm:border-b-0 sm:border-r sm:p-6">
-                    <p className="text-xs font-semibold text-white/45">Blockhaven Network</p>
+                    <Zone icon={faStripe}>{t.zones.stripe}</Zone>
+                    <p className="mt-4 text-xs font-semibold text-white/45">Blockhaven Network</p>
                     <p className="mt-1 text-3xl font-semibold tracking-tight text-white tabular-nums">{amount}</p>
                     <ul className="mt-5 grid gap-2.5 text-[13px]">
                       {rows.map((row) => (
@@ -248,13 +283,12 @@ export default function Checkout({ products, currency, t }) {
                     </div>
                     <div className="grid gap-1.5">
                       <span className="text-xs font-semibold text-white/50">{t.method}</span>
-                      <div role="radiogroup" aria-label={t.method} className="grid grid-cols-3 gap-1.5">
+                      <div role="group" aria-label={t.method} className="grid grid-cols-3 gap-1.5">
                         {methods.map((name, index) => (
                           <button
                             key={name}
                             type="button"
-                            role="radio"
-                            aria-checked={method === index}
+                            aria-pressed={method === index}
                             onClick={() => setMethod(index)}
                             className={`flex h-12 cursor-pointer flex-col items-start justify-center rounded-lg px-2.5 text-left text-[12px] font-semibold transition-colors ${
                               method === index ? "bg-white/[0.08] text-white ring-2 ring-purple-400/70" : "bg-white/[0.03] text-white/55 ring-1 ring-white/10 hover:text-white"
@@ -287,7 +321,12 @@ export default function Checkout({ products, currency, t }) {
                       )}
                     </button>
                     <div className="flex items-center justify-between gap-3">
-                      <button type="button" onClick={() => setStep(0)} disabled={paying} className={`inline-flex cursor-pointer items-center gap-1.5 rounded text-xs font-semibold text-white/45 hover:text-white ${focusRing}`}>
+                      <button
+                        type="button"
+                        onClick={() => setStep(0)}
+                        disabled={paying}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded text-xs font-semibold text-white/45 hover:text-white ${focusRing}`}
+                      >
                         <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" aria-hidden="true" />
                         {t.back}
                       </button>
@@ -301,19 +340,27 @@ export default function Checkout({ products, currency, t }) {
 
               {step === 2 && paidFor && (
                 <div key="done" className="qs-sim-step grid gap-4 p-5 sm:p-6" role="status">
-                  <div className="flex items-center gap-3">
-                    <span className="qs-sim-check flex h-11 w-11 items-center justify-center rounded-full bg-emerald-400 text-black">
+                  <div className="flex items-center gap-3 rounded-xl bg-[#635bff]/10 p-3 ring-1 ring-[#635bff]/30">
+                    <span className="qs-sim-check flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-400 text-black">
                       <FontAwesomeIcon icon={faCheck} aria-hidden="true" />
                     </span>
-                    <div>
-                      <p className="text-lg font-semibold text-white">{t.paid}</p>
-                      <p className="text-sm font-medium text-white/45 tabular-nums">{paidFor.amount}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-semibold text-white">{t.paid}</p>
+                      <p className="truncate text-[12px] font-medium text-white/50">{t.zones.account}</p>
                     </div>
+                    <p className="text-[15px] font-semibold text-emerald-300 tabular-nums">{paidFor.amount}</p>
                   </div>
+                  <Zone icon={faServer}>{t.zones.plugin}</Zone>
                   <div className="qs-mc-chat rounded-xl p-3.5 font-mono text-[12px] leading-relaxed sm:text-[13px]">
                     {paidFor.rows.map((row, index) => (
                       <p key={row.id} className="qs-sim-line" style={{ "--i": index }}>
-                        <span className="text-[#ffaa00]">[Server]</span> <span className="text-[#55ff55]">{fill(t.chat, { player: paidFor.player, product: row.name })}</span>
+                        <span className="text-[#ffaa00]">[Server]</span>{" "}
+                        <span className="text-[#55ff55]">
+                          {fill(t.chat, {
+                            player: paidFor.player,
+                            product: row.name,
+                          })}
+                        </span>
                       </p>
                     ))}
                   </div>
@@ -330,8 +377,12 @@ export default function Checkout({ products, currency, t }) {
                     ))}
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-[12px] font-medium text-white/40">{t.offline}</p>
-                    <button type="button" onClick={restart} className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/55 hover:bg-white/[0.05] hover:text-white ${focusRing}`}>
+                    <p className="text-[12px] font-medium text-white/40">{t.once}</p>
+                    <button
+                      type="button"
+                      onClick={restart}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white/55 hover:bg-white/[0.05] hover:text-white ${focusRing}`}
+                    >
                       <FontAwesomeIcon icon={faRotateRight} className="text-[10px]" aria-hidden="true" />
                       {t.again}
                     </button>

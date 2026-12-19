@@ -14,25 +14,31 @@ function tellParent(message) {
   window.parent.postMessage(message, window.location.origin);
 }
 
-export default function ThemePreviewFrame({ draftId, initialLook, sample }) {
+// Draft previews post a whole theme; shop look previews (previewUrl) post only the shop's
+// own settings, and the server layers them on the installed theme.
+export default function ThemePreviewFrame({ draftId, previewUrl = null, initialLook, sample }) {
   const [look, setLook] = useState(initialLook);
   const sequence = useRef(0);
   const controller = useRef(null);
 
+  const url = previewUrl ?? (draftId ? `/api/theme-drafts/${encodeURIComponent(draftId)}/preview` : null);
+
   useEffect(() => {
-    if (!draftId) return undefined;
+    if (!url) return undefined;
     const onMessage = async (event) => {
       if (event.origin !== window.location.origin || event.source !== window.parent || window.parent === window) return;
       const message = event.data;
-      if (!message || message.type !== MESSAGE || !message.theme || typeof message.theme !== "object") return;
+      if (!message || message.type !== MESSAGE) return;
+      if (previewUrl ? !Object.hasOwn(message, "appearance") : !message.theme || typeof message.theme !== "object") return;
+      const palette = typeof message.palette === "string" ? message.palette : null;
       const current = ++sequence.current;
       controller.current?.abort();
       controller.current = new AbortController();
       try {
-        const res = await fetch(`/api/theme-drafts/${encodeURIComponent(draftId)}/preview`, {
+        const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ theme: message.theme, palette: typeof message.palette === "string" ? message.palette : null }),
+          body: JSON.stringify(previewUrl ? { appearance: message.appearance ?? null, palette } : { theme: message.theme, palette }),
           signal: controller.current.signal,
         });
         const data = await res.json().catch(() => ({}));
@@ -53,7 +59,7 @@ export default function ThemePreviewFrame({ draftId, initialLook, sample }) {
       window.removeEventListener("message", onMessage);
       controller.current?.abort();
     };
-  }, [draftId]);
+  }, [url, previewUrl]);
 
   return renderStorefront({
     look,

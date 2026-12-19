@@ -163,14 +163,22 @@ test('logo and theme values must be strings, and logos must be https URLs', asyn
 async function uploadRoute(manageable, { limiterDown = false, user = 'user_aaaaaaaaaaaaaaaa' } = {}) {
   const puts = [];
   const counts = new Map();
+  // Uploads are signed by aws4fetch and sent with the runtime fetch, so the body keeps its length.
   class AwsClient {
+    async sign(url, init) {
+      return { url, method: init?.method, headers: new Headers(init?.headers) };
+    }
     async fetch(url, init) {
-      puts.push({ url, method: init?.method });
       return new Response(null, { status: 200 });
     }
   }
+  const fetch = async (url, init) => {
+    puts.push({ url, method: init?.method, length: init?.body?.byteLength });
+    return new Response(null, { status: 200 });
+  };
   const route = await load('app/api/upload/route.js', {
     env,
+    globals: { fetch },
     mocks: {
       aws4fetch: { AwsClient },
       '@/lib/ratelimit': {
@@ -202,6 +210,8 @@ test("uploads go under the shop's own prefix, and only for a shop the user manag
   const app = await uploadRoute(['shop_mine']);
   const res = await app.send({ kind: 'logos', shop_id: 'shop_mine' });
   assert.equal(res.status, 200);
+  // R2 refuses uploads without a length (411), so the body goes out as fixed-length bytes.
+  assert.equal(app.puts[0].length, 4);
   const { url } = await res.json();
   assert.match(url, /^https:\/\/cdn\.quickshop\.test\/shops\/shop_mine\/logos\/user_aaaaaaaaaaaaaaaa_[0-9a-f]{16}\.png$/);
   assert.equal((await app.send({ kind: 'logos', shop_id: 'shop_victim' })).status, 404);

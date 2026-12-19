@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { signIn, signOut, useSession } from 'next-auth/react';
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import '@fortawesome/fontawesome-svg-core/styles.css';
 config.autoAddCss = false;
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faAnglesLeft, faAnglesRight, faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faPalette, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { focusRing, labelClass } from "@/components/dash/ui";
 
@@ -26,12 +26,37 @@ const SHOP_LINKS = [
   { key: "orders", suffix: "/orders", icon: faBagShopping, label: "Orders" },
   { key: "products", suffix: "/products", icon: faBox, label: "Products" },
   { key: "categories", suffix: "/categories", icon: faLayerGroup, label: "Server modes" },
+  { key: "look", suffix: "/look", icon: faPalette, label: "Look" },
   { key: "setup", suffix: "/setup", icon: faGear, label: "Settings" },
   { key: "vouchers", suffix: "/vouchers", icon: faTicket, label: "Vouchers" },
   { key: "codes", suffix: "/codes", icon: faTag, label: "Promo codes" },
   { key: "motd", suffix: "/motd", icon: faBullhorn, label: "MOTD" },
   { key: "team", suffix: "/team", icon: faUsers, label: "Team" },
 ];
+
+// The sidebar can be collapsed to an icon rail on desktop. The choice is kept per browser and
+// mirrored on <html data-dash-side>, which the page paddings read (see globals.css).
+const SIDE_KEY = "qs-dash-side";
+const SIDE_EVENT = "qs-dash-side";
+
+function subscribeSide(callback) {
+  window.addEventListener(SIDE_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(SIDE_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+const sideCollapsed = () => document.documentElement.dataset.dashSide === "collapsed";
+
+function setSideCollapsed(collapsed) {
+  document.documentElement.dataset.dashSide = collapsed ? "collapsed" : "open";
+  try {
+    localStorage.setItem(SIDE_KEY, collapsed ? "collapsed" : "open");
+  } catch {}
+  window.dispatchEvent(new Event(SIDE_EVENT));
+}
 
 export default function HeaderWrapper() {
   const router = useRouter();
@@ -40,6 +65,35 @@ export default function HeaderWrapper() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileMenuToggle, setProfileMenuToggle] = useState(false);
+  const collapsed = useSyncExternalStore(subscribeSide, sideCollapsed, () => false);
+  const [peek, setPeek] = useState(false);
+  const peekTimer = useRef(0);
+
+  // Pages reached by client navigation never ran the layout's inline script: apply the saved choice here.
+  useEffect(() => {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(SIDE_KEY);
+    } catch {}
+    if (saved === "collapsed" && !sideCollapsed()) setSideCollapsed(true);
+    return () => clearTimeout(peekTimer.current);
+  }, []);
+
+  const openPeek = () => {
+    if (!sideCollapsed()) return;
+    clearTimeout(peekTimer.current);
+    peekTimer.current = setTimeout(() => setPeek(true), 90);
+  };
+  const closePeek = () => {
+    clearTimeout(peekTimer.current);
+    peekTimer.current = setTimeout(() => setPeek(false), 200);
+  };
+  const toggleSide = () => {
+    clearTimeout(peekTimer.current);
+    setPeek(false);
+    setSideCollapsed(!collapsed);
+  };
+  const peeking = collapsed && peek;
   const parts = (pathname || "").split("/");
   const shopId = pathname?.startsWith("/app/shop/") ? parts[3] : null;
   const section = parts.length === 4 ? "homepage" : parts[4];
@@ -76,8 +130,8 @@ export default function HeaderWrapper() {
   const NavItem = ({ href, icon, label, active }) => (
     <Link onClick={closeAll} href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
       {active && <span className="absolute left-0 top-1/2 h-3.5 w-[3px] -translate-y-1/2 rounded-r-[1px] bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.6)]" aria-hidden="true" />}
-      <FontAwesomeIcon icon={icon} fixedWidth className={`text-[13px] ${active ? "text-purple-400" : "text-white/35"}`} />
-      {label}
+      <FontAwesomeIcon icon={icon} fixedWidth className={`shrink-0 text-[13px] ${active ? "text-purple-400" : "text-white/35"}`} />
+      <span className="qs-side-label truncate">{label}</span>
     </Link>
   );
 
@@ -105,14 +159,31 @@ export default function HeaderWrapper() {
       />
 
       <aside
-        className={`fixed top-0 left-0 z-[999] flex h-full w-64 flex-col border-r border-white/[0.06] bg-[#09090b] px-4 pb-4 pt-5 duration-300 ease-out md:translate-x-0 ${
+        aria-label="Dashboard"
+        data-peek={peeking ? "true" : undefined}
+        onMouseEnter={openPeek}
+        onMouseLeave={closePeek}
+        onFocus={openPeek}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) closePeek();
+        }}
+        className={`qs-dash-side fixed top-0 left-0 z-[999] flex h-full w-64 flex-col overflow-x-hidden border-r border-white/[0.06] bg-[#09090b] px-4 pb-4 pt-5 duration-300 ease-out md:translate-x-0 ${
           menuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="relative mb-7 flex items-center justify-between px-2">
-          <Link onClick={closeAll} href="/" className={`rounded-lg ${focusRing}`}>
-            <Image src="/logo.png" width={48} height={48} alt="quickshop home" />
+        <div className="relative mb-7 flex items-center justify-between gap-2">
+          <Link onClick={closeAll} href="/" className={`shrink-0 rounded-lg ${focusRing}`}>
+            <Image src="/logo.png" width={40} height={40} alt="quickshop home" />
           </Link>
+          <button
+            type="button"
+            onClick={toggleSide}
+            aria-label={collapsed ? "Keep the sidebar open" : "Collapse the sidebar"}
+            title={collapsed ? "Keep the sidebar open" : "Collapse the sidebar"}
+            className={`qs-side-wide hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-xs text-white/40 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white md:flex ${focusRing}`}
+          >
+            <FontAwesomeIcon icon={collapsed ? faAnglesRight : faAnglesLeft} />
+          </button>
           <button
             onClick={closeAll}
             aria-label="Close menu"
@@ -122,10 +193,10 @@ export default function HeaderWrapper() {
           </button>
         </div>
 
-        <div className="flex flex-1 flex-col gap-6 overflow-y-auto">
+        <div className="flex flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden">
           {shopId && (
             <nav aria-label="Shop" className="flex w-full flex-col gap-0.5">
-              <p className={`px-3 pb-2 ${labelClass}`}>Shop</p>
+              <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>Shop</p>
               {SHOP_LINKS.map((link) => (
                 <NavItem key={link.key} href={`/app/shop/${shopId}${link.suffix}`} icon={link.icon} label={link.label} active={activeShopMenu === link.key} />
               ))}
@@ -133,7 +204,7 @@ export default function HeaderWrapper() {
           )}
 
           <nav aria-label="Main" className="flex w-full flex-col gap-0.5">
-            <p className={`px-3 pb-2 ${labelClass}`}>Menu</p>
+            <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>Menu</p>
             {MAIN_LINKS.map((link) => (
               <NavItem key={link.key} href={link.href} icon={link.icon} label={link.label} active={activeMenu === link.key} />
             ))}
@@ -149,21 +220,21 @@ export default function HeaderWrapper() {
             {session ? (
               <>
                 {session.user?.image ? (
-                  <Image className="rounded-full" src={session.user.image} width={24} height={24} alt="" />
+                  <Image className="shrink-0 rounded-full" src={session.user.image} width={24} height={24} alt="" />
                 ) : (
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white/70" aria-hidden="true">
                     {(session.user?.name || "?").trim().charAt(0).toUpperCase()}
                   </span>
                 )}
-                <span className="min-w-0 flex-1 truncate text-left">{session.user?.name}</span>
+                <span className="qs-side-label min-w-0 flex-1 truncate text-left">{session.user?.name}</span>
                 <FontAwesomeIcon
                   icon={faChevronDown}
-                  className={`text-xs text-white/40 transition-transform duration-300 motion-reduce:transition-none ${profileMenuToggle ? "rotate-180" : "rotate-0"}`}
+                  className={`qs-side-label shrink-0 text-xs text-white/40 transition-transform duration-300 motion-reduce:transition-none ${profileMenuToggle ? "rotate-180" : "rotate-0"}`}
                 />
               </>
             ) : (
               <>
-                <FontAwesomeIcon icon={faDiscord} /> Login
+                <FontAwesomeIcon icon={faDiscord} className="shrink-0" /> <span className="qs-side-label">Login</span>
               </>
             )}
           </button>

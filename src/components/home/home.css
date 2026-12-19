@@ -194,8 +194,7 @@
 @keyframes qsGiantIn {
   from {
     opacity: 0;
-    letter-spacing: 0.02em;
-    filter: blur(8px);
+    transform: translate3d(0, 10px, 0);
   }
 }
 .qs-giant {
@@ -248,8 +247,7 @@
 @keyframes qsFanMain {
   from {
     opacity: 0;
-    transform: translate3d(0, 40px, 0) scale(0.95);
-    filter: blur(6px);
+    transform: scale(0.97);
   }
 }
 @keyframes qsFanLeft {
@@ -293,7 +291,7 @@
 }
 
 
-/* ---------- Story: one store, six moments ---------- */
+/* ---------- Story: from an empty shop to the first sale ---------- */
 
 .qs-story-light {
   position: absolute;
@@ -310,34 +308,37 @@
     0 60px 140px -50px rgb(0 0 0 / 1),
     0 0 140px -50px rgb(168 85 247 / 0.45);
 }
+/* Stages cross-fade with a short settle, so a fast scroll never lands on a half-drawn picture. */
 .qs-story-layer {
   opacity: 0;
   visibility: hidden;
+  transform: scale(1.015);
   transition:
-    opacity 0.6s var(--qs-ease-out),
-    visibility 0s linear 0.6s;
+    opacity 0.45s var(--qs-ease-out),
+    transform 0.6s var(--qs-ease-out),
+    visibility 0s linear 0.45s;
 }
 .qs-story[data-stage="0"] [data-layer="0"],
 .qs-story[data-stage="1"] [data-layer="1"],
 .qs-story[data-stage="2"] [data-layer="2"],
 .qs-story[data-stage="3"] [data-layer="3"],
 .qs-story[data-stage="4"] [data-layer="4"],
-.qs-story[data-stage="5"] [data-layer="5"],
-.qs-story-static[data-stage="0"] [data-layer="0"],
-.qs-story-static[data-stage="1"] [data-layer="1"],
-.qs-story-static[data-stage="2"] [data-layer="2"],
-.qs-story-static[data-stage="3"] [data-layer="3"],
-.qs-story-static[data-stage="4"] [data-layer="4"],
-.qs-story-static[data-stage="5"] [data-layer="5"] {
+.qs-story[data-stage="5"] [data-layer="5"] {
   opacity: 1;
   visibility: visible;
+  transform: none;
   transition:
-    opacity 0.6s var(--qs-ease-out),
+    opacity 0.45s var(--qs-ease-out),
+    transform 0.6s var(--qs-ease-out),
     visibility 0s;
+}
+.qs-story-progress {
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
 }
 .qs-story-card {
   border-radius: 14px;
-  background: rgb(12 12 16 / 0.88);
+  background: rgb(12 12 16 / 0.9);
   border: 1px solid rgb(255 255 255 / 0.1);
   box-shadow:
     0 30px 70px -25px rgb(0 0 0 / 0.95),
@@ -345,7 +346,7 @@
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
-.qs-story-wizard {
+.qs-story-slide-up {
   opacity: clamp(0, var(--l) * 6, 1);
   transform: translate3d(0, calc((1 - clamp(0, var(--l) * 6, 1)) * 28px), 0);
 }
@@ -358,22 +359,14 @@
 .qs-story-picker [data-pick] {
   color: rgb(255 255 255 / 0.55);
   transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 [data-sub="0"] .qs-story-picker [data-pick="0"],
 [data-sub="1"] .qs-story-picker [data-pick="1"],
 [data-sub="2"] .qs-story-picker [data-pick="2"] {
   background: #fff;
   color: #000;
-}
-[data-swatch] {
-  transition: box-shadow 0.3s ease;
-}
-[data-sub="0"] [data-swatch="0"],
-[data-sub="1"] [data-swatch="1"],
-[data-sub="2"] [data-swatch="2"] {
-  box-shadow: 0 0 0 2px #fff;
 }
 .qs-story-tick {
   opacity: clamp(0, (var(--l) - var(--at)) * 8, 1);
@@ -385,19 +378,15 @@
 }
 .qs-story-art {
   opacity: clamp(0, (var(--l) - 0.04) * 6, 1);
-  transform: scale(calc(0.7 + clamp(0, (var(--l) - 0.04) * 6, 1) * 0.3));
+  transform: scale(calc(1 + clamp(0, (var(--l) - 0.04) * 6, 1) * 0.5));
 }
 .qs-story-zoom {
-  transform: scale(calc(1 + var(--l) * 0.12));
-  transform-origin: 88% 22%;
+  transform: scale(calc(1 + var(--l) * 0.08));
+  transform-origin: 30% 40%;
 }
 .qs-story-rise {
   opacity: clamp(0, (var(--l) - var(--at)) * 6, 1);
-  transform: translate3d(0, calc((1 - clamp(0, (var(--l) - var(--at)) * 6, 1)) * 26px), 0);
-}
-.qs-story-bar {
-  transform: scaleY(var(--l));
-  transform-origin: 50% 0;
+  transform: translate3d(0, calc((1 - clamp(0, (var(--l) - var(--at)) * 6, 1)) * 18px), 0);
 }
 @keyframes qsCaret {
   50% {
@@ -413,13 +402,9 @@
   background: currentColor;
   animation: qsCaret 1s steps(1) infinite;
 }
-.qs-story-static .qs-story-caret {
-  display: none;
-}
 .qs-story-static .qs-story-frame {
   --l: 1;
 }
-
 
 /* ---------- Products ---------- */
 
@@ -447,15 +432,8 @@
     transform: translate3d(0, 24px, 0) scale(0.86) rotate(-6deg);
   }
 }
-@keyframes qsArtFloat {
-  50% {
-    transform: translate3d(0, -8px, 0) rotate(1.5deg);
-  }
-}
 .qs-spotlight-art {
-  animation:
-    qsArtIn 0.7s var(--qs-ease-out) both,
-    qsArtFloat 6s ease-in-out 0.7s infinite;
+  animation: qsArtIn 0.7s var(--qs-ease-out) both;
 }
 @keyframes qsCopyIn {
   from {
@@ -536,37 +514,90 @@
 }
 
 
-/* ---------- How it works ---------- */
+/* ---------- Plugin ---------- */
 
-.qs-launch-card {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.012));
+.qs-plug-node {
+  background: rgb(255 255 255 / 0.035);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.qs-plug-shop {
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    inset 0 1px 0 rgb(255 255 255 / 0.05);
+    inset 0 0 0 1px rgb(168 85 247 / 0.4),
+    0 0 60px -18px rgb(168 85 247 / 0.55);
 }
-.qs-launch-line {
-  background: linear-gradient(90deg, transparent, rgb(168 85 247 / 0.6), rgb(52 211 153 / 0.5), transparent);
-  transform-origin: 0 50%;
+.qs-plug-net {
+  background: rgb(255 255 255 / 0.015);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
-@media (scripting: enabled) {
-  .qs-launch:not(:has([data-shown])) .qs-launch-line {
-    transform: scaleX(0);
+.qs-plug-wire {
+  stroke: rgb(255 255 255 / 0.12);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.qs-plug-wire-on {
+  stroke: rgb(168 85 247 / 0.45);
+}
+.qs-plug-packet {
+  stroke: #d8b4fe;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 12 200;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+}
+.qs-plug-active {
+  box-shadow:
+    inset 0 0 0 1px rgb(168 85 247 / 0.55),
+    0 0 50px -16px rgb(168 85 247 / 0.6);
+}
+@keyframes qsPacket {
+  0% {
+    stroke-dashoffset: 12;
+    opacity: 1;
+  }
+  85% {
+    stroke-dashoffset: -70;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -80;
+    opacity: 0;
   }
 }
-.qs-launch-line {
-  transition: transform 1.6s var(--qs-ease-out) 0.25s;
+@keyframes qsPlugOn {
+  from {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  }
+}
+@keyframes qsPlugRun {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+}
+.qs-plug[data-shown] .qs-plug-packet {
+  animation: qsPacket 1.1s var(--qs-ease-in-out) 0.3s both;
+}
+.qs-plug[data-shown] .qs-plug-active {
+  animation: qsPlugOn 0.5s var(--qs-ease-out) 1.3s backwards;
+}
+.qs-plug[data-shown] .qs-plug-run {
+  animation: qsPlugRun 0.5s var(--qs-ease-out) 1.45s backwards;
 }
 
 /* ---------- Pricing ---------- */
 
-.qs-price-table {
+.qs-price-card {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01));
   box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08),
+    inset 0 0 0 1px rgb(255 255 255 / 0.08),
     0 40px 100px -50px rgb(0 0 0 / 0.9);
+  transition: box-shadow 0.3s var(--qs-ease-out);
 }
 .qs-price-best {
-  background: rgb(168 85 247 / 0.06);
+  box-shadow:
+    inset 0 0 0 1px rgb(168 85 247 / 0.45),
+    0 40px 100px -50px rgb(168 85 247 / 0.5);
 }
 .qs-range {
   -webkit-appearance: none;
@@ -635,7 +666,8 @@
   stroke-linecap: round;
   stroke-dasharray: 26 234;
   vector-effect: non-scaling-stroke;
-  animation: qsPulse 2.2s linear infinite;
+  animation: qsPulse 2.2s linear 3;
+  animation-fill-mode: both;
 }
 .qs-qp-layer {
   background: linear-gradient(180deg, rgb(99 91 255 / 0.16), rgb(99 91 255 / 0.06));
@@ -701,7 +733,10 @@
   .qs-sim-check,
   .qs-sim-line,
   .qs-qp-pulse,
-  .qs-wall-col {
+  .qs-wall-col,
+  .qs-plug-packet,
+  .qs-plug-active,
+  .qs-plug-run {
     animation: none !important;
   }
 }

@@ -912,7 +912,7 @@ test('the submission detail shows a diff against the published version and the p
   assert.match(page, /canonicalTheme\(row\.snapshot\)/);
   assert.match(page, /robots: \{ index: false/);
   const frame = await readFile(new URL('../src/components/storefront/ThemePreviewFrame.js', import.meta.url), 'utf8');
-  assert.match(frame, /if \(!draftId\) return undefined;/);
+  assert.match(frame, /if \(!url\) return undefined;/);
 });
 
 test('the T4 refresh route accepts admins from admin_roles and audits the admin refresh', async () => {

@@ -112,6 +112,10 @@ export async function POST(request, { params }) {
   }
 
   const proThemes = await prisma.theme.findMany({ where: { proOnly: true }, select: { id: true, name: true, data: true } });
+  // Drafts started from a premium theme (before that was blocked) can't be published.
+  if (draft.baseThemeId && proThemes.some((row) => row.id === draft.baseThemeId)) {
+    return fail("This draft started from a premium theme, so it can't be submitted. Start a new draft from a free theme or a blank one.", 403);
+  }
   const warnings = premiumCopyWarnings(snapshot, proThemes, { baseThemeId: draft.baseThemeId });
   const validation = validationSummary(snapshot, warnings, new Date(), nearestPremium(snapshot, proThemes, { baseThemeId: draft.baseThemeId }));
 
