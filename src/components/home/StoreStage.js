@@ -28,7 +28,7 @@ export function PaletteDot({ palette, active, onClick, label, size = "h-6 w-6" }
       aria-pressed={active}
       aria-label={label}
       title={palette.name}
-      className={`relative shrink-0 cursor-pointer rounded-full p-[3px] transition-transform duration-300 hover:scale-110 ${active ? "ring-2 ring-white/80" : "ring-1 ring-white/15"} ${focusRing}`}
+      className={`relative shrink-0 cursor-pointer rounded-full p-[3px] transition-transform duration-300 before:absolute before:-inset-1.5 before:rounded-full before:content-[''] hover:scale-110 ${active ? "ring-2 ring-white/80" : "ring-1 ring-white/15"} ${focusRing}`}
     >
       <span
         className={`block ${size} rounded-full`}
@@ -45,13 +45,13 @@ function ThemeChip({ theme, active, onClick, proLabel }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`qs-chip relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-1.5 pr-3.5 text-[13px] font-semibold transition-colors duration-300 ${
+      className={`qs-chip relative inline-flex h-9 [@media(pointer:coarse)]:h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-1.5 pr-3.5 text-[13px] font-semibold transition-colors duration-300 ${
         active ? "bg-white text-black" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
       } ${focusRing}`}
     >
       <span className="h-6 w-6 rounded-full ring-1 ring-black/10" style={{ background: `linear-gradient(135deg, ${s.accent ?? "#a855f7"}, ${s.bg ?? "#111"})` }} aria-hidden="true" />
       {theme.name}
-      {theme.proOnly && <span className={`rounded px-1 font-mono text-[9px] font-bold uppercase tracking-wider ${active ? "bg-black/10 text-black/60" : "bg-purple-400/15 text-purple-200"}`}>{proLabel}</span>}
+      {theme.proOnly && <span className={`rounded px-1 font-mono text-[10px] font-bold uppercase tracking-wider ${active ? "bg-black/10 text-black/60" : "bg-purple-400/15 text-purple-200"}`}>{proLabel}</span>}
     </button>
   );
 }

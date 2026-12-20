@@ -182,7 +182,7 @@ export default function Showcase({ themes, themeCount, locale, t, stage }) {
               </span>
               <span className={`mt-2 flex items-center gap-1.5 text-[13px] font-semibold ${active ? "text-white" : "text-white/45"}`}>
                 {item.name}
-                {item.proOnly && <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-purple-300/80">{t.pro}</span>}
+                {item.proOnly && <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-purple-300/80">{t.pro}</span>}
               </span>
               {active && auto && <span key={`${item.id}-${index}`} className="qs-rail-progress absolute inset-x-0 top-0 h-0.5 overflow-hidden rounded-full" style={{ "--qs-duration": `${ADVANCE_MS}ms` }} />}
             </button>

@@ -19,14 +19,14 @@ async function render(node) {
 const texts = (nodes) => nodes.filter((node) => typeof node === 'string').join(' ');
 const hrefs = (nodes) => nodes.filter((node) => node?.type === 'a').map((node) => node.props.href);
 
-async function pages(mocks = {}) {
+async function pages(mocks = {}, { footers = [] } = {}) {
   const LegalDocument = await load('components/legal/LegalDocument.js', {
     jsx: true,
     mocks: {
       'react/jsx-runtime': jsxRuntime(),
       'next/link': { default: (props) => ({ type: 'a', props }) },
       '@/components/legal/CookieSettingsButton': { default: () => ({ type: 'button', props: { children: 'cookie-settings' } }) },
-      '@/components/Footer': { default: () => null },
+      '@/components/Footer': { default: (props) => { footers.push(props); return null; } },
     },
   });
   const legalPages = await load('components/legal/legal-pages.js', {
@@ -71,6 +71,16 @@ test('every legal page renders v2 with no environment variable set, in Polish by
     assert.equal(metadata.robots, undefined);
   }
   assert.ok(texts(await render(p.cookies.default({ searchParams: query() }))).includes('cookie-settings'));
+});
+
+test('the footer under a legal document speaks the language of the document', async () => {
+  const footers = [];
+  const p = await pages({}, { footers });
+  await render(p.terms.default({ searchParams: query() }));
+  await render(p.terms.default({ searchParams: query({ lang: 'en' }) }));
+  assert.deepEqual(footers.map((props) => props.lang), ['pl', 'en']);
+  assert.equal(footers[0].copy.product, 'Produkt');
+  assert.equal(footers[1].copy.product, 'Product');
 });
 
 test('a legal document marked DRAFT or carrying the owner marker fails the release check, so the pages and the build fail', async () => {

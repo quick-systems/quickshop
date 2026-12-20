@@ -103,7 +103,7 @@ export default function FooterWrapper({ copy = DEFAULT_COPY, lang = "en" } = {})
                     <Link
                       href={link.href}
                       {...(link.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                      className={`group inline-flex items-center gap-1.5 rounded text-sm font-medium text-white/55 transition-colors duration-200 hover:text-white ${focusRing}`}
+                      className={`group inline-flex items-center gap-1.5 rounded text-sm font-medium text-white/55 transition-colors duration-200 hover:text-white [@media(pointer:coarse)]:-my-1.5 [@media(pointer:coarse)]:py-1.5 ${focusRing}`}
                     >
                       <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-px transition-[background-size] duration-300 group-hover:bg-[length:100%_1px]">
                         {link.label}

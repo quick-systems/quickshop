@@ -232,6 +232,15 @@ test('every self-hosted font family has a local @font-face with swap, a woff2 fi
   assert.equal(lookLib.headingFontFile(valid({ schemaVersion: 2, meta: { name: 'x' } })), null);
 });
 
+test('the store loads a theme font through its @font-face only, without a preload that slows the first paint', async () => {
+  const view = await readFile(new URL('../src/components/storefront/StorefrontView.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(view, /rel="preload"/);
+  const lookLib = await load('lib/storefront-look.js');
+  assert.equal('font' in lookLib.storefrontLook(valid({ schemaVersion: 2, meta: { name: 'x' }, tokens: { typography: { headingFamily: 'editorial' } } })), false);
+  const globals = await readFile(new URL('../src/app/globals.css', import.meta.url), 'utf8');
+  for (const file of ['fraunces-latin.woff2', 'fraunces-latin-ext.woff2']) assert.match(globals, new RegExp(`font-family: "QS Fraunces";[^}]*font-display: swap;[^}]*/fonts/${file.replace('.', '\\.')}`), file);
+});
+
 const SHA = 'c'.repeat(40);
 const RAW = `https://raw.githubusercontent.com/quick-systems/quickshop-themes/${SHA}`;
 

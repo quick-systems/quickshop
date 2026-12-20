@@ -118,7 +118,7 @@ export default function Pricing({ t, lang }) {
               value={ratio}
               onChange={(event) => setRatio(Number(event.target.value))}
               aria-valuetext={money(sales)}
-              className="qs-range mt-4 w-full cursor-pointer"
+              className="qs-range mt-2.5 w-full cursor-pointer"
             />
           </div>
         </div>

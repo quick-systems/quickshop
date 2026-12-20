@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 
 import { SearchField, focusRing, labelClass, secondaryButton } from "@/components/dash/ui";
+import { DOCS_LANGS, DOCS_LINK, DOCS_UI, plainDocsText } from "@/lib/docs-lang";
+import { HOME_LANG_COOKIE, HOME_LANG_LABELS, HOME_LANG_MAX_AGE } from "@/lib/home-lang";
 
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
@@ -22,7 +25,25 @@ const readHash = () => {
 const serverHash = () => "";
 
 function blockText(block) {
-  return [block.text, ...(block.items ?? []), ...(block.columns ?? []), ...(block.rows ?? []).flat()].filter(Boolean).join(" ");
+  return plainDocsText([block.text, ...(block.items ?? []), ...(block.columns ?? []), ...(block.rows ?? []).flat()].filter(Boolean).join(" "));
+}
+
+// Text with [label](#slug) links to other articles; everything else stays plain text.
+function Rich({ text: raw, accent }) {
+  const text = String(raw ?? "");
+  const parts = [];
+  let last = 0;
+  for (const match of text.matchAll(DOCS_LINK)) {
+    if (match.index > last) parts.push(text.slice(last, match.index));
+    parts.push(
+      <a key={match.index} href={`#${match[2]}`} className={`rounded font-semibold underline decoration-1 underline-offset-2 transition-colors duration-200 hover:text-white ${focusRing}`} style={{ color: accent }}>
+        {match[1]}
+      </a>,
+    );
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts.map((part, i) => <Fragment key={i}>{part}</Fragment>);
 }
 
 function Block({ block, accent }) {
@@ -35,7 +56,9 @@ function Block({ block, accent }) {
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-3 text-sm font-medium leading-relaxed text-white/60">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: accent }} aria-hidden="true" />
-              <span className="min-w-0">{item}</span>
+              <span className="min-w-0">
+                <Rich text={item} accent={accent} />
+              </span>
             </li>
           ))}
         </ul>
@@ -58,7 +81,7 @@ function Block({ block, accent }) {
                 <tr key={i} className="border-b border-white/5 align-top last:border-0">
                   {row.map((cell, j) => (
                     <td key={j} className={`px-4 py-2.5 leading-relaxed ${j === 0 ? "min-w-[8rem] font-semibold text-white/85" : "min-w-[10rem] font-medium text-white/60"} [overflow-wrap:anywhere]`}>
-                      {cell}
+                      <Rich text={cell} accent={accent} />
                     </td>
                   ))}
                 </tr>
@@ -78,7 +101,9 @@ function Block({ block, accent }) {
               >
                 {i + 1}
               </span>
-              {item}
+              <span className="min-w-0">
+                <Rich text={item} accent={accent} />
+              </span>
             </li>
           ))}
         </ol>
@@ -95,15 +120,64 @@ function Block({ block, accent }) {
           className="mt-5 rounded-xl border px-4 py-3 text-sm font-medium text-white/60"
           style={{ borderColor: `${accent}55`, background: `${accent}0f` }}
         >
-          {block.text}
+          <Rich text={block.text} accent={accent} />
         </div>
       );
     default:
-      return <p className="mt-5 text-sm font-medium leading-relaxed text-white/60">{block.text}</p>;
+      return (
+        <p className="mt-5 text-sm font-medium leading-relaxed text-white/60">
+          <Rich text={block.text} accent={accent} />
+        </p>
+      );
   }
 }
 
-export default function DocsShell({ docs, accent = "#a855f7", name = "docs", homeHref = "/", logo }) {
+function saveLang(lang) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${HOME_LANG_COOKIE}=${lang}; Path=/; Max-Age=${HOME_LANG_MAX_AGE}; SameSite=Lax${secure}`;
+}
+
+/** EN / PL for the docs, like the homepage toggle: saves the choice, sets ?lang= and keeps the open article. */
+function DocsLanguageToggle({ value, label }) {
+  const router = useRouter();
+  const [picked, setPicked] = useState(null);
+  const [pending, startTransition] = useTransition();
+  const current = picked ?? value;
+
+  const choose = (lang) => {
+    if (lang === current) return;
+    saveLang(lang);
+    setPicked(lang);
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", lang);
+    startTransition(() => router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false }));
+  };
+
+  return (
+    <div role="radiogroup" aria-label={label} aria-busy={pending || undefined} className="relative inline-flex items-center rounded-lg bg-white/[0.04] p-0.5 ring-1 ring-white/[0.08]">
+      {DOCS_LANGS.map((lang) => (
+        <button
+          key={lang}
+          type="button"
+          role="radio"
+          lang={lang}
+          aria-checked={current === lang}
+          aria-label={HOME_LANG_LABELS[lang]}
+          title={HOME_LANG_LABELS[lang]}
+          onClick={() => choose(lang)}
+          className={`relative h-8 min-w-9 cursor-pointer rounded-md px-2 font-mono before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] text-[11px] font-bold uppercase tracking-wider transition-colors duration-200 ${
+            current === lang ? "bg-white/[0.12] text-white" : "text-white/45 hover:text-white"
+          } ${focusRing}`}
+        >
+          {lang}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function DocsShell({ docs, lang = "en", accent = "#a855f7", name = "docs", homeHref = "/", logo }) {
+  const ui = DOCS_UI[lang] ?? DOCS_UI.en;
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
@@ -113,7 +187,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
     const match = (article) =>
       !term ||
       article.title.toLowerCase().includes(term) ||
-      article.summary.toLowerCase().includes(term) ||
+      plainDocsText(article.summary).toLowerCase().includes(term) ||
       article.blocks.some((b) => blockText(b).toLowerCase().includes(term));
 
     const grouped = new Map();
@@ -131,6 +205,19 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
     if (hash) window.scrollTo({ top: 0 });
   }, [hash]);
 
+  // Back or forward across a language switch lands on an address that names the other language while this
+  // page still shows this one, so load the language the address asks for.
+  const router = useRouter();
+  useEffect(() => {
+    const onPop = () => {
+      const wanted = new URL(window.location.href).searchParams.get("lang");
+      if (!wanted || wanted === lang || !DOCS_LANGS.includes(wanted)) return;
+      router.replace(`${window.location.pathname}${window.location.search}${window.location.hash}`, { scroll: false });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [lang, router]);
+
   const go = (slug) => {
     setNavOpen(false);
     if (slug === hash) return;
@@ -140,12 +227,10 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
   const NavContent = (
     <>
-      <SearchField label="Search docs" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search docs" />
+      <SearchField label={ui.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={ui.search} />
 
-      <nav className="mt-6 flex flex-col gap-6">
-        {sections.length === 0 && (
-          <p className="text-sm font-medium text-white/30">No pages match &quot;{query}&quot;.</p>
-        )}
+      <nav aria-label={ui.nav} className="mt-6 flex flex-col gap-6">
+        {sections.length === 0 && <p className="text-sm font-medium text-white/30">{ui.noMatch.replace("{query}", query)}</p>}
         {sections.map(([section, articles]) => (
           <div key={section}>
             <p className={`px-3 ${labelClass}`}>{section.toUpperCase()}</p>
@@ -175,24 +260,28 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
   );
 
   return (
-    <div className="min-h-screen">
+    <div lang={lang} className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/70 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Link href={homeHref} className={`flex items-center gap-3 rounded-lg ${focusRing}`}>
+          <Link href={homeHref} className={`flex items-center gap-3 rounded-lg [@media(pointer:coarse)]:-my-1.5 [@media(pointer:coarse)]:py-1.5 ${focusRing}`}>
             {logo}
             <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
               {name}<span style={{ color: accent }}>/docs</span>
             </span>
           </Link>
 
-          <button type="button" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} className={`${secondaryButton} px-3 lg:hidden`}>
-            {navOpen ? "Close" : "Menu"}
-          </button>
+          <div className="flex items-center gap-2">
+            <DocsLanguageToggle value={lang} label={ui.language} />
 
-          <div className="hidden lg:block">
-            <Link href={homeHref} className={secondaryButton}>
-              Back to site
-            </Link>
+            <button type="button" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} className={`${secondaryButton} px-3 lg:hidden`}>
+              {navOpen ? ui.close : ui.menu}
+            </button>
+
+            <div className="hidden lg:block">
+              <Link href={homeHref} className={secondaryButton}>
+                {ui.back}
+              </Link>
+            </div>
           </div>
         </div>
       </header>
@@ -213,7 +302,9 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 {active.section.toUpperCase()}
               </p>
               <h1 className="mt-3 break-words text-3xl font-black text-white sm:text-4xl">{active.title}</h1>
-              <p className="mt-3 text-base font-medium text-white/50">{active.summary}</p>
+              <p className="mt-3 text-base font-medium text-white/50">
+                <Rich text={active.summary} accent={accent} />
+              </p>
 
               <div className="mt-8">
                 {active.blocks.map((block, i) => (
@@ -221,13 +312,13 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
                 ))}
               </div>
 
-              <DocsPager docs={docs} active={active} onGo={go} />
+              <DocsPager docs={docs} active={active} onGo={go} ui={ui} />
             </article>
           )}
 
           <footer className="mt-16 border-t border-white/10 pt-8">
             <p className="text-sm font-medium text-white/40">
-              Copyright &copy; 2024-{new Date().getFullYear()}{" "}
+              {ui.copyright} 2024-{new Date().getFullYear()}{" "}
               <a href="https://kotelek.dev" target="_blank" rel="noreferrer" className={`rounded font-bold transition-colors duration-200 hover:text-white! ${focusRing}`} style={{ color: accent }}>
                 xKotelek
               </a>
@@ -241,7 +332,7 @@ export default function DocsShell({ docs, accent = "#a855f7", name = "docs", hom
 
 const pagerClass = `cursor-pointer rounded-xl border bg-white/5 p-4 transition-colors duration-200 hover:border-purple-500/60 ${focusRing}`;
 
-function DocsPager({ docs, active, onGo }) {
+function DocsPager({ docs, active, onGo, ui }) {
   const index = docs.findIndex((a) => a.slug === active.slug);
   const prev = docs[index - 1];
   const next = docs[index + 1];
@@ -250,7 +341,7 @@ function DocsPager({ docs, active, onGo }) {
     <div className="mt-14 grid grid-cols-1 gap-3 border-t border-white/10 pt-8 sm:grid-cols-2">
       {prev ? (
         <button type="button" onClick={() => onGo(prev.slug)} className={`${pagerClass} border-white/10 text-left`}>
-          <span className="text-xs font-medium text-white/40">Previous</span>
+          <span className="text-xs font-medium text-white/40">{ui.previous}</span>
           <span className="mt-1 block font-bold text-white">{prev.title}</span>
         </button>
       ) : (
@@ -258,7 +349,7 @@ function DocsPager({ docs, active, onGo }) {
       )}
       {next && (
         <button type="button" onClick={() => onGo(next.slug)} className={`${pagerClass} border-purple-500/30 text-right sm:col-start-2`}>
-          <span className="text-xs font-medium text-white/40">Next</span>
+          <span className="text-xs font-medium text-white/40">{ui.next}</span>
           <span className="mt-1 block font-bold text-white">{next.title}</span>
         </button>
       )}

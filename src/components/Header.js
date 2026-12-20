@@ -179,7 +179,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
           }`}
         >
           <div className="flex items-center justify-between gap-4 py-2 pl-3 pr-2">
-            <Link href="/" onClick={closeAll} className={`group flex shrink-0 items-center gap-2.5 rounded-xl pr-2 ${focusRing}`}>
+            <Link href="/" onClick={closeAll} className={`group flex shrink-0 items-center gap-2.5 rounded-xl pr-2 [@media(pointer:coarse)]:-my-1 [@media(pointer:coarse)]:py-1 ${focusRing}`}>
               <Image src="/logo.png" width={34} height={34} alt="" priority className="transition-transform duration-500 group-hover:rotate-[-8deg]" />
               <span className="text-[17px] font-semibold tracking-[-0.02em] text-white">quickshop</span>
             </Link>

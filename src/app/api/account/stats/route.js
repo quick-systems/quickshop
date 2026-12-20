@@ -9,6 +9,10 @@ export async function GET() {
   const { user, error } = await requireUser();
   if (error) return error;
 
+  // Like the shop sales chart: the period before is only read when it fits in the plan's chart history.
+  const comparable = WINDOW_DAYS * 2 <= analyticsDaysFor(user);
+  const span = comparable ? WINDOW_DAYS * 2 : WINDOW_DAYS;
+
   const [shops, sharedShops, orderAgg, refundAgg, recentRows, earnedRows] = await Promise.all([
     prisma.shop.count({ where: { ownerId: user.id } }),
     prisma.shopMember.count({ where: { userId: user.id } }).catch(() => 0),
@@ -31,7 +35,7 @@ export async function GET() {
       JOIN "quicksystems"."shops" s ON s."id" = o."shopId"
       WHERE s."ownerId" = ${user.id}
         AND o."refundedAt" IS NULL
-        AND o."createdAt" >= now() - ${`${WINDOW_DAYS * 2} days`}::interval
+        AND o."createdAt" >= now() - ${`${span} days`}::interval
       GROUP BY 1, 2`.catch(() => []),
     prisma.order
       .groupBy({ by: ["currency"], where: keptOrdersForOwner(user.id), _sum: { price: true } })
@@ -59,7 +63,7 @@ export async function GET() {
       refunded_orders: refundAgg._count,
       refunded: Number(refundAgg._sum.price ?? 0),
     },
-    last30: summarise(recentRows),
+    last30: summarise(recentRows, comparable),
   });
 }
 
@@ -70,7 +74,7 @@ function earnedByCurrency(rows) {
     .sort((a, b) => b.amount - a.amount || a.currency.localeCompare(b.currency));
 }
 
-function summarise(rows) {
+function summarise(rows, comparable) {
   const dayKeys = lastDays(WINDOW_DAYS);
   const cutoff = dayKeys[0];
 
@@ -80,6 +84,7 @@ function summarise(rows) {
     const total = Number(row.total) || 0;
     const count = Number(row.count) || 0;
     const recent = row.day >= cutoff;
+    if (!recent && !comparable) continue;
 
     const entry =
       byCurrency.get(currency) ??
@@ -126,10 +131,10 @@ function summarise(rows) {
     series,
     revenue: primary.revenue,
     orders: primary.orders,
-    previousRevenue: primary.previousRevenue,
-    previousOrders: primary.previousOrders,
-    revenueChange: percentChange(primary.previousRevenue, primary.revenue),
-    ordersChange: percentChange(primary.previousOrders, primary.orders),
+    previousRevenue: comparable ? primary.previousRevenue : null,
+    previousOrders: comparable ? primary.previousOrders : null,
+    revenueChange: comparable ? percentChange(primary.previousRevenue, primary.revenue) : null,
+    ordersChange: comparable ? percentChange(primary.previousOrders, primary.orders) : null,
     bestDay: best && best.total > 0 ? best : null,
     otherCurrencies: currencies.slice(1).map(({ currency, revenue, orders }) => ({
       currency,

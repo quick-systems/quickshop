@@ -18,6 +18,7 @@ test('switching currency converts the price and the original price at one rate, 
 async function currencyRoute({ rate, products }) {
   const writes = [];
   const prisma = {
+    $transaction: async (ops) => Promise.all(ops),
     product: {
       findMany: async () => products.map((product) => ({ ...product })),
       update: async (args) => { writes.push({ product: args.where.id, ...args.data }); return {}; },

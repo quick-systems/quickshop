@@ -86,6 +86,7 @@ async function loadProducts() {
     useEffect: () => {},
     useMemo: (fn) => fn(),
     useRef: (initial) => ({ current: initial }),
+    useId: () => 'qs',
   };
   const mod = await load('components/storefront/StorefrontProducts.js', {
     jsx: true,

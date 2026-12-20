@@ -41,7 +41,7 @@ export default function Plugin({ t, command }) {
                   <FontAwesomeIcon icon={faCube} className="text-[10px] text-white/35 sm:text-xs" aria-hidden="true" />
                   {name}
                 </p>
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-300 sm:text-[11px]">
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300 sm:text-[11px]">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
                   {t.jar}
                 </p>

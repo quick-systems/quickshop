@@ -756,3 +756,24 @@ input[type="number"] {
     outline-offset: 4px;
   }
 }
+
+/* iOS Safari zooms the page into any focused field smaller than 16px. Touch screens get 16px fields everywhere:
+   the dashboard, the homepage and store checkouts (several themes use 15px). Unlayered, so it wins over utilities. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* While the cookie banner is up it keeps its height in --qs-consent-h on <html> (CookieConsent.js):
+   pages leave that much room at their end, so their last controls scroll clear of it (a storefront
+   does it on .qs-store, in its own background), and an open modal hides the banner until it closes. */
+body:not(:has(.qs-store)) {
+  padding-bottom: var(--qs-consent-h, 0px);
+}
+
+body:has([aria-modal="true"]) [data-cookie-banner] {
+  display: none;
+}

@@ -165,16 +165,18 @@ test('a Discord invite bound to a Discord id refuses a different account with th
   assert.equal(mod.inviteIsFor({ ...invite, discordUserId: null }, { id: 'user_new' }, { id: '777', username: 'bob' }), true);
 });
 
-async function acceptRoute({ invite, user, me, holders }) {
+async function acceptRoute({ invite, user, me, holders, claimed = 1 }) {
   const members = [];
+  const claims = [];
   const prisma = {
+    $transaction: async (fn) => fn(prisma),
     shopInvite: {
       findUnique: async () => ({
         id: 'inv_1', shopId: 'shop_1', email: null, acceptedAt: null, expiresAt: new Date(Date.now() + 86400000), invitedById: 'user_owner',
         shop: { id: 'shop_1', name: 'Shop', logo: null, ownerId: 'user_owner' }, invitedBy: { name: 'Owner', email: null },
         ...invite,
       }),
-      update: async () => ({}),
+      updateMany: async ({ where, data }) => { claims.push({ where, data }); return { count: claimed }; },
       deleteMany: async () => ({ count: 0 }),
     },
     account: { findFirst: async () => ({ providerAccountId: me.id, access_token: 'tok' }) },
@@ -196,7 +198,7 @@ async function acceptRoute({ invite, user, me, holders }) {
     globals: { fetch: async () => new Response(JSON.stringify(me), { status: 200 }) },
   });
   const res = await route.POST(jsonRequest('http://localhost/api/invites/tok', { body: {} }), { params: Promise.resolve({ token: 'tok' }) });
-  return { status: res.status, members };
+  return { status: res.status, members, claims };
 }
 
 test('accepting a Discord invite needs the bound id and a handle no other row holds', async () => {

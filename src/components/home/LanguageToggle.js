@@ -37,7 +37,7 @@ export default function LanguageToggle({ value, label, className = "" }) {
           aria-label={HOME_LANG_LABELS[lang]}
           title={HOME_LANG_LABELS[lang]}
           onClick={() => choose(lang)}
-          className={`h-8 min-w-9 cursor-pointer rounded-md px-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors duration-200 ${
+          className={`relative h-8 min-w-9 cursor-pointer rounded-md px-2 font-mono before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] text-[11px] font-bold uppercase tracking-wider transition-colors duration-200 ${
             current === lang ? "bg-white/[0.12] text-white" : "text-white/45 hover:text-white"
           } ${focusRing}`}
         >

@@ -47,6 +47,25 @@ const PICK_TARGETS = [
   { selector: ".qs-footer", field: "footer" },
 ];
 
+// Editing a setting scrolls the preview to the part it changes, so the change is visible without looking for it.
+const FOCUS_TARGETS = {
+  header: ".qs-header",
+  stickyHeader: ".qs-header",
+  hero: ".qs-header",
+  productLayout: ".qs-grid",
+  columns: ".qs-grid",
+  cardStyle: ".qs-grid",
+  productCard: ".qs-grid",
+  priceBadge: ".qs-grid",
+  buttonVariant: ".qs-grid",
+  buttonShape: ".qs-grid",
+  navigation: ".qs-tabs, .qs-modes, .qs-modebar, .qs-catalog",
+  sections: ".qs-top, .qs-motd, .qs-catalog",
+  footer: ".qs-footer",
+};
+
+const PREVIEW_WIDTHS = { desktop: 1280, phone: 390 };
+
 const PICK_STYLE = "[data-qs-pick]{outline:2px solid #a855f7 !important;outline-offset:2px !important}html,html *{cursor:crosshair !important}";
 
 /** CSS that shows only the settings whose label (or group title) contains the query. */
@@ -74,7 +93,7 @@ function Setting({ field, changed, onReset, disabled, children }) {
         <button
           type="button"
           onClick={onReset}
-          className={`absolute right-0 top-0 z-[1] inline-flex cursor-pointer items-center gap-1 rounded text-[11px] font-semibold text-purple-300 transition-colors duration-200 hover:text-white ${focusRing}`}
+          className={`absolute right-0 top-0 z-[1] inline-flex cursor-pointer items-center gap-1 rounded text-[11px] font-semibold text-purple-300 transition-colors duration-200 hover:text-white [@media(pointer:coarse)]:-mr-2 [@media(pointer:coarse)]:-mt-2.5 [@media(pointer:coarse)]:p-2.5 ${focusRing}`}
         >
           <FontAwesomeIcon icon={faRotateLeft} className="text-[9px]" aria-hidden="true" /> Theme default
         </button>
@@ -98,8 +117,37 @@ export default function ShopLook() {
   const [ready, setReady] = useState(false);
   const [previewError, setPreviewError] = useState(null);
   const [device, setDevice] = useState("desktop");
+  const [stageBox, setStageBox] = useState(null);
+  const stageObserver = useRef(null);
+  // The preview mounts after loading, so the size is watched from a callback ref.
+  const stage = useCallback((node) => {
+    stageObserver.current?.disconnect();
+    stageObserver.current = null;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    stageObserver.current = new ResizeObserver(([entry]) => setStageBox({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    stageObserver.current.observe(node);
+  }, []);
   const [confirmReset, setConfirmReset] = useState(false);
   const [query, setQuery] = useState("");
+  const focusTimer = useRef(null);
+
+  // Waits for the preview to apply the change, then brings the part it changed into the frame.
+  const focusPreview = useCallback((key) => {
+    const selector = FOCUS_TARGETS[key];
+    if (!selector) return;
+    clearTimeout(focusTimer.current);
+    focusTimer.current = setTimeout(() => {
+      const win = frame.current?.contentWindow;
+      const target = win?.document?.querySelector(selector);
+      if (!target) return;
+      const box = target.getBoundingClientRect();
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top = win.scrollY + box.top - Math.max(12, (win.innerHeight - box.height) / 2);
+      win.scrollTo({ top: Math.max(0, top), behavior: still ? "auto" : "smooth" });
+    }, 450);
+  }, []);
+  useEffect(() => () => clearTimeout(focusTimer.current), []);
+
   const [picking, setPicking] = useState(false);
   const settingsRef = useRef(null);
 
@@ -151,18 +199,26 @@ export default function ShopLook() {
 
   const canEdit = Boolean(info?.canEdit);
   const dirty = state === "ready" && !same(draft, saved);
+  // A narrow panel shows the store at its real width, scaled down, so desktop settings such as columns stay visible.
+  const frameWidth = PREVIEW_WIDTHS[device];
+  const scale = stageBox?.width && stageBox.width < (device === "desktop" ? 1024 : frameWidth) ? stageBox.width / frameWidth : 1;
   const guard = useUnsavedGuard(dirty && !busy);
   const defaults = info?.defaults ?? {};
   const palette = useMemo(() => info?.palettes?.find((entry) => entry.id === draft.palette) ?? info?.palettes?.[0] ?? null, [info, draft.palette]);
   const value = (key) => (Object.hasOwn(draft.appearance, key) ? draft.appearance[key] : key === "accent" || key === "accent2" ? (palette?.swatch?.[key] ?? defaults[key]) : defaults[key]);
   const changed = (key) => Object.hasOwn(draft.appearance, key);
-  const set = (key, next) => setDraft((current) => ({ ...current, appearance: { ...current.appearance, [key]: next } }));
-  const clear = (key) =>
+  const set = (key, next) => {
+    setDraft((current) => ({ ...current, appearance: { ...current.appearance, [key]: next } }));
+    focusPreview(key);
+  };
+  const clear = (key) => {
+    focusPreview(key);
     setDraft((current) => {
       const appearance = { ...current.appearance };
       delete appearance[key];
       return { ...current, appearance };
     });
+  };
 
   // Every change goes to the preview frame, which asks the server for the new look.
   const post = useCallback(() => {
@@ -520,6 +576,20 @@ export default function ShopLook() {
                 <div className="flex flex-col gap-5">{groups[group.id]}</div>
               </section>
             ))}
+            {canEdit && dirty && (
+              // The header buttons scroll away while editing, so unsaved changes keep a save bar at the bottom of the settings.
+              <div className="qs-fade sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))_+_var(--qs-consent-h,0px))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#111014]/95 py-2.5 pl-4 pr-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md">
+                <p className="text-sm font-semibold text-white/80">Unsaved changes</p>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" className={secondaryButton} disabled={busy} onClick={() => setDraft(saved)}>
+                    Discard
+                  </button>
+                  <button type="button" className={primaryButton} disabled={busy} onClick={save}>
+                    {busy ? "Saving..." : "Save"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="sticky top-16 z-10 order-first lg:top-6 lg:order-2">
@@ -552,13 +622,13 @@ export default function ShopLook() {
                   </div>
                 </div>
               </div>
-              <div className="flex h-[38svh] justify-center bg-black/30 lg:h-[calc(100svh-9rem)]">
+              <div ref={stage} className="relative flex h-[38svh] justify-center overflow-hidden bg-black/30 lg:h-[calc(100svh-9rem)]">
                 <iframe
                   ref={frame}
                   title="Store preview"
                   src={`/shop/theme-preview/store/${encodeURIComponent(id)}`}
-                  className="h-full border-0 bg-transparent transition-[width] duration-300 motion-reduce:transition-none"
-                  style={{ width: device === "phone" ? "390px" : "100%", maxWidth: "100%" }}
+                  className={`border-0 bg-transparent ${scale < 1 ? "absolute left-0 top-0" : "h-full transition-[width] duration-300 motion-reduce:transition-none"}`}
+                  style={scale < 1 ? { width: `${frameWidth}px`, height: `${stageBox.height / scale}px`, transform: `scale(${scale})`, transformOrigin: "top left" } : { width: device === "phone" ? `${frameWidth}px` : "100%", maxWidth: "100%" }}
                 />
               </div>
             </div>

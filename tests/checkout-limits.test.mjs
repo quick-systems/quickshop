@@ -48,7 +48,7 @@ function checkoutPrisma({ currency, price, locale = 'en' }) {
   };
 }
 
-async function checkout({ currency, price, quantity = 1, locale, stripeError = null, invoices = undefined }) {
+async function checkout({ currency, price, quantity = 1, locale, stripeError = null, invoices = undefined, shown = undefined }) {
   const sessions = [];
   const route = await load('app/api/storefront/[id]/checkout/route.js', { mocks: {
     '@/lib/prisma': { prisma: checkoutPrisma({ currency, price, locale }) },
@@ -66,7 +66,7 @@ async function checkout({ currency, price, quantity = 1, locale, stripeError = n
     },
     '@/lib/stripe-accounts': { findAccountForUser: async () => 'acct_1' },
   } });
-  const res = await route.POST(jsonRequest('http://localhost/api/storefront/shop_1/checkout', { body: { nickname: 'Steve', items: [{ product_id: 'prod_1', quantity }] } }), { params: Promise.resolve({ id: 'shop_1' }) });
+  const res = await route.POST(jsonRequest('http://localhost/api/storefront/shop_1/checkout', { body: { nickname: 'Steve', items: [{ product_id: 'prod_1', quantity }], ...(shown === undefined ? {} : { currency: shown }) } }), { params: Promise.resolve({ id: 'shop_1' }) });
   return { status: res.status, body: await res.json(), sessions };
 }
 
@@ -86,7 +86,29 @@ test('checkout refuses a total under the currency\'s minimum and names the amoun
 
   assert.equal((await checkout({ currency: 'EUR', price: 0.5 })).status, 200, 'EUR 0.50 is enough for Stripe');
   const polish = await checkout({ currency: 'PLN', price: 1.99, locale: 'pl' });
-  assert.equal(polish.body.message, 'Minimalna wartość zamówienia to 2.00 zl');
+  assert.equal(polish.body.message, 'Minimalna wartość zamówienia to 2.00 zł');
+});
+
+test('a page that showed another currency than the shop charges now is asked to reload, and nothing is converted or charged', async () => {
+  const switched = await checkout({ currency: 'EUR', price: 5, shown: 'PLN' });
+  assert.equal(switched.status, 409);
+  assert.equal(switched.body.stale, true);
+  assert.equal(switched.body.message, 'The prices on this page are out of date. Reload the page to see the current prices.');
+  assert.equal(switched.sessions.length, 0);
+  const polish = await checkout({ currency: 'EUR', price: 5, shown: 'PLN', locale: 'pl' });
+  assert.equal(polish.status, 409);
+  assert.equal(polish.body.message, 'Ceny na tej stronie są nieaktualne. Odśwież stronę, żeby zobaczyć aktualne ceny.');
+  assert.equal(polish.sessions.length, 0);
+
+  // The shop's one currency prices every line; a page from before the field existed still checks out.
+  for (const shown of ['EUR', 'eur', ' EUR ', undefined, '']) {
+    const same = await checkout({ currency: 'EUR', price: 5, quantity: 3, shown });
+    assert.equal(same.status, 200, String(shown));
+    assert.deepEqual(plain(same.sessions[0].line_items.map((line) => [line.price_data.currency, line.price_data.unit_amount, line.quantity])), [['eur', 500, 3]]);
+  }
+
+  const products = await source('src/components/storefront/StorefrontProducts.js');
+  assert.match(products, /JSON\.stringify\(\{ items, nickname: nickname\.trim\(\), code: code\.trim\(\), locale, currency \}\)/);
 });
 
 test('a total Stripe refuses after converting to the payout currency gets its own message', async () => {
@@ -120,6 +142,7 @@ test('the store checks a username with the server rule before checkout and vouch
 
 function redeemPrisma(owner, calls) {
   return {
+    $transaction: async function (fn) { return fn(this); },
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
     voucher: {
       findFirst: async () => ({

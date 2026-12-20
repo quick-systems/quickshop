@@ -1,5 +1,5 @@
 export const CURRENCIES = [
-  { code: "PLN", label: "Polish zloty", symbol: "zl", symbolBefore: false },
+  { code: "PLN", label: "Polish zloty", symbol: "zł", symbolBefore: false },
   { code: "EUR", label: "Euro", symbol: "€", symbolBefore: false },
   { code: "USD", label: "US dollar", symbol: "$", symbolBefore: true },
   { code: "GBP", label: "British pound", symbol: "£", symbolBefore: true },
@@ -9,7 +9,7 @@ export const CURRENCIES = [
   { code: "SEK", label: "Swedish krona", symbol: "kr", symbolBefore: false },
   { code: "NOK", label: "Norwegian krone", symbol: "kr", symbolBefore: false },
   { code: "DKK", label: "Danish krone", symbol: "kr", symbolBefore: false },
-  { code: "CZK", label: "Czech koruna", symbol: "Kc", symbolBefore: false },
+  { code: "CZK", label: "Czech koruna", symbol: "Kč", symbolBefore: false },
   { code: "BRL", label: "Brazilian real", symbol: "R$", symbolBefore: true },
   { code: "JPY", label: "Japanese yen", symbol: "¥", symbolBefore: true },
 ];

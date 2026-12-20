@@ -121,7 +121,7 @@ export default function HeaderWrapper() {
   };
 
   const linkClass = (active) =>
-    `relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${
+    `relative flex w-full items-center gap-3 rounded-lg px-3 py-2 [@media(pointer:coarse)]:min-h-10 text-sm font-medium outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${
       active
         ? "bg-white/[0.06] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
         : "text-white/55 hover:bg-white/[0.03] hover:text-white"
@@ -138,14 +138,14 @@ export default function HeaderWrapper() {
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-[997] flex h-14 items-center justify-between border-b border-white/[0.06] bg-black/80 px-4 backdrop-blur-md md:hidden">
-        <Link href="/app" className={`rounded-lg ${focusRing}`}>
+        <Link href="/app" className={`rounded-lg [@media(pointer:coarse)]:-m-1 [@media(pointer:coarse)]:p-1 ${focusRing}`}>
           <Image src="/logo.png" width={40} height={40} alt="quickshop dashboard" className="h-8 w-auto" />
         </Link>
         <button
           onClick={() => setMenuOpen(true)}
           aria-label="Open menu"
           aria-expanded={menuOpen}
-          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 active:scale-95 ${focusRing}`}
+          className={`flex h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 active:scale-95 ${focusRing}`}
         >
           <FontAwesomeIcon icon={faBars} />
         </button>
@@ -187,7 +187,7 @@ export default function HeaderWrapper() {
           <button
             onClick={closeAll}
             aria-label="Close menu"
-            className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 md:hidden ${focusRing}`}
+            className={`flex h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 md:hidden ${focusRing}`}
           >
             <FontAwesomeIcon icon={faXmark} />
           </button>

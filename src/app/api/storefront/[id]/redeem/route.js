@@ -72,33 +72,37 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: say(MIXED_SERVERS_MESSAGE) }, { status: 400 });
   }
 
-  const claimed = await prisma.voucher.updateMany({
-    where: { id: voucher.id, redeemedAt: null },
-    data: { redeemedAt: new Date(), redeemedByNick: nickname },
-  });
-  if (claimed.count === 0) {
-    return Response.json({ error: true, message: say("This voucher has already been redeemed") }, { status: 409 });
-  }
-
   const product = voucher.product;
   const orderId = newOrderId();
   const commands = product ? orderActions([{ product, qty: 1 }], { shop: voucher.shop.name, currency: voucher.shop.currency, orderId }) : [];
   const actions = commands.length ? JSON.stringify(commands) : null;
 
-  await prisma.order.create({
-    data: {
-      id: orderId,
-      shopId,
-      productId: product?.id ?? null,
-      productName: product?.name ?? "Voucher",
-      actions,
-      items: product ? [{ productId: product.id, name: product.name, qty: 1, price: 0 }] : null,
-      serverIp: route.serverIp,
-      price: 0,
-      currency: voucher.shop.currency,
-      nickname,
-    },
+  // The voucher is used up only together with its order, so a failed write never burns it.
+  const redeemed = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.voucher.updateMany({
+      where: { id: voucher.id, redeemedAt: null },
+      data: { redeemedAt: new Date(), redeemedByNick: nickname },
+    });
+    if (claimed.count === 0) return false;
+    await tx.order.create({
+      data: {
+        id: orderId,
+        shopId,
+        productId: product?.id ?? null,
+        productName: product?.name ?? "Voucher",
+        actions,
+        items: product ? [{ productId: product.id, name: product.name, qty: 1, price: 0 }] : null,
+        serverIp: route.serverIp,
+        price: 0,
+        currency: voucher.shop.currency,
+        nickname,
+      },
+    });
+    return true;
   });
+  if (!redeemed) {
+    return Response.json({ error: true, message: say("This voucher has already been redeemed") }, { status: 409 });
+  }
 
   return Response.json({ error: false, product: product?.name ?? storefrontText(locale, "yourItem") });
 }

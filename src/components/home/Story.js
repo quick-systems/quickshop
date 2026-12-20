@@ -76,7 +76,7 @@ function layers({ themes, product, t, lang }) {
           ))}
         </div>
       </div>
-      <span className="absolute left-[3%] top-[4%] rounded-full border border-white/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">{t.blank}</span>
+      <span className="absolute left-[3%] top-[4%] rounded-full border border-white/10 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.06em] text-white/40 sm:px-2.5 sm:tracking-[0.14em]">{t.blank}</span>
       <div className="qs-story-card qs-story-slide-up absolute bottom-[5%] left-[4%] w-[48%] min-w-[13rem] max-w-[22rem] p-3 sm:p-4">
         <p className="text-[11px] font-semibold text-white sm:text-sm">{t.newShop}</p>
         <dl className="mt-2.5 grid gap-1.5 text-[10px] sm:mt-3 sm:gap-2 sm:text-xs">
@@ -86,8 +86,8 @@ function layers({ themes, product, t, lang }) {
             [t.fields.language, language],
             [t.fields.currency, currency],
           ].map(([label, value]) => (
-            <div key={label} className="flex items-center justify-between gap-3 rounded-md bg-white/[0.04] px-2 py-1.5 sm:px-2.5">
-              <dt className="text-white/40">{label}</dt>
+            <div key={label} className="flex items-center justify-between gap-3 rounded-md bg-white/[0.04] px-2 py-1 sm:px-2.5 sm:py-1.5">
+              <dt className="whitespace-nowrap text-white/40">{label}</dt>
               <dd className="truncate font-semibold text-white/85">{value ?? <ScrubText stage={0} text="Blockhaven Network" from={0.1} to={0.55} />}</dd>
             </div>
           ))}
@@ -218,7 +218,7 @@ function layers({ themes, product, t, lang }) {
 }
 
 function Frame({ children }) {
-  return <div className="qs-story-frame relative aspect-[16/11] w-full overflow-hidden rounded-2xl sm:aspect-[16/10]">{children}</div>;
+  return <div className="qs-story-frame relative aspect-[16/13] w-full overflow-hidden rounded-2xl sm:aspect-[16/10]">{children}</div>;
 }
 
 export default function Story({ themes, product, t, lang }) {

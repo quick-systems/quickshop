@@ -82,16 +82,23 @@ export async function POST(request, { params }) {
 
   if (invite.shop.ownerId === user.id) return fail("You already own this shop", 409);
 
-  await prisma.shopMember.upsert({
-    where: { shopId_userId: { shopId: invite.shopId, userId: user.id } },
-    create: { shopId: invite.shopId, userId: user.id, invitedById: invite.invitedById },
-    update: {},
+  // Claim the invitation and add the member in one step, so an invitation revoked, used or expired
+  // after it was read above never adds anyone.
+  const joined = await prisma.$transaction(async (tx) => {
+    const now = new Date();
+    const claimed = await tx.shopInvite.updateMany({
+      where: { id: invite.id, acceptedAt: null, expiresAt: { gt: now } },
+      data: { acceptedAt: now },
+    });
+    if (claimed.count !== 1) return false;
+    await tx.shopMember.upsert({
+      where: { shopId_userId: { shopId: invite.shopId, userId: user.id } },
+      create: { shopId: invite.shopId, userId: user.id, invitedById: invite.invitedById },
+      update: {},
+    });
+    return true;
   });
-
-  await prisma.shopInvite.update({
-    where: { id: invite.id },
-    data: { acceptedAt: new Date() },
-  });
+  if (!joined) return fail("This invitation is no longer valid", 404);
 
   await prisma.shopInvite.deleteMany({
     where: {

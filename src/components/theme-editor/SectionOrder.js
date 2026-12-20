@@ -8,7 +8,7 @@ import { SECTION_LABELS, dropSection, hiddenSections, moveSection, toggleSection
 import { FieldError } from "@/components/theme-editor/Controls";
 import { fieldLabel, focusRing } from "@/components/dash/ui";
 
-const iconButton = `flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-white/40 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 ${focusRing}`;
+const iconButton = `flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 text-white/40 transition-colors duration-200 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 ${focusRing}`;
 
 export default function SectionOrder({ sections, onChange, disabled, error }) {
   const [dragging, setDragging] = useState(null);

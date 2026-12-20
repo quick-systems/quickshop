@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
@@ -31,6 +31,7 @@ export default function OrderDetailPage() {
     const [attempt, setAttempt] = useState(0);
     const loading = loadedId !== orderId;
     const [refunding, setRefunding] = useState(false);
+    const refundAttempt = useRef(null);
     const [marking, setMarking] = useState(false);
 
     const markDelivered = () => {
@@ -67,11 +68,20 @@ export default function OrderDetailPage() {
         const run = async () => {
             setRefunding(true);
             try {
-                const res = await fetch(`/api/orders/${orderId}/refund`, { method: "POST" });
+                // One attempt id per refund: a retry after an unconfirmed answer reuses it, so Stripe never refunds twice.
+                // After Stripe refused, the next try gets a new one, because Stripe keeps the refusal under the old id.
+                refundAttempt.current ??= crypto.randomUUID();
+                const res = await fetch(`/api/orders/${orderId}/refund`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ attempt: refundAttempt.current }),
+                });
                 const data = await res.json();
                 if (data.error) {
+                    if (data.retry !== "same") refundAttempt.current = null;
                     toast("Refund failed", data.message || "Please try again.", { type: "error" });
                 } else {
+                    refundAttempt.current = null;
                     setOrder((o) => ({ ...o, refunded_at: Math.floor(Date.now() / 1000) }));
                     toast("Order refunded", "The buyer has been refunded through Stripe.", { type: "success" });
                 }

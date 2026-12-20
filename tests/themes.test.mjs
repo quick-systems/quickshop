@@ -317,8 +317,9 @@ test('sync reads every GitHub body through a streamed byte cap, also without con
   assert.match(result.problems.evil.join(' '), /larger than 256 KB/);
 });
 
-async function syncRoute({ secret = 'sync-secret-value', calls = [] } = {}) {
+async function syncRoute({ secret = 'sync-secret-value', calls = [], sync = null } = {}) {
   const warnings = [];
+  const forgotten = [];
   let compared = 0;
   const host = await import('node:crypto');
   const route = await load('app/api/themes/sync/route.js', {
@@ -327,12 +328,62 @@ async function syncRoute({ secret = 'sync-secret-value', calls = [] } = {}) {
     mocks: {
       'next/server': nextServer(),
       crypto: { default: { createHash: host.createHash, timingSafeEqual: (a, b) => { compared++; return host.timingSafeEqual(a, b); } } },
-      '@/lib/theme-sync': { syncThemes: async () => { calls.push('sync'); return { synced: ['a'], commit: SHA }; } },
+      '@/lib/theme-sync': { syncThemes: async () => { calls.push('sync'); return sync ? sync() : { synced: ['a'], commit: SHA }; } },
+      '@/lib/theme-cache': { forgetThemeList: () => forgotten.push('list'), forgetThemePages: (slug) => forgotten.push(slug) },
     },
   });
   const request = (method, { url = 'http://localhost/api/themes/sync', headers = {} } = {}) => jsonRequest(url, { method, headers });
-  return { route, request, warnings, calls, get compared() { return compared; } };
+  return { route, request, warnings, calls, forgotten, get compared() { return compared; } };
 }
+
+test('a sync that finished expires the cached theme list and the pages of every theme it changed; a failed one keeps them', async () => {
+  const headers = { authorization: 'Bearer sync-secret-value' };
+  const done = await syncRoute({ sync: () => ({ synced: ['ink', 'aurora'], retired: ['old', 'ink'], rejected: ['bad'], commit: SHA }) });
+  assert.equal((await done.route.POST(done.request('POST', { headers }))).status, 200);
+  assert.deepEqual(done.forgotten, ['ink', 'aurora', 'old', 'list']);
+
+  const failed = await syncRoute({ sync: () => { throw new Error('GitHub is down'); } });
+  assert.equal((await failed.route.POST(failed.request('POST', { headers }))).status, 502);
+  assert.deepEqual(failed.forgotten, []);
+
+  const refused = await syncRoute();
+  assert.equal((await refused.route.POST(refused.request('POST', { headers: { authorization: 'Bearer wrong' } }))).status, 401);
+  assert.deepEqual(refused.forgotten, []);
+});
+
+test('forgetting the theme list expires the tag the homepage list is cached under, at once', async () => {
+  const calls = [];
+  let fail = false;
+  const cache = await load('lib/theme-cache.js', { mocks: { 'next/cache': {
+    revalidateTag: (...args) => { if (fail) throw new Error('outside a request'); calls.push(['tag', ...args]); },
+    revalidatePath: (...args) => { if (fail) throw new Error('outside a request'); calls.push(['path', ...args]); },
+  } } });
+  assert.equal(cache.forgetThemeList(), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['tag', 'themes', { expire: 0 }], ['path', '/app/themes']]);
+
+  calls.length = 0;
+  cache.forgetThemePages('ink');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
+    ['path', '/shop/theme-preview/live/ink', 'layout'],
+    ['path', '/shop/theme-preview/showcase', 'layout'],
+    ['tag', 'themes', { expire: 0 }],
+    ['path', '/app/themes'],
+  ]);
+  calls.length = 0;
+  cache.forgetThemePages('../etc');
+  assert.deepEqual(calls, []);
+  fail = true;
+  assert.equal(cache.forgetThemeList(), false);
+  assert.doesNotThrow(() => cache.forgetThemePages('ink'));
+
+  let cachedTags = null;
+  await load('lib/homepage-themes.js', { mocks: {
+    'next/cache': { unstable_cache: (fn, keys, options) => { cachedTags = options.tags; return fn; } },
+    '@/lib/theme-cache': { THEME_LIST_TAG: cache.THEME_LIST_TAG },
+    '@/lib/prisma': { prisma: {} },
+  } });
+  assert.deepEqual(JSON.parse(JSON.stringify(cachedTags)), [cache.THEME_LIST_TAG]);
+});
 
 test('the sync route takes POST with a Bearer secret compared in constant time', async () => {
   const app = await syncRoute();

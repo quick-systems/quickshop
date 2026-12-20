@@ -13,7 +13,7 @@ export default function FinalCta({ themes, t }) {
   const columns = Array.from({ length: COLUMNS }, (_, column) => shots.filter((_, index) => index % COLUMNS === column).slice(0, 4));
 
   return (
-    <section aria-labelledby="cta-title" className="relative overflow-hidden py-36 sm:py-48">
+    <section aria-labelledby="cta-title" className="qs-wall-host relative overflow-hidden py-36 sm:py-48">
       <div className="qs-wall pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="qs-wall-plane">
           {columns.map((column, index) => (

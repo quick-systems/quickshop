@@ -4,9 +4,21 @@ import Stripe from 'stripe';
 
 import { bridge, closePrisma, dbSkip, dropUsers, makeShop, makeUser, testPrisma, uid } from './helpers/db.mjs';
 import { jsonRequest, load } from './helpers/load.mjs';
+import { SIGNING_ENV, nowSeconds, platformFees } from './helpers/checkout-proof.mjs';
 
 const connectSecret = 'whsec_connect_fixture';
 const signer = new Stripe('sk_test_fixture');
+// The payments of the checkouts below, charged at the fee each checkout signed.
+const stripeFees = platformFees();
+class FeeStripe extends Stripe {
+  constructor(...args) {
+    super(...args);
+    this.paymentIntents = stripeFees.paymentIntents;
+    this.applicationFees = stripeFees.applicationFees;
+  }
+}
+const chargeFor = (session, paymentIntentId) =>
+  stripeFees.charge(paymentIntentId, { fee: Number(session.params.metadata.fee_amount), account: seller.stripeAccountId });
 const users = [];
 let prisma;
 let seller;
@@ -22,7 +34,7 @@ function fakeStripe({ failCreate = false, statuses = new Map() } = {}) {
       sessions: {
         create: async (params, options) => {
           if (failCreate) throw new Error('Stripe is down');
-          const session = { id: uid('cs'), url: 'https://checkout.stripe.test/s', params, options };
+          const session = { id: uid('cs'), created: nowSeconds(), url: 'https://checkout.stripe.test/s', params, options };
           created.push(session);
           statuses.set(session.id, 'open');
           return session;
@@ -35,6 +47,7 @@ function fakeStripe({ failCreate = false, statuses = new Map() } = {}) {
 
 async function checkoutRoute(stripe) {
   return load('app/api/storefront/[id]/checkout/route.js', {
+    env: SIGNING_ENV,
     mocks: {
       '@/lib/prisma': { prisma: bridge(prisma) },
       '@/lib/stripe': { getStripe: () => stripe, isStripeConfigured: () => true, getBaseUrl: () => 'http://localhost', PLATFORM_FEE_PERCENT: 5 },
@@ -46,7 +59,7 @@ async function webhookRoute() {
   return load('app/api/webhooks/stripe/route.js', {
     env: { STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET_CONNECT: connectSecret },
     mocks: {
-      stripe: { default: Stripe },
+      stripe: { default: FeeStripe },
       '@/lib/prisma': { prisma: bridge(prisma) },
       '@/lib/mail': { isMailConfigured: () => false, sendMail: async () => {} },
       '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
@@ -155,8 +168,9 @@ test('a paid session consumes its reservation without counting the use twice', {
   const [session] = stripe.created;
   const paid = {
     type: 'checkout.session.completed', account: seller.stripeAccountId,
-    data: { object: { id: session.id, mode: 'payment', payment_status: 'paid', payment_intent: uid('pi'), amount_total: 500, currency: 'usd', metadata: session.params.metadata } },
+    data: { object: { id: session.id, created: session.created, mode: 'payment', payment_status: 'paid', payment_intent: uid('pi'), amount_total: 500, currency: 'usd', metadata: session.params.metadata } },
   };
+  chargeFor(session, paid.data.object.payment_intent);
   assert.equal((await sendEvent(hook, paid)).status, 200);
   assert.equal((await sendEvent(hook, paid)).status, 200);
   assert.equal(await used(code.id), 1);
@@ -255,10 +269,11 @@ test('the sweep reclaims a hold as soon as its Stripe session has expired', { sk
 
 const endWindow = (codeId, address) => prisma.$executeRaw`UPDATE "quicksystems"."rate_limits" SET "resetAt" = now() - interval '1 second' WHERE "key" = ${`promo-hold:${codeId}:${address}`}`;
 
-const delayed = (session, type, extra = {}) => ({
-  type, account: seller.stripeAccountId,
-  data: { object: { id: session.id, mode: 'payment', status: 'complete', payment_intent: uid('pi'), amount_total: 500, currency: 'usd', metadata: session.params.metadata, ...extra } },
-});
+const delayed = (session, type, extra = {}) => {
+  const object = { id: session.id, created: session.created, mode: 'payment', status: 'complete', payment_intent: uid('pi'), amount_total: 500, currency: 'usd', metadata: session.params.metadata, ...extra };
+  if (object.payment_intent) chargeFor(session, object.payment_intent);
+  return { type, account: seller.stripeAccountId, data: { object } };
+};
 
 test('a checkout with a usage-limited code offers no delayed payment method and an unpaid completion keeps its hold, so the limit holds', { skip: dbSkip }, async () => {
   const promo = await load('lib/promo-codes.js', { mocks: { '@/lib/prisma': { prisma: {} } } });

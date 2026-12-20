@@ -13,6 +13,9 @@ export const FONT_FILES = {
   pixel: "/fonts/pixelify-sans-latin.woff2",
 };
 
+// The heading font loads through its @font-face (globals.css) when the page uses it. The store does not
+// preload it: with font-display swap the title paints in the fallback first, and on a throttled phone a
+// preload only competed with the page's own files (Ink: LCP about 1000 ms with it, 880 ms without, same CLS).
 export function headingFontFile(theme) {
   const typography = theme?.tokens?.typography ?? {};
   const family = typography.headingFamily ?? typography.family;
@@ -28,6 +31,5 @@ export function storefrontLook(theme) {
     sections: storefrontSections(theme),
     catalog: catalogOptions(theme),
     heroStyle: theme?.layout?.hero?.style ?? "gradient",
-    font: headingFontFile(theme),
   };
 }

@@ -6,9 +6,9 @@ export const panelClass = "rounded-2xl border border-white/[0.08] qs-surface";
 
 export const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
-export const secondaryButton = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-sm font-semibold text-white/85 transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+export const secondaryButton = `inline-flex min-h-9 [@media(pointer:coarse)]:min-h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.1] bg-white/[0.04] px-3.5 py-1.5 text-sm font-semibold text-white/85 transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
-export const primaryButton = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-purple px-3.5 py-1.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.4)] transition-colors duration-200 hover:bg-[#7123c4] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
+export const primaryButton = `inline-flex min-h-9 [@media(pointer:coarse)]:min-h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-purple px-3.5 py-1.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_1px_2px_rgba(0,0,0,0.4)] transition-colors duration-200 hover:bg-[#7123c4] disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
 
 export const smallButton = `inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/[0.1] bg-white/[0.04] px-3 py-1 text-xs font-semibold text-white/85 transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.07] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
@@ -16,27 +16,27 @@ export const inputBase = "w-full rounded-lg border border-white/[0.1] bg-white/[
 
 export const pageClass = "min-h-screen px-4 pb-16 pt-20 sm:px-6 qs-dash-pad-wide md:pr-8 md:pt-10";
 
-export const dangerButton = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-1.5 text-sm font-semibold text-red-300 transition-colors duration-200 hover:border-red-500/60 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+export const dangerButton = `inline-flex min-h-9 [@media(pointer:coarse)]:min-h-10 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-1.5 text-sm font-semibold text-red-300 transition-colors duration-200 hover:border-red-500/60 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
 export const dangerSolidButton = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-red-500 px-3.5 py-1.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`;
 
-export const textLink = `inline-flex items-center gap-2 rounded text-sm font-semibold text-white/55 transition-colors duration-200 hover:text-white ${focusRing}`;
+export const textLink = `inline-flex items-center gap-2 rounded text-sm font-semibold text-white/55 transition-colors duration-200 hover:text-white [@media(pointer:coarse)]:-my-1.5 [@media(pointer:coarse)]:py-1.5 ${focusRing}`;
 
 export const chipClass = (active) =>
-  `inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+  `inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10 justify-center disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
     active ? "border-purple-500/50 bg-purple-500/[0.12] text-white" : "border-white/[0.08] bg-white/[0.03] text-white/55 hover:border-white/20 hover:text-white"
   }`;
 
 export const segmentGroup = "inline-flex shrink-0 rounded-lg border border-white/[0.08] bg-white/[0.03] p-0.5";
 
 export const segmentClass = (active) =>
-  `inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+  `inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors duration-200 [@media(pointer:coarse)]:min-h-10 [@media(pointer:coarse)]:min-w-10 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
     active ? "bg-white/[0.1] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-white/50 hover:text-white"
   }`;
 
-export const iconButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] text-sm text-white/45 transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+export const iconButton = `inline-flex h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] text-sm text-white/45 transition-colors duration-200 hover:border-white/20 hover:bg-white/[0.05] hover:text-white disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
-export const iconDangerButton = `inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] text-sm text-white/45 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
+export const iconDangerButton = `inline-flex h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] text-sm text-white/45 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`;
 
 export const shakeClass = (attempt) => (attempt % 2 ? "qs-shake" : "qs-shake-again");
 
@@ -68,7 +68,7 @@ export function PageHeader({ eyebrow, title, description, actions, back, classNa
     <header className={`qs-rise flex w-full flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-white/[0.06] pb-6 ${className}`}>
       <div className="min-w-0">
         {back && (
-          <Link href={back.href} className={`mb-4 inline-flex items-center gap-2 rounded text-xs font-semibold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
+          <Link href={back.href} className={`mb-4 inline-flex items-center gap-2 rounded text-xs font-semibold text-white/40 transition-colors duration-200 hover:text-white [@media(pointer:coarse)]:-my-3 [@media(pointer:coarse)]:py-3 [@media(pointer:coarse)]:pr-3 ${focusRing}`}>
             <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
             {back.label}
           </Link>
@@ -120,7 +120,7 @@ export function ErrorState({ title = "Something went wrong", text, onRetry, retr
 
 export function RedirectingNotice({ status }) {
   return (
-    <div className="flex h-screen flex-col items-center justify-center gap-3 qs-dash-pad-wide">
+    <div className="flex h-dvh flex-col items-center justify-center gap-3 qs-dash-pad-wide">
       {status === "unauthenticated" ? (
         <p className="text-sm font-medium text-white/40">Redirecting to Discord login...</p>
       ) : (
@@ -194,7 +194,7 @@ export function Switch({ checked, onChange, disabled = false, ...rest }) {
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+      className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full border transition-colors duration-200 before:absolute before:-inset-2 before:content-[''] disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
         checked ? "border-purple-500/60 bg-purple" : "border-white/[0.08] bg-white/5"
       }`}
       {...rest}

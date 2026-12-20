@@ -37,7 +37,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[9999] flex w-[calc(100%-2rem)] max-w-xs flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-[calc(1rem_+_var(--qs-consent-h,0px))] right-4 z-[9999] lg:bottom-4 flex w-[calc(100%-2rem)] max-w-xs flex-col gap-2">
         {toasts.map((t) => (
           <Toast key={t.id} toast={t} onClose={() => dismiss(t.id)} />
         ))}

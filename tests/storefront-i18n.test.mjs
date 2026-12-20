@@ -106,7 +106,7 @@ test('a Polish shop renders its storefront, metadata and legal links in Polish w
 
   const view = await load('components/storefront/StorefrontProducts.js', {
     jsx: true,
-    mocks: { 'react/jsx-runtime': jsxRuntime(), react: { useEffect: () => {}, useMemo: (fn) => fn(), useRef: () => ({ current: null }), useState: (value) => [value, () => {}] }, 'react-dom': { createPortal: (node) => node } },
+    mocks: { 'react/jsx-runtime': jsxRuntime(), react: { useEffect: () => {}, useId: () => 'qs', useMemo: (fn) => fn(), useRef: () => ({ current: null }), useState: (value) => [value, () => {}] }, 'react-dom': { createPortal: (node) => node } },
   });
   const notice = view.BuyerNotice({ locale: 'de' });
   assert.match(strings(notice).join(' '), /Du kaufst beim Shopbetreiber/);

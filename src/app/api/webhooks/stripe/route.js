@@ -12,7 +12,9 @@ import { creditRefunds, invoiceApp, paymentDocuments } from "@/lib/billing-docum
 import { mailBuyerRefund } from "@/lib/buyer-mail";
 import { orderActionLines, orderActions } from "@/lib/product-commands";
 import { splitActions } from "@/lib/order-delivery";
-import { newOrderId } from "@/lib/orders";
+import { cartFromMetadata, newOrderId } from "@/lib/orders";
+import { checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
+import { PLAN_FIELDS, feePercentForUser } from "@/lib/plans";
 
 const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
 const CLOSED_DISPUTE = new Set(["won", "lost", "warning_closed"]);
@@ -39,6 +41,7 @@ const shortText = (value) => (typeof value === "string" && value ? value.slice(0
 const disputeOutcome = (status) => (status === "won" ? "won" : status === "lost" ? "lost" : "other");
 const disputeTime = (dispute) => (Number.isFinite(dispute?.created) ? new Date(dispute.created * 1000) : new Date());
 
+// The platform fee checkout charged, in minor units. Sessions from before fee_amount was written record none.
 export async function POST(request) {
   if (!isStripeConfigured()) return new Response("Payments are not configured", { status: 503 });
   if (!isWebhookConfigured()) return new Response("Webhook secret missing", { status: 503 });
@@ -62,7 +65,12 @@ export async function POST(request) {
       const session = event.data.object;
       if (session?.payment_status === "paid" || session?.payment_status === "no_payment_required") {
         if (session.mode === "subscription" && !event.account) await handleSubscriptionStart(event);
-        else if (session.mode === "payment" && session.payment_status === "paid") await recordOrder(event);
+        else if (session.mode === "payment" && session.payment_status === "paid") {
+          // Store checkouts are only ever created on the seller's connected account. A payment on the platform
+          // account (quickpay shares it) is never a store order, whatever its metadata says, so it is only logged.
+          if (event.account) await recordOrder(event);
+          else if (session.metadata?.shop_id) console.warn(`${event.type} ${event.id} on the platform account names a shop; ignored`);
+        }
       }
     } else if (
       event.account && (
@@ -104,33 +112,49 @@ async function recordOrder(event) {
   const s = event.data.object;
   const meta = s.metadata ?? {};
   if (!meta.shop_id) return;
+  // A seller can open a checkout on their own Stripe account with copied metadata; only quickshop's count.
+  if (!checkoutMayBeQuickshop(s)) {
+    console.warn(`${event.type} ${event.id}: checkout ${s.id} on ${event.account || "the platform"} was not opened by quickshop; no order recorded`);
+    return;
+  }
 
   const shop = await prisma.shop.findUnique({
     where: { id: meta.shop_id },
-    select: { name: true, owner: { select: { stripeAccountId: true } } },
+    select: { name: true, owner: { select: { stripeAccountId: true, feePercentOverride: true, ...PLAN_FIELDS } } },
   });
   if (!shop) {
     await shopGoneNotice(event, s, typeof s.payment_intent === "string" ? s.payment_intent : null);
     return;
   }
-  if (event.account && shop.owner?.stripeAccountId !== event.account) return;
+  if (!event.account || shop.owner?.stripeAccountId !== event.account) return;
 
+  // The payment intent is what makes a resent event a no-op (orders.paymentIntentId is unique), so a paid
+  // session without one is never turned into an order.
   const paymentIntentId = typeof s.payment_intent === "string" ? s.payment_intent : null;
-
-  if (paymentIntentId) {
-    const existing = await prisma.order.findUnique({
-      where: { paymentIntentId },
-      select: { id: true },
-    });
-    if (existing) return;
+  if (!paymentIntentId) {
+    console.error(`${event.type} ${event.id} for checkout ${s.id} has no payment intent; no order recorded`);
+    return;
   }
 
-  let items = [];
-  try {
-    items = JSON.parse(meta.items || "[]");
-  } catch {
-    items = [];
+  const existing = await prisma.order.findUnique({
+    where: { paymentIntentId },
+    select: { id: true },
+  });
+  if (existing) return;
+
+  // Stripe has to show the platform fee quickshop set for this checkout, collected by this platform.
+  const proof = await verifyCheckoutPayment(getStripe(), {
+    session: s,
+    account: event.account,
+    paymentIntentId,
+    feePercent: feePercentForUser(shop.owner),
+  });
+  if (!proof.ok) {
+    console.warn(`${event.type} ${event.id}: checkout ${s.id} on ${event.account} is not a quickshop order (${proof.reason}); no order recorded`);
+    return;
   }
+
+  const items = cartFromMetadata(meta);
 
   const products = await prisma.product.findMany({
     where: { id: { in: items.map((i) => i.id).filter(Boolean) }, shopId: meta.shop_id },
@@ -170,36 +194,43 @@ async function recordOrder(event) {
 
   const legacyCode = meta.code_id && meta.code_reserved !== "1" ? meta.code_id : null;
   const reservedCode = meta.code_id && meta.code_reserved === "1" ? meta.code_id : null;
-  const order = await prisma.$transaction(async (tx) => {
-    const created = await tx.order.create({
-      data: {
-        id: orderId,
-        shopId: meta.shop_id,
-        productId: single ? items[0].id : null,
-        productName,
-        actions: actions.length ? JSON.stringify(actions) : null,
-        items: orderItems.length ? orderItems : null,
-        serverIp,
-        price,
-        currency,
-        nickname: meta.nickname || null,
-        customerEmail: s.customer_details?.email ?? null,
-        paymentIntentId,
-        applicationFeeAmount: s.application_fee_amount ?? null,
-      },
-    });
-    if (reservedCode) await consumePromoReservation(s.id, tx);
-    if (legacyCode) {
-      const counted = await tx.promoCode.updateMany({
-        where: { id: legacyCode, shopId: meta.shop_id },
-        data: { usedCount: { increment: 1 } },
+  let order;
+  try {
+    order = await prisma.$transaction(async (tx) => {
+      const created = await tx.order.create({
+        data: {
+          id: orderId,
+          shopId: meta.shop_id,
+          productId: single ? items[0].id : null,
+          productName,
+          actions: actions.length ? JSON.stringify(actions) : null,
+          items: orderItems.length ? orderItems : null,
+          serverIp,
+          price,
+          currency,
+          nickname: meta.nickname || null,
+          customerEmail: s.customer_details?.email ?? null,
+          paymentIntentId,
+          applicationFeeAmount: proof.fee,
+        },
       });
-      if (!counted.count) {
-        console.error(`order ${created.id} names promo code ${legacyCode}, which is not a code of shop ${meta.shop_id}; not counted`);
+      if (reservedCode) await consumePromoReservation(s.id, tx);
+      if (legacyCode) {
+        const counted = await tx.promoCode.updateMany({
+          where: { id: legacyCode, shopId: meta.shop_id },
+          data: { usedCount: { increment: 1 } },
+        });
+        if (!counted.count) {
+          console.error(`order ${created.id} names promo code ${legacyCode}, which is not a code of shop ${meta.shop_id}; not counted`);
+        }
       }
-    }
-    return created;
-  });
+      return created;
+    });
+  } catch (error) {
+    // The same event delivered twice at once: the other delivery recorded the order and sends the receipt.
+    if (error?.code === "P2002" && (await prisma.order.findUnique({ where: { paymentIntentId }, select: { id: true } }))) return;
+    throw error;
+  }
 
   if (route.mixed) {
     console.warn(`order ${order.id} spans servers ${route.ips.join(", ")} and is delivered in parts`);
@@ -208,7 +239,7 @@ async function recordOrder(event) {
   const buyerEmail = s.customer_details?.email ?? null;
   if (buyerEmail && isMailConfigured()) {
     const documents = event.account
-      ? await paymentDocuments(getStripe(), { paymentIntentId, invoiceId: idOf(s.invoice), stripeAccount: event.account })
+      ? await paymentDocuments(getStripe(), { paymentIntentId, invoiceId: idOf(s.invoice), stripeAccount: event.account, intent: proof.intent })
       : null;
     try {
       await sendMail({

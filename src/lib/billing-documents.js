@@ -192,12 +192,13 @@ export async function creditRefunds(stripe, { paymentIntentId, stripeAccount = n
 
 // Links a buyer can keep: the connected account's Stripe receipt and, when one was made, its invoice.
 // Pass invoiceId: null when the payment is known to have no invoice, to skip the lookup.
-export async function paymentDocuments(stripe, { paymentIntentId, invoiceId, stripeAccount }) {
+// `intent`, when the caller already holds the payment intent with its latest charge, saves looking it up again.
+export async function paymentDocuments(stripe, { paymentIntentId, invoiceId, stripeAccount, intent: known = null }) {
   const options = stripeAccount ? { stripeAccount } : undefined;
   const documents = { receiptUrl: null, invoiceUrl: null, invoicePdf: null, invoiceNumber: null };
   if (paymentIntentId) {
     try {
-      const intent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }, options);
+      const intent = known?.latest_charge ? known : await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }, options);
       documents.receiptUrl = stripeDocumentUrl(intent?.latest_charge?.receipt_url);
     } catch (error) {
       console.error(`receipt link for ${paymentIntentId} failed:`, error?.code ?? error?.message ?? error);

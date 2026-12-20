@@ -338,23 +338,20 @@
 }
 .qs-story-card {
   border-radius: 14px;
-  background: rgb(12 12 16 / 0.9);
+  /* Nearly opaque, so no backdrop blur: it would be redrawn on every scroll frame for almost no visible change. */
+  background: rgb(12 12 16 / 0.94);
   border: 1px solid rgb(255 255 255 / 0.1);
   box-shadow:
     0 30px 70px -25px rgb(0 0 0 / 0.95),
     inset 0 1px 0 rgb(255 255 255 / 0.05);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 .qs-story-slide-up {
   opacity: clamp(0, var(--l) * 6, 1);
   transform: translate3d(0, calc((1 - clamp(0, var(--l) * 6, 1)) * 28px), 0);
 }
 .qs-story-picker {
-  background: rgb(10 10 14 / 0.82);
+  background: rgb(10 10 14 / 0.9);
   border: 1px solid rgb(255 255 255 / 0.12);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 .qs-story-picker [data-pick] {
   color: rgb(255 255 255 / 0.55);
@@ -599,20 +596,32 @@
     inset 0 0 0 1px rgb(168 85 247 / 0.45),
     0 40px 100px -50px rgb(168 85 247 / 0.5);
 }
+/* The input is as tall as a finger needs (28px); the 6px track is drawn inside it. */
 .qs-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
-  border-radius: 9999px;
-  background: rgb(255 255 255 / 0.1);
+  height: 28px;
+  background: transparent;
   accent-color: #a855f7;
+  --qs-range-track: rgb(255 255 255 / 0.1);
 }
 .qs-light .qs-range {
-  background: rgb(0 0 0 / 0.1);
+  --qs-range-track: rgb(0 0 0 / 0.1);
+}
+.qs-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--qs-range-track);
+}
+.qs-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--qs-range-track);
 }
 .qs-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
+  margin-top: -8px;
   width: 22px;
   height: 22px;
   border-radius: 9999px;
@@ -703,6 +712,11 @@
   gap: 16px;
   animation: qsWall var(--dur, 50s) linear infinite;
   animation-direction: var(--dir, normal);
+  /* Still until the closing section has been reached, so the 3D wall does not keep the page animating from the top. */
+  animation-play-state: paused;
+}
+.qs-wall-host:has([data-shown]) .qs-wall-col {
+  animation-play-state: running;
 }
 .qs-wall-fade {
   background:

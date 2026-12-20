@@ -397,7 +397,7 @@ export default function Studio({ themes, locale, siteHost, t }) {
               <p className="mx-auto flex min-w-0 items-center gap-2 rounded-md bg-white/[0.05] px-3 py-1 font-mono text-[11px] text-white/60" aria-live="polite">
                 <FontAwesomeIcon icon={faLock} className={`text-[9px] ${settings.domainOn && domainValid ? "text-emerald-400" : "text-white/35"}`} aria-hidden="true" />
                 <span className="truncate">{address}</span>
-                {settings.domainOn && domainValid && <span className="rounded bg-purple-500/20 px-1 text-[9px] font-bold uppercase text-purple-200">Pro</span>}
+                {settings.domainOn && domainValid && <span className="rounded bg-purple-500/20 px-1 text-[10px] font-bold uppercase text-purple-200">Pro</span>}
               </p>
               <div role="group" aria-label={t.device} className="flex shrink-0 gap-0.5 rounded-lg bg-white/[0.04] p-0.5">
                 {[

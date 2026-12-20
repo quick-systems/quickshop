@@ -12,7 +12,7 @@ export default async function DashboardLayout({ children }) {
   const { user } = await requireUser();
   const legal = user ? await reacceptanceNeeded(user.id) : [];
   return (
-    <div className="qs-ui flex h-screen w-full flex-col">
+    <div className="qs-ui flex h-dvh w-full flex-col">
       {/* Applies the saved sidebar width before the first paint, so the page never jumps. */}
       <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('qs-dash-side')==='collapsed')document.documentElement.dataset.dashSide='collapsed'}catch(e){}" }} />
       <div className="flex min-h-0 flex-1">

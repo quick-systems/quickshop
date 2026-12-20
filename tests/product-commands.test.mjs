@@ -133,6 +133,7 @@ test('new order ids look like the ones the database makes', () => {
 
 function stubPrisma(calls, product) {
   return {
+    $transaction: async function (fn) { return fn(this); },
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
     voucher: {
       findFirst: async () => ({ id: 'vouch_1', redeemedAt: null, product, shop: { name: 'Sky Store', currency: 'USD', game: 'MINECRAFT', onboardingCompleted: true, owner: { deletedAt: null, deletionRequestedAt: null } } }),

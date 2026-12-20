@@ -541,7 +541,7 @@ export default function SetupShopPage() {
 
             {shop && (
                 <div
-                    className={`fixed inset-x-0 bottom-0 z-[900] px-4 pb-4 transition-[opacity,transform] duration-300 motion-reduce:transition-none qs-dash-pad-wide ${
+                    className={`fixed inset-x-0 bottom-[var(--qs-consent-h,0px)] z-[900] px-4 pb-4 transition-[opacity,transform] duration-300 motion-reduce:transition-none qs-dash-pad-wide ${
                         dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
                     }`}
                     aria-hidden={!dirty}

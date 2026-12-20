@@ -14,6 +14,8 @@ export async function DELETE(request, { params }) {
   });
   if (!invite) return fail("Unknown invitation", 404);
 
-  await prisma.shopInvite.delete({ where: { id: invite.id } });
+  // Only an invitation that is still unused is revoked; one accepted in the meantime stays accepted.
+  const { count } = await prisma.shopInvite.deleteMany({ where: { id: invite.id, shopId: id, acceptedAt: null } });
+  if (!count) return fail("This invitation was accepted in the meantime. Remove the member on the Team page instead.", 409);
   return ok({ revoked: true });
 }

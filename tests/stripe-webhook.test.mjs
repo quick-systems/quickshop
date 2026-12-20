@@ -5,6 +5,7 @@ import { createContext, SourceTextModule, SyntheticModule } from 'node:vm';
 import Stripe from 'stripe';
 
 import { bridge, closePrisma, dbSkip, dropUsers, makeUser, testPrisma } from './helpers/db.mjs';
+import { quickshopCheckout } from './helpers/checkout-proof.mjs';
 
 const platformSecret = 'whsec_platform_fixture';
 const connectSecret = 'whsec_connect_fixture';
@@ -18,8 +19,11 @@ const CODE_SHOPS = new Map([['promo_fixture', 'shop_fixture'], ['promo_other_sho
 
 const RANK = { id: 'product_fixture', name: 'Rank', price: 10, action: 'rank {nickname}', category: { internalIp: 'survival' } };
 
-async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map() } = {}) {
+async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map(), charges = () => ({ fee: 50 }) } = {}) {
   const stripeCalls = [];
+  // Platform-side lookups of the application fee a payment carries.
+  const feeCalls = [];
+  const intentReads = new Map();
   const creditNotes = [];
   const orders = [];
   const shopUpdates = [];
@@ -36,7 +40,24 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
         cancel: async (id, params, options) => { canceled.push({ id, params, options }); return { id, status: 'canceled' }; },
       };
       this.paymentIntents = {
-        retrieve: async (id, params, options) => { stripeCalls.push(['paymentIntents.retrieve', id, options]); return { id, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}` } }; },
+        retrieve: async (id, params, options) => {
+          stripeCalls.push(['paymentIntents.retrieve', id, options]);
+          // What Stripe shows about the payment: the platform fee on it and the application fee it created,
+          // which Stripe adds a moment after the charge (`lag` reads without it).
+          const { fee = 0, lag = 0 } = charges(id);
+          const reads = (intentReads.get(id) ?? 0) + 1;
+          intentReads.set(id, reads);
+          const created = fee > 0 && reads > lag;
+          return { id, application_fee_amount: fee > 0 ? fee : null, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}`, application_fee: created ? `fee_${id}` : null } };
+        },
+      };
+      this.applicationFees = {
+        retrieve: async (id, params, options) => {
+          feeCalls.push([id, options]);
+          const { fee = 0, collector = 'platform', account = 'acct_fixture' } = charges(id.replace(/^fee_/, ''));
+          if (collector !== 'platform') throw Object.assign(new Error(`No such application fee: '${id}'`), { statusCode: 404, code: 'resource_missing' });
+          return { id, account, amount: fee };
+        },
       };
       this.invoices = {
         retrieve: async (id, params, options) => { stripeCalls.push(['invoices.retrieve', id, options]); return [...invoices.values()].find((invoice) => invoice.id === id); },
@@ -67,6 +88,10 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
       findUnique: async ({ where }) => orders.find((order) => order.paymentIntentId === where.paymentIntentId),
       create: async ({ data }) => {
         if (failOrder) throw new Error('Temporary database failure');
+        // orders.paymentIntentId is unique in the database.
+        if (data.paymentIntentId && orders.some((order) => order.paymentIntentId === data.paymentIntentId)) {
+          throw Object.assign(new Error('Unique constraint failed on the fields: (`paymentIntentId`)'), { code: 'P2002' });
+        }
         const order = { id: `order_${orders.length}`, ...data };
         orders.push(order);
         return order;
@@ -112,7 +137,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/plans', '@/lib/plan-billing', '@/lib/issuer', '@/content/legal-v2/owner', '@/lib/product-commands', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail'].includes(specifier)) {
+    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/plans', '@/lib/plan-billing', '@/lib/issuer', '@/content/legal-v2/owner', '@/lib/product-commands', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail', '@/lib/checkout-proof'].includes(specifier)) {
       linkedModule = new SourceTextModule(await readFile(new URL(`../src/${specifier.slice(2)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
@@ -136,7 +161,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   await route.link(link);
   await route.evaluate();
   return {
-    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes,
+    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes, feeCalls,
     get codeUses() { return codeUses; },
     async send(event, secret = connectSecret) {
       const payload = JSON.stringify(event);
@@ -148,16 +173,19 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   };
 }
 
-function checkout(overrides = {}, eventType = 'checkout.session.completed') {
-  return {
-    type: eventType, account: 'acct_fixture',
-    data: { object: {
-      id: 'cs_fixture', mode: 'payment', payment_status: 'paid', payment_intent: 'pi_fixture',
-      amount_total: 1000, currency: 'usd', customer_details: { email: 'buyer@example.com' },
-      metadata: { shop_id: 'shop_fixture', nickname: 'Player', code_id: 'promo_fixture', items: '[{"id":"product_fixture","q":1}]' },
-      ...overrides,
-    } },
+// A payment checkout naming a shop is signed like the checkout route signs it, at a 50 fee unless its
+// metadata names one; `unsigned: true` keeps the metadata as given, like a checkout quickshop did not open.
+function checkout({ unsigned = false, ...overrides } = {}, eventType = 'checkout.session.completed') {
+  const object = {
+    id: 'cs_fixture', mode: 'payment', payment_status: 'paid', payment_intent: 'pi_fixture',
+    amount_total: 1000, currency: 'usd', customer_details: { email: 'buyer@example.com' },
+    metadata: { shop_id: 'shop_fixture', nickname: 'Player', code_id: 'promo_fixture', items: '[{"id":"product_fixture","q":1}]' },
+    ...overrides,
   };
+  if (!unsigned && object.mode === 'payment' && object.metadata?.shop_id) {
+    Object.assign(object, quickshopCheckout(object.metadata, { created: object.created, fee: object.metadata.fee_amount ?? '50' }));
+  }
+  return { type: eventType, account: 'acct_fixture', data: { object } };
 }
 
 for (const payment_status of ['unpaid', undefined, 'unexpected']) {
@@ -205,6 +233,36 @@ test('ignores checkouts belonging to another connected account', async () => {
   const app = await handler();
   await app.send({ ...checkout(), account: 'acct_other' });
   assert.equal(app.orders.length, 0);
+});
+
+test('a paid checkout on the platform account never becomes an order, whatever shop it names', async () => {
+  for (const type of ['checkout.session.completed', 'checkout.session.async_payment_succeeded']) {
+    const app = await handler();
+    const event = checkout({}, type);
+    delete event.account;
+    assert.equal((await app.send(event, platformSecret)).status, 200);
+    assert.equal(app.orders.length, 0);
+    assert.equal(app.codeUses, 0);
+    assert.equal(app.mails.length, 0);
+  }
+});
+
+test('a paid checkout without a payment intent is not recorded, so a resent event can never add a second order', async () => {
+  const app = await handler();
+  const event = checkout({ payment_intent: null });
+  assert.equal((await app.send(event)).status, 200);
+  assert.equal((await app.send(event)).status, 200);
+  assert.equal(app.orders.length, 0);
+  assert.equal(app.mails.length, 0);
+});
+
+test('the same event delivered twice at once records one order and sends one receipt', async () => {
+  const app = await handler();
+  const event = checkout();
+  const statuses = (await Promise.all([app.send(event), app.send(event)])).map((res) => res.status);
+  assert.deepEqual(statuses, [200, 200]);
+  assert.equal(app.orders.length, 1);
+  assert.equal(app.mails.length, 1);
 });
 
 test('ignores setup sessions and failed delayed payments', async () => {
@@ -511,4 +569,149 @@ test('a downgrade switches Pro themes back to the default theme and keeps the sh
   assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].where)), { ownerId: 'user_fixture', theme: { in: ['neon'] } });
   assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].data)), { theme: null, themePalette: null });
   assert.ok(!('onboardingCompleted' in app.shopUpdates[0].data));
+});
+
+test('the order records the platform fee Stripe shows on the payment, which has to be the fee quickshop signed', async () => {
+  const items = '[{"id":"product_fixture","q":1}]';
+  for (const fee of [50, 0, 1000]) {
+    const app = await handler({ charges: () => ({ fee }) });
+    const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items, fee_amount: String(fee) };
+    assert.equal((await app.send(checkout({ metadata }))).status, 200);
+    assert.equal(app.orders.length, 1, String(fee));
+    assert.equal(app.orders[0].applicationFeeAmount, fee);
+  }
+  // A signed fee that is not a whole amount of minor units never matches a payment, so nothing is recorded.
+  for (const fee_amount of ['abc', '-5', '12.5', '']) {
+    const app = await handler();
+    const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items, fee_amount };
+    assert.equal((await app.send(checkout({ metadata }))).status, 200);
+    assert.equal(app.orders.length, 0, fee_amount);
+  }
+});
+
+// A seller owns their Stripe account: they can open a Checkout Session on it themselves, with any metadata
+// and without the platform fee, and its events reach quickshop like the ones of quickshop's own checkouts.
+const SELLER_ITEMS = '[{"id":"product_fixture","q":1}]';
+const sellerMade = (metadata, type) => checkout({ unsigned: true, created: Math.floor(Date.now() / 1000), metadata }, type);
+const nothingRecorded = (app) => {
+  assert.equal(app.orders.length, 0);
+  assert.equal(app.mails.length, 0);
+  assert.equal(app.codeUses, 0);
+};
+
+test('a checkout the seller opened on their own account with copied metadata and no platform fee records no order', async () => {
+  for (const metadata of [
+    { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS },
+    { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '50' },
+    { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '0', code_id: 'promo_fixture', code_reserved: '1' },
+    { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '50', qs_at: String(Math.floor(Date.now() / 1000)), qs_sig: 'v1.' + 'a'.repeat(64) },
+  ]) {
+    const app = await handler({ charges: () => ({ fee: 0 }) });
+    for (const type of ['checkout.session.completed', 'checkout.session.async_payment_succeeded']) {
+      assert.equal((await app.send(sellerMade(metadata, type))).status, 200);
+    }
+    nothingRecorded(app);
+    assert.deepEqual(app.feeCalls, []);
+  }
+});
+
+test('signed metadata edited after signing records no order', async () => {
+  const signed = checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '50' } }).data.object;
+  const edits = [
+    { fee_amount: '0' },
+    { nickname: 'Someone' },
+    { items: '[{"id":"product_fixture","q":64}]' },
+    { items_2: '[{"id":"product_fixture","q":1}]' },
+    { code_id: 'promo_fixture' },
+    { shop_id: 'shop_other' },
+    { qs_at: String(Number(signed.metadata.qs_at) + 1) },
+    { qs_sig: signed.metadata.qs_sig.replace(/.$/, (c) => (c === '0' ? '1' : '0')) },
+  ];
+  for (const edit of edits) {
+    const app = await handler({ charges: () => ({ fee: 0 }) });
+    const event = checkout({ unsigned: true, created: signed.created, metadata: { ...signed.metadata, ...edit } });
+    assert.equal((await app.send(event)).status, 200);
+    assert.equal(app.orders.length, 0, Object.keys(edit)[0]);
+  }
+});
+
+test('metadata copied from a real checkout onto a session opened later records no order', async () => {
+  const signed = checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '50' } }).data.object;
+  const app = await handler({ charges: () => ({ fee: 0 }) });
+  for (const later of [11 * 60, 24 * 60 * 60]) {
+    assert.equal((await app.send(checkout({ unsigned: true, payment_intent: `pi_copy_${later}`, created: signed.created + later, metadata: signed.metadata }))).status, 200);
+  }
+  nothingRecorded(app);
+});
+
+test('a signed checkout records no order unless Stripe shows the signed fee, collected by this platform', async () => {
+  const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '50' };
+  for (const [charge, why] of [
+    [{ fee: 0 }, 'no fee'],
+    [{ fee: 49 }, 'a lower fee'],
+    [{ fee: 51 }, 'another fee than signed'],
+    [{ fee: 50, collector: 'other' }, 'a fee another Connect platform collected'],
+    [{ fee: 50, account: 'acct_someone_else' }, 'a fee from another account'],
+  ]) {
+    const app = await handler({ charges: () => charge });
+    assert.equal((await app.send(checkout({ metadata }))).status, 200);
+    assert.equal(app.orders.length, 0, why);
+    assert.equal(app.mails.length, 0, why);
+  }
+  const app = await handler({ charges: () => ({ fee: 50 }) });
+  assert.equal((await app.send(checkout({ metadata }))).status, 200);
+  assert.equal(app.orders.length, 1);
+  assert.equal(app.orders[0].applicationFeeAmount, 50);
+  assert.deepEqual(app.feeCalls, [['fee_pi_fixture', undefined]]);
+});
+
+test('a checkout event that arrives before Stripe created the platform fee waits for it and records the order once', async () => {
+  const app = await handler({ charges: () => ({ fee: 50, lag: 1 }) });
+  assert.equal((await app.send(checkout())).status, 200);
+  assert.equal(app.orders.length, 1);
+  assert.equal(app.orders[0].applicationFeeAmount, 50);
+  assert.deepEqual(app.stripeCalls.map(([name]) => name), ['paymentIntents.retrieve', 'paymentIntents.retrieve']);
+});
+
+test('a Stripe outage while checking the fee returns 500 so Stripe retries, and the retry records the order once', async () => {
+  let down = true;
+  const app = await handler({ charges: () => { if (down) throw Object.assign(new Error('Stripe is down'), { statusCode: 503 }); return { fee: 50 }; } });
+  const event = checkout();
+  assert.equal((await app.send(event)).status, 500);
+  assert.equal(app.orders.length, 0);
+  down = false;
+  assert.equal((await app.send(event)).status, 200);
+  assert.equal((await app.send(event)).status, 200);
+  assert.equal(app.orders.length, 1);
+});
+
+test('a checkout opened before signing shipped is recorded only with the plan fee collected by this platform', async () => {
+  const { UNSIGNED_CHECKOUTS_BEFORE } = await import('../src/lib/checkout-proof.js');
+  const before = UNSIGNED_CHECKOUTS_BEFORE - 60 * 60;
+  const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '0' };
+  // The fixture seller is on Free, 5% of 1000.
+  const paid = await handler({ charges: () => ({ fee: 50 }) });
+  assert.equal((await paid.send(checkout({ unsigned: true, created: before, metadata }))).status, 200);
+  assert.equal(paid.orders.length, 1);
+  assert.equal(paid.orders[0].applicationFeeAmount, 50);
+  for (const charge of [{ fee: 0 }, { fee: 49 }, { fee: 50, collector: 'other' }]) {
+    const app = await handler({ charges: () => charge });
+    assert.equal((await app.send(checkout({ unsigned: true, created: before, metadata }))).status, 200);
+    assert.equal(app.orders.length, 0, JSON.stringify(charge));
+  }
+  const late = await handler({ charges: () => ({ fee: 50 }) });
+  assert.equal((await late.send(checkout({ unsigned: true, created: UNSIGNED_CHECKOUTS_BEFORE + 60, metadata }))).status, 200);
+  assert.equal(late.orders.length, 0);
+});
+
+test('a cart spread over several metadata values is recorded whole', async () => {
+  const products = Array.from({ length: 20 }, (_, i) => ({ id: `prod_${i.toString(16).padStart(16, '0')}`, name: `Item ${i}`, price: 1, action: `give {player} item${i}`, category: null }));
+  const lines = products.map((product) => ({ id: product.id, q: 64 }));
+  const app = await handler({ products });
+  const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items: JSON.stringify(lines.slice(0, 12)), items_2: JSON.stringify(lines.slice(12)) };
+  assert.equal((await app.send(checkout({ amount_total: 128000, metadata }))).status, 200);
+  assert.equal(app.orders.length, 1);
+  assert.equal(app.orders[0].items.length, 20);
+  assert.equal(app.orders[0].productName, 'Item 0 + 1279 more');
+  assert.equal(JSON.parse(app.orders[0].actions).length, 20 * 64);
 });

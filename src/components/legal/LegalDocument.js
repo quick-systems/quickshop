@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DOCUMENTS, DOCUMENT_IDS, LANGUAGES, UI, documentTitle } from "@/content/legal-v2";
 import CookieSettingsButton from "@/components/legal/CookieSettingsButton";
 import Footer from "@/components/Footer";
+import { homeCopy } from "@/content/home/copy";
 
 const linkTo = (id, lang) => `/${DOCUMENTS[id].slug}?lang=${lang}`;
 
@@ -114,7 +115,8 @@ export default function LegalDocument({ doc }) {
           ))}
         </nav>
       </main>
-      <Footer />
+      {/* The footer speaks the document's language, like the cookie banner on this page. */}
+      <Footer copy={homeCopy(doc.lang).footer} lang={doc.lang} />
     </div>
   );
 }

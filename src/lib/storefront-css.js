@@ -64,6 +64,8 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-qty button{cursor:pointer;border:none;background:transparent;color:var(--qs-fg);font-size:18px;font-weight:800;line-height:1;padding:0 6px}
 .qs-qty button:disabled{opacity:.35;cursor:not-allowed}
 .qs-qty span{font-weight:800}
+.qs-store{padding-bottom:var(--qs-consent-h,0px)}
+@media (max-width:1023px){.qs-store .qs-fab{bottom:calc(20px + var(--qs-consent-h,0px))}}
 .qs-fab{position:fixed;right:20px;bottom:20px;z-index:40;display:flex;align-items:center;gap:10px;cursor:pointer;border:none;border-radius:999px;background:var(--qs-accent);color:var(--qs-accent-fg);font-weight:800;padding:14px 20px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
 .qs-fab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:999px;background:color-mix(in srgb,var(--qs-accent-fg) 25%,transparent);font-size:12px;padding:0 6px}
 .qs-drawer-wrap{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}

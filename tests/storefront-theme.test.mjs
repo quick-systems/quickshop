@@ -199,6 +199,7 @@ test('the products component renders tab navigation and price badges from the th
     useMemo: (fn) => fn(),
     useEffect: () => {},
     useRef: (initial) => ({ current: initial }),
+    useId: () => 'qs',
   };
   const mod = await load('components/storefront/StorefrontProducts.js', {
     jsx: true,

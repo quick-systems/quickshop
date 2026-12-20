@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatMoney, minimumOrder } from "@/lib/currencies";
 import { legalLanguage } from "@/lib/locales";
@@ -8,6 +8,39 @@ import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
 import { storefrontMessage, storefrontStrings } from "@/lib/storefront-i18n";
 import { canAddMore } from "@/lib/storefront-products";
 import { resetOnPageShow } from "@/lib/stripe-redirect";
+
+// The same function on every render, so the cart takes focus once when it opens and not again on every change in it.
+function focusOnOpen(node) {
+  node?.focus({ preventScroll: true });
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Tab and Shift+Tab go round the top open layer instead of leaving it for the store behind. */
+function keepFocusInside(event) {
+  const layers = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+  const layer = layers[layers.length - 1];
+  if (!layer) return;
+  const items = [...layer.querySelectorAll(FOCUSABLE)].filter((node) => node.getClientRects().length > 0);
+  if (!items.length) {
+    event.preventDefault();
+    layer.focus({ preventScroll: true });
+    return;
+  }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (!layer.contains(active)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  } else if (event.shiftKey && (active === first || active === layer)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
 
 export default function StorefrontProducts({
   shopId,
@@ -48,6 +81,7 @@ export default function StorefrontProducts({
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
   useEffect(() => resetOnPageShow(() => setBusy(false)), []);
+  const dialogId = useId();
 
   const close = (name, setter) => {
     clearTimeout(closeTimer.current);
@@ -64,6 +98,31 @@ export default function StorefrontProducts({
       setter(false);
     }, 200);
   };
+
+  const overlayOpen = drawer || checkout || redeemOpen;
+  // While the cart, checkout or voucher layer is open, Escape closes the top one, Tab stays inside it and the page
+  // behind it stays still, so a swipe inside the layer never scrolls the store underneath.
+  useEffect(() => {
+    if (!overlayOpen) return undefined;
+    const html = document.documentElement;
+    const previous = html.style.overflow;
+    html.style.overflow = "hidden";
+    const onKey = (event) => {
+      if (event.key === "Tab") {
+        keepFocusInside(event);
+        return;
+      }
+      if (event.key !== "Escape") return;
+      if (redeemOpen) close("redeem", setRedeemOpen);
+      else if (checkout) close("checkout", setCheckout);
+      else if (drawer) close("drawer", setDrawer);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  });
 
   const redeem = async () => {
     if (vBusy) return;
@@ -160,7 +219,7 @@ export default function StorefrontProducts({
       const res = await fetch(`/api/storefront/${shopId}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, nickname: nickname.trim(), code: code.trim(), locale }),
+        body: JSON.stringify({ items, nickname: nickname.trim(), code: code.trim(), locale, currency }),
       });
       const data = await res.json();
       if (data.url) {
@@ -277,8 +336,16 @@ export default function StorefrontProducts({
 
       {drawer && (
         <div className="qs-drawer-wrap" data-closing={closing === "drawer" ? "" : undefined} onClick={() => close("drawer", setDrawer)}>
-          <div className="qs-drawer" onClick={(e) => e.stopPropagation()}>
-            <h3>{t("yourCart")}</h3>
+          <div
+            className="qs-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`${dialogId}-cart`}
+            tabIndex={-1}
+            ref={focusOnOpen}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id={`${dialogId}-cart`}>{t("yourCart")}</h3>
             {Object.entries(cart).map(([id, q]) => {
               const p = byId[id];
               if (!p) return null;
@@ -319,8 +386,8 @@ export default function StorefrontProducts({
 
       {checkout && (
         <div className="qs-overlay" data-closing={closing === "checkout" ? "" : undefined} onClick={() => close("checkout", setCheckout)}>
-          <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{t("almostThere")}</h3>
+          <div className="qs-modal" role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-checkout`} onClick={(e) => e.stopPropagation()}>
+            <h3 id={`${dialogId}-checkout`}>{t("almostThere")}</h3>
             <p>{t("checkoutHint", { total: formatMoney(total, currency) })}</p>
             {total > 0 && total < minimumOrder(currency) && (
               <p>{storefrontMessage(locale, "Minimum order value is {amount}", { amount: formatMoney(minimumOrder(currency), currency) })}</p>
@@ -330,6 +397,7 @@ export default function StorefrontProducts({
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder={t("usernamePlaceholder")}
+              aria-label={t("usernamePlaceholder")}
               maxLength={16}
               autoFocus
             />
@@ -338,6 +406,7 @@ export default function StorefrontProducts({
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder={t("promoPlaceholder")}
+              aria-label={t("promoPlaceholder")}
             />
             {error && <p className="qs-err" role="alert">{error}</p>}
             <BuyerNotice locale={locale} />
@@ -353,10 +422,10 @@ export default function StorefrontProducts({
 
       {redeemOpen && (
         <div className="qs-overlay" data-closing={closing === "redeem" ? "" : undefined} onClick={() => close("redeem", setRedeemOpen)}>
-          <div className="qs-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="qs-modal" role="dialog" aria-modal="true" aria-labelledby={`${dialogId}-redeem`} onClick={(e) => e.stopPropagation()}>
             {vDone ? (
               <>
-                <h3>{t("redeemed")}</h3>
+                <h3 id={`${dialogId}-redeem`}>{t("redeemed")}</h3>
                 <p>{t("redeemedText", { product: vDone })}</p>
                 <div className="qs-modal-actions">
                   <button className="qs-btn" onClick={() => close("redeem", setRedeemOpen)}>{t("done")}</button>
@@ -364,13 +433,14 @@ export default function StorefrontProducts({
               </>
             ) : (
               <>
-                <h3>{t("redeemTitle")}</h3>
+                <h3 id={`${dialogId}-redeem`}>{t("redeemTitle")}</h3>
                 <p>{t("redeemText")}</p>
                 <input
                   className="qs-input"
                   value={vCode}
                   onChange={(e) => setVCode(e.target.value.toUpperCase())}
                   placeholder="VCH-XXXXXXXX"
+                  aria-labelledby={`${dialogId}-redeem`}
                   autoFocus
                 />
                 <input
@@ -378,6 +448,7 @@ export default function StorefrontProducts({
                   value={vNick}
                   onChange={(e) => setVNick(e.target.value)}
                   placeholder={t("usernamePlaceholder")}
+                  aria-label={t("usernamePlaceholder")}
                   maxLength={16}
                 />
                 {vErr && <p className="qs-err">{vErr}</p>}

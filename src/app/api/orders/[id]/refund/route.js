@@ -1,9 +1,11 @@
+import { NextResponse } from "next/server";
+
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { findAccountForUser } from "@/lib/stripe-accounts";
 import { shopScopedWhere } from "@/lib/shop-access";
-import { logRefundFailure, refundAlreadyDone, refundFailureMessage, refundPayment } from "@/lib/refunds";
+import { logRefundFailure, refundAlreadyDone, refundAttemptKey, refundFailureMessage, refundPayment, refundRetry } from "@/lib/refunds";
 import { creditRefunds } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
 
@@ -16,6 +18,8 @@ export async function POST(request, { params }) {
   if (!isStripeConfigured()) return fail("Payments are not configured", 503);
 
   const { id } = await params;
+  // The dashboard sends one attempt id per refund it tries, and keeps it while it retries an unconfirmed one.
+  const body = await request.json().catch(() => null);
   const order = await prisma.order.findFirst({
     where: { id, ...shopScopedWhere(user.id) },
     select: {
@@ -42,12 +46,16 @@ export async function POST(request, { params }) {
     await refundPayment(getStripe(), {
       paymentIntentId: order.paymentIntentId,
       stripeAccount: seller,
-      idempotencyKey: `order-refund-${order.id}`,
+      idempotencyKey: refundAttemptKey(order.id, body?.attempt),
     });
   } catch (e) {
     if (!refundAlreadyDone(e)) {
       logRefundFailure(e, order.id);
-      return fail(refundFailureMessage(e), 502);
+      // same: the request may still be running, so the next try reuses this attempt; new: the next try needs a new one.
+      return NextResponse.json(
+        { error: true, message: refundFailureMessage(e), retry: refundRetry(e) },
+        { status: 502 }
+      );
     }
   }
 

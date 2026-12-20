@@ -195,28 +195,28 @@ export async function PATCH(request, { params }) {
     }
   }
 
-  const shop = await prisma.shop.update({
+  const update = prisma.shop.update({
     where: { id },
     data,
     select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, locale: true, networkIp: true },
   });
+  // The new currency and the converted prices are written in one transaction, so checkout never prices
+  // the old numbers in the new currency and a failed write leaves the shop as it was.
+  const [shop] = conversion
+    ? await prisma.$transaction([
+        update,
+        ...conversion.products.map((p) =>
+          prisma.product.update({
+            where: { id: p.id },
+            data: convertProductPrices(p, conversion.rate, data.currency),
+          })
+        ),
+      ])
+    : [await update];
 
   if (oldLogo) await releaseShopUpload(oldLogo, id);
 
-  let converted = 0;
-  if (conversion) {
-    await Promise.all(
-      conversion.products.map((p) =>
-        prisma.product.update({
-          where: { id: p.id },
-          data: convertProductPrices(p, conversion.rate, data.currency),
-        })
-      )
-    );
-    converted = conversion.products.length;
-  }
-
-  return ok({ shop, converted });
+  return ok({ shop, converted: conversion ? conversion.products.length : 0 });
 }
 
 export async function DELETE(request, { params }) {

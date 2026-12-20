@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 
 import { prisma } from "@/lib/prisma";
+import { THEME_LIST_TAG } from "@/lib/theme-cache";
 import { THEME_ROW_SELECT, isListed, themePaletteList } from "@/lib/theme-public";
 import { publicPaletteCovers, publicPreviews } from "@/lib/theme-previews";
 
@@ -53,7 +54,7 @@ const cachedThemes = unstable_cache(
     }
   },
   ["homepage-themes-v2"],
-  { revalidate: 3600, tags: ["themes"] },
+  { revalidate: 3600, tags: [THEME_LIST_TAG] },
 );
 
 export async function homepageThemes() {

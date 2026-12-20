@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
+import { signCheckoutMetadata } from "@/lib/checkout-proof";
 import { PLAN_FIELDS } from "@/lib/plans";
 import { findAccountForUser } from "@/lib/stripe-accounts";
 import { ZERO_DECIMAL, formatMoney, minimumOrder } from "@/lib/currencies";
@@ -19,7 +20,7 @@ import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 import { normaliseLocale, stripeLocale } from "@/lib/locales";
 import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 import { orderActions } from "@/lib/product-commands";
-import { newOrderId } from "@/lib/orders";
+import { cartMetadata, newOrderId } from "@/lib/orders";
 import { customDomainHome } from "@/lib/custom-domain-server";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 import { checkoutPaymentMethodParams } from "@/lib/payment-methods";
@@ -118,6 +119,13 @@ export async function POST(request, { params }) {
   const serverIp = route.serverIp;
 
   const currency = shop.currency;
+  // A shop sells in one currency and the total is priced here, from the database. The page sends the
+  // currency it showed: if the seller switched currencies since it loaded, the buyer reloads to see the
+  // new prices instead of paying an amount in a currency they were never shown. Nothing is converted.
+  const shown = typeof body?.currency === "string" ? body.currency.trim().toUpperCase() : "";
+  if (shown && shown !== currency) {
+    return Response.json({ error: true, stale: true, message: say("The prices on this page are out of date. Reload the page to see the current prices.") }, { status: 409 });
+  }
   const zeroDecimal = ZERO_DECIMAL.has(currency);
   const unit = zeroDecimal ? 1 : 100;
 
@@ -241,6 +249,7 @@ export async function POST(request, { params }) {
   }
 
   const feePercent = feePercentForUser(shop.owner);
+  const applicationFee = Math.round((totalAmount * feePercent) / 100);
   const invoices = await buyerInvoicesFor(getStripe(), seller);
 
   const reserved = await reserveCode();
@@ -257,15 +266,17 @@ export async function POST(request, { params }) {
         ...checkoutPaymentMethodParams(),
         ...(discount?.usageLimit != null ? { excluded_payment_method_types: DELAYED_PAYMENT_METHODS } : {}),
         payment_intent_data: {
-          application_fee_amount: Math.round((totalAmount * feePercent) / 100),
+          application_fee_amount: applicationFee,
         },
         ...buyerInvoiceParams(invoices, { shop_id: shopId }),
-        metadata: {
+        // Signed, so the webhook records an order only for checkouts quickshop opened, at this fee.
+        metadata: signCheckoutMetadata({
           shop_id: shopId,
           nickname,
-          items: JSON.stringify(metaItems),
+          ...cartMetadata(metaItems),
+          fee_amount: String(applicationFee),
           ...(discount ? { code_id: discount.id, code_reserved: "1" } : {}),
-        },
+        }),
         success_url: `${storefront}?paid=1`,
         cancel_url: storefront,
       },

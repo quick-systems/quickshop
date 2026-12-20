@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 
 import { bridge, closePrisma, dbSkip, dropUsers, makeKey, makeOrder, makeShop, makeUser, testPrisma, uid } from './helpers/db.mjs';
 import { jsonRequest, load, nextServer } from './helpers/load.mjs';
+import { SIGNING_ENV, platformFees, quickshopCheckout } from './helpers/checkout-proof.mjs';
 
 const connectSecret = 'whsec_connect_fixture';
 const signer = new Stripe('sk_test_fixture');
@@ -19,7 +20,10 @@ function stripeFixture() {
   const invoices = new Map();
   const refundsOf = new Map();
   const notes = [];
+  // Payments of checkouts quickshop opened, with the platform fee Stripe shows for them.
+  const proof = platformFees();
   return {
+    proof,
     calls,
     invoices,
     refundsOf,
@@ -29,8 +33,9 @@ function stripeFixture() {
     refundError: null,
     chargeFee: null,
     paymentIntents: {
-      retrieve: async (id) => ({ id, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}`, application_fee: fakeStripe.chargeFee ? "fee_1" : null, application_fee_amount: fakeStripe.chargeFee } }),
+      retrieve: async (id) => proof.intents.has(id) ? proof.paymentIntents.retrieve(id) : ({ id, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}`, application_fee: fakeStripe.chargeFee ? "fee_1" : null, application_fee_amount: fakeStripe.chargeFee } }),
     },
+    applicationFees: proof.applicationFees,
     invoicePayments: {
       list: async (params) => {
         const invoice = invoices.get(params.payment?.payment_intent);
@@ -96,6 +101,7 @@ before(async () => {
   };
   routes = {
     hook: await load('app/api/webhooks/stripe/route.js', {
+      env: SIGNING_ENV,
       mocks: {
         ...mocks,
         '@/lib/stripe': stripeMock,
@@ -339,16 +345,50 @@ test('the in-app refund records a charge Stripe already refunded instead of fail
   }
 });
 
+test('the in-app refund keys each attempt and tells the dashboard which key the next try needs', { skip: dbSkip }, async () => {
+  const order = await paidOrder({ price: 10 });
+  const post = (body) => routes.refund.POST(jsonRequest(`http://localhost/api/orders/${order.id}/refund`, { body }), { params: Promise.resolve({ id: order.id }) });
+  try {
+    fakeStripe.refundError = Object.assign(new Error('Insufficient funds'), { type: 'StripeInvalidRequestError', code: 'balance_insufficient', statusCode: 400 });
+    const refused = await post({ attempt: 'attempt-aaaa-0001' });
+    assert.equal(refused.status, 502);
+    const refusedBody = await refused.json();
+    assert.equal(refusedBody.retry, 'new');
+    assert.match(refusedBody.message, /No money was returned/);
+    assert.equal(fakeStripe.calls.refunds.at(-1).options.idempotencyKey, `order-refund-${order.id}:attempt-aaaa-0001`);
+
+    fakeStripe.refundError = Object.assign(new Error('socket hang up'), { type: 'StripeConnectionError' });
+    const lost = await post({ attempt: 'attempt-aaaa-0002' });
+    assert.equal(lost.status, 502);
+    const lostBody = await lost.json();
+    assert.equal(lostBody.retry, 'same');
+    assert.doesNotMatch(lostBody.message, /No money was returned/);
+    assert.equal((await row(order.id)).refundedAt, null);
+
+    fakeStripe.refundError = null;
+    const done = await post({ attempt: 'attempt-aaaa-0002' });
+    assert.equal(done.status, 200);
+    assert.equal(fakeStripe.calls.refunds.at(-1).options.idempotencyKey, `order-refund-${order.id}:attempt-aaaa-0002`);
+    assert.ok((await row(order.id)).refundedAt);
+  } finally {
+    fakeStripe.refundError = null;
+  }
+});
+
 test('a legacy code_id is only counted for a code of the order shop', { skip: dbSkip }, async () => {
   const own = await prisma.promoCode.create({ data: { id: uid('code'), shopId: fx.shop.id, code: uid('OWN').toUpperCase(), discountPercent: 10, usageLimit: 5 } });
   const foreign = await prisma.promoCode.create({ data: { id: uid('code'), shopId: fx.rivalShop.id, code: uid('RIV').toUpperCase(), discountPercent: 10, usageLimit: 5 } });
-  const completed = (codeId) => ({
-    type: 'checkout.session.completed', account: fx.owner.stripeAccountId,
-    data: { object: {
-      id: uid('cs'), mode: 'payment', payment_status: 'paid', payment_intent: uid('pi'), amount_total: 1000, currency: 'usd',
-      metadata: { shop_id: fx.shop.id, nickname: 'Steve_1', code_id: codeId, items: JSON.stringify([{ id: fx.product.id, q: 1 }]) },
-    } },
-  });
+  const completed = (codeId) => {
+    const paymentIntentId = uid('pi');
+    fakeStripe.proof.charge(paymentIntentId, { fee: 50, account: fx.owner.stripeAccountId });
+    return {
+      type: 'checkout.session.completed', account: fx.owner.stripeAccountId,
+      data: { object: {
+        id: uid('cs'), mode: 'payment', payment_status: 'paid', payment_intent: paymentIntentId, amount_total: 1000, currency: 'usd',
+        ...quickshopCheckout({ shop_id: fx.shop.id, nickname: 'Steve_1', code_id: codeId, items: JSON.stringify([{ id: fx.product.id, q: 1 }]) }, { fee: '50' }),
+      } },
+    };
+  };
   const forged = completed(foreign.id);
   assert.equal((await send(forged)).status, 200);
   assert.equal((await prisma.promoCode.findUnique({ where: { id: foreign.id } })).usedCount, 0);
@@ -441,7 +481,7 @@ test('a payment, refund or dispute for a deleted shop is acked and the seller is
   const paid = {
     type: 'checkout.session.async_payment_succeeded',
     account: owner.stripeAccountId,
-    data: { object: { id: uid('cs'), mode: 'payment', payment_status: 'paid', payment_intent: late, amount_total: 1000, currency: 'usd', metadata: { shop_id: shop.id, nickname: 'Steve', items: '[]' } } },
+    data: { object: { id: uid('cs'), mode: 'payment', payment_status: 'paid', payment_intent: late, amount_total: 1000, currency: 'usd', ...quickshopCheckout({ shop_id: shop.id, nickname: 'Steve', items: '[]' }, { fee: '50' }) } },
   };
   assert.equal((await send(paid)).status, 200);
   assert.equal(await prisma.order.count({ where: { paymentIntentId: late } }), 0);
