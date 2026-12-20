@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 import { jsonRequest, load, nextServer } from './helpers/load.mjs';
@@ -364,7 +365,7 @@ test('forgetting the theme list expires the tag the homepage list is cached unde
   calls.length = 0;
   cache.forgetThemePages('ink');
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [
-    ['path', '/shop/theme-preview/live/ink', 'layout'],
+    ['path', '/shop/theme-preview/live', 'layout'],
     ['path', '/shop/theme-preview/showcase', 'layout'],
     ['tag', 'themes', { expire: 0 }],
     ['path', '/app/themes'],
@@ -383,6 +384,26 @@ test('forgetting the theme list expires the tag the homepage list is cached unde
     '@/lib/prisma': { prisma: {} },
   } });
   assert.deepEqual(JSON.parse(JSON.stringify(cachedTags)), [cache.THEME_LIST_TAG]);
+});
+
+test('a theme change reaches every cached live and showcase preview page, by the tags Next itself gives those pages', async () => {
+  const require = createRequire(import.meta.url);
+  const { getImplicitTags } = require('next/dist/server/lib/implicit-tags.js');
+  const { NEXT_CACHE_IMPLICIT_TAG_ID } = require('next/dist/lib/constants.js');
+  const paths = [];
+  const cache = await load('lib/theme-cache.js', { mocks: { 'next/cache': { revalidateTag: () => {}, revalidatePath: (...args) => paths.push(args) } } });
+  cache.forgetThemePages('ink');
+  // revalidatePath(path, type) expires this one tag (next/dist/server/web/spec-extension/revalidate.js).
+  const expired = new Set(paths.map(([path, type]) => `${NEXT_CACHE_IMPLICIT_TAG_ID}${path}${type ? `${path.endsWith('/') ? '' : '/'}${type}` : ''}`));
+  for (const [page, pathname] of [
+    ['/shop/theme-preview/live/[id]/page', '/shop/theme-preview/live/ink'],
+    ['/shop/theme-preview/live/[id]/[palette]/page', '/shop/theme-preview/live/ink/sepia'],
+    ['/shop/theme-preview/showcase/[locale]/[id]/page', '/shop/theme-preview/showcase/pl/ink'],
+    ['/shop/theme-preview/showcase/[locale]/[id]/[palette]/page', '/shop/theme-preview/showcase/en/ink/riso'],
+  ]) {
+    const { tags } = await getImplicitTags(page, pathname);
+    assert.ok(tags.some((tag) => expired.has(tag)), `${pathname} would keep serving its cached copy`);
+  }
 });
 
 test('the sync route takes POST with a Bearer secret compared in constant time', async () => {

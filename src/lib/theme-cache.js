@@ -18,7 +18,10 @@ export function forgetThemeList() {
 export function forgetThemePages(slug) {
   if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(slug)) return;
   try {
-    revalidatePath(`/shop/theme-preview/live/${slug}`, "layout");
+    // Next tags a cached page with its route segments (live/[id], not live/ink) and its own URL, so
+    // "live/ink" as a layout matches nothing and the URL alone leaves the palette pages under it. The
+    // live segment as a layout reaches every theme and palette preview, as the showcase one does.
+    revalidatePath("/shop/theme-preview/live", "layout");
     revalidatePath("/shop/theme-preview/showcase", "layout");
   } catch {
     return;
