@@ -29,6 +29,18 @@ function uniqueDiscordUsername(profile) {
   return profile.username.toLowerCase();
 }
 
+// NextAuth hands events.signIn the mapped profile, not Discord's, so the mapping carries everything quickshop keeps
+// from it: the display name, the avatar and the unique username (null for a legacy name#1234 account).
+export function discordProfile(profile) {
+  return {
+    id: profile.id,
+    name: profile.global_name || profile.username,
+    email: profile.email,
+    image: discordAvatarUrl(profile),
+    discordUsername: uniqueDiscordUsername(profile),
+  };
+}
+
 export const accountClosed = (user) => Boolean(user?.deletedAt || user?.deletionRequestedAt);
 
 export const normaliseEmail = (email) => (typeof email === "string" ? email.trim().toLowerCase() : "");
@@ -120,6 +132,7 @@ export const authOptions = {
       clientSecret: process.env.DISCORD_CLIENT_SECRET,
       issuer: "https://discord.com",
       allowDangerousEmailAccountLinking: true,
+      profile: discordProfile,
       authorization: {
         params: { scope: "identify email", access_type: "offline" },
       },
@@ -145,9 +158,12 @@ export const authOptions = {
       });
 
       const image = discordAvatarUrl(profile);
-      const name = profile?.global_name || profile?.username || user.name;
-      const discordUsername = uniqueDiscordUsername(profile);
-      const legacyUsername = typeof profile?.username === "string" && !discordUsername;
+      const name = profile?.name || profile?.global_name || profile?.username || user.name;
+      // Shop invites can be limited to a Discord username, so the account keeps its current one. A username moves to
+      // whoever holds it now on Discord; a legacy name#1234 account has none that is unique.
+      const mapped = Boolean(profile) && "discordUsername" in profile;
+      const discordUsername = mapped ? profile.discordUsername : uniqueDiscordUsername(profile);
+      const legacyUsername = mapped ? !discordUsername : typeof profile?.username === "string" && !discordUsername;
 
       if (discordUsername) {
         await prisma.user

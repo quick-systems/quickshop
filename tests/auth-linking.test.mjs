@@ -192,3 +192,29 @@ test('a legacy row whose stored Discord avatar names another Discord id is never
   assert.equal(mod.boundDiscordId(avatar('123456789012345678')), '123456789012345678');
   assert.equal(mod.boundDiscordId('https://cdn.discordapp.com.evil.test/avatars/1234567/x.png'), null);
 });
+
+test("each Discord sign-in keeps the account's current unique username, which NextAuth only passes on through the mapped profile", async () => {
+  const { mod, writes } = await signInEvents();
+  const mapProfile = mod.authOptions.providers[0].options.profile;
+  assert.equal(typeof mapProfile, 'function', 'the provider maps Discord\'s profile itself');
+  const raw = { id: '80351110224678912', username: 'NewName', global_name: 'Nelly', discriminator: '0', avatar: 'abc', email: 'n@example.com', verified: true };
+  const mapped = mapProfile(raw);
+  assert.deepEqual(JSON.parse(JSON.stringify(mapped)), {
+    id: '80351110224678912',
+    name: 'Nelly',
+    email: 'n@example.com',
+    image: 'https://cdn.discordapp.com/avatars/80351110224678912/abc.png',
+    discordUsername: 'newname',
+  });
+
+  // What NextAuth 4 really calls events.signIn with: the mapped profile, without Discord's username fields.
+  await mod.authOptions.events.signIn({ user: { id: 'user_1', name: 'Old' }, account: { provider: 'discord' }, profile: mapped });
+  assert.deepEqual(writes.map((w) => [...w]), [['clear', 'newname', 'user_1'], ['set', 'user_1', 'newname']]);
+
+  writes.length = 0;
+  const legacy = mapProfile({ ...raw, username: 'Old', discriminator: '1234', global_name: null });
+  assert.equal(legacy.discordUsername, null);
+  assert.equal(legacy.name, 'Old');
+  await mod.authOptions.events.signIn({ user: { id: 'user_1' }, account: { provider: 'discord' }, profile: legacy });
+  assert.deepEqual(writes.map((w) => [...w]), [['set', 'user_1', null]], 'a legacy name#1234 account clears any username it had');
+});
