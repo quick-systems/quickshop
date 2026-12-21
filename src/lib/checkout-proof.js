@@ -19,9 +19,16 @@ const CART_FIELD = /^items(_\d{1,2})?$/;
 const SIGNED_AT_SLACK_SECONDS = 10 * 60;
 
 // Sessions opened before signing shipped live for 31 minutes (and a delayed payment method can confirm a few
-// days later). They are still accepted when Stripe shows this platform's fee for the seller's plan, until
-// this date; after it every checkout has to be signed.
+// days later). An unsigned session counts only when Stripe created it before signing went live (the signing
+// release was serving from 2026-12-20 16:55 UTC; 17:00 leaves its rollout a margin) and the payment arrives
+// before UNSIGNED_CHECKOUTS_BEFORE, and even then only when Stripe shows this platform's fee for the seller's
+// plan. A seller cannot open one today: Stripe sets `created` itself.
+export const UNSIGNED_CHECKOUTS_OPENED_BEFORE = Date.UTC(2026, 11, 20, 17, 0, 0) / 1000;
 export const UNSIGNED_CHECKOUTS_BEFORE = Date.UTC(2026, 11, 27) / 1000;
+
+function legacyUnsigned(meta, created, now) {
+  return !meta[CHECKOUT_SIGNATURE] && Number(created) < UNSIGNED_CHECKOUTS_OPENED_BEFORE && now / 1000 < UNSIGNED_CHECKOUTS_BEFORE;
+}
 
 const keyFrom = (root) => (root ? createHmac("sha256", String(root)).update("quickshop checkout metadata v1").digest() : null);
 
@@ -73,10 +80,10 @@ export function checkoutSignatureValid(meta, sessionCreated, { env = process.env
 }
 
 /** Cheap first check, before any lookup: signed by quickshop, or old enough to predate signing. */
-export function checkoutMayBeQuickshop(session, { env = process.env } = {}) {
+export function checkoutMayBeQuickshop(session, { env = process.env, now = Date.now() } = {}) {
   const meta = session?.metadata ?? {};
   if (checkoutSignatureValid(meta, session?.created, { env })) return true;
-  return !meta[CHECKOUT_SIGNATURE] && Number(session?.created) < UNSIGNED_CHECKOUTS_BEFORE;
+  return legacyUnsigned(meta, session?.created, now);
 }
 
 // Stripe creates the application fee a few seconds after the charge (2 to 3 s in test mode), and the
@@ -94,10 +101,10 @@ const notStripeObject = (error) =>
  * feePercent is the seller's plan fee, used only for checkouts opened before signing shipped.
  * Returns { ok: true, fee } or { ok: false, reason }. A Stripe outage throws, so the webhook is retried.
  */
-export async function verifyCheckoutPayment(stripe, { session, account, paymentIntentId, feePercent, env = process.env, waits = FEE_WAITS_MS }) {
+export async function verifyCheckoutPayment(stripe, { session, account, paymentIntentId, feePercent, env = process.env, waits = FEE_WAITS_MS, now = Date.now() }) {
   const meta = session?.metadata ?? {};
   const signed = checkoutSignatureValid(meta, session?.created, { env });
-  const legacy = !signed && !meta[CHECKOUT_SIGNATURE] && Number(session?.created) < UNSIGNED_CHECKOUTS_BEFORE;
+  const legacy = !signed && legacyUnsigned(meta, session?.created, now);
   if (!signed && !legacy) return { ok: false, reason: "not signed by quickshop" };
 
   let expected;

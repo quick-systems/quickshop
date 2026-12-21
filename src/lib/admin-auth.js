@@ -1,5 +1,15 @@
 import crypto from "crypto";
+import { getServerSession } from "next-auth";
 import { cookies } from "next/headers";
+
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { requireThemeAdmin } from "@/lib/theme-admin";
+
+// The admin panel is per person: only a signed-in account with the themes_admin role (the platform admin
+// role, granted in admin_roles) can open it, and only after ADMIN_PASSWORD as a second check. The cookie
+// names that account, so it is worthless to anyone else and dies with the role. Discord's own two-factor
+// login protects the account itself.
 
 const COOKIE = "qs_admin";
 
@@ -21,9 +31,12 @@ function signingKey() {
   return password();
 }
 
-function sign(expiresAt) {
-  const mac = crypto.createHmac("sha256", signingKey()).update(String(expiresAt)).digest("hex");
-  return `${expiresAt}.${mac}`;
+const USER_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+const mac = (expiresAt, userId) => crypto.createHmac("sha256", signingKey()).update(`${expiresAt}.${userId}`).digest("hex");
+
+function sign(expiresAt, userId) {
+  return `${expiresAt}.${userId}.${mac(expiresAt, userId)}`;
 }
 
 function safeEqual(a, b) {
@@ -38,25 +51,28 @@ export function checkPassword(input) {
   return safeEqual(input, password());
 }
 
-export function verifyToken(token) {
-  if (!isAdminConfigured() || typeof token !== "string") return false;
+export function verifyToken(token, userId) {
+  if (!isAdminConfigured() || typeof token !== "string" || typeof userId !== "string" || !USER_ID.test(userId)) return false;
 
-  const [expiresAt, mac] = token.split(".");
-  if (!expiresAt || !mac) return false;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  const [expiresAt, owner, given] = parts;
+  if (owner !== userId) return false;
 
   const expiry = Number(expiresAt);
-  if (!Number.isFinite(expiry) || expiry < Date.now()) return false;
+  if (!/^\d{1,16}$/.test(expiresAt) || !Number.isFinite(expiry) || expiry < Date.now()) return false;
 
-  const expected = crypto.createHmac("sha256", signingKey()).update(expiresAt).digest("hex");
-  if (mac.length !== expected.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expected));
+  const expected = mac(expiresAt, userId);
+  if (given.length !== expected.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }
 
-export function sessionCookie() {
+export function sessionCookie(userId) {
+  if (typeof userId !== "string" || !USER_ID.test(userId)) throw new Error("An admin cookie needs the admin's user id");
   const expiresAt = Date.now() + TTL_MS;
   return {
     name: COOKIE,
-    value: sign(expiresAt),
+    value: sign(expiresAt, userId),
     options: {
       httpOnly: true,
       sameSite: "lax",
@@ -69,7 +85,16 @@ export function sessionCookie() {
 
 export const COOKIE_NAME = COOKIE;
 
-export async function isAdmin() {
+/** The signed-in account when it holds the admin role, else null. */
+export async function adminIdentity() {
+  const session = await getServerSession(authOptions);
+  const result = await requireThemeAdmin(session, { prisma });
+  return result.admin ?? null;
+}
+
+export async function isAdmin(admin) {
+  const identity = admin === undefined ? await adminIdentity() : admin;
+  if (!identity?.id) return false;
   const jar = await cookies();
-  return verifyToken(jar.get(COOKIE)?.value);
+  return verifyToken(jar.get(COOKIE)?.value, identity.id);
 }

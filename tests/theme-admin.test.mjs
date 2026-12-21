@@ -418,9 +418,17 @@ test('themes admin access comes from admin_roles or the bootstrap allowlist, nev
     assert.equal((await t.api.overview()).status, status, who?.id ?? 'anonymous');
   }
 
-  const stats = await load('lib/admin-auth.js', { env: { ADMIN_PASSWORD: 'stats-password' }, mocks: { 'next/headers': { cookies: async () => ({ get: () => null }) } } });
-  const cookie = stats.sessionCookie();
-  assert.ok(stats.verifyToken(cookie.value));
+  const stats = await load('lib/admin-auth.js', {
+    env: { ADMIN_PASSWORD: 'stats-password' },
+    mocks: {
+      'next/headers': { cookies: async () => ({ get: () => null }) },
+      'next-auth': { getServerSession: async () => null },
+      '@/lib/auth': { authOptions: {} },
+      '@/lib/prisma': { prisma: {} },
+    },
+  });
+  const cookie = stats.sessionCookie(ADMIN.id);
+  assert.ok(stats.verifyToken(cookie.value, ADMIN.id));
   const t = await setup({ user: null });
   const res = await t.api.overview();
   assert.equal(res.status, 401);

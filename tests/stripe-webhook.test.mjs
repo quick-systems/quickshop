@@ -19,7 +19,7 @@ const CODE_SHOPS = new Map([['promo_fixture', 'shop_fixture'], ['promo_other_sho
 
 const RANK = { id: 'product_fixture', name: 'Rank', price: 10, action: 'rank {nickname}', category: { internalIp: 'survival' } };
 
-async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map(), charges = () => ({ fee: 50 }) } = {}) {
+async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map(), charges = () => ({ fee: 50 }), now = null } = {}) {
   const stripeCalls = [];
   // Platform-side lookups of the application fee a payment carries.
   const feeCalls = [];
@@ -128,6 +128,8 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   const context = createContext({
     Response,
     URL,
+    // A fixed clock for code that reads Date.now(), when a test needs one.
+    ...(now === null ? {} : { Date: class extends Date { static now() { return now; } } }),
     console: { error() {}, warn() {}, info() {} },
     process: { env: { STRIPE_SECRET_KEY: 'sk_test_fixture', STRIPE_WEBHOOK_SECRET: platformSecret, STRIPE_WEBHOOK_SECRET_CONNECT: connectSecret } },
   });
@@ -737,21 +739,27 @@ test('a Stripe outage while checking the fee returns 500 so Stripe retries, and 
 });
 
 test('a checkout opened before signing shipped is recorded only with the plan fee collected by this platform', async () => {
-  const { UNSIGNED_CHECKOUTS_BEFORE } = await import('../src/lib/checkout-proof.js');
-  const before = UNSIGNED_CHECKOUTS_BEFORE - 60 * 60;
+  const { UNSIGNED_CHECKOUTS_BEFORE, UNSIGNED_CHECKOUTS_OPENED_BEFORE } = await import('../src/lib/checkout-proof.js');
+  const before = UNSIGNED_CHECKOUTS_OPENED_BEFORE - 60 * 60;
+  const inWindow = Date.UTC(2026, 11, 22);
   const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items: SELLER_ITEMS, fee_amount: '0' };
   // The fixture seller is on Free, 5% of 1000.
-  const paid = await handler({ charges: () => ({ fee: 50 }) });
+  const paid = await handler({ charges: () => ({ fee: 50 }), now: inWindow });
   assert.equal((await paid.send(checkout({ unsigned: true, created: before, metadata }))).status, 200);
   assert.equal(paid.orders.length, 1);
   assert.equal(paid.orders[0].applicationFeeAmount, 50);
   for (const charge of [{ fee: 0 }, { fee: 49 }, { fee: 50, collector: 'other' }]) {
-    const app = await handler({ charges: () => charge });
+    const app = await handler({ charges: () => charge, now: inWindow });
     assert.equal((await app.send(checkout({ unsigned: true, created: before, metadata }))).status, 200);
     assert.equal(app.orders.length, 0, JSON.stringify(charge));
   }
-  const late = await handler({ charges: () => ({ fee: 50 }) });
-  assert.equal((await late.send(checkout({ unsigned: true, created: UNSIGNED_CHECKOUTS_BEFORE + 60, metadata }))).status, 200);
+  // A seller's own unsigned session opened after signing shipped is never an order, even with the right fee.
+  const opened = await handler({ charges: () => ({ fee: 50 }), now: inWindow });
+  assert.equal((await opened.send(checkout({ unsigned: true, created: UNSIGNED_CHECKOUTS_OPENED_BEFORE + 60, metadata }))).status, 200);
+  assert.equal(opened.orders.length, 0);
+  // Once the window closes an old unsigned session is not recorded either.
+  const late = await handler({ charges: () => ({ fee: 50 }), now: UNSIGNED_CHECKOUTS_BEFORE * 1000 + 1 });
+  assert.equal((await late.send(checkout({ unsigned: true, created: before, metadata }))).status, 200);
   assert.equal(late.orders.length, 0);
 });
 

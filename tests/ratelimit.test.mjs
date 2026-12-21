@@ -41,7 +41,7 @@ test('rotating the leftmost forwarded entry does not reset the admin login throt
     env: { ADMIN_PASSWORD: 'correct horse battery staple' },
     mocks: {
       '@/lib/prisma': { prisma },
-      '@/lib/admin-auth': { isAdminConfigured: () => true, checkPassword: () => false, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
+      '@/lib/admin-auth': { adminIdentity: async () => ({ id: 'admin_1' }), isAdminConfigured: () => true, checkPassword: () => false, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
     },
   });
   const statuses = [];
@@ -137,7 +137,7 @@ test('addresses inside one IPv6 /64 share the admin login throttle', async () =>
     env: { ADMIN_PASSWORD: 'correct horse battery staple' },
     mocks: {
       '@/lib/prisma': { prisma },
-      '@/lib/admin-auth': { isAdminConfigured: () => true, checkPassword: () => false, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
+      '@/lib/admin-auth': { adminIdentity: async () => ({ id: 'admin_1' }), isAdminConfigured: () => true, checkPassword: () => false, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
     },
   });
   const statuses = [];
@@ -154,7 +154,7 @@ test('the admin login throttle fails closed when the limiter store is down', asy
     env: { ADMIN_PASSWORD: 'correct horse battery staple' },
     mocks: {
       '@/lib/prisma': { prisma: { $queryRaw: async () => { throw new Error('db down'); } } },
-      '@/lib/admin-auth': { isAdminConfigured: () => true, checkPassword: () => true, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
+      '@/lib/admin-auth': { adminIdentity: async () => ({ id: 'admin_1' }), isAdminConfigured: () => true, checkPassword: () => true, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
     },
   });
   const res = await route.POST(jsonRequest('http://localhost/api/admin/login', { body: { password: 'x' }, headers: { 'x-real-ip': '192.0.2.1' } }));

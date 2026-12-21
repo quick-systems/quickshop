@@ -8,6 +8,7 @@ import {
   checkoutSignatureValid,
   signCheckoutMetadata,
   UNSIGNED_CHECKOUTS_BEFORE,
+  UNSIGNED_CHECKOUTS_OPENED_BEFORE,
   verifyCheckoutPayment,
 } from '../src/lib/checkout-proof.js';
 import { platformFees } from './helpers/checkout-proof.mjs';
@@ -93,10 +94,17 @@ test('a malformed signature never throws and never verifies', () => {
   assert.equal(checkoutSignatureValid(null, created, { env }), false);
 });
 
-test('unsigned checkouts are only considered when they predate signing', () => {
-  assert.equal(checkoutMayBeQuickshop({ created: UNSIGNED_CHECKOUTS_BEFORE - 1, metadata: cart }, { env }), true);
-  assert.equal(checkoutMayBeQuickshop({ created: UNSIGNED_CHECKOUTS_BEFORE, metadata: cart }, { env }), false);
-  assert.equal(checkoutMayBeQuickshop({ created: UNSIGNED_CHECKOUTS_BEFORE - 1, metadata: { ...cart, [CHECKOUT_SIGNATURE]: 'v1.bad' } }, { env }), false);
+test('unsigned checkouts are only considered when Stripe opened them before signing shipped, and only until the window closes', () => {
+  const before = UNSIGNED_CHECKOUTS_OPENED_BEFORE - 1;
+  const inWindow = Date.UTC(2026, 11, 22) ;
+  assert.equal(UNSIGNED_CHECKOUTS_OPENED_BEFORE, Date.UTC(2026, 11, 20, 17) / 1000);
+  assert.equal(checkoutMayBeQuickshop({ created: before, metadata: cart }, { env, now: inWindow }), true);
+  // A seller opening an unsigned session on their own account after signing shipped never counts, even inside the window.
+  assert.equal(checkoutMayBeQuickshop({ created: UNSIGNED_CHECKOUTS_OPENED_BEFORE, metadata: cart }, { env, now: inWindow }), false);
+  assert.equal(checkoutMayBeQuickshop({ created: inWindow / 1000 - 60, metadata: cart }, { env, now: inWindow }), false);
+  // After the window an old unsigned session no longer counts either.
+  assert.equal(checkoutMayBeQuickshop({ created: before, metadata: cart }, { env, now: UNSIGNED_CHECKOUTS_BEFORE * 1000 }), false);
+  assert.equal(checkoutMayBeQuickshop({ created: before, metadata: { ...cart, [CHECKOUT_SIGNATURE]: 'v1.bad' } }, { env, now: inWindow }), false);
   assert.equal(checkoutMayBeQuickshop({ created, metadata: signCheckoutMetadata(cart, { now, env }) }, { env }), true);
 });
 
