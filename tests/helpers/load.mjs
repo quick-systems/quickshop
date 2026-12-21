@@ -58,6 +58,8 @@ export function nextServer() {
 
 const DEFAULT_MOCKS = {
   'next/headers': { headers: async () => new Headers() },
+  // React's per-request cache: a module under test runs once per test, so the plain function stands in.
+  react: { cache: (fn) => fn },
 };
 
 export async function load(path, { mocks = {}, env = {}, globals = {}, jsx = false } = {}) {

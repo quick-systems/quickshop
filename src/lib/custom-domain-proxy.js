@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { customDomainRoute, siteUrl } from "@/lib/custom-domain-server";
+import { PAGE_HEADER } from "@/lib/page-address";
 
 const NO_STORE = { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" };
 
@@ -32,7 +33,10 @@ export async function customDomainResponse(request, domain, findShopId) {
     case "rewrite": {
       const url = request.nextUrl.clone();
       url.pathname = route.pathname;
-      return NextResponse.rewrite(url);
+      // The root layout reads the storefront address from here to set the store's <html lang>.
+      const headers = new Headers(request.headers);
+      headers.set(PAGE_HEADER, `${route.pathname}${search}`);
+      return NextResponse.rewrite(url, { request: { headers } });
     }
     default:
       return notFoundResponse();

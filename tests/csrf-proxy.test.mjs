@@ -85,12 +85,28 @@ test('the auth, plugin, webhook and public storefront routes keep working cross-
   await blocked(run(apiRequest('/api/account/deletion', cross)));
 });
 
-test('the proxy runs on API routes, and elsewhere only for requests carrying the custom domain header', async () => {
+test('the proxy runs on API routes, on the pages whose <html lang> it passes on, and elsewhere only for requests carrying the custom domain header', async () => {
   const { config } = await proxy();
   assert.deepEqual(JSON.parse(JSON.stringify(config.matcher)), [
     '/api/:path*',
+    '/',
+    '/docs',
+    '/terms',
+    '/privacy',
+    '/cookies',
+    '/seller-terms',
+    '/dpa',
+    '/shop/:id',
     { source: '/:path*', has: [{ type: 'header', key: 'x-qs-custom-domain' }] },
   ]);
+});
+
+test('a cross-site form post to a page is passed on like before: the CSRF check covers the API only', async () => {
+  const { proxy: run } = await proxy();
+  for (const path of ['/', '/docs', '/terms', '/shop/shop_1']) {
+    const result = run(apiRequest(path, { headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' } }));
+    assert.equal(result, NEXT, path);
+  }
 });
 
 async function routeFiles(dir) {

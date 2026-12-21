@@ -1,11 +1,10 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
-import { prisma } from "@/lib/prisma";
-import { PLAN_FIELDS } from "@/lib/plans";
 import { storefrontLook } from "@/lib/storefront-look";
 import { applyAppearance } from "@/lib/shop-appearance";
-import { DOMAIN_FIELDS, loadStorefront } from "@/lib/storefront-data";
+import { loadStorefront } from "@/lib/storefront-data";
+import { storefrontHead } from "@/lib/storefront-head";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { storefrontText } from "@/lib/storefront-i18n";
@@ -15,10 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const shop = await prisma.shop.findUnique({
-    where: { id },
-    select: { name: true, onboardingCompleted: true, locale: true, ...DOMAIN_FIELDS, owner: { select: { ...PLAN_FIELDS } } },
-  });
+  const shop = await storefrontHead(id);
   if (!shop || !shop.onboardingCompleted) return { title: "Shop" };
 
   const home = customDomainHome(await headers(), shop);

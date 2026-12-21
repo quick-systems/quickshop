@@ -140,7 +140,7 @@ test('the docs chrome is translated and the shell keeps the open article when th
     if (key !== 'menu') assert.notEqual(value, DOCS_UI.en[key], `${key} is translated`);
   }
   const shell = await source('components/docs/DocsShell.js');
-  assert.match(shell, /<div lang=\{lang\}/);
+  assert.match(shell, /<div lang=\{htmlLang\(lang\)\}/);
   assert.match(shell, /url\.searchParams\.set\("lang", lang\)/);
   assert.match(shell, /\$\{url\.pathname\}\$\{url\.search\}\$\{url\.hash\}/);
   assert.match(shell, /HOME_LANG_COOKIE/);

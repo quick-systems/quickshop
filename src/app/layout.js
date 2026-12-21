@@ -5,12 +5,14 @@ import "./motion.css";
 import Header from "@/components/Header";
 import MotionRuntime from "@/components/motion/MotionRuntime";
 import CookieConsent from "@/components/CookieConsent";
+import DocumentLang from "@/components/DocumentLang";
 import { PopupProvider } from "@/components/PopUpContext";
 import { ToastProvider } from "@/components/ToastContext";
 import SessionWrapper from "@/components/SessionWrapper";
 import AnalyticsGate from "@/components/legal/AnalyticsGate";
 import LegalAcceptanceDialog from "@/components/legal/LegalAcceptanceDialog";
 import { DOCUMENTS } from "@/content/legal-v2";
+import { requestDocumentLang } from "@/lib/document-lang-server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -75,16 +77,19 @@ export const viewport = {
   themeColor: "#050507",
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
   const cookieVersion = DOCUMENTS.cookies.version;
+  // The page's own language (document-lang.js); prerendered theme previews get English.
+  const lang = await requestDocumentLang();
   return (
     <SessionWrapper>
       {/* The dashboard sets data-dash-side on <html> before hydration (saved sidebar width). */}
       {/* data-scroll-behavior: in-page links scroll smoothly, a new page still starts at its top at once. */}
-      <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <html lang={lang} className={`${geistSans.variable} ${geistMono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
         <body className="antialiased bg-[#050507] text-white">
           <ToastProvider>
             <PopupProvider>
+              <DocumentLang />
               <MotionRuntime />
               <AnalyticsGate version={cookieVersion} />
               <Header />

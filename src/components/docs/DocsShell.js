@@ -7,7 +7,7 @@ import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, useTransi
 import { SearchField, focusRing, labelClass, secondaryButton } from "@/components/dash/ui";
 import { DOCS_LANGS, DOCS_LINK, DOCS_UI, plainDocsText } from "@/lib/docs-lang";
 import { HOME_LANG_COOKIE, HOME_LANG_MAX_AGE } from "@/lib/home-lang";
-import { LOCALES } from "@/lib/locales";
+import { LOCALES, htmlLang } from "@/lib/locales";
 
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
@@ -264,7 +264,7 @@ export default function DocsShell({ docs, lang = "en", accent = "#a855f7", name 
   );
 
   return (
-    <div lang={lang} className="min-h-screen">
+    <div lang={htmlLang(lang)} className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/70 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <Link href={homeHref} className={`flex items-center gap-3 rounded-lg [@media(pointer:coarse)]:-my-1.5 [@media(pointer:coarse)]:py-1.5 ${focusRing}`}>

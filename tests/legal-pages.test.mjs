@@ -67,7 +67,9 @@ test('every legal page renders v2 with no environment variable set, in Polish by
     assert.ok(texts(await render(route.default({ searchParams: query({ lang: 'de' }) }))).includes(pl), slug);
     const metadata = await route.generateMetadata({ searchParams: query({ lang: 'en' }) });
     assert.equal(metadata.title.absolute, `${en} • quickshop`);
-    assert.equal(metadata.alternates.canonical, `/${slug}`);
+    // Each language is its own page: English is canonical at ?lang=en, Polish at the bare address.
+    assert.equal(metadata.alternates.canonical, `/${slug}?lang=en`);
+    assert.equal((await route.generateMetadata({ searchParams: query() })).alternates.canonical, `/${slug}`);
     assert.equal(metadata.robots, undefined);
   }
   assert.ok(texts(await render(p.cookies.default({ searchParams: query() }))).includes('cookie-settings'));

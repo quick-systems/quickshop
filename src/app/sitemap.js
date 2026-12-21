@@ -1,7 +1,9 @@
 import { DOCS_LANGS } from "@/lib/docs-lang";
 import { htmlLang } from "@/lib/locales";
+import { LANGUAGES as LEGAL_LANGS } from "@/content/legal-v2";
+import { legalHref } from "@/lib/legal-links";
 
-const LEGAL_PATHS = ["/terms", "/privacy", "/cookies", "/seller-terms", "/dpa"];
+const LEGAL_SLUGS = ["terms", "privacy", "cookies", "seller-terms", "dpa"];
 
 const SITE_URL = (process.env.NEXTAUTH_URL || "https://quickshop.kotelek.dev").replace(/\/$/, "");
 
@@ -20,6 +22,16 @@ export default function sitemap() {
       priority: lang === "en" ? 0.7 : 0.5,
       alternates: { languages: docsLanguages },
     })),
-    ...LEGAL_PATHS.map((path) => ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency: "yearly", priority: 0.3 })),
+    // Every legal document in each of its languages, each listing the other.
+    ...LEGAL_SLUGS.flatMap((slug) => {
+      const languages = Object.fromEntries(LEGAL_LANGS.map((lang) => [lang, `${SITE_URL}${legalHref(slug, lang)}`]));
+      return LEGAL_LANGS.map((lang) => ({
+        url: languages[lang],
+        lastModified: now,
+        changeFrequency: "yearly",
+        priority: 0.3,
+        alternates: { languages },
+      }));
+    }),
   ];
 }
