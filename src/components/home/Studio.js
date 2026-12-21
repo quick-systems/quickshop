@@ -83,6 +83,31 @@ function applyTo(store, settings, touched) {
   }
 }
 
+// Settings whose change the store eases into, as it would in the real editor: colors, corners and surfaces.
+const EASED = new Set(["accent", "radius", "cards", "buttons", "header"]);
+const EASE_STYLE =
+  ".qs-store,.qs-store *,.qs-store *::before,.qs-store *::after{transition:background-color .45s ease,color .45s ease,border-color .45s ease,border-radius .45s ease,box-shadow .45s ease,fill .45s ease!important}";
+const easing = new WeakMap();
+
+/** Lets the next restyle of the demo store ease in for a moment, unless the visitor asked for less motion. */
+function easeNextChange(store) {
+  if (!store || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    const { doc } = store;
+    let style = doc.getElementById("qs-demo-ease");
+    if (!style) {
+      style = doc.createElement("style");
+      style.id = "qs-demo-ease";
+      style.textContent = EASE_STYLE;
+      doc.head.appendChild(style);
+    }
+    window.clearTimeout(easing.get(doc));
+    easing.set(doc, window.setTimeout(() => style.remove(), 650));
+  } catch {
+    // The frame is between documents.
+  }
+}
+
 /** Brings what just changed into view inside the demo store. */
 function focusOn(store, key) {
   if (!store) return;
@@ -183,6 +208,7 @@ export default function Studio({ themes, locale, siteHost, t }) {
     const nextTouched = new Set(touched).add(key);
     setSettings(nextSettings);
     setTouched(nextTouched);
+    if (EASED.has(key)) easeNextChange(store.current);
     applyTo(store.current, nextSettings, nextTouched);
     focusOn(store.current, key);
   };
@@ -224,7 +250,7 @@ export default function Studio({ themes, locale, siteHost, t }) {
         <p className="text-sm font-medium text-white/50 sm:text-[15px]">{t.sub}</p>
       </div>
 
-      <div className="relative mt-6" data-reveal="up">
+      <div className="relative mt-6" data-reveal="rise">
         <div className="qs-studio flex flex-col overflow-clip rounded-[22px] lg:grid lg:h-[632px] lg:grid-cols-[22rem_minmax(0,1fr)]">
           <div className="order-2 flex min-h-0 flex-col border-white/[0.07] lg:order-1 lg:border-r">
             <div role="tablist" aria-label={t.label} className="flex gap-1 border-b border-white/[0.07] p-2">

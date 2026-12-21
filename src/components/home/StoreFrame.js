@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare, faXmark } from "@fortawesome/free-solid-svg-icons";
@@ -72,7 +72,10 @@ const subscribeNothing = () => () => {};
 export function StoreViewer({ open, onClose, src, title, closeLabel, newTabLabel }) {
   const closeRef = useRef(null);
   const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
-
+  // The store last shown stays on screen while the viewer closes, so it can fade out.
+  const [shown, setShown] = useState(null);
+  if (open && src && (shown?.src !== src || shown?.title !== title)) setShown({ src, title });
+  const leaving = !open && shown !== null;
   useEffect(() => {
     if (!open) return undefined;
     const previous = document.activeElement;
@@ -90,16 +93,28 @@ export function StoreViewer({ open, onClose, src, title, closeLabel, newTabLabel
     };
   }, [open, onClose]);
 
-  if (!mounted || !open || !src) return null;
+  if (!mounted || !shown) return null;
+  const view = open && src ? { src, title } : shown;
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} className="qs-viewer fixed inset-0 z-[90] flex flex-col bg-black/80 backdrop-blur-md sm:p-6">
+    <div
+      role="dialog"
+      aria-modal={leaving ? undefined : "true"}
+      aria-hidden={leaving ? "true" : undefined}
+      aria-label={view.title}
+      data-leaving={leaving ? "" : undefined}
+      onAnimationEnd={(event) => {
+        if (leaving && event.target === event.currentTarget) setShown(null);
+      }}
+      // Above the site header (z-999), so its close button is never under it; below dialogs and the cookie banner.
+      className="qs-viewer fixed inset-0 z-[1000] flex flex-col bg-black/80 backdrop-blur-md sm:p-6"
+    >
       <div className="qs-viewer-panel relative mx-auto flex h-full w-full max-w-[1400px] flex-col overflow-hidden bg-[#0b0b0e] sm:rounded-2xl sm:border sm:border-white/10 sm:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]">
         <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-white/[0.07] px-3 sm:px-4">
-          <p className="truncate font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">{title}</p>
+          <p className="truncate font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">{view.title}</p>
           <div className="flex items-center gap-1">
             <a
-              href={src}
+              href={view.src}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={newTabLabel}
@@ -120,8 +135,8 @@ export function StoreViewer({ open, onClose, src, title, closeLabel, newTabLabel
         </div>
         <div className="relative min-h-0 flex-1">
           <iframe
-            src={src}
-            title={title}
+            src={view.src}
+            title={view.title}
             className="absolute inset-0 h-full w-full border-0"
             onLoad={(event) => {
               const store = storeOf(event.currentTarget);

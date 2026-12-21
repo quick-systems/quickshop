@@ -223,7 +223,7 @@ export default function Shop({ products, currency, t }) {
             <div key="cart" className="qs-sim-step grid gap-4 p-4 sm:p-5">
               <ul className="grid gap-1.5" aria-live="polite">
                 {rows.map((row) => (
-                  <li key={row.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] py-1.5 pl-1.5 pr-2 ring-1 ring-white/[0.06]">
+                  <li key={row.id} className="qs-cart-line flex items-center gap-3 rounded-xl bg-white/[0.03] py-1.5 pl-1.5 pr-2 ring-1 ring-white/[0.06]">
                     <span className="relative h-9 w-12 shrink-0 overflow-hidden rounded-lg bg-black/30">
                       <Image src={row.icon} alt="" fill sizes="96px" className="qs-pixelated scale-[1.5] object-contain" />
                     </span>

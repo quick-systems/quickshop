@@ -24,6 +24,144 @@
     inset 0 1px 0 var(--qs-hair),
     inset 0 -1px 0 var(--qs-hair);
 }
+
+/* The hairline at the top of a band lights up from the middle once its section is reached. */
+.qs-band::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(56rem, 86%);
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(192 132 252 / 0.5), transparent);
+  opacity: 0;
+  transform: translateX(-50%) scaleX(0);
+  transition:
+    opacity 1.4s ease,
+    transform 1.6s var(--qs-ease-out);
+}
+
+.qs-band:has([data-shown])::before {
+  opacity: 1;
+  transform: translateX(-50%) scaleX(1);
+}
+
+/* Cards that answer the pointer: a small lift and a brighter edge. */
+.qs-lift {
+  transition:
+    transform 0.45s var(--qs-ease-out),
+    box-shadow 0.35s ease;
+}
+
+@media (hover: hover) {
+  .qs-lift:hover {
+    transform: translate3d(0, -3px, 0);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.13),
+      inset 0 1px 0 var(--qs-highlight),
+      0 26px 50px -34px rgb(0 0 0 / 0.95);
+  }
+}
+
+/* Section lights, restored from the earlier homepage: soft, breathing slowly, and a little behind the scroll
+   (data-scroll sets --vp). They sit under the section's content in its own stacking context (isolate). */
+.qs-section-light {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transform: translate3d(0, calc((var(--vp, 0.5) - 0.5) * -120px), 0);
+  animation: qsLightBreathe 12s ease-in-out infinite;
+}
+
+@keyframes qsLightBreathe {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.qs-showcase-light {
+  background:
+    radial-gradient(50% 36% at 50% 46%, rgb(168 85 247 / 0.12), transparent 70%),
+    linear-gradient(180deg, transparent, rgb(255 255 255 / 0.015) 40%, transparent);
+}
+
+.qs-checkout-light {
+  background:
+    radial-gradient(40% 50% at 75% 50%, rgb(99 91 255 / 0.14), transparent 70%),
+    radial-gradient(30% 40% at 20% 30%, rgb(52 211 153 / 0.06), transparent 70%);
+}
+
+/* ---------- Setup ----------
+ * Each step lights up as it scrolls into place: a line across its top and a glow on its icon, one after
+ * another across a row. Without scroll progress (reduced motion, no script) every step is lit.
+ */
+.qs-step {
+  --fill: clamp(0, (var(--vp, 1) - 0.2 - var(--i, 0) * var(--seq, 0)) * 5, 1);
+}
+
+@media (min-width: 640px) {
+  .qs-step {
+    --seq: 0.035;
+  }
+}
+
+.qs-step::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(192 132 252 / 0.75), transparent);
+  opacity: var(--fill);
+  transform: scaleX(var(--fill));
+}
+
+.qs-step-icon {
+  position: relative;
+}
+
+.qs-step-icon::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(192 132 252 / 0.45),
+    0 0 22px -6px rgb(168 85 247 / 0.75);
+  opacity: var(--fill);
+}
+
+/* The command types itself, and the checks come in, once the steps are on screen. */
+@keyframes qsType {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+[data-shown] .qs-type {
+  animation: qsType calc(var(--n, 24) * 32ms) steps(var(--n, 24)) 0.95s both;
+}
+
+@keyframes qsPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+[data-shown] .qs-pop {
+  animation: qsPopIn 0.45s var(--qs-ease-out) both;
+  animation-delay: calc(0.9s + var(--k, 0) * 0.12s);
+}
 .qs-card {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.015));
   box-shadow:
@@ -204,8 +342,32 @@
 .qs-viewer {
   animation: qsViewerIn 0.3s ease both;
 }
+
 .qs-viewer-panel {
   animation: qsViewerPanelIn 0.5s var(--qs-ease-out) both;
+}
+
+/* Closing: the store sinks a little and fades, faster than it came. */
+@keyframes qsViewerOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes qsViewerPanelOut {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+}
+
+.qs-viewer[data-leaving] {
+  animation: qsViewerOut 0.24s ease both;
+  pointer-events: none;
+}
+
+.qs-viewer[data-leaving] .qs-viewer-panel {
+  animation: qsViewerPanelOut 0.24s var(--qs-ease-in-out) both;
 }
 
 /* ---------- Themes ---------- */
@@ -216,15 +378,61 @@
     inset 0 0 0 1px var(--qs-hair),
     inset 0 1px 0 var(--qs-highlight);
   transition:
-    box-shadow 0.3s var(--qs-ease-out),
-    transform 0.3s var(--qs-ease-out);
+    box-shadow 0.35s var(--qs-ease-out),
+    transform 0.45s var(--qs-ease-out);
 }
+
 @media (hover: hover) {
   .qs-theme-card:hover {
-    transform: translate3d(0, -2px, 0);
+    transform: translate3d(0, -4px, 0);
     box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.16),
-      0 24px 50px -30px rgb(0 0 0 / 0.9);
+      inset 0 0 0 1px rgb(192 132 252 / 0.3),
+      0 28px 56px -32px rgb(0 0 0 / 0.95),
+      0 22px 50px -38px rgb(147 51 234 / 0.55);
+  }
+}
+
+.qs-theme-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.99);
+  transition-duration: 0.15s;
+}
+
+/* The screenshot settles as its card rises in, and leans in from the top on hover. */
+.qs-theme-shot {
+  transform-origin: 50% 0;
+  transition: transform 0.7s var(--qs-ease-out);
+}
+
+[data-reveal-stagger]:not([data-shown]) .qs-theme-shot {
+  transform: scale(1.08);
+}
+
+[data-reveal-stagger]:not([data-settled]) .qs-theme-shot {
+  transition: transform 1.3s var(--qs-ease-out) calc(var(--i, 0) * 70ms);
+}
+
+@media (hover: hover) {
+  .qs-theme-card:hover .qs-theme-shot {
+    transform: scale(1.045);
+  }
+}
+
+/* Cards that "show all" brings in; on wide screens the two that were already there stay put. */
+@keyframes qsCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+}
+
+.qs-card-in {
+  animation: qsCardIn 0.6s var(--qs-ease-out) both;
+  animation-delay: calc(var(--j, 0) * 45ms);
+}
+
+@media (min-width: 1024px) {
+  .qs-card-in-narrow {
+    animation: none;
   }
 }
 .qs-theme-try {
@@ -297,6 +505,18 @@
   animation: qsCheckPop 0.55s var(--qs-ease-out) both;
   box-shadow: 0 0 40px -6px rgb(52 211 153 / 0.6);
 }
+/* Cart rows slide in as they are added, as on the earlier homepage. */
+@keyframes qsCartLineIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+.qs-cart-line {
+  animation: qsCartLineIn 0.45s var(--qs-ease-out) both;
+}
+
 .qs-mc-chat {
   background: rgb(0 0 0 / 0.5);
   text-shadow: 2px 2px 0 rgb(0 0 0 / 0.55);
@@ -325,6 +545,13 @@
   width: 1px;
   height: 0.75rem;
   background: linear-gradient(180deg, rgb(168 85 247 / 0.5), rgb(168 85 247 / 0.15));
+  transform-origin: 0 0;
+  transition: transform 0.6s var(--qs-ease-out) calc(0.55s + var(--i, 0) * 0.15s);
+}
+
+/* The joins draw one after another once the steps are in. */
+[data-reveal-stagger]:not([data-shown]) > .qs-flow-step::after {
+  transform: scale(0);
 }
 @media (min-width: 640px) and (max-width: 1023.98px) {
   .qs-flow-step:nth-child(2)::after {
@@ -430,7 +657,15 @@
   box-shadow:
     inset 0 0 0 1px rgb(255 255 255 / 0.08),
     0 40px 100px -50px rgb(0 0 0 / 0.9);
-  transition: box-shadow 0.3s var(--qs-ease-out);
+  transition:
+    box-shadow 0.3s var(--qs-ease-out),
+    transform 0.45s var(--qs-ease-out);
+}
+
+@media (hover: hover) {
+  .qs-price-card:hover {
+    transform: translate3d(0, -3px, 0);
+  }
 }
 .qs-price-best {
   box-shadow:
@@ -532,6 +767,7 @@
 /* ---------- Closing call ---------- */
 
 .qs-cta-band {
+  isolation: isolate;
   background:
     radial-gradient(70% 90% at 50% 0%, rgb(168 85 247 / 0.16), transparent 70%),
     linear-gradient(180deg, #111116, #0b0b0e);
@@ -553,6 +789,48 @@
   mask-image: radial-gradient(ellipse 60% 70% at 50% 0%, #000, transparent 75%);
 }
 
+/* The band's light breathes slowly under its content. */
+.qs-cta-band::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -45%;
+  z-index: -1;
+  width: 70%;
+  height: 90%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(168 85 247 / 0.16), transparent);
+  transform: translateX(-50%);
+  animation: qsBandLight 10s ease-in-out infinite;
+}
+
+@keyframes qsBandLight {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08);
+  }
+}
+
+/* The line, the sentence and the buttons follow the band in, one after another. */
+@media (scripting: enabled) {
+  .qs-cta-band:not([data-shown]) > .qs-seq {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
+.qs-cta-band:not([data-settled]) > .qs-seq {
+  transition:
+    opacity 0.8s var(--qs-ease-out),
+    transform 0.9s var(--qs-ease-out);
+  transition-delay: calc(0.2s + var(--k, 0) * 0.09s);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .qs-frame-fade,
   .qs-frame-reveal,
@@ -562,6 +840,12 @@
   }
   .qs-frame-loading::after,
   .qs-spinner,
+  .qs-section-light,
+  .qs-cta-band::after,
+  .qs-type,
+  .qs-pop,
+  .qs-card-in,
+  .qs-cart-line,
   .qs-sim-step,
   .qs-sim-check,
   .qs-sim-line,
@@ -573,10 +857,24 @@
   }
   .qs-theme-card,
   .qs-theme-try,
-  .qs-product {
+  .qs-theme-shot,
+  .qs-product,
+  .qs-lift,
+  .qs-price-card,
+  .qs-band::before,
+  .qs-flow-step::after,
+  .qs-cta-band > .qs-seq {
     transition: none !important;
   }
-  .qs-theme-card:hover {
-    transform: none;
+  .qs-theme-card:hover,
+  .qs-theme-card:active,
+  .qs-theme-shot,
+  .qs-lift:hover,
+  .qs-price-card:hover,
+  .qs-section-light {
+    transform: none !important;
+  }
+  .qs-cta-band > .qs-seq {
+    opacity: 1 !important;
   }
 }

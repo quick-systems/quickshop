@@ -2,8 +2,9 @@
  * quickshop design system: surfaces, light and motion.
  *
  * Motion is driven by attributes, so server components can use it without shipping JavaScript:
- *   data-reveal="up|fade|scale|blur|left|right"  reveals once when scrolled into view
- *   data-reveal-stagger                          reveals each child in turn
+ *   data-reveal="up|fade|scale|blur|left|right|rise"  reveals once when scrolled into view
+ *   data-reveal-stagger                          reveals each child in turn ("rise": children rise and settle)
+ *   data-scroll                                  gets --vp, 0 to 1 as it passes through the viewport
  *   data-spotlight                               a soft light follows the pointer
  *   data-tilt                                    a gentle 3D tilt follows the pointer
  * MotionRuntime (src/components/motion/MotionRuntime.js) sets data-shown and the pointer variables.
@@ -70,6 +71,16 @@
     transform: translate3d(0, 14px, 0);
     filter: blur(10px);
   }
+  /* A large panel that tips up into place, as the hero store does. */
+  [data-reveal="rise"]:not([data-shown]) {
+    transform: perspective(1600px) translate3d(0, 56px, 0) rotateX(8deg) scale(0.97);
+  }
+  [data-reveal-stagger="rise"]:not([data-shown]) > * {
+    transform: translate3d(0, 30px, 0) scale(0.97);
+  }
+}
+[data-reveal="rise"] {
+  transform-origin: 50% 0;
 }
 
 /* Until the reveal has settled it owns the transition; after that the element's own hover transitions apply. */
@@ -80,6 +91,9 @@
     transform 0.9s var(--qs-ease-out),
     filter 0.9s var(--qs-ease-out);
   transition-delay: calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+}
+[data-reveal="rise"]:not([data-settled]) {
+  transition-duration: 0.9s, 1.2s, 0.9s;
 }
 
 /* ---------- Load-time hero sequence ---------- */

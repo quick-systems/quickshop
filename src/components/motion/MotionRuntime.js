@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 const REVEAL = "[data-reveal]:not([data-shown]), [data-reveal-stagger]:not([data-shown])";
+const SCROLLED = "[data-scroll]";
 const SETTLE_MS = 2000;
 
 function show(node) {
@@ -11,8 +12,9 @@ function show(node) {
 }
 
 /**
- * One observer for every reveal on the page and one pointer listener for every spotlight and tilt, so the
- * attributes in motion.css work in server components without a client component each.
+ * One observer for every reveal on the page, one scroll listener for every scroll-linked element and one pointer
+ * listener for every spotlight and tilt, so the attributes in motion.css work in server components without a client
+ * component each. Nothing here renders: it only writes attributes and custom properties.
  */
 export default function MotionRuntime() {
   useEffect(() => {
@@ -29,9 +31,50 @@ export default function MotionRuntime() {
       { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
     );
 
+    // data-scroll elements get --vp: 0 while their top is below the viewport, 1 once their bottom has left it at
+    // the top. Only the ones near the viewport are measured, at most once a frame, all reads before any write.
+    // Under reduced motion --vp is never set, and the CSS falls back to the finished state.
+    const near = new Set();
+    let measureFrame = 0;
+    const measure = () => {
+      measureFrame = 0;
+      const height = window.innerHeight;
+      const nodes = Array.from(near);
+      const values = nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return Math.min(1, Math.max(0, (height - rect.top) / (height + rect.height)));
+      });
+      nodes.forEach((node, index) => node.style.setProperty("--vp", values[index].toFixed(4)));
+    };
+    const queueMeasure = () => {
+      if (!measureFrame && near.size) measureFrame = requestAnimationFrame(measure);
+    };
+    const proximity = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          // A node that leaves is measured once more, so it rests at 0 or 1 and not where the last frame left it.
+          near.add(entry.target);
+          if (!entry.isIntersecting) {
+            measure();
+            near.delete(entry.target);
+          }
+        }
+        queueMeasure();
+      },
+      { rootMargin: "25% 0px 25% 0px" },
+    );
+
     // Per run, so a remount (Strict Mode, Fast Refresh) watches every node again.
     const watched = new WeakSet();
+    const scrolled = new WeakSet();
     const scan = () => {
+      if (!reduced.matches) {
+        for (const node of document.querySelectorAll(SCROLLED)) {
+          if (scrolled.has(node)) continue;
+          scrolled.add(node);
+          proximity.observe(node);
+        }
+      }
       for (const node of document.querySelectorAll(REVEAL)) {
         if (watched.has(node)) continue;
         watched.add(node);
@@ -102,9 +145,15 @@ export default function MotionRuntime() {
 
     document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerleave", untilt);
+    window.addEventListener("scroll", queueMeasure, { passive: true });
+    window.addEventListener("resize", queueMeasure, { passive: true });
 
     return () => {
       observer.disconnect();
+      proximity.disconnect();
+      cancelAnimationFrame(measureFrame);
+      window.removeEventListener("scroll", queueMeasure);
+      window.removeEventListener("resize", queueMeasure);
       mutations.disconnect();
       cancelAnimationFrame(queued);
       cancelAnimationFrame(frame);

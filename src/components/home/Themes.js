@@ -42,7 +42,7 @@ function ThemeCard({ theme, href, t, onOpen }) {
             alt=""
             fill
             sizes="(min-width: 1152px) 272px, (min-width: 1024px) 24vw, (min-width: 768px) 31vw, 46vw"
-            className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.035]"
+            className="qs-theme-shot object-cover object-top"
           />
         )}
         {theme.proOnly && (
@@ -92,18 +92,21 @@ export default function Themes({ themes, themeCount, locale, t, stage, children 
   };
 
   const hiddenClass = (index) => {
-    if (all || index < FIRST) return "";
+    if (index < FIRST) return "";
+    // Shown by "show all": they come in; the two that wide screens already showed stay put.
+    if (all) return index < FIRST_WIDE ? "qs-card-in qs-card-in-narrow" : "qs-card-in";
     return index < FIRST_WIDE ? "hidden lg:block" : "hidden";
   };
 
   return (
-    <section id="themes" aria-labelledby="themes-title" className="relative scroll-mt-16 py-16 sm:py-24">
+    <section id="themes" aria-labelledby="themes-title" className="relative isolate scroll-mt-16 py-16 sm:py-24">
+      <div className="qs-section-light qs-showcase-light" data-scroll aria-hidden="true" />
       <SectionHead id="themes-title" eyebrow={t.eyebrow} title={fill(t.title, { count: themeCount, themes: plural(themeCount, t.nouns) })} sub={t.sub} />
 
       <div className="mx-auto mt-10 max-w-6xl px-3 sm:mt-14 sm:px-6">
-        <ul ref={gridRef} id={gridId} className="grid scroll-mt-24 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4" data-reveal-stagger>
+        <ul ref={gridRef} id={gridId} className="grid scroll-mt-24 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4" data-reveal-stagger="rise">
           {themes.map((theme, index) => (
-            <li key={theme.id} className={hiddenClass(index)}>
+            <li key={theme.id} className={hiddenClass(index)} style={all && index >= FIRST ? { "--j": Math.min(index - FIRST, 12) } : undefined}>
               <ThemeCard theme={theme} href={showcasePath(locale, theme.id) ?? "#themes"} t={t} onOpen={setOpenId} />
             </li>
           ))}

@@ -80,7 +80,8 @@ export default function RootLayout({ children }) {
   return (
     <SessionWrapper>
       {/* The dashboard sets data-dash-side on <html> before hydration (saved sidebar width). */}
-      <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      {/* data-scroll-behavior: in-page links scroll smoothly, a new page still starts at its top at once. */}
+      <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
         <body className="antialiased bg-[#050507] text-white">
           <ToastProvider>
             <PopupProvider>

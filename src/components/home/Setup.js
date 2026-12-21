@@ -37,8 +37,8 @@ export default function Setup({ t, shop, theme, command }) {
         <>
           <Chip>{theme.name}</Chip>
           <span className="flex shrink-0 items-center gap-1">
-            {theme.palettes.map((palette) => (
-              <span key={palette.id} className="h-4 w-4 rounded-full ring-1 ring-white/20" style={swatch(palette)} />
+            {theme.palettes.map((palette, k) => (
+              <span key={palette.id} className="qs-pop h-4 w-4 rounded-full ring-1 ring-white/20" style={{ ...swatch(palette), "--k": k }} />
             ))}
           </span>
         </>
@@ -48,7 +48,9 @@ export default function Setup({ t, shop, theme, command }) {
       return (
         <span className="flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-md bg-black/50 px-2 font-mono text-[10.5px] text-emerald-300 ring-1 ring-white/[0.07]">
           <span className="text-white/30">&gt;</span>
-          <span className="truncate">{command}</span>
+          <span className="qs-type truncate" style={{ "--n": Math.min(command.length, 60) }}>
+            {command}
+          </span>
         </span>
       );
     }
@@ -56,11 +58,15 @@ export default function Setup({ t, shop, theme, command }) {
       <>
         <Chip>
           <FontAwesomeIcon icon={faStripe} className="text-[15px] text-[#a5a0ff]" />
-          <FontAwesomeIcon icon={faCheck} className="text-[9px] text-emerald-400" />
+          <span className="qs-pop inline-flex" style={{ "--k": 2 }}>
+            <FontAwesomeIcon icon={faCheck} className="text-[9px] text-emerald-400" />
+          </span>
         </Chip>
         <Chip mono>
           quickshop.jar
-          <FontAwesomeIcon icon={faCheck} className="text-[9px] text-emerald-400" />
+          <span className="qs-pop inline-flex" style={{ "--k": 4 }}>
+            <FontAwesomeIcon icon={faCheck} className="text-[9px] text-emerald-400" />
+          </span>
         </Chip>
       </>
     );
@@ -71,10 +77,10 @@ export default function Setup({ t, shop, theme, command }) {
       <SectionHead id="how-title" eyebrow={t.eyebrow} title={t.title} />
       <ol className="mx-auto mt-10 grid max-w-6xl gap-3 px-4 sm:mt-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-4" data-reveal-stagger>
         {t.steps.map((step, index) => (
-          <li key={step.title} className="qs-card flex flex-col rounded-2xl p-4 sm:p-5">
+          <li key={step.title} className="qs-card qs-lift qs-step relative flex flex-col rounded-2xl p-4 sm:p-5" data-scroll>
             {/* Phones: icon, title and number in one row. Wider: the title drops under the icon. */}
             <div className="flex flex-wrap items-center gap-x-3">
-              <span className="order-1 flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/10 text-[13px] text-purple-200 ring-1 ring-purple-400/20">
+              <span className="qs-step-icon order-1 flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/10 text-[13px] text-purple-200 ring-1 ring-purple-400/20">
                 <FontAwesomeIcon icon={ICONS[index]} aria-hidden="true" />
               </span>
               <h3 className="order-2 min-w-0 flex-1 text-[17px] font-semibold tracking-[-0.01em] text-white sm:order-3 sm:mt-5 sm:basis-full">{step.title}</h3>

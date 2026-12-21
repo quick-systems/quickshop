@@ -20,7 +20,7 @@ function MoneyFlow({ t }) {
       </h3>
       <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-reveal-stagger>
         {t.steps.map((step, index) => (
-          <li key={step.title} className="qs-flow-step qs-card relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-2xl p-5 sm:flex sm:flex-col">
+          <li key={step.title} className="qs-flow-step qs-card qs-lift relative grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 rounded-2xl p-5 sm:flex sm:flex-col">
             <span
               className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${
                 index === 0 ? "bg-[#635bff]/15 text-lg text-[#a5a0ff] ring-[#635bff]/35" : "bg-white/[0.05] text-[14px] text-white/75 ring-white/10"
@@ -46,7 +46,8 @@ function MoneyFlow({ t }) {
 /** What a player does: browse, cart, Stripe Checkout, delivered; then where the money goes. */
 export default function Checkout({ products, currency, t, money }) {
   return (
-    <section id="checkout" aria-labelledby="checkout-title" className="qs-band relative scroll-mt-16 py-16 sm:py-24">
+    <section id="checkout" aria-labelledby="checkout-title" className="qs-band relative isolate scroll-mt-16 py-16 sm:py-24">
+      <div className="qs-section-light qs-checkout-light" data-scroll aria-hidden="true" />
       <SectionHead id="checkout-title" eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
       <Shop products={products} currency={currency} t={t} />
       <MoneyFlow t={money} />

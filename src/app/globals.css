@@ -183,6 +183,12 @@
     scroll-behavior: smooth;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}
+
 ::-moz-selection {
   background: #611aa8;
   color: oklch(0.627 0.265 303.9);
