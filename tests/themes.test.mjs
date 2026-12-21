@@ -421,18 +421,14 @@ test('the sync route takes POST with a Bearer secret compared in constant time',
 
   const unset = await syncRoute({ secret: null });
   assert.equal((await unset.route.POST(unset.request('POST', { headers: { authorization: 'Bearer ' } }))).status, 401);
-  assert.equal((await unset.route.GET(unset.request('GET', { url: 'http://localhost/api/themes/sync?key=' }))).status, 401);
   assert.deepEqual(unset.calls, []);
 });
 
-test('the deprecated GET with ?key= still works and warns once', async () => {
+test('the sync secret is never taken from the URL: there is no GET', async () => {
   const app = await syncRoute();
-  assert.equal((await app.route.GET(app.request('GET', { url: 'http://localhost/api/themes/sync?key=nope' }))).status, 401);
-  assert.equal((await app.route.GET(app.request('GET', { url: 'http://localhost/api/themes/sync?key=sync-secret-value' }))).status, 200);
-  assert.equal((await app.route.GET(app.request('GET', { headers: { authorization: 'Bearer sync-secret-value' } }))).status, 200);
-  assert.equal(app.warnings.length, 1);
-  assert.match(app.warnings[0], /deprecated/);
-  assert.deepEqual(app.calls, ['sync', 'sync']);
+  assert.equal(app.route.GET, undefined, 'a GET answers 405 and runs nothing');
+  assert.equal((await app.route.POST(app.request('POST', { url: 'http://localhost/api/themes/sync?key=sync-secret-value' }))).status, 401);
+  assert.deepEqual(app.calls, []);
 });
 
 test('the themes repo validator vendors the exact theme modules and rejects what the server rejects', async () => {

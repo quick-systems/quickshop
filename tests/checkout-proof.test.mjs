@@ -41,6 +41,28 @@ test('a dedicated signing secret wins over the Stripe key, and a signature from 
   assert.equal(checkoutSignatureValid(signCheckoutMetadata(cart, { now, env: { STRIPE_SECRET_KEY: 'sk_test_other' } }), created, { env }), false);
 });
 
+test('a key change keeps open checkouts verifying through the previous key, and only the current key signs', () => {
+  // Setting a dedicated secret: checkouts signed with the Stripe-derived key still count.
+  const derived = signCheckoutMetadata(cart, { now, env });
+  const own = { ...env, CHECKOUT_SIGNING_SECRET: 'a-separate-secret' };
+  assert.equal(checkoutSignatureValid(derived, created, { env: own }), true);
+  assert.notEqual(signCheckoutMetadata(cart, { now, env: own })[CHECKOUT_SIGNATURE], derived[CHECKOUT_SIGNATURE], 'the new secret signs');
+
+  // Rolling the secret: the old one verifies only while it is listed as previous.
+  const rolled = { ...env, CHECKOUT_SIGNING_SECRET: 'the-next-secret' };
+  const old = signCheckoutMetadata(cart, { now, env: own });
+  assert.equal(checkoutSignatureValid(old, created, { env: rolled }), false);
+  assert.equal(checkoutSignatureValid(old, created, { env: { ...rolled, CHECKOUT_SIGNING_SECRET_PREVIOUS: 'a-separate-secret' } }), true);
+
+  // Rolling the Stripe key while no dedicated secret is set: the old Stripe key goes in as previous.
+  const newStripe = { STRIPE_SECRET_KEY: 'sk_test_rolled' };
+  assert.equal(checkoutSignatureValid(derived, created, { env: newStripe }), false);
+  assert.equal(checkoutSignatureValid(derived, created, { env: { ...newStripe, CHECKOUT_SIGNING_SECRET_PREVIOUS: 'sk_test_fixture' } }), true);
+
+  // An unrelated key still never verifies.
+  assert.equal(checkoutSignatureValid(signCheckoutMetadata(cart, { now, env: { STRIPE_SECRET_KEY: 'sk_test_attacker' } }), created, { env: { ...rolled, CHECKOUT_SIGNING_SECRET_PREVIOUS: 'a-separate-secret' } }), false);
+});
+
 test('every signed field counts, other metadata does not', () => {
   const signed = signCheckoutMetadata({ ...cart, items_2: '[{"id":"prod_2","q":1}]', code_id: 'code_1', code_reserved: '1' }, { now, env });
   for (const key of ['shop_id', 'nickname', 'items', 'items_2', 'fee_amount', 'code_id', 'code_reserved', CHECKOUT_SIGNED_AT]) {

@@ -60,7 +60,16 @@ export function rateLimitKey(key) {
   return `${value.slice(0, 64)}#${digest}`;
 }
 
-export async function rateLimit(key, limit, windowSec, { failClosed = false } = {}) {
+// Rows outlive their window only briefly: quickpay shares this table and prunes it the same way, but
+// traffic that only reaches quickshop must not grow it either.
+export const PRUNE_CHANCE = 0.01;
+
+export async function pruneRateLimits() {
+  await prisma.$executeRaw`DELETE FROM "quicksystems"."rate_limits" WHERE "resetAt" < now() - interval '1 hour'`;
+}
+
+export async function rateLimit(key, limit, windowSec, { failClosed = false, random = Math.random } = {}) {
+  if (random() < PRUNE_CHANCE) pruneRateLimits().catch(() => {});
   try {
     const window = `${windowSec} seconds`;
     const storedKey = rateLimitKey(key);

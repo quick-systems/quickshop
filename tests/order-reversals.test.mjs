@@ -69,6 +69,7 @@ function stripeFixture() {
     refunds: {
       create: async (params, options) => {
         calls.refunds.push({ params, options });
+        if (fakeStripe.duringRefund) await fakeStripe.duringRefund(params);
         if (fakeStripe.refundError) throw fakeStripe.refundError;
         const refund = { id: uid('re'), status: 'succeeded', amount: 500, reason: params.reason ?? null };
         refundsOf.set(params.payment_intent, [...(refundsOf.get(params.payment_intent) ?? []), refund]);
@@ -371,6 +372,33 @@ test('the in-app refund keys each attempt and tells the dashboard which key the 
     assert.equal(fakeStripe.calls.refunds.at(-1).options.idempotencyKey, `order-refund-${order.id}:attempt-aaaa-0002`);
     assert.ok((await row(order.id)).refundedAt);
   } finally {
+    fakeStripe.refundError = null;
+  }
+});
+
+test('the in-app refund takes the order out of the plugin queue before Stripe is asked, and gives it back if Stripe refuses', { skip: dbSkip }, async () => {
+  const order = await paidOrder({ price: 10 });
+  const post = () => routes.refund.POST(jsonRequest(`http://localhost/api/orders/${order.id}/refund`, { body: {} }), { params: Promise.resolve({ id: order.id }) });
+  const seen = [];
+  fakeStripe.duringRefund = async () => {
+    seen.push({ queue: await queued(), claim: (await complete(order.id)).status, row: await row(order.id) });
+  };
+  try {
+    fakeStripe.refundError = Object.assign(new Error('Insufficient funds'), { type: 'StripeInvalidRequestError', code: 'balance_insufficient', statusCode: 400 });
+    assert.equal((await post()).status, 502);
+    assert.ok(!seen[0].queue.includes(order.id), 'held while Stripe works on it');
+    assert.equal(seen[0].row.delivered, false);
+    assert.equal((await row(order.id)).refundedAt, null, 'a refused refund releases the order');
+    assert.ok((await queued()).includes(order.id));
+
+    fakeStripe.refundError = null;
+    assert.equal((await post()).status, 200);
+    assert.ok(!seen[1].queue.includes(order.id));
+    const done = await row(order.id);
+    assert.ok(done.refundedAt);
+    assert.equal(done.delivered, false, 'the plugin never delivered a refunded order');
+  } finally {
+    fakeStripe.duringRefund = null;
     fakeStripe.refundError = null;
   }
 });

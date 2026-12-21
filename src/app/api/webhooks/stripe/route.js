@@ -13,7 +13,7 @@ import { mailBuyerRefund } from "@/lib/buyer-mail";
 import { orderActionLines, orderActions } from "@/lib/product-commands";
 import { splitActions } from "@/lib/order-delivery";
 import { cartFromMetadata, newOrderId } from "@/lib/orders";
-import { checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
+import { CHECKOUT_SIGNATURE, checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
 import { PLAN_FIELDS, feePercentForUser } from "@/lib/plans";
 
 const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
@@ -108,13 +108,38 @@ export async function POST(request) {
   return Response.json({ received: true });
 }
 
+// A checkout event Stripe retried can arrive after the seller refunded the payment or the buyer disputed it,
+// while the refund and dispute events about the not yet recorded order were turned away. The order starts
+// with what the charge already shows, so the plugin never delivers a refunded or disputed payment.
+async function chargeHolds(charge, account) {
+  const holds = {};
+  if (!charge || typeof charge !== "object") return holds;
+  if (charge.refunded === true) holds.refundedAt = new Date();
+  if (charge.disputed === true && typeof charge.id === "string") {
+    const { data } = await getStripe().disputes.list({ charge: charge.id, limit: 1 }, { stripeAccount: account });
+    const dispute = data?.[0];
+    if (dispute?.id) {
+      Object.assign(holds, { disputeId: dispute.id, disputeStatus: shortText(dispute.status), disputedAt: disputeTime(dispute) });
+      if (CLOSED_DISPUTE.has(dispute.status)) {
+        const outcome = disputeOutcome(dispute.status);
+        Object.assign(holds, { disputeClosedAt: new Date(), disputeOutcome: outcome });
+        if (outcome === "lost") holds.refundedAt ??= new Date();
+      }
+    }
+  }
+  return holds;
+}
+
 async function recordOrder(event) {
   const s = event.data.object;
   const meta = s.metadata ?? {};
   if (!meta.shop_id) return;
   // A seller can open a checkout on their own Stripe account with copied metadata; only quickshop's count.
   if (!checkoutMayBeQuickshop(s)) {
-    console.warn(`${event.type} ${event.id}: checkout ${s.id} on ${event.account || "the platform"} was not opened by quickshop; no order recorded`);
+    // A signature no key accepts is a paid checkout lost to a key change (see CHECKOUT_SIGNING_SECRET_PREVIOUS)
+    // or edited metadata: either way someone has to look, so it is logged as an error.
+    const log = meta[CHECKOUT_SIGNATURE] ? console.error : console.warn;
+    log(`${event.type} ${event.id}: checkout ${s.id} on ${event.account || "the platform"} was not opened by quickshop; no order recorded`);
     return;
   }
 
@@ -152,6 +177,11 @@ async function recordOrder(event) {
   if (!proof.ok) {
     console.warn(`${event.type} ${event.id}: checkout ${s.id} on ${event.account} is not a quickshop order (${proof.reason}); no order recorded`);
     return;
+  }
+
+  const holds = await chargeHolds(proof.intent?.latest_charge, event.account);
+  if (holds.refundedAt || (holds.disputeId && !holds.disputeClosedAt)) {
+    console.error(`checkout ${s.id} on ${event.account} was refunded or disputed before its order was recorded; the order is not delivered`);
   }
 
   const items = cartFromMetadata(meta);
@@ -212,6 +242,7 @@ async function recordOrder(event) {
           customerEmail: s.customer_details?.email ?? null,
           paymentIntentId,
           applicationFeeAmount: proof.fee,
+          ...holds,
         },
       });
       if (reservedCode) await consumePromoReservation(s.id, tx);

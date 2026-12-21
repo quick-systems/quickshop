@@ -12,7 +12,11 @@ export const dynamic = "force-dynamic";
 export async function POST(request, { params }) {
   const { id: shopId } = await params;
 
-  const rl = await rateLimit(`redeem:${shopId}:${getClientKey(request)}`, 8, 60);
+  const clientKey = getClientKey(request);
+  // Per visitor first: the shop id comes from the URL, so per-shop keys alone could be multiplied at will.
+  const visitor = await rateLimit(`storefront:${clientKey}`, 60, 60);
+  if (!visitor.ok) return tooMany(visitor.retryAfter);
+  const rl = await rateLimit(`redeem:${shopId}:${clientKey}`, 8, 60);
   if (!rl.ok) return tooMany(rl.retryAfter);
 
   let body;

@@ -23,10 +23,19 @@ const SIGNED_AT_SLACK_SECONDS = 10 * 60;
 // this date; after it every checkout has to be signed.
 export const UNSIGNED_CHECKOUTS_BEFORE = Date.UTC(2026, 11, 27) / 1000;
 
+const keyFrom = (root) => (root ? createHmac("sha256", String(root)).update("quickshop checkout metadata v1").digest() : null);
+
 function signingKey(env = process.env) {
-  const root = env.CHECKOUT_SIGNING_SECRET || env.STRIPE_SECRET_KEY;
-  if (!root) return null;
-  return createHmac("sha256", String(root)).update("quickshop checkout metadata v1").digest();
+  return keyFrom(env.CHECKOUT_SIGNING_SECRET || env.STRIPE_SECRET_KEY);
+}
+
+// Checkouts stay open for up to 24 hours and a delayed payment method confirms days later, so a key change
+// must not orphan them: the key derived from STRIPE_SECRET_KEY still verifies after a dedicated secret is
+// set, and CHECKOUT_SIGNING_SECRET_PREVIOUS (the old secret, or the old Stripe key it was derived from)
+// verifies after a change. Only the current key signs.
+function verifyingKeys(env = process.env) {
+  const roots = [env.CHECKOUT_SIGNING_SECRET || env.STRIPE_SECRET_KEY, env.STRIPE_SECRET_KEY, env.CHECKOUT_SIGNING_SECRET_PREVIOUS];
+  return [...new Set(roots.filter(Boolean).map(String))].map(keyFrom);
 }
 
 function signedPayload(meta) {
@@ -50,15 +59,17 @@ export function signCheckoutMetadata(meta, { now = Date.now(), env = process.env
 
 /** True when quickshop signed this metadata and the session was created when it was signed. */
 export function checkoutSignatureValid(meta, sessionCreated, { env = process.env } = {}) {
-  const key = signingKey(env);
+  const keys = verifyingKeys(env);
   const signature = meta?.[CHECKOUT_SIGNATURE];
-  if (!key || typeof signature !== "string" || !signature.startsWith(`${VERSION}.`)) return false;
+  if (!keys.length || typeof signature !== "string" || !signature.startsWith(`${VERSION}.`)) return false;
   const signedAt = Number(meta[CHECKOUT_SIGNED_AT]);
   const created = Number(sessionCreated);
   if (!Number.isInteger(signedAt) || !Number.isFinite(created) || Math.abs(created - signedAt) > SIGNED_AT_SLACK_SECONDS) return false;
-  const expected = Buffer.from(digest(key, meta), "hex");
   const given = Buffer.from(signature.slice(VERSION.length + 1), "hex");
-  return given.length === expected.length && timingSafeEqual(given, expected);
+  return keys.some((key) => {
+    const expected = Buffer.from(digest(key, meta), "hex");
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
 }
 
 /** Cheap first check, before any lookup: signed by quickshop, or old enough to predate signing. */

@@ -4,8 +4,6 @@ import { NextResponse } from "next/server";
 import { forgetThemeList, forgetThemePages } from "@/lib/theme-cache";
 import { syncThemes } from "@/lib/theme-sync";
 
-let warnedAboutQueryKey = false;
-
 function secretMatches(candidate, secret) {
   if (typeof candidate !== "string" || !candidate || typeof secret !== "string" || !secret) return false;
   const a = crypto.createHash("sha256").update(candidate).digest();
@@ -13,10 +11,9 @@ function secretMatches(candidate, secret) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function bearerToken(request, { strict }) {
+function bearerToken(request) {
   const header = (request.headers.get("authorization") || "").trim();
-  if (header.startsWith("Bearer ")) return header.slice(7).trim();
-  return strict ? "" : header;
+  return header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 }
 
 const unauthorised = () => NextResponse.json({ error: true, message: "Unauthorised" }, { status: 401 });
@@ -34,19 +31,8 @@ async function runSync() {
   }
 }
 
+// POST with a Bearer header only: the old GET with ?key= put the secret into access logs, so it is gone.
 export async function POST(request) {
-  if (!secretMatches(bearerToken(request, { strict: true }), process.env.THEME_SYNC_SECRET)) return unauthorised();
-  return runSync();
-}
-
-export async function GET(request) {
-  const secret = process.env.THEME_SYNC_SECRET;
-  const viaHeader = secretMatches(bearerToken(request, { strict: false }), secret);
-  const viaQuery = !viaHeader && secretMatches(request.nextUrl.searchParams.get("key") ?? "", secret);
-  if (!viaHeader && !viaQuery) return unauthorised();
-  if (!warnedAboutQueryKey) {
-    warnedAboutQueryKey = true;
-    console.warn("GET /api/themes/sync is deprecated and will be removed; send POST with an Authorization: Bearer header instead");
-  }
+  if (!secretMatches(bearerToken(request), process.env.THEME_SYNC_SECRET)) return unauthorised();
   return runSync();
 }

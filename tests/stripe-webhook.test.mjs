@@ -44,11 +44,18 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
           stripeCalls.push(['paymentIntents.retrieve', id, options]);
           // What Stripe shows about the payment: the platform fee on it and the application fee it created,
           // which Stripe adds a moment after the charge (`lag` reads without it).
-          const { fee = 0, lag = 0 } = charges(id);
+          const { fee = 0, lag = 0, refunded = false, dispute = null } = charges(id);
           const reads = (intentReads.get(id) ?? 0) + 1;
           intentReads.set(id, reads);
           const created = fee > 0 && reads > lag;
-          return { id, application_fee_amount: fee > 0 ? fee : null, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}`, application_fee: created ? `fee_${id}` : null } };
+          return { id, application_fee_amount: fee > 0 ? fee : null, latest_charge: { id: `ch_${id}`, receipt_url: `https://pay.stripe.com/receipts/${id}`, application_fee: created ? `fee_${id}` : null, refunded, disputed: Boolean(dispute) } };
+        },
+      };
+      this.disputes = {
+        list: async (params, options) => {
+          stripeCalls.push(['disputes.list', params, options]);
+          const { dispute = null } = charges(params.charge.replace(/^ch_/, ''));
+          return { data: dispute ? [dispute] : [] };
         },
       };
       this.applicationFees = {
@@ -587,6 +594,50 @@ test('the order records the platform fee Stripe shows on the payment, which has 
     assert.equal((await app.send(checkout({ metadata }))).status, 200);
     assert.equal(app.orders.length, 0, fee_amount);
   }
+});
+
+test('a checkout event retried after the payment was refunded or disputed records the order held, never deliverable', async () => {
+  const items = '[{"id":"product_fixture","q":1}]';
+  const metadata = { shop_id: 'shop_fixture', nickname: 'Player', items, fee_amount: '50' };
+  const deliverable = (order) => !order.refundedAt && (!order.disputeId || Boolean(order.disputeClosedAt));
+
+  const refunded = await handler({ charges: () => ({ fee: 50, refunded: true }) });
+  assert.equal((await refunded.send(checkout({ metadata }))).status, 200);
+  assert.equal(refunded.orders.length, 1);
+  // The route runs in its own realm, so its dates are checked by their type tag.
+  const isDate = (value) => Object.prototype.toString.call(value) === '[object Date]';
+  assert.ok(isDate(refunded.orders[0].refundedAt), 'a fully refunded charge records a refunded order');
+  assert.equal(deliverable(refunded.orders[0]), false);
+  assert.ok(!refunded.stripeCalls.some(([name]) => name === 'disputes.list'), 'no dispute lookup for an undisputed charge');
+
+  const open = { id: 'dp_open', status: 'needs_response', created: 1_800_000_000 };
+  const disputed = await handler({ charges: () => ({ fee: 50, dispute: open }) });
+  assert.equal((await disputed.send(checkout({ metadata }))).status, 200);
+  const held = disputed.orders[0];
+  assert.equal(held.disputeId, 'dp_open');
+  assert.equal(held.disputeStatus, 'needs_response');
+  assert.equal(held.disputedAt.getTime(), 1_800_000_000_000);
+  assert.equal(held.disputeClosedAt, undefined);
+  assert.equal(held.refundedAt, undefined);
+  assert.equal(deliverable(held), false, 'an open dispute holds the order');
+  const lookup = disputed.stripeCalls.find(([name]) => name === 'disputes.list');
+  assert.deepEqual(JSON.parse(JSON.stringify(lookup.slice(1))), [{ charge: `ch_${held.paymentIntentId}`, limit: 1 }, { stripeAccount: 'acct_fixture' }]);
+
+  const lost = await handler({ charges: () => ({ fee: 50, dispute: { id: 'dp_lost', status: 'lost', created: 1_800_000_000 } }) });
+  await lost.send(checkout({ metadata }));
+  assert.equal(lost.orders[0].disputeOutcome, 'lost');
+  assert.ok(isDate(lost.orders[0].refundedAt), 'a lost dispute is a refund');
+  assert.equal(deliverable(lost.orders[0]), false);
+
+  const won = await handler({ charges: () => ({ fee: 50, dispute: { id: 'dp_won', status: 'won', created: 1_800_000_000 } }) });
+  await won.send(checkout({ metadata }));
+  assert.equal(won.orders[0].disputeOutcome, 'won');
+  assert.equal(deliverable(won.orders[0]), true, 'a won dispute leaves the order deliverable');
+
+  const clean = await handler({ charges: () => ({ fee: 50 }) });
+  await clean.send(checkout({ metadata }));
+  assert.equal(deliverable(clean.orders[0]), true);
+  assert.equal(clean.orders[0].refundedAt, undefined);
 });
 
 // A seller owns their Stripe account: they can open a Checkout Session on it themselves, with any metadata

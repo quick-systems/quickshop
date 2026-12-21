@@ -21,12 +21,8 @@ const nextConfig = {
                 hostname: 'cdn.discordapp.com',
                 pathname: '/**',
             },
-            {
-                protocol: 'http',
-                hostname: 'localhost',
-                port: '3000',
-                pathname: '/**',
-            },
+            // Local uploads in development only: in production the image optimizer must not fetch localhost.
+            ...(process.env.NODE_ENV === "production" ? [] : [{ protocol: 'http', hostname: 'localhost', port: '3000', pathname: '/**' }]),
             {
                 protocol: 'https',
                 hostname: 'quickpay.kotelek.dev',
@@ -53,6 +49,8 @@ const nextConfig = {
                     { key: "X-Frame-Options", value: "SAMEORIGIN" },
                     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
                     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+                    // No script policy yet (Stripe, themes and custom CSS need a measured one); these three are safe everywhere.
+                    { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'" },
                 ],
             },
         ];

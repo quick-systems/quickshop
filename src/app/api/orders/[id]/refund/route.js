@@ -42,6 +42,12 @@ export async function POST(request, { params }) {
   const seller = await findAccountForUser(order.shop.ownerId, { scope: "public" });
   if (!seller) return fail("No connected Stripe account for this shop", 409);
 
+  // The order is marked before Stripe is asked, so the plugin cannot claim it while the refund runs. A refund
+  // Stripe does not confirm releases it again; one that went through after all still arrives as charge.refunded.
+  const heldAt = new Date();
+  const { count } = await prisma.order.updateMany({ where: { id: order.id, refundedAt: null }, data: { refundedAt: heldAt } });
+  if (!count) return fail("This order has already been refunded", 409);
+
   try {
     await refundPayment(getStripe(), {
       paymentIntentId: order.paymentIntentId,
@@ -50,6 +56,7 @@ export async function POST(request, { params }) {
     });
   } catch (e) {
     if (!refundAlreadyDone(e)) {
+      await prisma.order.updateMany({ where: { id: order.id, refundedAt: heldAt }, data: { refundedAt: null } });
       logRefundFailure(e, order.id);
       // same: the request may still be running, so the next try reuses this attempt; new: the next try needs a new one.
       return NextResponse.json(
@@ -59,7 +66,6 @@ export async function POST(request, { params }) {
     }
   }
 
-  const { count } = await prisma.order.updateMany({ where: { id: order.id, refundedAt: null }, data: { refundedAt: new Date() } });
   const creditNotes = await creditRefunds(getStripe(), { paymentIntentId: order.paymentIntentId, stripeAccount: seller }).catch((e) => {
     console.error(`credit note for order ${order.id} failed:`, e?.code ?? e?.message ?? e);
     return [];
