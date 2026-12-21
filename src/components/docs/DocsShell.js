@@ -6,7 +6,8 @@ import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, useTransi
 
 import { SearchField, focusRing, labelClass, secondaryButton } from "@/components/dash/ui";
 import { DOCS_LANGS, DOCS_LINK, DOCS_UI, plainDocsText } from "@/lib/docs-lang";
-import { HOME_LANG_COOKIE, HOME_LANG_LABELS, HOME_LANG_MAX_AGE } from "@/lib/home-lang";
+import { HOME_LANG_COOKIE, HOME_LANG_MAX_AGE } from "@/lib/home-lang";
+import { LOCALES } from "@/lib/locales";
 
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
@@ -137,15 +138,18 @@ function saveLang(lang) {
   document.cookie = `${HOME_LANG_COOKIE}=${lang}; Path=/; Max-Age=${HOME_LANG_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
-/** EN / PL for the docs, like the homepage toggle: saves the choice, sets ?lang= and keeps the open article. */
-function DocsLanguageToggle({ value, label }) {
+// Every docs language by its own name, in the order the store lists them.
+const LANGUAGE_OPTIONS = LOCALES.filter((locale) => DOCS_LANGS.includes(locale.code));
+
+/** The docs language list, like the homepage toggle: saves the choice, sets ?lang= and keeps the open article. */
+function DocsLanguageSelect({ value, label }) {
   const router = useRouter();
   const [picked, setPicked] = useState(null);
   const [pending, startTransition] = useTransition();
   const current = picked ?? value;
 
   const choose = (lang) => {
-    if (lang === current) return;
+    if (lang === current || !DOCS_LANGS.includes(lang)) return;
     saveLang(lang);
     setPicked(lang);
     const url = new URL(window.location.href);
@@ -154,25 +158,25 @@ function DocsLanguageToggle({ value, label }) {
   };
 
   return (
-    <div role="radiogroup" aria-label={label} aria-busy={pending || undefined} className="relative inline-flex items-center rounded-lg bg-white/[0.04] p-0.5 ring-1 ring-white/[0.08]">
-      {DOCS_LANGS.map((lang) => (
-        <button
-          key={lang}
-          type="button"
-          role="radio"
-          lang={lang}
-          aria-checked={current === lang}
-          aria-label={HOME_LANG_LABELS[lang]}
-          title={HOME_LANG_LABELS[lang]}
-          onClick={() => choose(lang)}
-          className={`relative h-8 min-w-9 cursor-pointer rounded-md px-2 font-mono before:absolute before:-inset-x-0.5 before:-inset-y-1 before:content-[''] text-[11px] font-bold uppercase tracking-wider transition-colors duration-200 ${
-            current === lang ? "bg-white/[0.12] text-white" : "text-white/45 hover:text-white"
-          } ${focusRing}`}
-        >
-          {lang}
-        </button>
-      ))}
-    </div>
+    <label className="relative inline-flex items-center">
+      <span className="sr-only">{label}</span>
+      <select
+        value={current}
+        onChange={(event) => choose(event.target.value)}
+        aria-busy={pending || undefined}
+        style={{ colorScheme: "dark" }}
+        className={`h-9 max-w-[9.5rem] cursor-pointer appearance-none truncate rounded-lg bg-white/[0.04] py-0 pl-3 pr-8 text-[13px] font-semibold text-white ring-1 ring-white/[0.08] transition-colors duration-200 hover:bg-white/[0.07] ${focusRing}`}
+      >
+        {LANGUAGE_OPTIONS.map((locale) => (
+          <option key={locale.code} value={locale.code} lang={locale.code} className="bg-[#0d0d0f] text-white">
+            {locale.label}
+          </option>
+        ))}
+      </select>
+      <svg aria-hidden="true" viewBox="0 0 16 16" className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-white/50">
+        <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </label>
   );
 }
 
@@ -271,7 +275,7 @@ export default function DocsShell({ docs, lang = "en", accent = "#a855f7", name 
           </Link>
 
           <div className="flex items-center gap-2">
-            <DocsLanguageToggle value={lang} label={ui.language} />
+            <DocsLanguageSelect value={lang} label={ui.language} />
 
             <button type="button" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} className={`${secondaryButton} px-3 lg:hidden`}>
               {navOpen ? ui.close : ui.menu}

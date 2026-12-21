@@ -100,23 +100,36 @@ test('every #slug link in the docs opens an existing article', async () => {
   assert.ok(links > 0, 'the docs link between articles');
 });
 
-test('the docs language comes from ?lang=, then the homepage cookie, then English', async () => {
-  const { pickDocsLang, DOCS_LANG_COOKIE } = await load('lib/docs-lang.js');
+test('the docs language comes from ?lang=, then the saved cookie, then the browser, then English', async () => {
+  const { pickDocsLang, docsLangFromHeader, DOCS_LANGS, DOCS_LANG_COOKIE } = await load('lib/docs-lang.js');
   const { HOME_LANG_COOKIE } = await load('lib/home-lang.js');
+  const { LOCALE_CODES } = await load('lib/locales.js');
   assert.equal(DOCS_LANG_COOKIE, HOME_LANG_COOKIE);
+  assert.deepEqual([...DOCS_LANGS], [...LOCALE_CODES], 'the docs speak every store language');
   assert.equal(pickDocsLang({ query: 'pl', cookie: 'en' }), 'pl');
   assert.equal(pickDocsLang({ query: 'en', cookie: 'pl' }), 'en');
   assert.equal(pickDocsLang({ query: ['PL', 'en'] }), 'pl');
-  assert.equal(pickDocsLang({ query: 'de', cookie: 'pl' }), 'pl');
+  assert.equal(pickDocsLang({ query: 'de', cookie: 'pl' }), 'de');
+  assert.equal(pickDocsLang({ query: 'xx', cookie: 'ja' }), 'ja', 'an unknown ?lang= falls back to the saved one');
   assert.equal(pickDocsLang({ cookie: 'pl' }), 'pl');
-  assert.equal(pickDocsLang({ cookie: 'de' }), 'en');
+  assert.equal(pickDocsLang({ cookie: 'de' }), 'de');
+  assert.equal(pickDocsLang({ cookie: 'xx', acceptLanguage: 'fr-CA,fr;q=0.9,en;q=0.8' }), 'fr');
+  assert.equal(pickDocsLang({ cookie: 'it', acceptLanguage: 'fr' }), 'it', 'a saved choice beats the browser');
+  assert.equal(pickDocsLang({ acceptLanguage: 'zh-CN,zh;q=0.9' }), 'en');
   assert.equal(pickDocsLang({}), 'en');
   assert.equal(pickDocsLang(), 'en');
+  assert.equal(docsLangFromHeader('en;q=0.5, pt-BR'), 'pt');
+  assert.equal(docsLangFromHeader('no, en;q=0.4'), 'nb');
+  assert.equal(docsLangFromHeader('de;q=0, sv;q=0.2'), 'sv');
+  assert.equal(docsLangFromHeader(null), null);
 
   const page = await source('app/docs/page.js');
-  assert.match(page, /await Promise\.all\(\[searchParams, cookies\(\)\]\)/);
+  assert.match(page, /await Promise\.all\(\[searchParams, cookies\(\), headers\(\)\]\)/);
   assert.match(page, /generateMetadata/);
-  assert.match(page, /DOCS_PL/);
+  for (const lang of LOCALE_CODES) {
+    const name = lang === 'en' ? 'DOCS' : `DOCS_${lang.toUpperCase()}`;
+    assert.match(page, new RegExp(`\\b${lang}: \\(\\) => import\\("@/content/docs${lang === 'en' ? '' : `-${lang}`}"\\)\\.then\\(\\(m\\) => m\\.${name}\\)`), `${lang} loads its own module`);
+  }
 });
 
 test('the docs chrome is translated and the shell keeps the open article when the language changes', async () => {
@@ -131,6 +144,7 @@ test('the docs chrome is translated and the shell keeps the open article when th
   assert.match(shell, /url\.searchParams\.set\("lang", lang\)/);
   assert.match(shell, /\$\{url\.pathname\}\$\{url\.search\}\$\{url\.hash\}/);
   assert.match(shell, /HOME_LANG_COOKIE/);
+  assert.match(shell, /<select/, 'the language switch lists every language');
   for (const english of ['Back to site', 'Search docs', '>Previous<', '>Next<', '"Close"', 'No pages match', 'Copyright &copy;']) {
     assert.ok(!shell.includes(english), `${english} comes from DOCS_UI`);
   }

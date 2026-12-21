@@ -1569,7 +1569,7 @@ const API = {
     "That code is not valid": "Codul nu este valid",
     "That code has expired": "Codul a expirat",
     "That code has been used up": "Codul a fost folosit de numărul maxim de ori",
-    "You already have a checkout open with this code. Finish it or try again later.": "Ai deja o plată deschisă cu acest cod. Finalizeaz-o sau încearcă mai târziu.",
+    "You already have a checkout open with this code. Finish it or try again later.": "Ai deja o plată deschisă cu acest cod. Finalizează-o sau încearcă mai târziu.",
     "Minimum order value is {amount}": "Valoarea minimă a comenzii este {amount}",
     "The prices on this page are out of date. Reload the page to see the current prices.": "Prețurile de pe această pagină nu mai sunt actuale. Reîncarcă pagina pentru a vedea prețurile curente.",
     "This order is below the smallest payment this shop can accept. Add more items.": "Această comandă este sub cea mai mică plată pe care o poate accepta acest magazin. Adaugă mai multe produse.",
