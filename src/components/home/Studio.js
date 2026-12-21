@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faArrowsRotate, faDesktop, faLock, faMobileScreen, faUpload } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
 import { useMedia, useNear, useSize } from "@/components/home/hooks";
-import { SectionHead } from "@/components/home/parts";
 import { PaletteDot } from "@/components/home/StoreStage";
 import { StoreFrame } from "@/components/home/StoreFrame";
 import { PHONE, showcasePath } from "@/components/home/store-frame";
@@ -97,12 +96,18 @@ function focusOn(store, key) {
   }
 }
 
-function Field({ label, children, hint }) {
+/** A labelled control. With htmlFor the label names that input; otherwise it heads a group. */
+function Field({ label, children, hint, htmlFor }) {
+  const Label = htmlFor ? "label" : "p";
   return (
     <div className="grid gap-2">
-      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">{label}</p>
+      <div className="flex items-baseline justify-between gap-3">
+        <Label htmlFor={htmlFor} className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+          {label}
+        </Label>
+        {hint && <span className="text-[11px] font-semibold text-purple-200/70">{hint}</span>}
+      </div>
       {children}
-      {hint && <p className="text-xs font-medium text-white/35">{hint}</p>}
     </div>
   );
 }
@@ -131,6 +136,7 @@ function Options({ value, values, labels, onChange, label }) {
 
 export default function Studio({ themes, locale, siteHost, t }) {
   const sectionRef = useRef(null);
+  const tabsId = useId();
   const near = useNear(sectionRef, { margin: "600px", once: true });
   const coarse = useMedia("(pointer: coarse)");
   const small = useMedia("(max-width: 767px)");
@@ -210,20 +216,33 @@ export default function Studio({ themes, locale, siteHost, t }) {
   const address = settings.domainOn && domainValid ? settings.domain : `${siteHost}${SHOP_PATH}`;
 
   return (
-    <section id="customize" ref={sectionRef} aria-labelledby="studio-title" className="relative scroll-mt-20 overflow-clip py-28 sm:py-36">
-      <div className="qs-studio-floor" aria-hidden="true" />
-      <SectionHead id="studio-title" eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
+    <div id="customize" ref={sectionRef} role="group" aria-labelledby="studio-title" className="relative mx-auto mt-16 max-w-6xl scroll-mt-20 px-3 sm:mt-20 sm:px-6">
+      <div className="flex flex-col gap-1.5 px-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:px-0" data-reveal="fade">
+        <h3 id="studio-title" className="text-2xl font-semibold tracking-[-0.03em] text-white sm:text-[1.9rem]">
+          {t.title}
+        </h3>
+        <p className="text-sm font-medium text-white/50 sm:text-[15px]">{t.sub}</p>
+      </div>
 
-      <div className="relative mx-auto mt-14 max-w-7xl px-3 sm:mt-20 sm:px-6" data-reveal="up">
-        <div className="qs-studio flex flex-col overflow-clip rounded-[22px] lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
-          <div className="order-2 flex flex-col border-white/[0.07] lg:order-1 lg:border-r">
-            <div role="tablist" aria-label={t.eyebrow} className="flex gap-1 border-b border-white/[0.07] p-2">
+      <div className="relative mt-6" data-reveal="up">
+        <div className="qs-studio flex flex-col overflow-clip rounded-[22px] lg:grid lg:h-[632px] lg:grid-cols-[22rem_minmax(0,1fr)]">
+          <div className="order-2 flex min-h-0 flex-col border-white/[0.07] lg:order-1 lg:border-r">
+            <div role="tablist" aria-label={t.label} className="flex gap-1 border-b border-white/[0.07] p-2">
               {["store", "editor"].map((id) => (
                 <button
                   key={id}
+                  id={`${tabsId}-${id}`}
                   type="button"
                   role="tab"
                   aria-selected={tab === id}
+                  aria-controls={`${tabsId}-panel`}
+                  tabIndex={tab === id ? 0 : -1}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                    const next = tab === "store" ? "editor" : "store";
+                    setTab(next);
+                    document.getElementById(`${tabsId}-${next}`)?.focus();
+                  }}
                   onClick={() => setTab(id)}
                   className={`h-9 flex-1 cursor-pointer rounded-lg text-[13px] font-semibold transition-colors ${tab === id ? "bg-white/[0.08] text-white" : "text-white/45 hover:text-white"} ${focusRing}`}
                 >
@@ -232,11 +251,12 @@ export default function Studio({ themes, locale, siteHost, t }) {
               ))}
             </div>
 
-            <div className="grid flex-1 content-start gap-6 p-5 lg:max-h-[640px] lg:overflow-y-auto">
+            <div id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${tab}`} className="grid flex-1 content-start gap-4 p-5 lg:min-h-0 lg:overflow-y-auto">
               {tab === "store" ? (
                 <>
-                  <Field label={t.theme}>
+                  <Field label={t.theme} htmlFor={`${tabsId}-theme`}>
                     <select
+                      id={`${tabsId}-theme`}
                       value={themeId}
                       onChange={(event) => {
                         const next = themes.find((item) => item.id === event.target.value);
@@ -261,11 +281,11 @@ export default function Studio({ themes, locale, siteHost, t }) {
                       </div>
                     )}
                   </Field>
-                  <Field label={t.name}>
-                    <input className={input} value={settings.name} maxLength={40} onChange={(event) => change("name", event.target.value)} />
+                  <Field label={t.name} htmlFor={`${tabsId}-name`}>
+                    <input id={`${tabsId}-name`} className={input} value={settings.name} maxLength={40} onChange={(event) => change("name", event.target.value)} />
                   </Field>
                   <Field label={t.logo}>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {LOGOS.map((logo) => (
                         <button
                           key={logo.id}
@@ -273,24 +293,24 @@ export default function Studio({ themes, locale, siteHost, t }) {
                           onClick={() => change("logo", logo.src)}
                           aria-pressed={settings.logo === logo.src}
                           aria-label={`${t.logo} ${logo.id}`}
-                          className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg bg-white/[0.04] p-1.5 ring-1 transition ${settings.logo === logo.src ? "ring-white/70" : "ring-white/10 hover:ring-white/30"} ${focusRing}`}
+                          className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg bg-white/[0.04] p-1.5 ring-1 transition ${settings.logo === logo.src ? "ring-white/70" : "ring-white/10 hover:ring-white/30"} ${focusRing}`}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={logo.src} alt="" className="max-h-full max-w-full" />
                         </button>
                       ))}
-                      <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-[13px] font-semibold text-white/60 ring-1 ring-white/10 hover:text-white focus-within:ring-purple-400/60`}>
+                      <label className={`ml-1 inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] font-semibold text-white/60 ring-1 ring-white/10 hover:text-white focus-within:ring-purple-400/60`}>
                         <FontAwesomeIcon icon={faUpload} className="text-[11px]" aria-hidden="true" />
                         {t.upload}
                         <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr-only" onChange={upload} />
                       </label>
                     </div>
                   </Field>
-                  <Field label={t.announcement}>
-                    <input className={input} value={settings.announcement} maxLength={80} onChange={(event) => change("announcement", event.target.value)} />
+                  <Field label={t.announcement} htmlFor={`${tabsId}-motd`}>
+                    <input id={`${tabsId}-motd`} className={input} value={settings.announcement} maxLength={80} onChange={(event) => change("announcement", event.target.value)} />
                   </Field>
-                  <Field label={t.address}>
-                    <input className={`${input} font-mono`} value={settings.address} maxLength={60} onChange={(event) => change("address", event.target.value)} />
+                  <Field label={t.address} htmlFor={`${tabsId}-address`}>
+                    <input id={`${tabsId}-address`} className={`${input} font-mono`} value={settings.address} maxLength={60} onChange={(event) => change("address", event.target.value)} />
                   </Field>
                   <Field label={t.domain} hint={t.domainNote}>
                     <div className="flex items-center gap-2">
@@ -418,13 +438,13 @@ export default function Studio({ themes, locale, siteHost, t }) {
                 ))}
               </div>
             </div>
-            <div className={`relative flex h-[42svh] min-h-[260px] justify-center overflow-hidden sm:h-[560px] lg:h-[640px] ${phone && !small ? "py-4" : ""}`}>
+            <div className={`relative flex h-[42svh] min-h-[260px] justify-center overflow-hidden sm:h-[460px] lg:h-auto lg:min-h-0 lg:flex-1 ${phone && !small ? "py-4" : ""}`}>
               <div ref={viewportRef} className={`relative h-full ${phone && !small ? "w-[min(100%,360px)] overflow-hidden rounded-[22px] ring-1 ring-white/15" : "w-full"}`}>
                 {near && src && size && (
                   <StoreFrame
                     key={`${src}-${frameKey}`}
                     src={src}
-                    title={`${theme.name} · ${t.eyebrow}`}
+                    title={`${theme.name} · ${t.label}`}
                     width={virtualWidth}
                     height={virtualHeight}
                     scale={scale}
@@ -441,6 +461,6 @@ export default function Studio({ themes, locale, siteHost, t }) {
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

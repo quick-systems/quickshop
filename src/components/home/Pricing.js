@@ -82,10 +82,10 @@ export default function Pricing({ t, lang }) {
   const money = (amount) => formatPlanAmount(Math.round(amount * 100) / 100, currency);
 
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="relative scroll-mt-16 py-28 sm:py-36">
+    <section id="pricing" aria-labelledby="pricing-title" className="qs-band relative scroll-mt-16 py-16 sm:py-24">
       <SectionHead id="pricing-title" eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
 
-      <div className="relative mx-auto mt-12 max-w-6xl px-4 sm:mt-16 sm:px-6">
+      <div className="relative mx-auto mt-10 max-w-6xl px-4 sm:mt-12 sm:px-6">
         <div className="flex flex-col items-center gap-7" data-reveal="fade">
           <div role="group" aria-label={t.currency} className="inline-flex rounded-full border border-white/10 bg-white/[0.03] p-1">
             {PLAN_CURRENCIES.map((code) => (
@@ -123,7 +123,7 @@ export default function Pricing({ t, lang }) {
           </div>
         </div>
 
-        <ul className="mt-10 grid gap-3 sm:mt-12 md:grid-cols-3 md:gap-4" data-reveal-stagger>
+        <ul className="mt-8 grid gap-3 sm:mt-10 md:grid-cols-3 md:gap-4" data-reveal-stagger>
           {plans.map((plan) => {
             const best = plan.id === lowest.id;
             const features = [

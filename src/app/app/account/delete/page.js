@@ -155,7 +155,7 @@ export default function DeletePage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-20 sm:px-6 qs-dash-pad-wide">
       <div className="qs-rise w-full max-w-xl rounded-2xl border border-red-500/20 qs-surface p-6 sm:p-8">
-        <Link href="/app/account" className={`mb-6 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white ${focusRing}`}>
+        <Link href="/app/account" className={`mb-6 inline-flex items-center gap-2 rounded text-xs font-bold text-white/40 transition-colors duration-200 hover:text-white [@media(pointer:coarse)]:-my-3 [@media(pointer:coarse)]:py-3 [@media(pointer:coarse)]:pr-3 ${focusRing}`}>
           <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
           Account
         </Link>
@@ -219,7 +219,7 @@ export default function DeletePage() {
                     {line.links.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                         {line.links.map((link) => (
-                          <a key={link.href} href={link.href} className="underline decoration-amber-200/40 hover:text-white">
+                          <a key={link.href} href={link.href} className="underline decoration-amber-200/40 hover:text-white [@media(pointer:coarse)]:-my-1 [@media(pointer:coarse)]:py-1">
                             {link.label}
                           </a>
                         ))}

@@ -52,6 +52,7 @@ export default function LanguageSelect({ value, onChange, label = "Store languag
               role="option"
               aria-selected={locale.code === selected.code}
               lang={locale.html}
+              data-lang-ignore
               onClick={() => {
                 onChange(locale.code);
                 setOpen(false);

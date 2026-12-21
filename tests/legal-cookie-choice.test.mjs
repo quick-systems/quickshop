@@ -85,3 +85,17 @@ test('the quickshop legal content has both languages with matching sections and 
   assert.doesNotMatch(text, /\[[A-Z _]+\]|DO USTALENIA|TODO|[\u2013\u2014]/);
   assert.doesNotMatch(text, /OWNER CONFIRMATION REQUIRED/);
 });
+
+test('the cookie banner language skips store previews and language names in the dashboard', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  const banner = await read('components/CookieConsent.js');
+  assert.match(banner, /PAGE_LANG_SELECTOR = "\[lang\]:not\(\[data-cookie-banner\]\):not\(\[data-lang-ignore\]\):not\(\[data-lang-ignore\] \*\)"/);
+  assert.match(banner, /querySelector\(PAGE_LANG_SELECTOR\)/);
+  for (const [path, marks] of [['app/app/new/page.js', 3], ['components/dash/ProductForm.js', 1], ['components/LanguageSelect.js', 1]]) {
+    const source = await read(path);
+    const tagged = source.match(/\slang=\{[^}]+\}/g) ?? [];
+    assert.equal(tagged.length, marks, `${path}: every lang attribute is accounted for`);
+    assert.equal((source.match(/data-lang-ignore/g) ?? []).length, marks, `${path}: each preview or language name is ignored`);
+  }
+});

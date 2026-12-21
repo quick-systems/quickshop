@@ -18,7 +18,6 @@ import { SHOWCASE_LOCALES } from "@/lib/showcase-locales";
 const INTRO = 0.2;
 const BEZEL = 10;
 
-
 export function PaletteDot({ palette, active, onClick, label, size = "h-6 w-6" }) {
   const s = palette.swatch ?? {};
   return (
@@ -244,15 +243,11 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
         <div className="qs-stage-light" aria-hidden="true" />
 
         <div ref={headRef} className={`qs-stage-head relative z-10 mx-auto flex max-w-4xl flex-col items-center px-5 text-center ${pinned ? "pt-[13svh] sm:pt-[15svh]" : ""}`}>
-          <p className="qs-enter qs-pixel-label" style={{ "--d": "0ms" }}>
-            <span className="qs-pixel-dot" aria-hidden="true" />
-            {hero.eyebrow}
-          </p>
-          <h1 id="hero-title" className="mt-5 text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[5.2rem]">
+          <h1 id="hero-title" className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[5.2rem]">
             <span className="qs-enter block" style={{ "--d": "80ms" }}>{hero.title[0]}</span>
             <span className="qs-enter qs-sheen block" style={{ "--d": "180ms" }}>{hero.title[1]}</span>
           </h1>
-          <p className="qs-enter mt-5 max-w-xl text-pretty text-base font-medium leading-relaxed text-white/55 sm:text-lg" style={{ "--d": "280ms" }}>
+          <p className="qs-enter mt-5 max-w-2xl text-pretty text-base font-medium leading-relaxed text-white/55 sm:text-lg" style={{ "--d": "280ms" }}>
             {hero.sub}
           </p>
           <div className="qs-enter mt-7 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--d": "380ms" }}>

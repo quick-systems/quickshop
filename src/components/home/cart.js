@@ -3,11 +3,12 @@
 import { useSyncExternalStore } from "react";
 
 // The homepage demo cart, shared by the product shelf and the checkout simulation.
-// It lives in this tab only: nothing is stored or sent anywhere.
+// It lives in this tab only: nothing is stored or sent anywhere. It starts with one
+// product, the same on the server and in the browser, so the simulation opens ready to pay.
 
-let lines = [];
+const INITIAL = Object.freeze([Object.freeze({ id: "prod_mvp", qty: 1 })]);
+let lines = INITIAL;
 const listeners = new Set();
-const EMPTY = [];
 
 function emit(next) {
   lines = next;
@@ -44,7 +45,7 @@ export const demoCart = {
 };
 
 export function useDemoCart() {
-  return useSyncExternalStore(subscribe, () => lines, () => EMPTY);
+  return useSyncExternalStore(subscribe, () => lines, () => INITIAL);
 }
 
 /** Cart lines joined with their products, and the total. */

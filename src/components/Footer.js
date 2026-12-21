@@ -6,7 +6,7 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-purple-5
 const QUICKPAY_URL = (process.env.NEXT_PUBLIC_QUICKPAY_URL || "https://quickpay.kotelek.dev").replace(/\/$/, "");
 
 const DEFAULT_COPY = {
-  tagline: "Webstores for Minecraft servers. Payments on your own Stripe account, delivery by one plugin.",
+  tagline: "Webstores for Minecraft servers.",
   status: "Service status",
   product: "Product",
   resources: "Resources",

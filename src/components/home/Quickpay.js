@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
-import { faArrowUpRightFromSquare, faBuildingColumns } from "@fortawesome/free-solid-svg-icons";
+import { faArrowUpRightFromSquare } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
 import { SectionHead } from "@/components/home/parts";
@@ -23,9 +23,9 @@ function App({ logo, name, text, children, tone }) {
 
 export default function Quickpay({ t }) {
   return (
-    <section id="quickpay" aria-labelledby="quickpay-title" className="relative scroll-mt-16 overflow-hidden py-28 sm:py-36">
+    <section id="quickpay" aria-labelledby="quickpay-title" className="relative scroll-mt-16 overflow-hidden py-16 sm:py-24">
       <SectionHead id="quickpay-title" eyebrow={t.eyebrow} title={t.title} sub={t.sub} />
-      <div className="relative mx-auto mt-14 max-w-4xl px-4 sm:mt-20 sm:px-6" data-reveal="up">
+      <div className="relative mx-auto mt-10 max-w-4xl px-4 sm:mt-12 sm:px-6" data-reveal="up">
         <div className="grid gap-3 sm:grid-cols-2">
           <App logo="/logo.png" name={t.shop.name} text={t.shop.text} tone="shop">
             <span className="hidden shrink-0 rounded-full bg-purple-500/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-purple-200 ring-1 ring-purple-400/30 sm:inline">{t.shop.here}</span>
@@ -55,12 +55,6 @@ export default function Quickpay({ t }) {
           <FontAwesomeIcon icon={faStripe} className="text-3xl text-[#a5a0ff]" aria-hidden="true" />
           <span className="text-[15px] font-semibold text-white">{t.layer}</span>
         </div>
-        <span className="mx-auto block h-10 w-px bg-gradient-to-b from-[#635bff]/60 to-white/10" aria-hidden="true" />
-        <div className="mx-auto flex w-fit items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-white/70">
-          <FontAwesomeIcon icon={faBuildingColumns} className="text-xs text-emerald-300" aria-hidden="true" />
-          {t.bank}
-        </div>
-
       </div>
     </section>
   );

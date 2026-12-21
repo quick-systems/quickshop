@@ -54,7 +54,7 @@ function StorePreview({ name, currency, locale, focus }) {
     const base = SAMPLE_PRICE[currency] ?? 9.99;
     const price = formatMoney(base, currency);
     return (
-        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b0a0e]" lang={localeInfo(locale).html} aria-label="Store preview">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b0a0e]" lang={localeInfo(locale).html} data-lang-ignore aria-label="Store preview">
             <div className="flex items-center gap-1.5 border-b border-white/5 px-4 py-2.5" aria-hidden="true">
                 <span className="h-2 w-2 rounded-full bg-white/15" />
                 <span className="h-2 w-2 rounded-full bg-white/15" />
@@ -414,8 +414,8 @@ export default function NewShop() {
                                                     <button key={option.code} type="button" role="radio" aria-checked={active} onClick={() => pickLocale(option.code)} className={`${choice(active)} gap-3 px-3 py-2.5`}>
                                                         <span className={`${chip(active)} uppercase`}>{option.code}</span>
                                                         <span className="min-w-0 flex-1">
-                                                            <span className="block font-bold" lang={option.html}>{option.label}</span>
-                                                            <span className="block truncate text-[11px] font-medium text-white/40" lang={option.html}>
+                                                            <span className="block font-bold" lang={option.html} data-lang-ignore>{option.label}</span>
+                                                            <span className="block truncate text-[11px] font-medium text-white/40" lang={option.html} data-lang-ignore>
                                                                 {storefrontText(option.code, "addToCart")} · {storefrontText(option.code, "checkout")}
                                                             </span>
                                                         </span>

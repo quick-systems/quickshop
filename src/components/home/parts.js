@@ -5,33 +5,25 @@ import { focusRing } from "@/components/dash/ui";
 export const primaryCta = `qs-cta qs-cta-primary inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold ${focusRing}`;
 export const ghostCta = `qs-cta qs-cta-ghost inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold ${focusRing}`;
 
-export function Eyebrow({ children, tone = "dark", className = "" }) {
+export function Eyebrow({ children, className = "" }) {
   return (
-    <p className={`qs-pixel-label ${tone === "light" ? "!text-purple-700" : ""} ${className}`}>
+    <p className={`qs-pixel-label ${className}`}>
       <span className="qs-pixel-dot" aria-hidden="true" />
       {children}
     </p>
   );
 }
 
-/** One strong headline and one short sentence. */
-export function SectionHead({ eyebrow, title, sub, align = "center", id, tone = "dark", className = "" }) {
+/** One headline and at most one short line. */
+export function SectionHead({ eyebrow, title, sub, align = "center", id, className = "" }) {
   const center = align === "center";
-  const light = tone === "light";
   return (
     <div className={`${center ? "mx-auto max-w-3xl px-5 text-center sm:px-6" : "max-w-xl"} ${className}`} data-reveal="fade">
-      {eyebrow && <Eyebrow tone={tone}>{eyebrow}</Eyebrow>}
-      <h2
-        id={id}
-        className={`mt-5 text-balance text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-6xl lg:text-[4.1rem] ${light ? "text-[#0b0b10]" : "text-white"}`}
-      >
+      {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
+      <h2 id={id} className="mt-4 text-balance text-[2.1rem] font-semibold leading-[1.04] tracking-[-0.04em] text-white sm:text-5xl lg:text-[3.4rem]">
         {title}
       </h2>
-      {sub && (
-        <p className={`mt-5 text-pretty text-lg font-medium leading-relaxed ${light ? "text-black/55" : "text-white/50"} ${center ? "mx-auto max-w-xl" : ""}`}>
-          {sub}
-        </p>
-      )}
+      {sub && <p className={`mt-4 text-pretty text-base font-medium leading-relaxed text-white/50 sm:text-lg ${center ? "mx-auto max-w-xl" : ""}`}>{sub}</p>}
     </div>
   );
 }

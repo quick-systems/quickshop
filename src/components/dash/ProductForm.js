@@ -68,7 +68,7 @@ function ProductPreview({ form, currency, locale }) {
     const name = String(form.name).trim();
     const description = String(form.description).trim();
     return (
-        <div lang={localeInfo(locale).html} aria-label="Product preview">
+        <div lang={localeInfo(locale).html} data-lang-ignore aria-label="Product preview">
             <div className={`relative rounded-2xl border border-white/[0.08] bg-[#0b0a0e] p-4 transition-opacity duration-300 ${form.hidden ? "opacity-45" : "opacity-100"}`}>
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.03]">
                     {form.icon ? (

@@ -29,8 +29,12 @@ const TEXT = {
 
 // The banner speaks the language of the page under it: the homepage and the legal documents
 // set lang on their wrapper, and a storefront sets its store language. Everything else is English.
+// A store preview or a language's own name inside the dashboard carries data-lang-ignore: it is not
+// the page's language.
+export const PAGE_LANG_SELECTOR = "[lang]:not([data-cookie-banner]):not([data-lang-ignore]):not([data-lang-ignore] *)";
+
 function pageLang() {
-  const tagged = document.body?.querySelector("[lang]:not([data-cookie-banner])");
+  const tagged = document.body?.querySelector(PAGE_LANG_SELECTOR);
   return tagged?.getAttribute("lang")?.toLowerCase().startsWith("pl") ? "pl" : "en";
 }
 

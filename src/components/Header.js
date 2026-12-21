@@ -19,9 +19,9 @@ import LanguageToggle from "@/components/home/LanguageToggle";
 
 // English labels; the homepage passes its own (English or Polish).
 const DEFAULT_NAV = {
-  store: "Store",
   themes: "Themes",
   checkout: "Checkout",
+  plugin: "Plugin",
   pricing: "Pricing",
   docs: "Docs",
   login: "Log in",
@@ -36,7 +36,8 @@ const DEFAULT_NAV = {
   language: "Language",
 };
 
-const SECTIONS = ["store", "themes", "checkout", "pricing"];
+// Homepage sections the nav links to; each id exists on the homepage.
+const SECTIONS = ["themes", "checkout", "plugin", "pricing"];
 
 function navLinks(copy) {
   return [
@@ -184,7 +185,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
               <span className="text-[17px] font-semibold tracking-[-0.02em] text-white">quickshop</span>
             </Link>
 
-            <nav ref={nav} aria-label={copy.main} className="relative hidden items-center md:flex" onMouseLeave={() => setHovered(null)}>
+            <nav ref={nav} aria-label={copy.main} className="relative hidden items-center lg:flex" onMouseLeave={() => setHovered(null)}>
               <span
                 aria-hidden="true"
                 className="qs-indicator rounded-lg bg-white/[0.07]"
@@ -205,7 +206,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
                     onFocus={() => setHovered(key)}
                     onBlur={() => setHovered(null)}
                     aria-current={current ? (link.section ? "location" : "page") : undefined}
-                    className={`relative rounded-lg px-3.5 py-2 text-sm font-medium transition-colors duration-200 lg:px-4 ${current || hovered === key ? "text-white" : "text-white/55"} ${focusRing}`}
+                    className={`relative rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200 xl:px-4 ${current || hovered === key ? "text-white" : "text-white/55"} ${focusRing}`}
                   >
                     {link.label}
                   </Link>
@@ -213,7 +214,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
               })}
             </nav>
 
-            <div className="hidden items-center gap-2 md:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               {lang && <LanguageToggle value={lang} label={copy.language} />}
               {session ? (
                 <div className="relative" data-account-menu>
@@ -285,7 +286,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
               aria-label={menuOpen ? copy.menuClose : copy.menuOpen}
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className={`qs-press relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] md:hidden ${focusRing}`}
+              className={`qs-press relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] lg:hidden ${focusRing}`}
             >
               <span aria-hidden="true" className="relative block h-3 w-4">
                 <span className={`absolute left-0 h-[1.5px] w-4 rounded-full bg-white transition-all duration-300 ${menuOpen ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0"}`} />
@@ -297,7 +298,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
           <div
             id="mobile-menu"
             inert={!menuOpen}
-            className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] md:hidden ${
+            className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:hidden ${
               menuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
             }`}
           >

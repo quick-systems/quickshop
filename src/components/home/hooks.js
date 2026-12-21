@@ -20,16 +20,6 @@ export function useMedia(query, serverValue = false) {
 
 export const useReducedMotion = () => useMedia("(prefers-reduced-motion: reduce)");
 
-function subscribeVisibility(callback) {
-  document.addEventListener("visibilitychange", callback);
-  return () => document.removeEventListener("visibilitychange", callback);
-}
-
-/** Whether the tab is in the background, so loops can stop. */
-export function useDocumentHidden() {
-  return useSyncExternalStore(subscribeVisibility, () => document.visibilityState === "hidden", () => false);
-}
-
 /** Whether the element is near the viewport. Once true, stays true when `once` is set. */
 export function useNear(ref, { margin = "200px", once = false } = {}) {
   const [near, setNear] = useState(false);
