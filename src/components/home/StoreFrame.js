@@ -76,9 +76,21 @@ export function StoreViewer({ open, onClose, src, title, closeLabel, newTabLabel
   const [shown, setShown] = useState(null);
   if (open && src && (shown?.src !== src || shown?.title !== title)) setShown({ src, title });
   const leaving = !open && shown !== null;
+  // Safari does not focus a link or button it clicks, so the control a click opened the viewer
+  // from is remembered from the click itself: closing the viewer returns focus to it.
+  const clickedRef = useRef(null);
+  useEffect(() => {
+    const remember = (event) => {
+      const control = event.target instanceof Element ? event.target.closest("a[href], button, [tabindex]") : null;
+      if (control) clickedRef.current = control;
+    };
+    document.addEventListener("click", remember, true);
+    return () => document.removeEventListener("click", remember, true);
+  }, []);
   useEffect(() => {
     if (!open) return undefined;
-    const previous = document.activeElement;
+    const active = document.activeElement;
+    const previous = active && active !== document.body ? active : clickedRef.current;
     const overflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     closeRef.current?.focus();
