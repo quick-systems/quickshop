@@ -13,6 +13,7 @@ import {
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { releaseShopUpload } from "@/lib/uploads";
+import { forgetStoreSeo } from "@/lib/store-seo-server";
 
 async function ownedProduct(id, userId) {
   return prisma.product.findFirst({
@@ -145,6 +146,7 @@ export async function PATCH(request, { params }) {
     select: { id: true, name: true, icon: true, action: true, price: true, description: true, compareAtPrice: true, hidden: true, maxPerOrder: true },
   });
   if (owned.icon && owned.icon !== product.icon) await releaseShopUpload(owned.icon, owned.shopId);
+  forgetStoreSeo(owned.shopId);
 
   return ok({ product: { ...product, price: Number(product.price), compareAtPrice: product.compareAtPrice == null ? null : Number(product.compareAtPrice) } });
 }
@@ -159,5 +161,6 @@ export async function DELETE(request, { params }) {
 
   await prisma.product.delete({ where: { id } });
   if (product.icon) await releaseShopUpload(product.icon, product.shopId);
+  forgetStoreSeo(product.shopId);
   return ok({ deleted: true });
 }

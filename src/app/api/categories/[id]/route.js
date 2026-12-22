@@ -3,6 +3,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { releaseShopUpload } from "@/lib/uploads";
 import { rerouteWaitingOrders } from "@/lib/mode-reroute";
+import { forgetStoreSeo } from "@/lib/store-seo-server";
 
 export async function PATCH(request, { params }) {
   const { user, error } = await requireUser();
@@ -54,6 +55,7 @@ export async function PATCH(request, { params }) {
       })
     : { updated: await write(prisma), rerouted: 0 };
   if (category.icon && category.icon !== updated.icon) await releaseShopUpload(category.icon, category.shopId);
+  forgetStoreSeo(category.shopId);
 
   return ok({
     category: { id: updated.id, name: updated.name, icon: updated.icon, internalIp: updated.internalIp, position: updated.position, products: updated._count.products },
@@ -74,5 +76,6 @@ export async function DELETE(request, { params }) {
 
   await prisma.category.delete({ where: { id } });
   if (category.icon) await releaseShopUpload(category.icon, category.shopId);
+  forgetStoreSeo(category.shopId);
   return ok({ deleted: true });
 }

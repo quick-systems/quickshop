@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
+import { forgetStoreSeo } from "@/lib/store-seo-server";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
 import {
   ImportError,
@@ -60,6 +61,7 @@ export async function POST(request, { params }) {
 
   try {
     const result = await writeImport(prisma, { shopId: shop.id, plan, refs, withCategories, images });
+    forgetStoreSeo(shop.id);
     return ok({ result }, { status: 201 });
   } catch (e) {
     await discardImages(images, shop.id);
