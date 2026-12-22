@@ -250,3 +250,10 @@ test('the Polish marketing pages declare <html lang="pl">', () => {
   assert.equal(documentLang({ pathname: '/pricing' }), 'en');
   assert.equal(documentLang({ pathname: '/plugins' }), 'en');
 });
+
+test('the dashboard, sign-in and admin pages tell search engines not to index them', async () => {
+  for (const file of ['app/app/layout.js', 'app/auth/page.js', 'app/admin/page.js', 'app/admin/themes/page.js']) {
+    const source = await readFile(new URL(file, SRC), 'utf8');
+    assert.match(source, /robots: \{ index: false, follow: false/, file);
+  }
+});

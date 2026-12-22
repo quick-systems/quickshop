@@ -1,6 +1,9 @@
 import { Suspense } from "react";
 import SignInClient from "./SignInClient";
 
+// The sign-in page is not content: never indexed.
+export const metadata = { robots: { index: false, follow: false } };
+
 export default function AuthPage() {
   return (
     <Suspense

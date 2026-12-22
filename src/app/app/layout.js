@@ -10,6 +10,10 @@ import { requireUser } from "@/lib/api";
 import { getPanelLang } from "@/lib/i18n-server";
 import { reacceptanceNeeded } from "@/lib/legal";
 
+// The dashboard is private: never indexed, whatever a page under it says (robots.txt disallows /app too, but a
+// disallowed address can still be listed from links, so the pages say noindex themselves).
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function DashboardLayout({ children }) {
   const { user } = await requireUser();
   const legal = user ? await reacceptanceNeeded(user.id) : [];
