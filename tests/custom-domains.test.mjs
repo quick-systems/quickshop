@@ -533,7 +533,9 @@ function StorefrontMotd() {}
 async function storefrontPage({ headers = {}, env = ENV, shop: patch = {} } = {}) {
   const shop = {
     id: 'shop_live', name: 'Craft', logo: null, currency: 'USD', locale: 'en', theme: null, networkIp: null, onboardingCompleted: true,
-    customDomain: DOMAIN, customDomainVerifiedAt: new Date(), owner: { accountType: 'PRO' }, categories: [], products: [],
+    customDomain: DOMAIN, customDomainVerifiedAt: new Date(), owner: { accountType: 'PRO', stripeAccountId: 'acct_live' }, categories: [],
+    products: [{ id: 'prod_0123456789abcdef', name: 'VIP', icon: null, price: 5, categoryId: null, updatedAt: new Date('2026-12-02T00:00:00Z') }],
+    _count: { products: 1 },
     updatedAt: new Date('2026-12-01T00:00:00Z'),
     ...patch,
   };
@@ -561,6 +563,13 @@ async function storefrontPage({ headers = {}, env = ENV, shop: patch = {} } = {}
   };
 }
 
+function productHrefs(node, out = []) {
+  if (!node || typeof node !== 'object') return out;
+  if (node.type === StorefrontProducts) out.push(...node.props.products.map((product) => product.href));
+  for (const child of [node.props?.children].flat(Infinity)) productHrefs(child, out);
+  return out;
+}
+
 function hrefs(node, out = []) {
   if (!node || typeof node !== 'object') return out;
   if (typeof node.props?.href === 'string') out.push(node.props.href);
@@ -581,13 +590,26 @@ test('metadata, canonical, sitemap and footer links use the custom domain only w
   assert.ok(links.includes('https://quickshop.kotelek.dev/terms?lang=en'));
   assert.ok(links.includes('https://quickshop.kotelek.dev/cookies?lang=en'));
 
-  for (const options of [{}, { headers: via(DOMAIN, 'guess') }, { headers: via(), shop: { owner: { accountType: 'BASIC' } } }]) {
+  assert.match(proxied.sitemap, /<loc>https:\/\/shop\.example\.com\/products\/vip-0123456789abcdef<\/loc>/);
+  assert.deepEqual(productHrefs(proxied.tree), ['/products/vip-0123456789abcdef'], 'product links stay on the custom domain');
+
+  // The platform copy of a store with a live custom domain names the custom domain as canonical, keeps
+  // its visitors where they are (relative links, no redirect) and lists nothing in its own sitemap.
+  for (const options of [{}, { headers: via(DOMAIN, 'guess') }]) {
     const direct = await storefrontPage(options);
     assert.equal(direct.metadata.metadataBase, undefined);
-    assert.equal(direct.metadata.alternates.canonical, 'https://quickshop.kotelek.dev/shop/shop_live');
-    assert.match(direct.sitemap, /<loc>https:\/\/quickshop\.kotelek\.dev\/shop\/shop_live<\/loc>/);
+    assert.equal(direct.metadata.alternates.canonical, 'https://shop.example.com/');
+    assert.doesNotMatch(direct.sitemap, /<loc>/);
     assert.ok(hrefs(direct.tree).includes('/terms?lang=en'));
+    assert.deepEqual(productHrefs(direct.tree), ['/shop/shop_live/products/vip-0123456789abcdef']);
   }
+
+  // A domain that is not live (here: the plan no longer includes custom domains) never becomes canonical.
+  const lapsed = await storefrontPage({ headers: via(), shop: { owner: { accountType: 'BASIC', stripeAccountId: 'acct_live' } } });
+  assert.equal(lapsed.metadata.metadataBase, undefined);
+  assert.equal(lapsed.metadata.alternates.canonical, 'https://quickshop.kotelek.dev/shop/shop_live');
+  assert.match(lapsed.sitemap, /<loc>https:\/\/quickshop\.kotelek\.dev\/shop\/shop_live<\/loc>/);
+  assert.ok(hrefs(lapsed.tree).includes('/terms?lang=en'));
 });
 
 test('the site header and cookie banner decide from the route segment, which a custom domain rewrite keeps', async () => {
