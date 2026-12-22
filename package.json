@@ -47,7 +47,7 @@
       "nodemailer": "$nodemailer"
     },
     "deepmerge-ts": "^8.0.2",
-    "mysql2": "^3.24.4",
+    "mysql2": "^3.25.0",
     "effect": "3.22.5",
     "tldts-core": "$tldts"
   }
