@@ -246,7 +246,7 @@ test('the new content uses no em or en dashes', async () => {
 
 test('the Polish marketing pages declare <html lang="pl">', () => {
   assert.equal(documentLang({ pathname: '/pl/cennik' }), 'pl');
-  assert.equal(documentLang({ pathname: '/pl/sklep-serwera-minecraft' }), 'pl');
+  assert.equal(documentLang({ pathname: '/pl/itemshop-minecraft' }), 'pl');
   assert.equal(documentLang({ pathname: '/pricing' }), 'en');
   assert.equal(documentLang({ pathname: '/plugins' }), 'en');
 });
@@ -256,4 +256,13 @@ test('the dashboard, sign-in and admin pages tell search engines not to index th
     const source = await readFile(new URL(file, SRC), 'utf8');
     assert.match(source, /robots: \{ index: false, follow: false/, file);
   }
+});
+
+test('the old Polish landing address redirects permanently to /pl/itemshop-minecraft, which is a marketing page', async () => {
+  const config = await import('../next.config.mjs');
+  const rule = (await config.default.redirects()).find((entry) => entry.source === '/pl/sklep-serwera-minecraft');
+  assert.deepEqual(rule, { source: '/pl/sklep-serwera-minecraft', destination: '/pl/itemshop-minecraft', permanent: true });
+  const { MARKETING_PAGE_LIST } = await load('content/marketing/pages.js');
+  assert.ok(MARKETING_PAGE_LIST.some((page) => page.path === '/pl/itemshop-minecraft'));
+  assert.ok(!MARKETING_PAGE_LIST.some((page) => page.path === '/pl/sklep-serwera-minecraft'));
 });

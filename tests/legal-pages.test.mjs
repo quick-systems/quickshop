@@ -111,8 +111,10 @@ test('a legal document marked DRAFT or carrying the owner marker fails the relea
 test('the preview paths and /legal redirect to the published pages and the query string is kept', async () => {
   const config = await import('../next.config.mjs');
   assert.deepEqual([...config.LEGAL_SLUGS].sort(), [...SLUGS].sort());
-  const redirects = await config.default.redirects();
-  assert.deepEqual(redirects, config.legalRedirects());
+  // The legal rules come first; the moved marketing pages follow them (marketing-seo.test.mjs checks those).
+  const all = await config.default.redirects();
+  assert.deepEqual(all, [...config.legalRedirects(), ...config.MARKETING_REDIRECTS]);
+  const redirects = config.legalRedirects();
   const target = (path) => redirects.find((rule) => rule.source === path);
   for (const slug of SLUGS) {
     assert.deepEqual(target(`/legal/preview/${slug}`), { source: `/legal/preview/${slug}`, destination: `/${slug}`, permanent: true }, slug);

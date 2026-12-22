@@ -38,7 +38,7 @@ export default function SklepSerweraMinecraftPage() {
   return (
     <MarketingShell page={PAGE} ld={[softwareApplicationLd("pl")]}>
       <Hero
-        eyebrow="Sklep serwera Minecraft"
+        eyebrow="Itemshop Minecraft"
         title="Itemshop na twój serwer Minecraft,"
         accent="z wypłatą na twoje konto Stripe."
         sub="Gracze kupują rangi, klucze i przedmioty w sklepie w stylu twojego serwera. Pieniądze trafiają prosto na twoje konto Stripe, a jeden plugin wydaje zakup w grze w kilka sekund."

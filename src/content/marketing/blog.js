@@ -27,6 +27,7 @@ export const BLOG_PUBLISHED = "2026-12-22";
 export const POSTS = [
   {
     slug: "how-to-create-a-minecraft-server-store",
+    alternates: { pl: "/pl/jak-zrobic-itemshop-minecraft" },
     title: "How to create a Minecraft server store, step by step",
     description:
       "Set up a webstore for your Minecraft server: create the shop, connect Stripe, add ranks with their commands, install the delivery plugin and test a purchase before launch.",

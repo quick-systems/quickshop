@@ -54,12 +54,12 @@ Researched on 2026-12-22. One target page per intent; no two pages compete for t
 
 | Keyword | Intent | Visible competition | Target page |
 |---|---|---|---|
-| itemshop na serwer | commercial | VIshop.pl, yShop.pl (IceHost), SpaceIS.pl, ShopMC | /pl/sklep-serwera-minecraft |
-| sklep serwera minecraft | mixed | zap-hosting.com/pl (EULA), minecraft.net/pl-pl, disboard | /pl/sklep-serwera-minecraft |
-| sklep minecraft na serwer / sklep do serwera minecraft | mixed | zap-hosting PL, disboard | /pl/sklep-serwera-minecraft |
-| itemshop minecraft | commercial (PL usage: real-money shop) | uncertain without google.pl | /pl/sklep-serwera-minecraft |
-| jak zrobić sklep na serwer minecraft | informational (tutorial gap) | mineguard.pro/pl, zap-hosting PL, shockbyte PL | /pl/sklep-serwera-minecraft ("Jak zacząć" section) and /docs?lang=pl |
-| sprzedaż rang minecraft | mixed (account marketplaces add noise) | zap-hosting PL, playerauctions | /pl/sklep-serwera-minecraft ("Zasady Mojang") |
+| itemshop na serwer | commercial | VIshop.pl, yShop.pl (IceHost), SpaceIS.pl, ShopMC | /pl/itemshop-minecraft |
+| sklep serwera minecraft | mixed | zap-hosting.com/pl (EULA), minecraft.net/pl-pl, disboard | /pl/itemshop-minecraft |
+| sklep minecraft na serwer / sklep do serwera minecraft | mixed | zap-hosting PL, disboard | /pl/itemshop-minecraft |
+| itemshop minecraft | commercial (PL usage: real-money shop) | uncertain without google.pl | /pl/itemshop-minecraft |
+| jak zrobić sklep na serwer minecraft | informational (tutorial gap) | mineguard.pro/pl, zap-hosting PL, shockbyte PL | /pl/itemshop-minecraft ("Jak zacząć" section) and /docs?lang=pl |
+| sprzedaż rang minecraft | mixed (account marketplaces add noise) | zap-hosting PL, playerauctions | /pl/itemshop-minecraft ("Zasady Mojang") |
 | cennik itemshop / prowizja sklep minecraft | commercial | builders' own pricing pages | /pl/cennik |
 | alternatywa dla tebex | commercial, open gap | alternativeto, fivemx, leaderos | not yet: candidate for a Polish /pl/porownanie/tebex once the English one is reviewed |
 
@@ -70,7 +70,7 @@ appeared only on a third-party mirror; do not use it in copy without checking vi
 
 | Page | Lang | Primary keyword | Translation |
 |---|---|---|---|
-| /minecraft-server-store | en | minecraft server store | /pl/sklep-serwera-minecraft |
+| /minecraft-server-store | en | minecraft server store | /pl/itemshop-minecraft |
 | /minecraft-donation-store | en | minecraft donation store | none |
 | /features | en | quickshop features (hub) | none |
 | /features/custom-domains | en | minecraft store custom domain | none |
@@ -86,7 +86,7 @@ appeared only on a third-party mirror; do not use it in copy without checking vi
 | /blog/minecraft-store-custom-domain | en | minecraft store custom domain | none |
 | /blog/how-to-price-minecraft-ranks | en | minecraft server monetization, rank prices | none |
 | /blog/sell-on-a-bungeecord-or-velocity-network | en | minecraft network store, skyblock/bedwars network | none |
-| /pl/sklep-serwera-minecraft | pl | itemshop na serwer, sklep serwera minecraft | /minecraft-server-store |
+| /pl/itemshop-minecraft | pl | itemshop na serwer, sklep serwera minecraft | /minecraft-server-store |
 | /pl/cennik | pl | cennik sklepu minecraft | /pricing |
 
 ## Homepage

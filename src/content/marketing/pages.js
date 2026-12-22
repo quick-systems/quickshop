@@ -4,6 +4,7 @@
 // Keyword targets per page: docs/seo/keyword-map.md.
 
 import { BLOG_PUBLISHED, POSTS } from "@/content/marketing/blog";
+import { GUIDE_PL, GUIDE_PL_PUBLISHED } from "@/content/marketing/guide-pl";
 
 export const MARKETING_UPDATED = "2026-12-22";
 
@@ -14,7 +15,7 @@ export const LANDING_PAGES = [
     id: "server-store",
     path: "/minecraft-server-store",
     lang: "en",
-    alternates: { pl: "/pl/sklep-serwera-minecraft" },
+    alternates: { pl: "/pl/itemshop-minecraft" },
     title: "Minecraft server store, paid to your own Stripe - quickshop",
     description:
       "Open a store for your Minecraft server in minutes. Sell ranks, keys and items, get paid straight to your own Stripe account and deliver every purchase in game with one plugin.",
@@ -127,13 +128,13 @@ export const LANDING_PAGES = [
   },
   {
     id: "pl-server-store",
-    path: "/pl/sklep-serwera-minecraft",
+    path: "/pl/itemshop-minecraft",
     lang: "pl",
     alternates: { en: "/minecraft-server-store" },
-    title: "Itemshop na serwer Minecraft z wypłatą na Stripe - quickshop",
+    title: "Itemshop Minecraft na serwer: start bez abonamentu, BLIK - quickshop",
     description:
-      "Załóż sklep (itemshop) dla swojego serwera Minecraft. Sprzedawaj rangi, klucze i przedmioty, przyjmuj BLIK i Przelewy24 na własne konto Stripe, a plugin wyda zakup w grze.",
-    crumb: "Sklep serwera Minecraft",
+      "Załóż itemshop Minecraft na swój serwer bez abonamentu. Sprzedawaj rangi, klucze i przedmioty, przyjmuj BLIK i Przelewy24 na własne konto Stripe, a plugin wyda zakup w grze.",
+    crumb: "Itemshop Minecraft",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -149,6 +150,23 @@ export const LANDING_PAGES = [
     changeFrequency: "monthly",
     priority: 0.7,
   },
+  {
+    id: "pl-guide-itemshop",
+    path: "/pl/jak-zrobic-itemshop-minecraft",
+    lang: "pl",
+    parent: "pl-server-store",
+    type: "article",
+    alternates: { en: "/blog/how-to-create-a-minecraft-server-store" },
+    title: "Jak zrobić itemshop Minecraft za darmo (krok po kroku) - quickshop",
+    headline: GUIDE_PL.title,
+    description:
+      "Poradnik: jak zrobić itemshop na serwer Minecraft bez abonamentu. Zakładasz sklep, łączysz Stripe z BLIK, dodajesz rangi z komendami i instalujesz plugin, który sam wydaje zakupy.",
+    crumb: "Jak zrobić itemshop",
+    published: GUIDE_PL_PUBLISHED,
+    modified: GUIDE_PL_PUBLISHED,
+    changeFrequency: "yearly",
+    priority: 0.6,
+  },
 ];
 
 export const BLOG_PAGES = POSTS.map((post) => ({
@@ -161,6 +179,7 @@ export const BLOG_PAGES = POSTS.map((post) => ({
   headline: post.title,
   description: post.description,
   crumb: post.title,
+  ...(post.alternates ? { alternates: post.alternates } : {}),
   published: post.published ?? BLOG_PUBLISHED,
   modified: post.modified ?? post.published ?? BLOG_PUBLISHED,
   changeFrequency: "yearly",

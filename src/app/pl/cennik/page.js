@@ -42,7 +42,7 @@ export default function CennikPage() {
         accent="dla serwera Minecraft."
         sub="W każdym planie sprzedajesz, wydajesz zakupy i dostajesz wypłaty tak samo. Plany obniżają prowizję i dodają sklepy, dłuższe wykresy, motywy premium i własną domenę."
         primary={{ label: "Zacznij za darmo" }}
-        secondary={{ label: "Sklep serwera Minecraft", href: "/pl/sklep-serwera-minecraft" }}
+        secondary={{ label: "Itemshop Minecraft", href: "/pl/itemshop-minecraft" }}
       >
         <PlanStrip
           label="Plany w skrócie"
@@ -65,7 +65,7 @@ export default function CennikPage() {
       <Related
         lang="pl"
         items={[
-          { href: "/pl/sklep-serwera-minecraft", label: "Sklep serwera Minecraft", text: "Jak działa quickshop." },
+          { href: "/pl/itemshop-minecraft", label: "Itemshop Minecraft", text: "Jak działa quickshop." },
           { href: "/docs?lang=pl#plans", label: "Plany w dokumentacji", text: "Szczegóły planów i zmiany planu." },
           { href: "/pricing", label: "English version", text: "Pricing in English." },
           { href: "/", label: "Strona główna", text: "Demo sklepu na żywo." },

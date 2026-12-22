@@ -1,6 +1,12 @@
 // Public legal pages. The drafts used to be served at /legal/preview/<slug>; those links now lead to the published page.
 export const LEGAL_SLUGS = ["terms", "privacy", "cookies", "seller-terms", "dpa"];
 
+// Marketing pages that moved. The Polish landing page now sits at the phrase Polish server owners
+// search for ("itemshop minecraft").
+export const MARKETING_REDIRECTS = Object.freeze([
+    { source: "/pl/sklep-serwera-minecraft", destination: "/pl/itemshop-minecraft", permanent: true },
+]);
+
 export function legalRedirects() {
     return [
         ...LEGAL_SLUGS.map((slug) => ({ source: `/legal/preview/${slug}`, destination: `/${slug}`, permanent: true })),
@@ -37,7 +43,7 @@ const nextConfig = {
         ],
     },
     async redirects() {
-        return legalRedirects();
+        return [...legalRedirects(), ...MARKETING_REDIRECTS];
     },
     async headers() {
         return [

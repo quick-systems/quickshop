@@ -14,10 +14,10 @@ const META = {
     locale: "en_US",
   },
   pl: {
-    title: "quickshop - sklep Minecraft, który płaci bezpośrednio tobie",
+    title: "quickshop - itemshop Minecraft, który płaci bezpośrednio tobie",
     description:
-      "Otwórz darmowy sklep dla swojego serwera Minecraft. Płatności trafiają prosto na twoje konto Stripe, prowizja spada do 0%, gracze płacą przez BLIK, iDEAL, Apple Pay i nie tylko, w 19 językach i 13 walutach, a jeden plugin wydaje zakupy na Spigot, Paper, Folia i Velocity.",
-    card: "Sklep Minecraft, który płaci bezpośrednio na twoje konto Stripe. Start za darmo, prowizja od 0%.",
+      "Otwórz darmowy itemshop dla swojego serwera Minecraft. Płatności trafiają prosto na twoje konto Stripe, prowizja spada do 0%, gracze płacą przez BLIK, iDEAL, Apple Pay i nie tylko, w 19 językach i 13 walutach, a jeden plugin wydaje zakupy na Spigot, Paper, Folia i Velocity.",
+    card: "Itemshop Minecraft, który płaci bezpośrednio na twoje konto Stripe. Start za darmo, prowizja od 0%.",
     locale: "pl_PL",
   },
 };

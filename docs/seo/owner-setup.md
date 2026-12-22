@@ -36,14 +36,14 @@ ones, and survives redeploys.
 
 1. Sitemaps (left menu): submit `https://quickshop.kotelek.dev/sitemap.xml`. It lists the homepage, docs, legal pages and,
    once merged, the marketing pages from `src/lib/marketing-pages.js`.
-2. URL inspection: inspect `/minecraft-server-store`, `/pricing` and `/pl/sklep-serwera-minecraft`, then Request indexing
+2. URL inspection: inspect `/minecraft-server-store`, `/pricing` and `/pl/itemshop-minecraft`, then Request indexing
    for each. Use it sparingly; the sitemap does the rest.
 3. Check Pages (indexing report) after a week. Expected exclusions: `/app/*`, `/api/*`, `/auth/*`, `/admin/*` (blocked in
    robots.txt) and the theme showcase previews (noindex).
 4. Check Enhancements for Breadcrumbs. The marketing pages also carry Organization, WebSite, SoftwareApplication and,
    on guides, BlogPosting. Validate any page at https://search.google.com/test/rich-results.
 5. International targeting is driven by hreflang: the English and Polish pages list each other (`/minecraft-server-store`
-   with `/pl/sklep-serwera-minecraft`, `/pricing` with `/pl/cennik`). Do not set a country target.
+   with `/pl/itemshop-minecraft`, `/pricing` with `/pl/cennik`). Do not set a country target.
 
 ## 2. Bing Webmaster Tools
 

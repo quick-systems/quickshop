@@ -37,7 +37,7 @@ Participate as the developer, answer the question asked, and link a guide only w
   Link /minecraft-donation-store or a blog guide when it is the best answer. Follow the subreddit's self-promotion rules.
 - SpigotMC and PaperMC forums / Discord: support threads for the plugin itself.
 - Polish communities: forum and Discord groups of Polish server owners (for example the communities around Polish hosting
-  providers). The Polish landing page /pl/sklep-serwera-minecraft and the Polish docs (/docs?lang=pl) are the links to use.
+  providers). The Polish landing page /pl/itemshop-minecraft and the Polish docs (/docs?lang=pl) are the links to use.
 - Hosting knowledge bases: many hosts publish "how to set up a webstore" articles (today mostly about Tebex). Offer a
   factual guide for their KB about installing the quickshop plugin. They decide whether to publish it.
 
