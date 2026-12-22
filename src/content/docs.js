@@ -68,7 +68,7 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "The TXT record proves the domain is yours and ties it to this shop, so nobody else can connect it. Keep it in place. Names are relative to your domain, the way most DNS providers want them: shop, @ or _quickshop.shop. If yours asks for the full name, like _quickshop.shop.example.com, use the grey one the dashboard shows under each name." },
     { type: "note", text: "On Cloudflare, the CNAME or A record must be DNS only (grey cloud), never Proxied (orange cloud). The orange cloud hides quickshop's address, so Check DNS fails and your domain cannot get its HTTPS certificate. The dashboard says DNS only next to every record that has a proxy switch." },
-    { type: "note", text: `A subdomain is the easiest. A root domain cannot have a CNAME at most providers, so it uses an A record. ALIAS, ANAME or CNAME flattening at the root, pointed at ${PROXY_HOST}, works too.` },
+    { type: "note", text: `A subdomain is the easiest. A root domain cannot have a CNAME at most providers, so it uses an A record. ALIAS, ANAME or CNAME flattening at the root, pointed at ${PROXY_HOST}, works too. A store can use your domain (example.com) or one subdomain of it (shop.example.com), not a deeper one like a.shop.example.com.` },
     { type: "heading", text: "How long it takes" },
     { type: "p", text: "Most providers publish new records within minutes, some take a few hours, and in rare cases it takes up to 48 hours. Check DNS looks the records up fresh every time, so click it again later if it does not pass yet. A changed record can stay cached for as long as its old TTL, so a TTL of 300 seconds while you set up helps." },
     { type: "heading", text: "Plans and team" },

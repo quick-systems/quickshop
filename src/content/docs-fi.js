@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Aliverkkotunnus on yksinkertaisin. Useimmilla palveluntarjoajilla päätunnuksella ei voi olla CNAME-tietuetta, joten se käyttää A-tietuetta. ALIAS, ANAME tai CNAME flattening päätunnuksessa, osoittamassa osoitteeseen ${PROXY_HOST}, toimivat myös.`,
+      text: `Aliverkkotunnus on yksinkertaisin. Useimmilla palveluntarjoajilla päätunnuksella ei voi olla CNAME-tietuetta, joten se käyttää A-tietuetta. ALIAS, ANAME tai CNAME flattening päätunnuksessa, osoittamassa osoitteeseen ${PROXY_HOST}, toimivat myös. Kauppa voi käyttää omaa verkkotunnustasi (example.com) tai yhtä sen aliverkkotunnusta (shop.example.com), ei syvempää kuten a.shop.example.com.`,
     },
     { type: "heading", text: "Kuinka kauan se kestää" },
     {

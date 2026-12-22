@@ -44,6 +44,19 @@ test('hostnames are normalised and anything that is not a public domain is refus
   assert.ok(validateCustomDomain('x.edge.example.net', withProxy).error);
 });
 
+test('a store domain is the seller\'s own domain or one subdomain of it, never deeper', async () => {
+  const { validateCustomDomain } = await load('lib/custom-domain-server.js', { env: ENV });
+  const { DEEP_SUBDOMAIN_ERROR } = await load('lib/custom-domain.js');
+  // The registrable domain comes from the public suffix list, so co.uk and eu.org style suffixes count as part of it.
+  for (const input of ['example.com', 'shop.example.com', 'example.co.uk', 'shop.example.co.uk', 'shop.name.eu.org', 'sklep.serwer.pl']) {
+    assert.equal(validateCustomDomain(input, ENV).domain, input, input);
+  }
+  for (const input of ['a.shop.example.com', 'www.shop.example.com', 'a.b.example.co.uk', 'x.shop.name.eu.org', 'a.b.c.example.com']) {
+    assert.equal(validateCustomDomain(input, ENV).error, DEEP_SUBDOMAIN_ERROR, input);
+  }
+  assert.equal(validateCustomDomain('co.uk', ENV).error, 'Enter your own domain, like example.com or shop.example.com');
+});
+
 test('apex domains get A records, subdomains a CNAME, and both an ownership TXT', async () => {
   const { dnsRecords, isApexDomain } = await load('lib/custom-domain-zone.js');
   assert.equal(isApexDomain('example.com'), true);

@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `サブドメインが最も簡単です。多くのプロバイダーではルートドメインに CNAME レコードを置けないため、A レコードを使います。ルートドメインで ${PROXY_HOST} を指す ALIAS、ANAME、CNAME フラットニング(CNAME flattening)も使えます。`,
+      text: `サブドメインが最も簡単です。多くのプロバイダーではルートドメインに CNAME レコードを置けないため、A レコードを使います。ルートドメインで ${PROXY_HOST} を指す ALIAS、ANAME、CNAME フラットニング(CNAME flattening)も使えます。 ショップで使えるのは、ご自身のドメイン(example.com)かそのサブドメイン1段(shop.example.com)までです。a.shop.example.com のような深いサブドメインは使えません。`,
     },
     { type: "heading", text: "所要時間" },
     {

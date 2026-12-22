@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Subdomena jest najprostsza. U większości dostawców domena główna nie może mieć rekordu CNAME, więc używa rekordu A. ALIAS, ANAME albo spłaszczanie CNAME (CNAME flattening) w domenie głównej, wskazujące na ${PROXY_HOST}, też działają.`,
+      text: `Subdomena jest najprostsza. U większości dostawców domena główna nie może mieć rekordu CNAME, więc używa rekordu A. ALIAS, ANAME albo spłaszczanie CNAME (CNAME flattening) w domenie głównej, wskazujące na ${PROXY_HOST}, też działają. Sklep może działać na Twojej domenie (example.com) albo na jednej jej subdomenie (shop.example.com), nie głębszej, jak a.shop.example.com.`,
     },
     { type: "heading", text: "Ile to trwa" },
     {

@@ -1,8 +1,11 @@
+import { getDomain } from "tldts";
+
 export const MAX_DOMAIN_LENGTH = 253;
 export const TXT_LABEL = "_quickshop";
 export const TXT_PREFIX = "quickshop-verify=";
 
 const MAX_INPUT_LENGTH = 300;
+export const DEEP_SUBDOMAIN_ERROR = "Use your domain or one subdomain of it, like example.com or shop.example.com";
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/;
 const RESERVED_NAMES = ["quickshop", "kotelek"];
@@ -50,6 +53,13 @@ export function normalizeDomain(input, { blocked = [] } = {}) {
   const tld = labels[labels.length - 1];
   if (/^\d+$/.test(tld) || tld.length < 2) return { error: "That is not a valid domain" };
   if (labels.some((label) => label.startsWith("xn--") && label.length < 5)) return { error: "That is not a valid domain" };
+
+  // The seller's own domain (example.com) or one subdomain of it (shop.example.com), never deeper
+  // (a.shop.example.com). The registrable part comes from the public suffix list, private suffixes
+  // included, so shop.example.co.uk and shop.name.eu.org count as one subdomain too.
+  const zone = getDomain(host, { allowPrivateDomains: true });
+  if (!zone) return { error: "Enter your own domain, like example.com or shop.example.com" };
+  if (labels.length - zone.split(".").length > 1) return { error: DEEP_SUBDOMAIN_ERROR };
 
   if (isReserved(host, blocked)) return { error: "This domain cannot be used for a store" };
 

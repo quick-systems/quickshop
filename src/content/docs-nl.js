@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Een subdomein is het eenvoudigst. Bij de meeste providers kan een hoofddomein geen CNAME-record hebben, dus daar gebruik je een A-record. ALIAS, ANAME of CNAME flattening op het hoofddomein, gericht op ${PROXY_HOST}, werkt ook.`,
+      text: `Een subdomein is het eenvoudigst. Bij de meeste providers kan een hoofddomein geen CNAME-record hebben, dus daar gebruik je een A-record. ALIAS, ANAME of CNAME flattening op het hoofddomein, gericht op ${PROXY_HOST}, werkt ook. Een shop kan je eigen domein (example.com) of één subdomein daarvan (shop.example.com) gebruiken, geen dieper zoals a.shop.example.com.`,
     },
     { type: "heading", text: "Hoe lang het duurt" },
     {

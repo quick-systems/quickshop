@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `En kolayı alt alan adıdır. Çoğu sağlayıcıda kök alan adında CNAME kaydı olamaz, bu yüzden A kaydı kullanılır. Kök alan adında ${PROXY_HOST} adresini gösteren ALIAS, ANAME veya CNAME flattening de çalışır.`,
+      text: `En kolayı alt alan adıdır. Çoğu sağlayıcıda kök alan adında CNAME kaydı olamaz, bu yüzden A kaydı kullanılır. Kök alan adında ${PROXY_HOST} adresini gösteren ALIAS, ANAME veya CNAME flattening de çalışır. Mağaza kendi alan adını (example.com) ya da onun tek bir alt alan adını (shop.example.com) kullanabilir, a.shop.example.com gibi daha derin bir alt alan adını kullanamaz.`,
     },
     { type: "heading", text: "Ne kadar sürer" },
     {
