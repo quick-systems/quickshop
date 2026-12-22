@@ -6,7 +6,7 @@ import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
 import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
 import { cartServerIp, heldServerIp } from "@/lib/order-routing";
 import { PRO_CHECKOUT_APP } from "@/lib/pro-plan";
-import { ACTIVE_SUBSCRIPTION, planOfSubscription, subscriptionApp } from "@/lib/plan-billing";
+import { ACTIVE_SUBSCRIPTION, legacyPriceIds, subscriptionApp } from "@/lib/plan-billing";
 import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
@@ -14,7 +14,7 @@ import { orderActionLines, orderActions } from "@/lib/product-commands";
 import { splitActions } from "@/lib/order-delivery";
 import { cartFromMetadata, newOrderId } from "@/lib/orders";
 import { CHECKOUT_SIGNATURE, checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
-import { PLAN_FIELDS, feePercentForUser } from "@/lib/plans";
+import { PLAN_FIELDS, feePercentForUser, pricePlan } from "@/lib/plans";
 
 const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
 const CLOSED_DISPUTE = new Set(["won", "lost", "warning_closed"]);
@@ -598,10 +598,33 @@ function isActive(subscription) {
   return ACTIVE_SUBSCRIPTION.has(subscription?.status);
 }
 
+// The plan a subscription sells, read only from the prices Stripe bills: a plan price, or the pinned legacy Pro
+// price. The shared subscriptionPlan also counts any subscription with a userId in its metadata as Pro, which a
+// webhook must not trust, so a subscription for any other product grants nothing here.
+function planOfSubscription(sub) {
+  const plans = (sub?.items?.data ?? []).map((item) => pricePlan(item?.price, legacyPriceIds()));
+  if (plans.includes("NETWORK")) return "NETWORK";
+  if (plans.includes("PRO")) return "PRO";
+  return null;
+}
+
+const customerOf = (sub) => (typeof sub?.customer === "string" ? sub.customer : (sub?.customer?.id ?? null));
+
 async function subscriptionUser(sub, checkoutUserId) {
   const userId = checkoutUserId || sub.metadata?.userId || null;
   const where = userId ? { id: userId } : { stripeSubscriptionId: sub.id };
-  return prisma.user.findFirst({ where, select: { id: true, deletedAt: true, stripeSubscriptionId: true } });
+  return prisma.user.findFirst({ where, select: { id: true, deletedAt: true, stripeSubscriptionId: true, stripeCustomerId: true } });
+}
+
+// A subscription grants a plan only to the account that pays for it. Checkout always runs on the account's own
+// Stripe customer, so a subscription billed to another customer never changes this account, whatever user id its
+// metadata names. An account with no customer yet is matched only through the checkout quickshop opened for it.
+function paysForAccount(sub, user, viaCheckout) {
+  if (user.stripeSubscriptionId === sub.id) return true;
+  const customer = customerOf(sub);
+  if (!customer) return false;
+  if (user.stripeCustomerId) return user.stripeCustomerId === customer;
+  return viaCheckout;
 }
 
 async function closeTombstoneSubscription(sub, userId) {
@@ -651,6 +674,10 @@ async function endDuplicate(sub, keptId) {
 async function syncSubscription(sub, checkoutUserId, attempt = 0) {
   const user = await subscriptionUser(sub, checkoutUserId);
   if (!user) return;
+  if (!paysForAccount(sub, user, Boolean(checkoutUserId))) {
+    console.error(`subscription ${sub.id} is not billed to the customer of account ${user.id}; nothing changed`);
+    return;
+  }
   if (user.deletedAt) {
     await closeTombstoneSubscription(sub, user.id);
     return;
@@ -705,6 +732,9 @@ async function handleSubscriptionStart(event) {
 
   const subscription = await getStripe().subscriptions.retrieve(s.subscription);
   if (!isActive(subscription) || !planOfSubscription(subscription)) return;
+  // The session and the subscription Stripe made from it bill the same customer; anything else is not this checkout.
+  const sessionCustomer = typeof s.customer === "string" ? s.customer : (s.customer?.id ?? null);
+  if (!sessionCustomer || sessionCustomer !== customerOf(subscription)) return;
   await syncSubscription(subscription, userId);
 }
 

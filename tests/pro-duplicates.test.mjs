@@ -242,7 +242,7 @@ const completed = (subscription, userId = 'user_1') => ({
   id: `evt_${subscription}`,
   type: 'checkout.session.completed',
   account: null,
-  data: { object: { id: `cs_${subscription}`, mode: 'subscription', payment_status: 'paid', subscription, client_reference_id: userId, metadata: { userId, plan: 'pro', app: 'quickshop' } } },
+  data: { object: { id: `cs_${subscription}`, mode: 'subscription', payment_status: 'paid', subscription, customer: 'cus_1', client_reference_id: userId, metadata: { userId, plan: 'pro', app: 'quickshop' } } },
 });
 
 const subscription = (id, extra = {}) => ({ id, customer: 'cus_1', status: 'active', items: SHOP_ITEMS, metadata: { userId: 'user_1' }, ...extra });

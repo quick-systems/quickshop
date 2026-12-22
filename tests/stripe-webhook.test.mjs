@@ -19,7 +19,7 @@ const CODE_SHOPS = new Map([['promo_fixture', 'shop_fixture'], ['promo_other_sho
 
 const RANK = { id: 'product_fixture', name: 'Rank', price: 10, action: 'rank {nickname}', category: { internalIp: 'survival' } };
 
-async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map(), charges = () => ({ fee: 50 }), now = null } = {}) {
+async function handler({ failOrder = false, subscription = proSubscription(), storedSubscriptionId = 'sub_fixture', products = [RANK], deletedAt = null, beforeWrite = null, db = null, proThemes = [], invoices = new Map(), refunds = new Map(), charges = () => ({ fee: 50 }), now = null, customerId = 'cus_fixture' } = {}) {
   const stripeCalls = [];
   // Platform-side lookups of the application fee a payment carries.
   const feeCalls = [];
@@ -83,7 +83,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
       };
     }
   }
-  const account = { id: 'user_fixture', accountType: 'PRO', stripeSubscriptionId: storedSubscriptionId, stripeSubscriptionStatus: null, deletedAt };
+  const account = { id: 'user_fixture', accountType: 'PRO', stripeSubscriptionId: storedSubscriptionId, stripeSubscriptionStatus: null, stripeCustomerId: customerId, deletedAt };
   const matches = (where) => Object.entries(where).every(([key, value]) => account[key] === value);
   const prisma = db ?? {
     shop: {
@@ -352,6 +352,48 @@ test('a subscription for another product grants nothing, and a quickpay plan gra
   await shared.send(platformEvent('customer.subscription.updated', quickpay), platformSecret);
   assert.equal(shared.users.length, 1);
   assert.equal(shared.users[0].data.accountType, 'NETWORK');
+});
+
+test('a userId in subscription metadata never grants a plan on its own: only a plan price does', async () => {
+  for (const items of [[], [{ price: { id: 'price_other', lookup_key: 'some_other_monthly' } }], [{ price: { id: 'price_role', metadata: { quicksystems_plan: 'gold' } } }]]) {
+    const sub = proSubscription({ id: 'sub_other', metadata: { userId: 'user_fixture', app: 'quickshop' }, items: { data: items } });
+    const app = await handler({ subscription: sub, storedSubscriptionId: null });
+    await app.send(platformEvent('customer.subscription.updated', sub), platformSecret);
+    assert.equal(app.users.length, 0, JSON.stringify(items));
+    assert.equal(app.canceled.length, 0);
+  }
+});
+
+test("a plan subscription billed to someone else's customer never changes the account its metadata names", async () => {
+  const foreign = proSubscription({ id: 'sub_attacker', customer: 'cus_attacker', metadata: { userId: 'user_fixture' }, items: { data: [{ price: { id: 'price_net', lookup_key: 'quicksystems_network_monthly_eur' } }] } });
+  const app = await handler({ subscription: foreign, storedSubscriptionId: null });
+  await app.send(platformEvent('customer.subscription.updated', foreign), platformSecret);
+  assert.equal(app.users.length, 0);
+
+  const event = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, client_reference_id: 'user_fixture', subscription: 'sub_attacker', customer: 'cus_attacker' });
+  delete event.account;
+  assert.equal((await app.send(event, platformSecret)).status, 200);
+  assert.equal(app.users.length, 0);
+
+  // An account without a customer is reached only through its own checkout, never by metadata alone.
+  const fresh = await handler({ subscription: foreign, storedSubscriptionId: null, customerId: null });
+  await fresh.send(platformEvent('customer.subscription.updated', foreign), platformSecret);
+  assert.equal(fresh.users.length, 0);
+});
+
+test('a checkout grants the plan only when its subscription bills the same customer as the session', async () => {
+  const app = await handler({ storedSubscriptionId: null });
+  const mismatched = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, subscription: 'sub_fixture', customer: 'cus_other' });
+  delete mismatched.account;
+  assert.equal((await app.send(mismatched, platformSecret)).status, 200);
+  assert.equal(app.users.length, 0);
+
+  const matching = checkout({ mode: 'subscription', metadata: { userId: 'user_fixture' }, subscription: 'sub_fixture', customer: 'cus_fixture' });
+  delete matching.account;
+  assert.equal((await app.send(matching, platformSecret)).status, 200);
+  assert.equal(app.users.length, 1);
+  assert.equal(app.users[0].data.accountType, 'PRO');
+  assert.equal(app.users[0].data.stripeSubscriptionId, 'sub_fixture');
 });
 
 test('a Stripe outage while re-reading the subscription returns 500 so Stripe retries', async () => {

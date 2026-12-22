@@ -46,26 +46,48 @@ async function auth({ linked = [], users = {}, adapter = {} } = {}) {
   });
 }
 
-const discord = (id = '111') => ({ provider: 'discord', providerAccountId: id });
+const discord = (id = '11111') => ({ provider: 'discord', providerAccountId: id });
 const profile = (email, verified = true) => ({ email, verified });
+const avatar = (id) => `https://cdn.discordapp.com/avatars/${id}/a1b2c3.png`;
 
 test('an already linked Discord identity signs in', async () => {
-  const mod = await auth({ linked: ['discord:111'] });
+  const mod = await auth({ linked: ['discord:11111'] });
   assert.equal(await mod.authOptions.callbacks.signIn({ account: discord(), profile: profile('a@example.test', false) }), true);
 });
 
-test('a new verified email creates an account, and a legacy row without a linked identity is adopted', async () => {
-  const mod = await auth({ users: { 'legacy@example.test': { id: 'user_legacy', accounts: [] } } });
+test('a new verified email creates an account, and a legacy row is adopted only by the Discord account it was made by', async () => {
+  const mod = await auth({ users: { 'legacy@example.test': { id: 'user_legacy', accounts: [], image: avatar('11111') } } });
   assert.equal(await mod.authOptions.callbacks.signIn({ account: discord(), profile: profile('new@example.test') }), true);
   assert.equal(await mod.authOptions.callbacks.signIn({ account: discord(), profile: profile('legacy@example.test') }), true);
 });
 
+test('a verified email alone never claims an existing row: an unbound legacy row or another Discord id is refused', async () => {
+  const mod = await auth({
+    users: {
+      'unbound@example.test': { id: 'user_unbound', accounts: [] },
+      'default@example.test': { id: 'user_default', accounts: [], image: 'https://cdn.discordapp.com/embed/avatars/2.png' },
+      'other@example.test': { id: 'user_other', accounts: [], image: avatar('99999') },
+      'owner@example.test': { id: 'user_owner', accounts: [], image: avatar('11111') },
+    },
+  });
+  for (const email of ['unbound@example.test', 'default@example.test', 'other@example.test']) {
+    assert.equal(await mod.discordLinkAllowed(discord('11111'), profile(email)), false, email);
+    assert.equal(await mod.authOptions.callbacks.signIn({ account: discord('11111'), profile: profile(email) }), '/auth?error=OAuthAccountNotLinked', email);
+  }
+  // The attacker's own Discord account, verified on the victim's address, does not get the victim's row.
+  assert.equal(await mod.discordLinkAllowed(discord('22222'), profile('owner@example.test')), false);
+  // Unverified, the same attempt is refused outright.
+  assert.equal(await mod.authOptions.callbacks.signIn({ account: discord('11111'), profile: profile('owner@example.test', false) }), false);
+  // A different, unused email is a new account, not a link.
+  assert.equal(await mod.discordLinkAllowed(discord('22222'), profile('someone-else@example.test')), true);
+});
+
 test('a row already owned by another Discord account is never taken over by email', async () => {
   const mod = await auth({ users: { 'victim@example.test': { id: 'user_victim', accounts: [{ id: 'acc_victim' }] } } });
-  const result = await mod.authOptions.callbacks.signIn({ account: discord('222'), profile: profile('victim@example.test') });
+  const result = await mod.authOptions.callbacks.signIn({ account: discord('22222'), profile: profile('victim@example.test') });
   assert.notEqual(result, true);
   assert.equal(result, '/auth?error=OAuthAccountNotLinked');
-  assert.equal(await mod.discordLinkAllowed(discord('222'), profile('victim@example.test')), false);
+  assert.equal(await mod.discordLinkAllowed(discord('22222'), profile('victim@example.test')), false);
 });
 
 test('unverified or missing emails and other providers are refused', async () => {
@@ -83,10 +105,10 @@ test('a legacy row is matched case-insensitively and only while nothing else pro
   const past = new Date(Date.now() - 86400000);
   const mod = await auth({
     users: {
-      ' Legacy@Example.TEST ': { id: 'user_legacy', accounts: [] },
+      ' Legacy@Example.TEST ': { id: 'user_legacy', accounts: [], image: avatar('11111') },
       'keyed@example.test': { id: 'user_keyed', accounts: [], credentials: [{ id: 'cred_1' }] },
       'live@example.test': { id: 'user_live', accounts: [], sessions: [{ id: 'ses_1', expires: future }] },
-      'stale@example.test': { id: 'user_stale', accounts: [], sessions: [{ id: 'ses_2', expires: past }] },
+      'stale@example.test': { id: 'user_stale', accounts: [], image: avatar('11111'), sessions: [{ id: 'ses_2', expires: past }] },
       'closed@example.test': { id: 'user_closed', accounts: [], deletionRequestedAt: new Date() },
       'gone@example.test': { id: 'user_gone', accounts: [], deletedAt: new Date() },
       'twin@example.test': { id: 'user_twin_a', accounts: [] },
@@ -172,7 +194,6 @@ test('a legacy Discord account never takes or keeps a unique handle on sign-in',
 });
 
 test('a legacy row whose stored Discord avatar names another Discord id is never adopted by email', async () => {
-  const avatar = (id) => `https://cdn.discordapp.com/avatars/${id}/a1b2c3.png`;
   const users = {
     'mine@example.test': { id: 'user_mine', accounts: [], image: avatar('111111') },
     'taken@example.test': { id: 'user_taken', accounts: [], image: avatar('999999') },
@@ -183,7 +204,7 @@ test('a legacy row whose stored Discord avatar names another Discord id is never
   assert.equal(await mod.discordLinkAllowed(discord('111111'), profile('mine@example.test')), true);
   assert.equal(await mod.discordLinkAllowed(discord('111111'), profile('taken@example.test')), false);
   assert.notEqual(await mod.authOptions.callbacks.signIn({ account: discord('111111'), profile: profile('taken@example.test') }), true);
-  assert.equal(await mod.discordLinkAllowed(discord('111111'), profile('plain@example.test')), true);
+  assert.equal(await mod.discordLinkAllowed(discord('111111'), profile('plain@example.test')), false, 'a default avatar names no Discord id');
 
   const adapter = mod.authOptions.adapter;
   await assert.rejects(adapter.linkAccount({ userId: 'user_taken', provider: 'discord', providerAccountId: '111111' }));

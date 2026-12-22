@@ -60,7 +60,11 @@ export function boundDiscordId(image) {
   return match ? match[1] : null;
 }
 
-async function pristineUser(userId, providerAccountId) {
+// A row nothing else has claimed: open, with no sign-in, no plugin key and no live session.
+// With requireBound, the row must also carry this Discord id in its stored avatar URL, which only a
+// sign-in by that Discord account writes. A matching email alone never adopts a row: Discord's
+// verified flag proves the address today, not that the row was made by this person.
+async function pristineUser(userId, providerAccountId, { requireBound = false } = {}) {
   if (!userId) return false;
   const user = await prisma.user.findUnique({
     where: { id: String(userId) },
@@ -76,6 +80,7 @@ async function pristineUser(userId, providerAccountId) {
   if (!user || accountClosed(user)) return false;
   if (user.accounts.length || user.credentials.length || user.sessions.length) return false;
   const bound = boundDiscordId(user.image);
+  if (requireBound) return Boolean(bound) && bound === String(providerAccountId ?? "");
   return !bound || bound === String(providerAccountId ?? "");
 }
 
@@ -94,7 +99,7 @@ export async function discordLinkAllowed(account, profile) {
   const matches = await usersByEmail(profile.email);
   if (matches.length === 0) return true;
   if (matches.length > 1) return false;
-  return pristineUser(matches[0].id, account.providerAccountId);
+  return pristineUser(matches[0].id, account.providerAccountId, { requireBound: true });
 }
 
 export function openAccountsOnly(adapter) {

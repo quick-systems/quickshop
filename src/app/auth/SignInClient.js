@@ -41,7 +41,13 @@ export default function SignInClient() {
 
         {error && (
           <p role="alert" className="qs-error-in mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-left text-sm font-medium text-red-300">
-            Sign in failed: <span className="font-bold">{error}</span>
+            {error === "OAuthAccountNotLinked" ? (
+              "This email already belongs to an account that this Discord account did not create. Sign in with the Discord account you used before, or contact support to link them."
+            ) : (
+              <>
+                Sign in failed: <span className="font-bold">{error}</span>
+              </>
+            )}
           </p>
         )}
 
