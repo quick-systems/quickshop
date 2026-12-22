@@ -49,6 +49,25 @@ function renderServer({ server, t }) {
   );
 }
 
+// Every product's page, linked in the page's own HTML: the catalog above may show categories first and
+// list products only after a click, and a store's product pages should be reachable without scripts.
+function renderIndex({ products, t }) {
+  const linked = products.filter((product) => product.href);
+  if (!linked.length) return null;
+  return (
+    <nav className="qs-index" aria-label={t("allItems")}>
+      <h2 className="qs-index-title">{t("allItems")}</h2>
+      <ul>
+        {linked.map((product) => (
+          <li key={product.id}>
+            <a href={product.href}>{product.name}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 // A product's own page: where it sits in the store, what it is and costs, the cart to buy it, and
 // links to the store's other products, all on the address being served.
 function renderDetail({ detail, shop, home, t, products }) {
@@ -229,6 +248,8 @@ export function renderStorefront({
         })}
 
         {!detail && server ? renderServer({ server, t }) : null}
+
+        {!detail ? renderIndex({ products, t }) : null}
       </div>
       {structuredData ? <StructuredData json={structuredData} /> : null}
 

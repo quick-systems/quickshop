@@ -240,6 +240,11 @@ export const PAGES_CSS = `
 .qs-about-links{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
 .qs-about-link{display:inline-flex;padding:7px 14px;border:1px solid var(--qs-border);border-radius:999px;color:var(--qs-fg);font-size:13px;font-weight:700;text-decoration:none}
 .qs-about-link:hover{border-color:var(--qs-accent-2);color:var(--qs-accent-2)}
+.qs-index{margin:28px 0 0;color:var(--qs-muted);font-size:13px}
+.qs-index-title{margin:0 0 8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.qs-index ul{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0;padding:0;list-style:none}
+.qs-index a{color:var(--qs-muted);text-decoration:none}
+.qs-index a:hover{color:var(--qs-accent-2);text-decoration:underline;text-underline-offset:3px}
 `;
 
 export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${VARIANT_CSS}${REDUCED_MOTION_CSS}\n`;

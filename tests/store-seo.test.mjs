@@ -202,6 +202,10 @@ test('the store links every visible product to its own page on the address being
   const products = findAll((await hosted.home('shop_alpha')).tree, (node) => node.type === StorefrontProducts)[0].props.products;
   assert.deepEqual(products.map((product) => product.href), ['/shop/shop_alpha/products/vip-rank-0123456789abcdef', '/shop/shop_alpha/products/mvp-rank-fedcba9876543210']);
 
+  // The same links are in the page's own HTML, whatever the catalog shows before a click.
+  const index = findAll((await hosted.home('shop_alpha')).tree, (node) => node.props?.className === 'qs-index')[0];
+  assert.deepEqual(plain(findAll(index, (node) => node.type === 'a').map((node) => node.props.href)), ['/shop/shop_alpha/products/vip-rank-0123456789abcdef', '/shop/shop_alpha/products/mvp-rank-fedcba9876543210']);
+
   const custom = await pages([makeStore({ customDomain: 'alpha.example.com', customDomainVerifiedAt: new Date() })], { headers: via('alpha.example.com') });
   const onDomain = findAll((await custom.home('shop_alpha')).tree, (node) => node.type === StorefrontProducts)[0].props.products;
   assert.deepEqual(onDomain.map((product) => product.href), ['/products/vip-rank-0123456789abcdef', '/products/mvp-rank-fedcba9876543210']);
