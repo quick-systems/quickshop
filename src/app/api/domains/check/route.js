@@ -1,6 +1,6 @@
 import { servingShopId } from "@/lib/custom-domain-db";
 import { ASK_APPROVALS_PER_MINUTE, customDomainsEnabled, validateCustomDomain } from "@/lib/custom-domain-server";
-import { rateLimit } from "@/lib/ratelimit";
+import { getClientKey, rateLimit } from "@/lib/ratelimit";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,9 @@ export async function GET(request) {
   }
   if (!shopId) return reply("Not found", 404);
 
-  const limit = await rateLimit("custom-domains:approvals", ASK_APPROVALS_PER_MINUTE, 60);
+  // The cap counts per caller: Caddy asks from the origin server's address, so anyone else calling this public
+  // URL spends only their own budget and can never make Caddy's asks fail.
+  const limit = await rateLimit(`custom-domains:approvals:${getClientKey(request)}`, ASK_APPROVALS_PER_MINUTE, 60);
   if (!limit.ok) return reply("Too many certificate requests", 429);
   return reply("OK", 200);
 }

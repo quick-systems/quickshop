@@ -7,8 +7,9 @@ import { jsonRequest, load } from './helpers/load.mjs';
 
 after(closePrisma);
 
-async function limiter(prisma) {
-  return load('lib/ratelimit.js', { mocks: { '@/lib/prisma': { prisma } } });
+// Vercel's edge sets x-vercel-forwarded-for and x-real-ip itself, so the tests run as on Vercel unless they say otherwise.
+async function limiter(prisma, env = { VERCEL: '1' }) {
+  return load('lib/ratelimit.js', { env, mocks: { '@/lib/prisma': { prisma } } });
 }
 
 const req = (headers) => new Request('http://localhost/', { headers });
@@ -19,6 +20,16 @@ test('the client address comes from the platform header, then x-real-ip, then th
   assert.equal(getClientIp(req({ 'x-real-ip': '203.0.113.1', 'x-forwarded-for': '1.1.1.1, 2.2.2.2' })), '203.0.113.1');
   assert.equal(getClientIp(req({ 'x-forwarded-for': 'spoofed-by-client, 1.1.1.1, 192.0.2.44' })), '192.0.2.44');
   assert.equal(getClientIp(req({ 'x-forwarded-for': '2001:db8::1' })), '2001:db8::1');
+});
+
+test('off Vercel a client-sent x-vercel-forwarded-for or x-real-ip is ignored, so rotating it never earns a fresh bucket', async () => {
+  const { getClientIp, getClientKey } = await limiter({}, {});
+  assert.equal(getClientIp(req({ 'x-vercel-forwarded-for': '198.51.100.7', 'x-real-ip': '203.0.113.1', 'x-forwarded-for': '1.1.1.1, 192.0.2.44' })), '192.0.2.44');
+  assert.equal(getClientIp(req({ 'x-vercel-forwarded-for': '198.51.100.7', 'x-real-ip': '203.0.113.1' })), '0.0.0.0');
+  const keys = new Set(Array.from({ length: 20 }, (_, i) => getClientKey(req({ 'x-vercel-forwarded-for': `198.51.100.${i}`, 'x-real-ip': `203.0.113.${i}`, 'x-forwarded-for': '192.0.2.44' }))));
+  assert.deepEqual([...keys], ['192.0.2.44']);
+  // VERCEL set to anything but "1" is not Vercel.
+  assert.equal((await limiter({}, { VERCEL: 'true' })).getClientIp(req({ 'x-real-ip': '203.0.113.1' })), '0.0.0.0');
 });
 
 test('non-IP or oversized header values never become the key', async () => {
@@ -134,7 +145,7 @@ test('addresses inside one IPv6 /64 share the admin login throttle', async () =>
     },
   };
   const route = await load('app/api/admin/login/route.js', {
-    env: { ADMIN_PASSWORD: 'correct horse battery staple' },
+    env: { ADMIN_PASSWORD: 'correct horse battery staple', VERCEL: '1' },
     mocks: {
       '@/lib/prisma': { prisma },
       '@/lib/admin-auth': { adminIdentity: async () => ({ id: 'admin_1' }), isAdminConfigured: () => true, checkPassword: () => false, sessionCookie: () => ({}), COOKIE_NAME: 'qs_admin' },
@@ -146,7 +157,8 @@ test('addresses inside one IPv6 /64 share the admin login throttle', async () =>
     statuses.push(res.status);
   }
   assert.deepEqual(statuses.slice(5), [429, 429, 429]);
-  assert.equal(counts.size, 1);
+  // One address bucket for the whole /64 (the other key is the per-admin-account bucket).
+  assert.deepEqual([...counts.keys()].filter((key) => !key.startsWith('admin-login:user:')), ['admin-login:2001:0db8:0001:0002::/64']);
 });
 
 test('the admin login throttle fails closed when the limiter store is down', async () => {

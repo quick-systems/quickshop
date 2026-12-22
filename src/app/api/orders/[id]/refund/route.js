@@ -5,7 +5,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { findAccountForUser } from "@/lib/stripe-accounts";
 import { shopScopedWhere } from "@/lib/shop-access";
-import { logRefundFailure, refundAlreadyDone, refundAttemptKey, refundFailureMessage, refundPayment, refundRetry } from "@/lib/refunds";
+import { logRefundFailure, refundAlreadyDone, refundAttemptKey, refundFailureMessage, refundOutcomeUncertain, refundPayment, refundRetry, refundSettled } from "@/lib/refunds";
 import { creditRefunds } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
 
@@ -55,14 +55,24 @@ export async function POST(request, { params }) {
       idempotencyKey: refundAttemptKey(order.id, body?.attempt),
     });
   } catch (e) {
-    if (!refundAlreadyDone(e)) {
+    // When Stripe's answer is lost the refund may still have gone through, and its charge.refunded may already
+    // have been handled while the order was held (the webhook sees refundedAt set and records nothing). So the
+    // payment is read before the hold is released, and once more after, so a refund finishing in between is
+    // recorded here if the webhook missed it.
+    const uncertain = !refundAlreadyDone(e) && refundOutcomeUncertain(e);
+    const settled = () => uncertain && refundSettled(getStripe(), { paymentIntentId: order.paymentIntentId, stripeAccount: seller });
+    if (!refundAlreadyDone(e) && !(await settled())) {
       await prisma.order.updateMany({ where: { id: order.id, refundedAt: heldAt }, data: { refundedAt: null } });
-      logRefundFailure(e, order.id);
-      // same: the request may still be running, so the next try reuses this attempt; new: the next try needs a new one.
-      return NextResponse.json(
-        { error: true, message: refundFailureMessage(e), retry: refundRetry(e) },
-        { status: 502 }
-      );
+      if (await settled()) {
+        await prisma.order.updateMany({ where: { id: order.id, refundedAt: null }, data: { refundedAt: new Date() } });
+      } else {
+        logRefundFailure(e, order.id);
+        // same: the request may still be running, so the next try reuses this attempt; new: the next try needs a new one.
+        return NextResponse.json(
+          { error: true, message: refundFailureMessage(e), retry: refundRetry(e) },
+          { status: 502 }
+        );
+      }
     }
   }
 

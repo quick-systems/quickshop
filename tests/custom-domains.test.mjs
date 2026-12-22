@@ -113,6 +113,8 @@ const ownerPlanMatches = (where, owner) =>
         branch.OR.some((until) => (until.grantedPlanUntil === null ? owner.grantedPlanUntil == null : owner.grantedPlanUntil > until.grantedPlanUntil.gt))
   );
 
+const limitKeys = [];
+
 function servingPrisma(rows, { count = 1 } = {}) {
   const lookups = [];
   return {
@@ -130,7 +132,7 @@ function servingPrisma(rows, { count = 1 } = {}) {
         ) ?? null;
       },
     },
-    $queryRaw: async () => [{ count, resetAt: new Date(Date.now() + 60000) }],
+    $queryRaw: async (strings, ...values) => (limitKeys.push(values[0]), [{ count, resetAt: new Date(Date.now() + 60000) }]),
   };
 }
 
@@ -140,11 +142,11 @@ const servedShop = (patch = {}) => ({
   ...patch,
 });
 
-async function ask(domain, { rows = [servedShop()], env = ENV, count } = {}) {
+async function ask(domain, { rows = [servedShop()], env = ENV, count, from = '192.0.2.80' } = {}) {
   const prisma = servingPrisma(rows, { count });
-  const route = await load('app/api/domains/check/route.js', { env, mocks: { '@/lib/prisma': { prisma } } });
+  const route = await load('app/api/domains/check/route.js', { env: { VERCEL: '1', ...env }, mocks: { '@/lib/prisma': { prisma } } });
   const query = domain === undefined ? '' : `?domain=${encodeURIComponent(domain)}`;
-  const res = await route.GET(new Request(`https://quickshop.kotelek.dev/api/domains/check${query}`));
+  const res = await route.GET(new Request(`https://quickshop.kotelek.dev/api/domains/check${query}`, { headers: { 'x-vercel-forwarded-for': from } }));
   return { status: res.status, lookups: prisma.lookups };
 }
 
@@ -176,6 +178,11 @@ test('the ask endpoint refuses junk without a lookup, is closed until the secret
   assert.equal(closed.status, 404);
   assert.equal(closed.lookups.length, 0);
   assert.equal((await ask(DOMAIN, { count: 61 })).status, 429);
+  // Each caller has its own approval budget, so anonymous asks cannot use up Caddy's.
+  limitKeys.length = 0;
+  await ask(DOMAIN, { from: '203.0.113.5' });
+  await ask(DOMAIN, { from: '198.51.100.20' });
+  assert.deepEqual(limitKeys.filter((key) => String(key).startsWith('custom-domains:approvals')), ['custom-domains:approvals:203.0.113.5', 'custom-domains:approvals:198.51.100.20']);
 });
 
 test('custom domain routing rewrites the storefront, passes assets and its own API, and never serves another shop', async () => {
@@ -259,14 +266,15 @@ test('rate limiting keys on X-QS-Client-IP only when the proxy secret matches', 
   const req = (headers) => new Request('https://quickshop.kotelek.dev/api/storefront/shop_live/checkout', {
     headers: { 'x-vercel-forwarded-for': '198.51.100.9', ...headers },
   });
-  const { getClientIp, getClientKey } = await forEnv(ENV);
+  // On Vercel, which sets x-vercel-forwarded-for itself; ratelimit.test.mjs covers the other hosts.
+  const { getClientIp, getClientKey } = await forEnv({ ...ENV, VERCEL: '1' });
   assert.equal(getClientIp(req(via())), '203.0.113.50');
   assert.equal(getClientKey(req(via(DOMAIN, SECRET, '2001:db8:1:2::5'))), '2001:0db8:0001:0002::/64');
   assert.equal(getClientIp(req(via(DOMAIN, 'guess'))), '198.51.100.9');
   assert.equal(getClientIp(req(via(DOMAIN, SECRET, 'garbage'))), '198.51.100.9');
   assert.equal(getClientIp(req({ 'x-qs-client-ip': '203.0.113.50' })), '198.51.100.9');
 
-  const off = await forEnv({});
+  const off = await forEnv({ VERCEL: '1' });
   assert.equal(off.getClientIp(req(via())), '198.51.100.9');
 });
 

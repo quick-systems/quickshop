@@ -132,6 +132,17 @@ export function parseReport(body) {
   return { report: { branch, headSha, runUrl, themes, renderOk: body.renderOk === true, validateOk: body.validateOk === true } };
 }
 
+// The files a preview pull request may change: the previews of the themes it was opened for, plus the
+// catalog files. Checked when the report arrives and again on the exact head that gets merged.
+function filesOutsidePreviews(files, slugs) {
+  const allowed = new Set(slugs);
+  return files.filter((file) => {
+    if (CATALOG_FILES.has(file.filename) && file.status !== "removed" && !file.previous) return false;
+    const match = /^themes\/([a-z0-9][a-z0-9_-]{0,63})\/previews\/(cover\.png|manifest\.json|0[1-5]\.png|palettes\/[a-z0-9][a-z0-9-]{0,23}\.png)$/.exec(file.filename);
+    return !match || !allowed.has(match[1]) || (file.previous && !file.previous.startsWith(`themes/${match[1]}/previews/`));
+  });
+}
+
 function previewEvent(prisma, slug, action, detail) {
   return prisma.themeEvent.create({ data: { submissionId: null, draftId: null, themeId: slug, actorId: null, actorKind: "system", action, detail } });
 }
@@ -162,12 +173,7 @@ export async function acceptReport({ prisma, report, writer, reader, repo, now =
   if (diff.truncated || !diff.files.length) return fail("The preview branch has no reviewable changes");
   const catalog = diff.files.filter((file) => CATALOG_FILES.has(file.filename) && file.status !== "removed" && !file.previous);
   if (!changed.length && !catalog.length) return fail("The branch was pushed but the report lists no changed theme");
-  const allowed = new Set(changed.map((item) => item.slug));
-  const outside = diff.files.filter((file) => {
-    if (catalog.includes(file)) return false;
-    const match = /^themes\/([a-z0-9][a-z0-9_-]{0,63})\/previews\/(cover\.png|manifest\.json|0[1-5]\.png|palettes\/[a-z0-9][a-z0-9-]{0,23}\.png)$/.exec(file.filename);
-    return !match || !allowed.has(match[1]) || (file.previous && !file.previous.startsWith(`themes/${match[1]}/previews/`));
-  });
+  const outside = filesOutsidePreviews(diff.files, changed.map((item) => item.slug));
   if (outside.length) return fail(`The preview branch changes files outside the previews: ${outside.slice(0, 3).map((file) => file.filename).join(", ")}`);
   for (const item of changed) {
     const inspected = await inspectPreviews(rawFetcher({ repo, commit: report.headSha }), item.slug);
@@ -207,6 +213,19 @@ export async function advancePreviewRun({ prisma, run, writer, now = new Date(),
     if (pull.mergeable === false || compared.behindBy > 0) {
       await writer.updateBranch(run.prNumber, pull.head.sha);
       return { ok: true, status: 202, waiting: "update_branch" };
+    }
+    // The head may have moved since the report (update-branch merges main into it, and anyone who can push
+    // to the branch could add a commit), so the squash about to land is checked again: main to this exact
+    // head may only touch this run's previews and the catalog. merge() pins the same sha, so a push after
+    // this check makes GitHub refuse the merge instead of landing unchecked files.
+    if (pull.head.sha !== run.headSha) {
+      const diff = await writer.compareFiles(main, pull.head.sha);
+      const outside = diff.truncated ? diff.files : filesOutsidePreviews(diff.files, Object.keys(run.sourceHashes ?? {}));
+      if (diff.truncated || !diff.files.length || outside.length) {
+        const message = diff.truncated || !diff.files.length ? "The preview pull request has no reviewable changes" : `The preview pull request now changes files outside the previews: ${outside.slice(0, 3).map((file) => file.filename).join(", ")}`;
+        await prisma.themePreviewRun.update({ where: { id: run.id }, data: { status: "failed", error: message, updatedAt: now } });
+        return { ok: false, status: 409, message };
+      }
     }
     try {
       await writer.merge(run.prNumber, { sha: pull.head.sha, title: `Update theme previews (#${run.prNumber})` });

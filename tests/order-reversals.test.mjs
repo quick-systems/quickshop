@@ -376,6 +376,38 @@ test('the in-app refund keys each attempt and tells the dashboard which key the 
   }
 });
 
+test('a refund whose answer is lost but went through keeps the order refunded, even when charge.refunded was handled during the hold', { skip: dbSkip }, async () => {
+  const order = await paidOrder({ price: 10 });
+  const post = () => routes.refund.POST(jsonRequest(`http://localhost/api/orders/${order.id}/refund`, { body: { attempt: 'attempt-lost-0001' } }), { params: Promise.resolve({ id: order.id }) });
+  const retrieve = fakeStripe.paymentIntents.retrieve;
+  let refunded = false;
+  fakeStripe.paymentIntents.retrieve = async (id) => {
+    const intent = await retrieve(id);
+    return { ...intent, latest_charge: { ...intent.latest_charge, amount: 1000, amount_refunded: refunded ? 1000 : 0 } };
+  };
+  // Stripe refunds, the webhook sees the held order and records nothing, then the route's answer is lost.
+  fakeStripe.duringRefund = async () => { refunded = true; };
+  fakeStripe.refundError = Object.assign(new Error('socket hang up'), { type: 'StripeConnectionError' });
+  try {
+    const res = await post();
+    assert.equal(res.status, 200);
+    assert.ok((await row(order.id)).refundedAt, 'the refunded order stays out of the plugin queue');
+    assert.ok(!(await queued()).includes(order.id));
+
+    // Nothing went through: the hold is released as before.
+    const other = await paidOrder({ price: 10 });
+    refunded = false;
+    fakeStripe.duringRefund = null;
+    const lost = await routes.refund.POST(jsonRequest(`http://localhost/api/orders/${other.id}/refund`, { body: { attempt: 'attempt-lost-0002' } }), { params: Promise.resolve({ id: other.id }) });
+    assert.equal(lost.status, 502);
+    assert.equal((await row(other.id)).refundedAt, null);
+  } finally {
+    fakeStripe.paymentIntents.retrieve = retrieve;
+    fakeStripe.duringRefund = null;
+    fakeStripe.refundError = null;
+  }
+});
+
 test('the in-app refund takes the order out of the plugin queue before Stripe is asked, and gives it back if Stripe refuses', { skip: dbSkip }, async () => {
   const order = await paidOrder({ price: 10 });
   const post = () => routes.refund.POST(jsonRequest(`http://localhost/api/orders/${order.id}/refund`, { body: {} }), { params: Promise.resolve({ id: order.id }) });

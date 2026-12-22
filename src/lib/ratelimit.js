@@ -37,20 +37,25 @@ export function ipKey(ip) {
   return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
-export function getClientIp(request) {
+// Vercel's edge sets x-vercel-forwarded-for and x-real-ip to the connecting address and drops the values a
+// client sends (vercel.com/docs/headers/request-headers), so they identify the client only on Vercel. Anywhere
+// else a client can send them, so they are ignored and only the hop the nearest proxy appended counts.
+export function getClientIp(request, env = process.env) {
   const headers = request.headers;
-  const proxied = trustedClientIp(headers);
+  const proxied = trustedClientIp(headers, env);
   if (proxied) return proxied;
-  const vercel = validIp(String(headers.get("x-vercel-forwarded-for") ?? "").split(",")[0]);
-  if (vercel) return vercel;
-  const real = validIp(headers.get("x-real-ip"));
-  if (real) return real;
+  if (env.VERCEL === "1") {
+    const vercel = validIp(String(headers.get("x-vercel-forwarded-for") ?? "").split(",")[0]);
+    if (vercel) return vercel;
+    const real = validIp(headers.get("x-real-ip"));
+    if (real) return real;
+  }
   const hops = String(headers.get("x-forwarded-for") ?? "").split(",");
   return validIp(hops[hops.length - 1]) || "0.0.0.0";
 }
 
-export function getClientKey(request) {
-  return ipKey(getClientIp(request));
+export function getClientKey(request, env = process.env) {
+  return ipKey(getClientIp(request, env));
 }
 
 export function rateLimitKey(key) {

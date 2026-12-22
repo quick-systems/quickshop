@@ -47,7 +47,8 @@ function fakeStripe({ failCreate = false, statuses = new Map() } = {}) {
 
 async function checkoutRoute(stripe) {
   return load('app/api/storefront/[id]/checkout/route.js', {
-    env: SIGNING_ENV,
+    // VERCEL: x-real-ip names the buyer, as it does behind Vercel's edge.
+    env: { ...SIGNING_ENV, VERCEL: '1' },
     mocks: {
       '@/lib/prisma': { prisma: bridge(prisma) },
       '@/lib/stripe': { getStripe: () => stripe, isStripeConfigured: () => true, getBaseUrl: () => 'http://localhost', PLATFORM_FEE_PERCENT: 5 },

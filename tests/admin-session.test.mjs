@@ -85,7 +85,8 @@ test('only a signed-in account with the admin role and its own cookie is an admi
 
 test('the admin login needs the admin account before the password, and records every attempt', async () => {
   const audits = [];
-  const login = async (identity, password) => {
+  const limited = [];
+  const login = async (identity, password, refuse = () => false) => {
     const route = await load('app/api/admin/login/route.js', {
       mocks: {
         '@/lib/admin-auth': {
@@ -96,7 +97,7 @@ test('the admin login needs the admin account before the password, and records e
           COOKIE_NAME: 'qs_admin',
         },
         '@/lib/prisma': { prisma: { adminAuditLog: { create: async ({ data }) => audits.push(data) } } },
-        '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }), getClientKey: () => '192.0.2.1', tooMany: () => new Response(null, { status: 429 }) },
+        '@/lib/ratelimit': { rateLimit: async (key) => (limited.push(key), { ok: !refuse(key), retryAfter: 60 }), getClientKey: () => '192.0.2.1', tooMany: () => new Response(null, { status: 429 }) },
       },
     });
     return route.POST(jsonRequest('http://localhost/api/admin/login', { body: { password } }));
@@ -115,4 +116,10 @@ test('the admin login needs the admin account before the password, and records e
     [ADMIN.id, 'quickshop', 'admin_login_failed', 'admin_panel'],
     [ADMIN.id, 'quickshop', 'admin_login', 'admin_panel'],
   ]);
+  // Guesses count per address and per admin account, so new addresses do not buy more.
+  assert.ok(limited.includes('admin-login:192.0.2.1'));
+  assert.ok(limited.includes(`admin-login:user:${ADMIN.id}`));
+  const spread = await login(ADMIN, 'owner-password', (key) => key === `admin-login:user:${ADMIN.id}`);
+  assert.equal(spread.status, 429);
+  assert.equal(spread.headers.get('set-cookie'), null);
 });

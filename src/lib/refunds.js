@@ -12,7 +12,7 @@ function missingApplicationFee(error) {
   return error?.param === FEE_PARAM || /no application fee to refund/i.test(String(error?.message ?? ""));
 }
 
-async function chargeFor(stripe, paymentIntentId, stripeAccount) {
+export async function chargeFor(stripe, paymentIntentId, stripeAccount) {
   const intent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] }, { stripeAccount });
   const charge = intent?.latest_charge;
   if (charge && typeof charge === "object") return charge;
@@ -77,6 +77,12 @@ export async function refundPayment(stripe, { paymentIntentId, stripeAccount, id
     const refund = await stripe.refunds.create({ payment_intent: paymentIntentId }, { stripeAccount, idempotencyKey: `${idempotencyKey}:no-fee` });
     return { refund, applicationFeeRefunded: false, alreadyRefunded: false };
   }
+}
+
+// After a refund call whose outcome is unknown: whether the payment now carries a full refund. A failed read
+// counts as no, so the caller falls back to releasing the order and letting charge.refunded settle it.
+export async function refundSettled(stripe, { paymentIntentId, stripeAccount }) {
+  return chargeFor(stripe, paymentIntentId, stripeAccount).then(chargeFullyRefunded).catch(() => false);
 }
 
 export function refundAlreadyDone(error) {

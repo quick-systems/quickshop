@@ -34,6 +34,10 @@ export async function POST(request) {
     return Response.json({ error: true, message: "Not found" }, { status: 404 });
   }
 
+  // Guesses also count per admin account, so spreading them over many addresses does not add any.
+  const perAdmin = await rateLimit(`admin-login:user:${admin.id}`, 10, 900, { failClosed: true });
+  if (!perAdmin.ok) return tooMany(perAdmin.retryAfter);
+
   if (!checkPassword(body?.password)) {
     await audit(admin.id, "admin_login_failed");
     return Response.json({ error: true, message: "Incorrect password" }, { status: 401 });
