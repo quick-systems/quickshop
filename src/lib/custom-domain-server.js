@@ -137,6 +137,8 @@ export function customDomainHome(headers, shop, env = process.env) {
 
 const PASS_THROUGH = /^\/(?:_next|_vercel)\//;
 const MAIN_SITE = /^\/(?:app|auth|admin|docs|terms|privacy|cookies|seller-terms|dpa|legal|discord)(?:\/|$)/;
+// The platform's own sitemaps: a store's domain has its own /sitemap.xml and never lists the platform's.
+const PLATFORM_ONLY = /^\/sitemaps(?:\/|$)/;
 const STATIC_FILE = /\/[^/]+\.[a-z0-9]{1,8}$/i;
 const SHOP_PATH = /^\/shop\/([^/]+)(\/.*)?$/;
 const STOREFRONT_API = /^\/api\/storefront\/([^/]+)(?:\/|$)/;
@@ -150,6 +152,7 @@ export function customDomainRoute(pathname, shopId) {
     const api = pathname.match(STOREFRONT_API);
     return api && api[1] === shopId ? { type: "next" } : { type: "notFound" };
   }
+  if (PLATFORM_ONLY.test(pathname)) return { type: "notFound" };
   if (MAIN_SITE.test(pathname)) return { type: "main" };
   const shop = pathname.match(SHOP_PATH);
   if (shop) {

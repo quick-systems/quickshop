@@ -14,9 +14,10 @@ import { normaliseLanguage } from "@/content/legal-v2";
 export const DEFAULT_DOCUMENT_LANG = "en";
 export const LEGAL_PAGE_PATHS = Object.freeze(["/terms", "/privacy", "/cookies", "/seller-terms", "/dpa"]);
 
-const STOREFRONT_PATH = /^\/shop\/([^/]+)$/;
+// A store home (/shop/<id>) or one of its product pages (/shop/<id>/products/<slug>).
+const STOREFRONT_PATH = /^\/shop\/([^/]+)(?:\/products\/[^/]+)?$/;
 
-/** The shop id of a storefront address (/shop/<id>), or null for any other page, theme previews included. */
+/** The shop id of a storefront address (/shop/<id> or a product page under it), or null for any other page, theme previews included. */
 export function storefrontPageId(pathname) {
   const match = STOREFRONT_PATH.exec(String(pathname ?? ""));
   if (!match) return null;

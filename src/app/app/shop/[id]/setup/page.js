@@ -19,8 +19,9 @@ import { PreviewImage } from "@/components/PreviewGallery";
 import { galleryPalettes, knownPalette, paletteCover } from "@/lib/gallery";
 import { legalFetch } from "@/lib/legal-client";
 import { Skeleton } from "@/components/Skeleton";
-import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, dangerButton, inputBase, pageClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
+import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, Switch, dangerButton, inputBase, pageClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, changedSettings, settingsSnapshot, validateSettings } from "@/lib/shop-settings";
+import { LINK_MAX, SEO_DESCRIPTION_MAX, SEO_FIELDS, SEO_TITLE_MAX, SERVER_DESCRIPTION_MAX, SERVER_FIELDS, SERVER_LINKS, changedSeo, seoSnapshot, validateSeo } from "@/lib/store-seo";
 import { copyText } from "@/lib/clipboard";
 import { createdCredential, usableForShop } from "@/lib/credential-view";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -31,6 +32,12 @@ const STATUS_STYLE = {
     never: { box: "border-white/[0.08] bg-white/5", dot: "bg-white/25", text: "text-white/70" },
     "no-key": { box: "border-white/[0.08] bg-white/5", dot: "bg-white/25", text: "text-white/70" },
 };
+
+const LINK_LABELS = { discord: "Discord", youtube: "YouTube", tiktok: "TikTok", x: "X" };
+
+// The whole settings form: the general fields and the search and server details fields.
+const formSnapshot = (shop) => ({ ...settingsSnapshot(shop), ...seoSnapshot(shop) });
+const pick = (draft, keys) => Object.fromEntries(keys.map((key) => [key, draft[key]]));
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -101,7 +108,7 @@ export default function SetupShopPage() {
     const [shop, setShop] = useState(null);
     const [loadState, setLoadState] = useState("loading");
     const [retrying, setRetrying] = useState(false);
-    const [draft, setDraft] = useState(settingsSnapshot(null));
+    const [draft, setDraft] = useState(formSnapshot(null));
     const [errors, setErrors] = useState({});
     const [themeResult, setThemeResult] = useState(null);
     const [saving, setSaving] = useState(false);
@@ -114,7 +121,7 @@ export default function SetupShopPage() {
     const saveRef = useRef(null);
 
     const themeMeta = themeResult?.id === shop?.theme ? themeResult : null;
-    const changed = useMemo(() => (shop ? changedSettings(shop, draft) : []), [shop, draft]);
+    const changed = useMemo(() => (shop ? [...changedSettings(shop, draft), ...changedSeo(shop, draft)] : []), [shop, draft]);
     const dirty = changed.length > 0;
     const guard = useUnsavedGuard(dirty && !deleting);
     const connection = shop && credentials ? shopPluginConnection(shop.last_plugin_at, usableForShop(credentials, shop.id).length > 0) : null;
@@ -133,7 +140,7 @@ export default function SetupShopPage() {
             }
             if (!res.ok || data.error || !data.shop) throw new Error("shop");
             setShop(data.shop);
-            setDraft(settingsSnapshot(data.shop));
+            setDraft(formSnapshot(data.shop));
             setLoadState("ready");
         } catch {
             setLoadState("error");
@@ -197,7 +204,7 @@ export default function SetupShopPage() {
 
     const save = useCallback(async () => {
         if (!shop?.id || saving) return;
-        const found = validateSettings(draft);
+        const found = { ...validateSettings(draft), ...validateSeo(draft) };
         setErrors(found);
         if (Object.keys(found).length) return;
         setSaving(true);
@@ -205,7 +212,15 @@ export default function SetupShopPage() {
             const res = await fetch(`/api/shops/${shop.id}`, {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: draft.name, logo: draft.logo, currency: draft.currency, locale: draft.locale, networkIp: draft.networkIp }),
+                body: JSON.stringify({
+                    name: draft.name,
+                    logo: draft.logo,
+                    currency: draft.currency,
+                    locale: draft.locale,
+                    networkIp: draft.networkIp,
+                    ...(changed.includes("seo") ? { seo: pick(draft, SEO_FIELDS) } : {}),
+                    ...(changed.includes("server") ? { server: pick(draft, SERVER_FIELDS) } : {}),
+                }),
             });
             const data = await res.json();
             if (data.error) {
@@ -213,7 +228,7 @@ export default function SetupShopPage() {
             } else {
                 const next = { ...shop, ...data.shop, logo: data.shop?.logo ?? null, networkIp: data.shop?.networkIp ?? null };
                 setShop(next);
-                setDraft(settingsSnapshot(next));
+                setDraft(formSnapshot(next));
                 const msg = data.converted > 0
                     ? t.n(data.converted, "Prices converted to {currency} for {count} product.", "Prices converted to {currency} for {count} products.", { currency: next.currency })
                     : t("Your shop details are updated.");
@@ -224,7 +239,7 @@ export default function SetupShopPage() {
         }
         setSaving(false);
         setConfirm(null);
-    }, [shop, saving, draft, toast, t]);
+    }, [shop, saving, draft, changed, toast, t]);
 
     const requestSave = useCallback(() => {
         if (!dirty || saving) return;
@@ -443,6 +458,161 @@ export default function SetupShopPage() {
                             </form>
                         </Panel>
 
+                        <Panel label={t("SEARCH AND SHARING")} className="qs-rise" style={{ "--i": 1 }}>
+                            <div className="mt-6 flex flex-col gap-6">
+                                <div className="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p id={`${formId}-index`} className="text-sm font-bold text-white">{t("Show this store in search engines")}</p>
+                                        <p className="mt-1 text-xs font-medium text-white/35">
+                                            {t("When off, search engines are asked not to list the store and it leaves the sitemaps. Players can still open it with its link.")}
+                                        </p>
+                                    </div>
+                                    <Switch checked={draft.seoIndexing} onChange={update("seoIndexing")} aria-labelledby={`${formId}-index`} />
+                                </div>
+                                <p className="-mt-3 text-xs font-medium text-white/35">
+                                    {t("Search engines list a store once it has at least one visible product and is connected to Stripe.")}
+                                </p>
+
+                                <div>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor={`${formId}-seo-title`} className="text-sm font-bold text-white">{t("Search title")}</label>
+                                        <span className="font-mono text-[11px] tabular-nums text-white/25" aria-hidden="true">{draft.seoTitle.length}/{SEO_TITLE_MAX}</span>
+                                    </div>
+                                    <input
+                                        id={`${formId}-seo-title`}
+                                        value={draft.seoTitle}
+                                        maxLength={SEO_TITLE_MAX}
+                                        onChange={(event) => update("seoTitle")(event.target.value)}
+                                        placeholder={t("{shop} - Minecraft server store", { shop: draft.name || t("Shop name") })}
+                                        aria-invalid={Boolean(errors.seoTitle)}
+                                        aria-describedby={`${formId}-seo-title-help`}
+                                        className={`mt-3 ${inputBase} py-3 ${errors.seoTitle ? "border-red-500/50" : ""}`}
+                                    />
+                                    <FieldError id={`${formId}-seo-title-error`}>{errors.seoTitle && t.api(errors.seoTitle)}</FieldError>
+                                    <p id={`${formId}-seo-title-help`} className="mt-2 text-xs font-medium text-white/35">
+                                        {t("The title in search results and link previews. Leave it empty to use the shop name.")}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor={`${formId}-seo-description`} className="text-sm font-bold text-white">{t("Search description")}</label>
+                                        <span className="font-mono text-[11px] tabular-nums text-white/25" aria-hidden="true">{draft.seoDescription.length}/{SEO_DESCRIPTION_MAX}</span>
+                                    </div>
+                                    <textarea
+                                        id={`${formId}-seo-description`}
+                                        value={draft.seoDescription}
+                                        maxLength={SEO_DESCRIPTION_MAX}
+                                        rows={3}
+                                        onChange={(event) => update("seoDescription")(event.target.value)}
+                                        aria-invalid={Boolean(errors.seoDescription)}
+                                        aria-describedby={`${formId}-seo-description-help`}
+                                        className={`mt-3 ${inputBase} py-3 ${errors.seoDescription ? "border-red-500/50" : ""}`}
+                                    />
+                                    <FieldError id={`${formId}-seo-description-error`}>{errors.seoDescription && t.api(errors.seoDescription)}</FieldError>
+                                    <p id={`${formId}-seo-description-help`} className="mt-2 text-xs font-medium text-white/35">
+                                        {t("Shown under the title in search results. Leave it empty to use your server description or a summary of your categories.")}
+                                    </p>
+                                </div>
+
+                                {shop.custom_domain ? (
+                                    <div>
+                                        <label htmlFor={`${formId}-preferred`} className="text-sm font-bold text-white">{t("Preferred address")}</label>
+                                        <select
+                                            id={`${formId}-preferred`}
+                                            value={draft.preferredDomain}
+                                            disabled={shop.owned === false}
+                                            onChange={(event) => update("preferredDomain")(event.target.value)}
+                                            aria-describedby={`${formId}-preferred-help`}
+                                            className={`mt-3 ${inputBase} py-3`}
+                                        >
+                                            <option value="custom">{shop.custom_domain}</option>
+                                            <option value="hosted">{t("The quickshop address of this store")}</option>
+                                        </select>
+                                        <p id={`${formId}-preferred-help`} className="mt-2 text-xs font-medium text-white/35">
+                                            {t("Search engines index this address. The other one stays open for players and points search engines here.")}
+                                        </p>
+                                    </div>
+                                ) : null}
+                            </div>
+                        </Panel>
+
+                        <Panel label={t("SERVER DETAILS")} className="qs-rise" style={{ "--i": 1 }}>
+                            <div className="mt-6 flex flex-col gap-6">
+                                <div className="flex items-start justify-between gap-4">
+                                    <div>
+                                        <p id={`${formId}-server-show`} className="text-sm font-bold text-white">{t("Show server details on the store")}</p>
+                                        <p className="mt-1 text-xs font-medium text-white/35">
+                                            {t("Players and search engines see what you fill in below on your store page. Never put private addresses, keys or passwords here.")}
+                                        </p>
+                                    </div>
+                                    <Switch checked={draft.showServerDetails} onChange={update("showServerDetails")} aria-labelledby={`${formId}-server-show`} />
+                                </div>
+
+                                <div>
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <label htmlFor={`${formId}-server-description`} className="text-sm font-bold text-white">{t("Server description")}</label>
+                                        <span className="font-mono text-[11px] tabular-nums text-white/25" aria-hidden="true">{draft.serverDescription.length}/{SERVER_DESCRIPTION_MAX}</span>
+                                    </div>
+                                    <textarea
+                                        id={`${formId}-server-description`}
+                                        value={draft.serverDescription}
+                                        maxLength={SERVER_DESCRIPTION_MAX}
+                                        rows={4}
+                                        onChange={(event) => update("serverDescription")(event.target.value)}
+                                        aria-invalid={Boolean(errors.serverDescription)}
+                                        className={`mt-3 ${inputBase} py-3 ${errors.serverDescription ? "border-red-500/50" : ""}`}
+                                    />
+                                    <FieldError id={`${formId}-server-description-error`}>{errors.serverDescription && t.api(errors.serverDescription)}</FieldError>
+                                </div>
+
+                                {[
+                                    { key: "gameModes", label: t("Game modes"), placeholder: "Survival, SkyBlock, BedWars", help: t("Separate them with commas.") },
+                                    { key: "versions", label: t("Versions"), placeholder: "1.8 - 1.21", help: null },
+                                    { key: "languages", label: t("Languages"), placeholder: "English, Polski", help: t("Separate them with commas.") },
+                                ].map((field) => (
+                                    <div key={field.key}>
+                                        <label htmlFor={`${formId}-${field.key}`} className="text-sm font-bold text-white">{field.label}</label>
+                                        <input
+                                            id={`${formId}-${field.key}`}
+                                            value={draft[field.key]}
+                                            onChange={(event) => update(field.key)(event.target.value)}
+                                            placeholder={field.placeholder}
+                                            aria-invalid={Boolean(errors[field.key])}
+                                            className={`mt-3 ${inputBase} py-3 ${errors[field.key] ? "border-red-500/50" : ""}`}
+                                        />
+                                        <FieldError id={`${formId}-${field.key}-error`}>{errors[field.key] && t.api(errors[field.key])}</FieldError>
+                                        {field.help ? <p className="mt-2 text-xs font-medium text-white/35">{field.help}</p> : null}
+                                    </div>
+                                ))}
+
+                                <div>
+                                    <p className="text-sm font-bold text-white">{t("Links")}</p>
+                                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                                        {SERVER_LINKS.map((key) => (
+                                            <div key={key}>
+                                                <label htmlFor={`${formId}-link-${key}`} className="text-xs font-semibold text-white/65">{LINK_LABELS[key] ?? t("Website")}</label>
+                                                <input
+                                                    id={`${formId}-link-${key}`}
+                                                    type="url"
+                                                    inputMode="url"
+                                                    value={draft[`link_${key}`]}
+                                                    maxLength={LINK_MAX}
+                                                    onChange={(event) => update(`link_${key}`)(event.target.value)}
+                                                    placeholder="https://"
+                                                    spellCheck={false}
+                                                    autoCapitalize="off"
+                                                    aria-invalid={Boolean(errors[`link_${key}`])}
+                                                    className={`mt-2 ${inputBase} py-2.5 font-mono ${errors[`link_${key}`] ? "border-red-500/50" : ""}`}
+                                                />
+                                                <FieldError id={`${formId}-link-${key}-error`}>{errors[`link_${key}`] && t.api(errors[`link_${key}`])}</FieldError>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </Panel>
+
                         <Panel label={t("THEME")} className="qs-rise" style={{ "--i": 1 }}>
                             {shop.theme ? (
                                 <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -605,7 +775,7 @@ export default function SetupShopPage() {
                                 type="button"
                                 tabIndex={dirty ? 0 : -1}
                                 onClick={() => {
-                                    setDraft(settingsSnapshot(shop));
+                                    setDraft(formSnapshot(shop));
                                     setErrors({});
                                 }}
                                 disabled={saving}

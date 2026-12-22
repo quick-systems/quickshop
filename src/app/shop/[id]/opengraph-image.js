@@ -2,11 +2,12 @@ import { ImageResponse } from "next/og";
 import { prisma } from "@/lib/prisma";
 import { r2PublicHost } from "@/lib/r2";
 import { fetchImage } from "@/lib/remote-image";
+import { isOpenStore } from "@/lib/store-seo-server";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "quickshop store";
+export const alt = "The store name and logo";
 
 const LOGO_TYPES = ["image/png", "image/jpeg"];
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -23,10 +24,12 @@ export default async function OpengraphImage({ params }) {
   const { id } = await params;
   const shop = await prisma.shop.findUnique({
     where: { id },
-    select: { name: true, logo: true },
+    select: { name: true, logo: true, onboardingCompleted: true, owner: { select: { deletedAt: true } } },
   });
-  const name = shop?.name || "Store";
-  const logo = await logoDataUrl(shop?.logo);
+  // Only an open store has a preview image: no name of a closed or unknown store is drawn.
+  if (!isOpenStore(shop)) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  const name = shop.name;
+  const logo = await logoDataUrl(shop.logo);
 
   return new ImageResponse(
     (

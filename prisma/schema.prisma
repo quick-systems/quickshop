@@ -188,6 +188,17 @@ model Shop {
   customDomain           String?   @unique
   customDomainVerifiedAt DateTime?
 
+  // Search engines and link previews (src/lib/store-seo.js). Null keeps the default.
+  // seoIndexing false keeps the store out of search results and sitemaps.
+  seoIndexing    Boolean?
+  seoTitle       String?
+  seoDescription String?
+  // "custom" or "hosted": the address search engines treat as the store's own while a custom domain is live.
+  preferredDomain String?
+  // Public server details the owner chose to show: description, game modes, versions, languages and links.
+  serverInfo        Json?
+  showServerDetails Boolean?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

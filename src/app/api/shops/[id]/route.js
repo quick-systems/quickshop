@@ -13,6 +13,10 @@ import { hasProThemes } from "@/lib/plans";
 import { cleanShopName, convertProductPrices, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
 import { hasPalette, themeFromData } from "@/lib/theme-schema";
 import { isLocale } from "@/lib/locales";
+import { PLAN_FIELDS } from "@/lib/plans";
+import { servesCustomDomain } from "@/lib/custom-domain-server";
+import { seoUpdate } from "@/lib/store-seo";
+import { STORE_SEO_FIELDS, forgetStoreSeo } from "@/lib/store-seo-server";
 
 const MAX_LOGO_LENGTH = 500;
 
@@ -47,6 +51,10 @@ export async function GET(request, { params }) {
       networkIp: true,
       onboardingCompleted: true,
       ownerId: true,
+      ...STORE_SEO_FIELDS,
+      customDomain: true,
+      customDomainVerifiedAt: true,
+      owner: { select: PLAN_FIELDS },
       _count: { select: { products: true, orders: { where: { refundedAt: null } } } },
     },
   });
@@ -79,11 +87,14 @@ export async function GET(request, { params }) {
 
   const sum = (result) => Number(result._sum.price ?? 0).toFixed(2);
 
-  const { ownerId, ...rest } = shop;
+  const { ownerId, owner, customDomain, customDomainVerifiedAt, ...rest } = shop;
+  // The custom domain only matters to the search settings once it is live (verified, on a plan with custom domains).
+  const domainLive = servesCustomDomain(shop);
 
   return ok({
     shop: {
       ...rest,
+      custom_domain: domainLive ? customDomain : null,
       onboarding_completed: shop.onboardingCompleted,
       owned: ownerId === user.id,
       last_plugin_at: lastPluginAt,
@@ -102,7 +113,7 @@ export async function PATCH(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, themePalette: true, ownerId: true });
+  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, themePalette: true, ownerId: true, preferredDomain: true });
   if (!current) return fail("Unknown shop", 404);
 
   let body;
@@ -180,6 +191,16 @@ export async function PATCH(request, { params }) {
     data.networkIp = networkIp || null;
   }
 
+  if (body?.seo !== undefined || body?.server !== undefined) {
+    const seo = seoUpdate(body.seo, body.server);
+    if (seo.error) return fail(seo.error);
+    const preferred = seo.data.preferredDomain;
+    if (preferred !== undefined && preferred !== (current.preferredDomain ?? "custom") && current.ownerId !== user.id) {
+      return fail("Only the shop owner can change the preferred address", 403);
+    }
+    Object.assign(data, seo.data);
+  }
+
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
   // Fetch the rate before writing anything, so a failed lookup changes nothing.
@@ -198,7 +219,7 @@ export async function PATCH(request, { params }) {
   const update = prisma.shop.update({
     where: { id },
     data,
-    select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, locale: true, networkIp: true },
+    select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, locale: true, networkIp: true, ...STORE_SEO_FIELDS },
   });
   // The new currency and the converted prices are written in one transaction, so checkout never prices
   // the old numbers in the new currency and a failed write leaves the shop as it was.
@@ -215,6 +236,7 @@ export async function PATCH(request, { params }) {
     : [await update];
 
   if (oldLogo) await releaseShopUpload(oldLogo, id);
+  forgetStoreSeo(id);
 
   return ok({ shop, converted: conversion ? conversion.products.length : 0 });
 }
@@ -256,6 +278,7 @@ export async function DELETE(request, { params }) {
 
   if (shop.logo) await deleteShopUpload(shop.logo, id);
   await deleteShopUploads(id);
+  forgetStoreSeo(id);
 
   return ok({ deleted: true });
 }

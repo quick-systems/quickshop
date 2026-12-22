@@ -6,6 +6,7 @@ import { dnsRecords, domainZone, isApexDomain, relativeName } from "@/lib/custom
 import { customDomainsEnabled, domainToken, validateCustomDomain } from "@/lib/custom-domain-server";
 import { checkDomainDns, ownershipValues } from "@/lib/custom-domain-dns";
 import { forgetDomain } from "@/lib/custom-domain-db";
+import { forgetStoreSeo } from "@/lib/store-seo-server";
 import { DOMAIN_SELECT, dnsView, domainContext, domainDns, domainGuard, proxyTarget } from "@/lib/custom-domain-api";
 
 export const dynamic = "force-dynamic";
@@ -102,6 +103,7 @@ export async function PUT(request, { params }) {
   }
   forgetDomain(ctx.shop.customDomain);
   forgetDomain(domain);
+  forgetStoreSeo(ctx.shop.id);
   return ok(await payload({ ...ctx, shop }, target));
 }
 
@@ -133,6 +135,7 @@ export async function POST(request, { params }) {
     });
     if (updated.count) shop = await prisma.shop.findUnique({ where: { id: shop.id }, select: DOMAIN_SELECT });
     forgetDomain(domain);
+    forgetStoreSeo(shop.id);
   }
   return ok(await payload({ ...ctx, shop }, target, { check }, dns));
 }
@@ -147,6 +150,7 @@ export async function DELETE(request, { params }) {
     select: DOMAIN_SELECT,
   });
   forgetDomain(ctx.shop.customDomain);
+  forgetStoreSeo(ctx.shop.id);
   if (!customDomainsEnabled()) return ok({ enabled: false });
   return ok(await payload({ ...ctx, shop }, await proxyTarget()));
 }

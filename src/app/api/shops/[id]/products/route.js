@@ -11,6 +11,7 @@ import {
   checkProductPrice,
 } from "@/lib/product-input";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
+import { forgetStoreSeo } from "@/lib/store-seo-server";
 
 const PRODUCT_FIELDS = {
   id: true,
@@ -111,5 +112,6 @@ export async function POST(request, { params }) {
     select: PRODUCT_FIELDS,
   });
 
+  forgetStoreSeo(id);
   return ok({ product: productJson(product) }, { status: 201 });
 }

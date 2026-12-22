@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { forgetStoreSeo } from "@/lib/store-seo-server";
 
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
@@ -60,5 +61,6 @@ export async function POST(request, { params }) {
     select: { id: true, name: true, icon: true, internalIp: true, position: true },
   });
 
+  forgetStoreSeo(id);
   return ok({ category: { ...created, products: 0 } }, { status: 201 });
 }

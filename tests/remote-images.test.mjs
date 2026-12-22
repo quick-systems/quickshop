@@ -83,7 +83,8 @@ async function ogImage(logo, routes) {
       'react/jsx-runtime': jsxRuntime(),
       'next/og': { ImageResponse: class { constructor(element) { rendered.push(element); } } },
       aws4fetch: { AwsClient: class {} },
-      '@/lib/prisma': { prisma: { shop: { findUnique: async () => ({ name: 'Shop', logo }) } } },
+      // An open store: a closed or unknown one gets no share image at all (store-seo.test.mjs).
+      '@/lib/prisma': { prisma: { shop: { findUnique: async () => ({ name: 'Shop', logo, onboardingCompleted: true, owner: { deletedAt: null } }) } } },
     },
     globals: { fetch: net.fetch },
   });
