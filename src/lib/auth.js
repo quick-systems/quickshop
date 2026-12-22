@@ -2,6 +2,7 @@ import DiscordProvider from "next-auth/providers/discord";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 
 import { prisma } from "@/lib/prisma";
+import { effectivePlan } from "@/lib/plans";
 import { sendMail, isMailConfigured } from "@/lib/mail";
 import { renderWelcome } from "@/lib/email-templates";
 import { getBaseUrl } from "@/lib/stripe";
@@ -216,6 +217,8 @@ export const authOptions = {
       if (session.user) {
         session.user.id = user.id;
         session.user.accountType = user.accountType;
+        // The plan the seller has now, a granted plan included: what the dashboard locks and unlocks by.
+        session.user.plan = effectivePlan(user);
         session.user.stripeAccountId = user.stripeAccountId ?? null;
       }
       return session;

@@ -34,10 +34,20 @@ export async function authPluginShop(request, shopId) {
   return { shop, userId: credential.userId, credentialId: credential.id };
 }
 
+// "Last seen" only needs minute precision, so a plugin polling every few seconds writes it once a minute per key
+// and shop within one instance, not twice per poll.
+const SEEN_EVERY_MS = 60 * 1000;
+const lastSeen = new Map();
+
 /** Call after the rate limit, so throttled requests do not count as "last seen". */
-export function markPluginSeen(auth) {
+export function markPluginSeen(auth, { now = new Date(), memo = lastSeen } = {}) {
   if (!auth?.shop?.id || !auth.credentialId) return;
-  const seenAt = new Date();
+  const key = `${auth.credentialId}\n${auth.shop.id}`;
+  const at = now.getTime();
+  if (at - (memo.get(key) ?? 0) < SEEN_EVERY_MS) return;
+  if (memo.size >= 10000) memo.clear();
+  memo.set(key, at);
+  const seenAt = now;
   prisma.credential
     .update({ where: { id: auth.credentialId }, data: { lastUsedAt: seenAt } })
     .catch(() => {});
@@ -106,7 +116,9 @@ export async function recordHeartbeat(auth, server, stats = {}, { db = prisma, n
     const platform = typeof stats.platform === "string" ? stats.platform : null;
     const version = typeof stats.version === "string" ? stats.version : null;
     const credentialId = typeof auth.credentialId === "string" ? auth.credentialId : null;
-    const written = await db.$executeRaw`
+    // The cap check and the insert run under a per-store lock, so parallel polls from new servers cannot each see
+    // room for one more and together pass the cap. Statements after the lock see rows committed before it.
+    const upsert = (tx) => tx.$executeRaw`
       INSERT INTO "quicksystems"."plugin_servers"
         ("shopId", "server", "firstSeenAt", "lastSeenAt", "players", "maxPlayers", "platform", "pluginVersion", "credentialId")
       SELECT ${shopId}::text, ${name}::text, ${now}::timestamp(3), ${now}::timestamp(3), ${players}::int, ${maxPlayers}::int, ${platform}::text, ${version}::text, ${credentialId}::text
@@ -120,6 +132,12 @@ export async function recordHeartbeat(auth, server, stats = {}, { db = prisma, n
         "pluginVersion" = COALESCE(EXCLUDED."pluginVersion", "plugin_servers"."pluginVersion"),
         "credentialId" = COALESCE(EXCLUDED."credentialId", "plugin_servers"."credentialId")
       WHERE "plugin_servers"."lastSeenAt" < ${cutoff}::timestamp(3)`;
+    const written = typeof db.$transaction === "function"
+      ? await db.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quickshop:plugin-servers:${shopId}`}))`;
+          return upsert(tx);
+        })
+      : await upsert(db);
     return Number(written) > 0;
   } catch {
     return false;

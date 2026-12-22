@@ -11,7 +11,7 @@ import {
   checkProductName,
   checkProductPrice,
 } from "@/lib/product-input";
-import { catalogShop, checkBundle, checkProductExtras, paidDenial, withVisibleRoom } from "@/lib/product-save";
+import { BundleError, catalogShop, checkBundle, checkProductExtras, guardBundle, paidDenial, withVisibleRoom } from "@/lib/product-save";
 import { shopForCapability } from "@/lib/shop-roles";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
@@ -127,25 +127,32 @@ export async function POST(request, { params }) {
     if (cat) categoryId = cat.id;
   }
 
-  const saved = await withVisibleRoom(id, shop.owner, hidden.value ? 0 : 1, (tx) =>
-    tx.product.create({
-      data: {
-        shopId: id,
-        name: name.value,
-        icon: icon.value,
-        action: action.value,
-        price: price.value,
-        categoryId,
-        description: description.value,
-        compareAtPrice: compareAtPrice.value,
-        hidden: hidden.value,
-        maxPerOrder: maxPerOrder.value,
-        ...(extras.config ? { config: extras.config } : {}),
-        ...(extras.stock != null ? { stock: extras.stock } : {}),
-      },
-      select: PRODUCT_FIELDS,
-    })
-  );
+  let saved;
+  try {
+    saved = await withVisibleRoom(id, shop.owner, hidden.value ? 0 : 1, async (tx) => {
+      if (extras.config) await guardBundle(tx, id, null, extras.config);
+      return tx.product.create({
+        data: {
+          shopId: id,
+          name: name.value,
+          icon: icon.value,
+          action: action.value,
+          price: price.value,
+          categoryId,
+          description: description.value,
+          compareAtPrice: compareAtPrice.value,
+          hidden: hidden.value,
+          maxPerOrder: maxPerOrder.value,
+          ...(extras.config ? { config: extras.config } : {}),
+          ...(extras.stock != null ? { stock: extras.stock } : {}),
+        },
+        select: PRODUCT_FIELDS,
+      });
+    });
+  } catch (error) {
+    if (error instanceof BundleError) return fail(error.bundleMessage);
+    throw error;
+  }
   if (saved.denial) return planDenied(saved.denial);
 
   forgetStoreSeo(id);

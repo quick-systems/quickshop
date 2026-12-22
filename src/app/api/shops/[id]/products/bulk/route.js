@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { planDenied } from "@/lib/entitlements";
 import { PLAN_FIELDS } from "@/lib/plans";
-import { catalogShop, withVisibleRoom } from "@/lib/product-save";
+import { BundleError, catalogShop, guardBundleParts, withVisibleRoom } from "@/lib/product-save";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { releaseShopUpload } from "@/lib/uploads";
 import { forgetStoreSeo } from "@/lib/store-seo-server";
@@ -43,7 +43,15 @@ export async function POST(request, { params }) {
   const found = products.map((product) => product.id);
 
   if (action === "delete") {
-    await prisma.product.deleteMany({ where: { id: { in: found }, shopId: id } });
+    try {
+      await prisma.$transaction(async (tx) => {
+        await guardBundleParts(tx, id, found);
+        await tx.product.deleteMany({ where: { id: { in: found }, shopId: id } });
+      });
+    } catch (error) {
+      if (error instanceof BundleError) return Response.json({ error: true, message: error.bundleMessage, product: error.vars?.product, bundle: error.vars?.bundle }, { status: 409 });
+      throw error;
+    }
     for (const product of products) {
       if (product.icon) await releaseShopUpload(product.icon, id);
     }

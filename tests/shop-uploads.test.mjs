@@ -39,6 +39,8 @@ function iconPrisma({ product, category, shopLogo = null, others = [] }) {
       findFirst: async () => (product ? { ...product, shop: { currency: 'USD' } } : null),
       update: async ({ data }) => { Object.assign(product, data); return { ...product }; },
       delete: async () => product,
+      // No bundle holds this product, so a delete is never refused for being a bundle part.
+      findMany: async () => [],
       count: async ({ where }) => refs(where, others.filter((row) => row.kind === 'product')),
     },
     category: {

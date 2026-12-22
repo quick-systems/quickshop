@@ -145,6 +145,7 @@ const pl = {
   "The product has to leave the store after it appears": "Produkt musi zniknąć ze sklepu po tym, jak się pojawi",
   "Pick one of the badges": "Wybierz jedną z plakietek",
   "Pick bundle products from this store": "Wybierz produkty do zestawu z tego sklepu",
+  "This product is part of a bundle. Remove it from the bundle first.": "Ten produkt jest częścią zestawu. Najpierw usuń go z zestawu.",
   "A bundle cannot contain another bundle": "Zestaw nie może zawierać innego zestawu",
   "This product is part of a bundle, so it cannot be a bundle itself": "Ten produkt jest częścią zestawu, więc sam nie może być zestawem",
   "Use at most {count} options": "Użyj najwyżej {count} opcji",

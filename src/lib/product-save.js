@@ -11,7 +11,46 @@ export const BUNDLE_MESSAGES = {
   unknown: msg("Pick bundle products from this store"),
   nested: msg("A bundle cannot contain another bundle"),
   isPart: msg("This product is part of a bundle, so it cannot be a bundle itself"),
+  inBundle: msg("This product is part of a bundle. Remove it from the bundle first."),
 };
+
+/** A bundle rule broken by a save that raced another one; the route answers it like checkBundle's message. */
+export class BundleError extends Error {
+  constructor(message, vars) {
+    super(typeof message === "string" ? message : String(message));
+    this.bundleMessage = message;
+    this.vars = vars;
+  }
+}
+
+// One lock per store for every write that can change what is in a bundle or what a bundle points at, so two saves
+// cannot make a bundle of each other and a delete cannot pull a part out from under a bundle being saved.
+export async function lockBundles(tx, shopId) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quickshop:bundles:${shopId}`}))`;
+}
+
+/** checkBundle again inside the transaction, under the store's bundle lock. Throws BundleError. */
+export async function guardBundle(tx, shopId, productId, config) {
+  await lockBundles(tx, shopId);
+  const error = await checkBundle(shopId, productId, config, tx);
+  if (error) throw new BundleError(error);
+}
+
+/**
+ * Refuses to delete products that another product's bundle still delivers, under the bundle lock, so a bundle never
+ * keeps selling a part that is gone. Throws BundleError naming the first such part and bundle.
+ */
+export async function guardBundleParts(tx, shopId, ids) {
+  await lockBundles(tx, shopId);
+  const gone = new Set(ids);
+  const rows = await tx.product.findMany({ where: { shopId }, select: { id: true, name: true, config: true } });
+  const names = new Map(rows.map((row) => [row.id, row.name]));
+  for (const row of rows) {
+    if (gone.has(row.id)) continue;
+    const part = bundleParts(row).find((entry) => gone.has(entry.productId));
+    if (part) throw new BundleError(BUNDLE_MESSAGES.inBundle, { product: names.get(part.productId) ?? "", bundle: row.name });
+  }
+}
 
 /**
  * The store when the caller may change its catalog: { shop } or { status, message } (404 when the store is not

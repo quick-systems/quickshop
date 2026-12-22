@@ -139,7 +139,7 @@ export default function HeaderWrapper() {
 
   // The session carries the subscription plan only, so a granted plan may still show the lock; the page itself
   // asks the server, which decides.
-  const locked = (feature) => Boolean(feature) && Boolean(session) && !planAllows(session.user?.accountType, feature);
+  const locked = (feature) => Boolean(feature) && Boolean(session) && !planAllows(session.user?.plan ?? session.user?.accountType, feature);
 
   const NavItem = ({ href, icon, label, active, lock = false }) => (
     <Link onClick={closeAll} href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>

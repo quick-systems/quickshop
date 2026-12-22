@@ -15,7 +15,7 @@ import {
   checkProductPrice,
 } from "@/lib/product-input";
 import { CONFIG_MESSAGES, minPerOrder } from "@/lib/product-config";
-import { catalogShop, checkBundle, checkProductExtras, paidDenial, withVisibleRoom } from "@/lib/product-save";
+import { BundleError, catalogShop, checkBundle, checkProductExtras, guardBundle, guardBundleParts, paidDenial, withVisibleRoom } from "@/lib/product-save";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { releaseShopUpload } from "@/lib/uploads";
@@ -168,13 +168,20 @@ export async function PATCH(request, { params }) {
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
   const showing = owned.hidden && data.hidden === false ? 1 : 0;
-  const saved = await withVisibleRoom(owned.shopId, owned.shop?.owner, showing, (tx) =>
-    tx.product.update({
-      where: { id },
-      data,
-      select: { id: true, name: true, icon: true, action: true, price: true, description: true, compareAtPrice: true, hidden: true, maxPerOrder: true, config: true, stock: true },
-    })
-  );
+  let saved;
+  try {
+    saved = await withVisibleRoom(owned.shopId, owned.shop?.owner, showing, async (tx) => {
+      if (body?.config !== undefined && extras.config) await guardBundle(tx, owned.shopId, id, extras.config);
+      return tx.product.update({
+        where: { id },
+        data,
+        select: { id: true, name: true, icon: true, action: true, price: true, description: true, compareAtPrice: true, hidden: true, maxPerOrder: true, config: true, stock: true },
+      });
+    });
+  } catch (error) {
+    if (error instanceof BundleError) return fail(error.bundleMessage);
+    throw error;
+  }
   if (saved.denial) return planDenied(saved.denial);
   const product = saved.value;
   if (owned.icon && owned.icon !== product.icon) await releaseShopUpload(owned.icon, owned.shopId);
@@ -193,7 +200,15 @@ export async function DELETE(request, { params }) {
   const access = await catalogShop(product.shopId, user.id, { id: true });
   if (!access.shop) return fail(access.status === 403 ? access.message : "Unknown product", access.status);
 
-  await prisma.product.delete({ where: { id } });
+  try {
+    await prisma.$transaction(async (tx) => {
+      await guardBundleParts(tx, product.shopId, [id]);
+      await tx.product.delete({ where: { id } });
+    });
+  } catch (error) {
+    if (error instanceof BundleError) return Response.json({ error: true, message: error.bundleMessage, product: error.vars?.product, bundle: error.vars?.bundle }, { status: 409 });
+    throw error;
+  }
   if (product.icon) await releaseShopUpload(product.icon, product.shopId);
   forgetStoreSeo(product.shopId);
   return ok({ deleted: true });

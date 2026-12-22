@@ -163,6 +163,26 @@ test('a bundle holds plain products of the same store, and a bundle part cannot 
   assert.equal((await patch(user, bundle.body.product.id, { config: { bundle: [{ productId: bundle.body.product.id }] } })).body.message, 'A bundle cannot contain itself');
 });
 
+test('a product a bundle delivers cannot be deleted until it leaves the bundle, and parallel saves cannot nest bundles', { skip: dbSkip }, async () => {
+  const { user, shop } = await seller('PRO');
+  const key = await product(shop, { name: 'Key' });
+  const pack = await create(user, shop, { name: 'Pack', config: { bundle: [{ productId: key.id, quantity: 2 }] } });
+  assert.equal(pack.status, 201);
+  const single = await remove(user, key.id);
+  assert.equal(single.status, 409);
+  assert.equal(single.body.message, 'This product is part of a bundle. Remove it from the bundle first.');
+  assert.equal((await bulk(user, shop, { action: 'delete', ids: [key.id] })).status, 409);
+  assert.equal((await bulk(user, shop, { action: 'delete', ids: [key.id, pack.body.product.id] })).status, 200, 'deleting the bundle with its part is fine');
+
+  const a = await product(shop, { name: 'A' });
+  const b = await product(shop, { name: 'B' });
+  const results = await Promise.all([
+    patch(user, a.id, { config: { bundle: [{ productId: b.id, quantity: 1 }] } }),
+    patch(user, b.id, { config: { bundle: [{ productId: a.id, quantity: 1 }] } }),
+  ]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 400], 'only one of two crossing bundles is saved');
+});
+
 test('the visible-product limit stops showing more, never hides what is there, and holds under parallel requests', { skip: dbSkip }, async () => {
   const { user, shop } = await seller('BASIC');
   await prisma.product.createMany({ data: Array.from({ length: 24 }, (_, i) => ({ id: uid('prod'), shopId: shop.id, name: `P${i}`, price: 1 })) });

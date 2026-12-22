@@ -77,6 +77,11 @@ account was over the new Free limits.
 | API | plugin keys only | Network read-only REST API (`/api/v1`) with separate `qsa_` keys |
 | Pricing page | break-even calculator | plan comparison with exact prices, fees, limits and examples; calculator removed everywhere |
 
+Bundles: saves that set or change a bundle, and deletes, run under one lock per store, so two saves cannot make
+bundles of each other, and a product a bundle delivers cannot be deleted until it leaves the bundle.
+
+Plugin keys of team members deliver only while the member's role includes deliveries (checked on every request).
+
 Not built on purpose: gift cards with a balance (vouchers already cover free items; a stored balance would make
 quickshop hold value for sellers), stock reservation at checkout (stock is checked at checkout and taken when payment
 lands; a race can oversell by a few units, and the paid order is always recorded), plugin-side changes (the plugin is a
