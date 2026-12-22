@@ -7,17 +7,17 @@ import Pricing from "@/components/home/Pricing";
 import { homeCopy } from "@/content/home/copy";
 import { showcaseSample } from "@/lib/showcase-sample";
 
-export function CheckoutDemo({ lang = "en" }) {
-  const copy = homeCopy(lang);
+export async function CheckoutDemo({ lang = "en" }) {
+  const copy = await homeCopy(lang);
   // Demo art is served from this site, so the address stays relative.
   const sample = showcaseSample(lang === "pl" ? "pl" : "en", "");
   return <Checkout products={sample.products} currency={sample.shop.currency} t={copy.checkout} money={copy.money} />;
 }
 
-export function PluginDemo({ lang = "en" }) {
-  return <Plugin t={homeCopy(lang).plugin} command="lp user Steve parent add mvp" />;
+export async function PluginDemo({ lang = "en" }) {
+  return <Plugin t={(await homeCopy(lang)).plugin} command="lp user Steve parent add mvp" />;
 }
 
-export function PricingCalculator({ lang = "en" }) {
-  return <Pricing t={homeCopy(lang).pricing} lang={lang} />;
+export async function PricingCalculator({ lang = "en" }) {
+  return <Pricing t={(await homeCopy(lang)).pricing} lang={lang} />;
 }

@@ -70,10 +70,10 @@ function Breadcrumbs({ items, label }) {
  * A marketing page: breadcrumbs, the content, the site footer and the structured data
  * (Organization, WebSite, BreadcrumbList and whatever the page adds).
  */
-export function MarketingShell({ page, ld = [], children }) {
+export async function MarketingShell({ page, ld = [], children }) {
   const lang = page.lang;
   const crumbs = breadcrumbsFor(page);
-  const footer = lang === "en" ? undefined : homeCopy(lang).footer;
+  const footer = lang === "en" ? undefined : (await homeCopy(lang)).footer;
   return (
     <div lang={lang} className="qs-home relative overflow-x-clip">
       <JsonLd data={ldGraph(organizationLd(), websiteLd(), breadcrumbLd(crumbs), ...ld)} />

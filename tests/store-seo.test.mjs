@@ -456,7 +456,11 @@ test('the platform sitemap index, its page list and robots.txt; platform sitemap
   const xml = urlsetXml(entries);
   assert.match(xml, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   assert.match(xml, /<loc>https:\/\/quickshop\.kotelek\.dev\/docs\?lang=pl<\/loc><xhtml:link rel="alternate" hreflang="en" href="https:\/\/quickshop\.kotelek\.dev\/docs"\/><xhtml:link rel="alternate" hreflang="pl" href="https:\/\/quickshop\.kotelek\.dev\/docs\?lang=pl"\/>/);
-  assert.doesNotMatch(xml, /<lastmod>/, 'no invented dates');
+  // No invented dates: the homepage, the docs and the legal pages carry none; a page with a date (the marketing
+  // pages, from their content) carries a real one.
+  assert.ok(entries.filter((entry) => !entry.url.includes('/docs') && entry.url !== `${SITE}/` && !/\/(terms|privacy|cookies|seller-terms|dpa)/.test(entry.url)).length > 0);
+  assert.ok(entries.filter((entry) => entry.url === `${SITE}/` || entry.url.includes('/docs')).every((entry) => entry.lastModified == null), 'no invented dates');
+  for (const [, date] of xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)) assert.ok(!Number.isNaN(Date.parse(date)) && Date.parse(date) <= Date.now(), `real date: ${date}`);
   assert.match(urlsetXml([{ url: 'https://a.example/?a=1&b=<2>' }]), /<loc>https:\/\/a\.example\/\?a=1&amp;b=&lt;2&gt;<\/loc>/);
   assert.match(sitemapIndexXml([{ url: `${SITE}/sitemaps/platform.xml` }]), /<sitemapindex[^>]*>\n<sitemap><loc>https:\/\/quickshop\.kotelek\.dev\/sitemaps\/platform\.xml<\/loc><\/sitemap>/);
 
@@ -519,6 +523,9 @@ test('owner search settings and server details are validated and cleaned before 
   assert.deepEqual([...seo.productIdsFromSlug('x-a;b')], []);
 });
 
+// A custom domain the shops table accepts (shops_custom_domain_check: lower case, letters, digits, dots and hyphens).
+const storeDomain = (prefix) => `${uid(prefix)}.example.com`.toLowerCase().replace(/[^a-z0-9.-]/g, '-');
+
 test('store indexing and canonical rules hold against a real database', { skip: dbSkip }, async () => {
   const prisma = await testPrisma();
   const users = [];
@@ -529,11 +536,11 @@ test('store indexing and canonical rules hold against a real database', { skip: 
     const product = (shopId, hidden = false) => prisma.product.create({ data: { id: uid('prod'), shopId, name: 'Item', price: 1, hidden } });
     const hosted = await makeShop(prisma, paid.id, { onboardingCompleted: true });
     await product(hosted.id);
-    const custom = await makeShop(prisma, paid.id, { onboardingCompleted: true, customDomain: `${uid('d')}.example.com`.toLowerCase(), customDomainVerifiedAt: new Date() });
+    const custom = await makeShop(prisma, paid.id, { onboardingCompleted: true, customDomain: storeDomain('d'), customDomainVerifiedAt: new Date() });
     await product(custom.id);
-    const preferHosted = await makeShop(prisma, paid.id, { onboardingCompleted: true, customDomain: `${uid('p')}.example.com`.toLowerCase(), customDomainVerifiedAt: new Date(), preferredDomain: 'hosted' });
+    const preferHosted = await makeShop(prisma, paid.id, { onboardingCompleted: true, customDomain: storeDomain('p'), customDomainVerifiedAt: new Date(), preferredDomain: 'hosted' });
     await product(preferHosted.id);
-    const unverified = await makeShop(prisma, paid.id, { onboardingCompleted: true, customDomain: `${uid('u')}.example.com`.toLowerCase() });
+    const unverified = await makeShop(prisma, paid.id, { onboardingCompleted: true, customDomain: storeDomain('u') });
     await product(unverified.id);
     const optedOut = await makeShop(prisma, paid.id, { onboardingCompleted: true, seoIndexing: false });
     await product(optedOut.id);

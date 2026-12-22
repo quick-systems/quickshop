@@ -2,6 +2,7 @@ import { DOCS_LANGS } from "@/lib/docs-lang";
 import { htmlLang } from "@/lib/locales";
 import { LANGUAGES as LEGAL_LANGS } from "@/content/legal-v2";
 import { legalHref } from "@/lib/legal-links";
+import { MARKETING_PAGES } from "@/lib/marketing-pages";
 
 // The platform's own pages in its sitemap (/sitemaps/platform.xml, listed by the index at /sitemap.xml).
 // Add a page here to list it. Each entry:
@@ -31,6 +32,8 @@ export const PLATFORM_SITEMAP_PAGES = [
     const languages = Object.fromEntries(LEGAL_LANGS.map((lang) => [lang, legalHref(slug, lang)]));
     return LEGAL_LANGS.map((lang) => ({ path: languages[lang], changeFrequency: "yearly", priority: 0.3, alternates: { languages } }));
   }),
+  // The landing pages, the feature pages, the comparison, the blog and the Polish pages (content/marketing/pages.js).
+  ...MARKETING_PAGES,
 ];
 
 /** The pages as sitemap entries with absolute URLs on siteUrl. */
