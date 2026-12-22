@@ -57,6 +57,7 @@ export const config = {
     "/cookies",
     "/seller-terms",
     "/dpa",
+    "/pl/:path*",
     "/shop/:id",
     "/app",
     "/app/:path*",

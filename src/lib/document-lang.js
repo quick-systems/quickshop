@@ -31,6 +31,8 @@ export function storefrontPageId(pathname) {
 export function documentLang({ pathname, lang, cookie, country, acceptLanguage } = {}) {
   // The homepage and the dashboard share one language choice.
   if (pathname === "/" || pathname === "/app" || String(pathname ?? "").startsWith("/app/")) return pickHomeLang({ cookie, country, acceptLanguage });
+  // The Polish marketing pages live under /pl.
+  if (pathname === "/pl" || String(pathname ?? "").startsWith("/pl/")) return "pl";
   if (pathname === "/docs") return htmlLang(pickDocsLang({ query: lang, cookie, acceptLanguage }));
   if (LEGAL_PAGE_PATHS.includes(pathname)) return normaliseLanguage(lang ?? undefined);
   return DEFAULT_DOCUMENT_LANG;
