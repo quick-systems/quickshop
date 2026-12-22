@@ -261,7 +261,7 @@ export default function StorefrontProducts({
         {showPriceBadge && <span className="qs-price-badge">{p.priceLabel}</span>}
       </div>
       <div className="qs-card-body">
-        <p className="qs-card-name">{p.name}</p>
+        <p className="qs-card-name">{p.href ? <a className="qs-card-link" href={p.href}>{p.name}</a> : p.name}</p>
         {p.description && <p className="qs-card-desc">{p.description}</p>}
         <p className="qs-card-price">
           {p.compareAtLabel && <s className="qs-card-was">{p.compareAtLabel}</s>}

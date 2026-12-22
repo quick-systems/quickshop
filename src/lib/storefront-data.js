@@ -1,18 +1,20 @@
 import { prisma } from "@/lib/prisma";
-import { PLAN_FIELDS, planOf } from "@/lib/plans";
+import { planOf } from "@/lib/plans";
 import { formatMoney } from "@/lib/currencies";
 import { fetchPlayerCount } from "@/lib/mcstatus";
 import { resolveStoreTheme } from "@/lib/storefront-theme";
 import { publicMotd } from "@/lib/motd";
 import { storefrontProduct } from "@/lib/storefront-products";
+import { STORE_OWNER_FIELDS, STORE_SEO_FIELDS } from "@/lib/store-seo-server";
 
 export const DOMAIN_FIELDS = { customDomain: true, customDomainVerifiedAt: true };
 
 /**
  * Everything a storefront renders, read once. The theme comes back with the shop's palette
  * applied but not its own look settings, so callers can layer saved or unsaved settings on top.
+ * extras: false skips the live player count and top buyers, which only the store home shows.
  */
-export async function loadStorefront(id) {
+export async function loadStorefront(id, { extras = true } = {}) {
   const shop = await prisma.shop.findUnique({
     where: { id },
     select: {
@@ -29,7 +31,8 @@ export async function loadStorefront(id) {
       ownerId: true,
       onboardingCompleted: true,
       ...DOMAIN_FIELDS,
-      owner: { select: { ...PLAN_FIELDS } },
+      ...STORE_SEO_FIELDS,
+      owner: { select: STORE_OWNER_FIELDS },
       categories: {
         orderBy: [{ position: "asc" }, { createdAt: "asc" }],
         select: { id: true, name: true, icon: true },
@@ -47,8 +50,8 @@ export async function loadStorefront(id) {
   const { theme } = resolveStoreTheme(themeRow, planOf(shop.owner), shop.themePalette);
 
   const [players, topRows] = await Promise.all([
-    fetchPlayerCount(shop.networkIp),
-    prisma.$queryRaw`
+    extras ? fetchPlayerCount(shop.networkIp) : null,
+    !extras ? [] : prisma.$queryRaw`
       SELECT MIN(nickname) AS nickname, SUM(price)::float8 AS total
       FROM "quicksystems"."orders"
       WHERE "shopId" = ${id} AND nickname IS NOT NULL AND "refundedAt" IS NULL AND "currency"::text = ${shop.currency}

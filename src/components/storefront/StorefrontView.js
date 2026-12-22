@@ -2,9 +2,110 @@ import Link from "next/link";
 
 import StorefrontProducts from "@/components/storefront/StorefrontProducts";
 import StorefrontNetwork from "@/components/storefront/StorefrontNetwork";
+import { PagesStyle, StructuredData } from "@/components/storefront/StorefrontExtras";
 import { avatarPath } from "@/lib/mc-avatar";
 import { htmlLang, legalLanguage } from "@/lib/locales";
 import { storefrontStrings } from "@/lib/storefront-i18n";
+
+const LINK_LABELS = { discord: "Discord", youtube: "YouTube", tiktok: "TikTok", x: "X" };
+
+// The server details the owner chose to show, in the page's own HTML so search engines and players
+// read them without running scripts. Owner links open apart from the store and carry no referrer.
+function renderServer({ server, t }) {
+  const facts = [
+    server.address ? { key: "address", label: t("serverAddress"), value: <code className="qs-about-ip">{server.address}</code> } : null,
+    server.gameModes.length ? { key: "modes", label: t("gameModes"), value: server.gameModes.join(", ") } : null,
+    server.versions ? { key: "versions", label: t("versions"), value: server.versions } : null,
+    server.languages.length ? { key: "languages", label: t("languages"), value: server.languages.join(", ") } : null,
+  ].filter(Boolean);
+  return (
+    <section className="qs-section qs-section-about" data-section="about">
+      <div className="qs-about">
+        <h2>{t("aboutServer")}</h2>
+        {server.description ? <p className="qs-about-desc">{server.description}</p> : null}
+        {facts.length > 0 && (
+          <dl className="qs-about-facts">
+            {facts.map((fact) => (
+              <div key={fact.key}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {server.links.length > 0 && (
+          <ul className="qs-about-links">
+            {server.links.map((link) => (
+              <li key={link.key}>
+                <a className="qs-about-link" href={link.url} target="_blank" rel="noopener noreferrer nofollow ugc">
+                  {LINK_LABELS[link.key] ?? t("website")}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// A product's own page: where it sits in the store, what it is and costs, the cart to buy it, and
+// links to the store's other products, all on the address being served.
+function renderDetail({ detail, shop, home, t, products }) {
+  const { product, category, related } = detail;
+  const image = product.icon && /^https:\/\//.test(product.icon) ? product.icon : null;
+  return (
+    <>
+      <nav className="qs-crumbs">
+        <ol>
+          <li>
+            <a href={home ?? "/"}>{shop.name}</a>
+          </li>
+          <li aria-current="page">{product.name}</li>
+        </ol>
+      </nav>
+      <section className="qs-section qs-section-product" data-section="product">
+        <article className="qs-detail">
+          <div className="qs-detail-media">
+            {image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={image} alt={product.name} />
+            ) : (
+              <span className="qs-ph" aria-hidden="true">&#9670;</span>
+            )}
+          </div>
+          <div className="qs-detail-body">
+            {category ? <p className="qs-detail-category">{category}</p> : null}
+            <h1 className="qs-detail-name">{product.name}</h1>
+            <p className="qs-detail-price">
+              {product.compareAtLabel ? <s className="qs-card-was">{product.compareAtLabel}</s> : null}
+              {product.priceLabel}
+            </p>
+            {product.description ? <p className="qs-detail-desc">{product.description}</p> : null}
+          </div>
+        </article>
+      </section>
+      <section className="qs-section qs-section-products" data-section="products">
+        {products}
+      </section>
+      {related.length > 0 && (
+        <section className="qs-section qs-section-related" data-section="related">
+          <h2>{t("moreProducts")}</h2>
+          <ul className="qs-related">
+            {related.map((item) => (
+              <li key={item.id}>
+                <a className="qs-related-link" href={item.href}>
+                  <span className="qs-related-name">{item.name}</span>
+                  <span className="qs-related-price">{item.priceLabel}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
 
 const LEGAL_LINKS = [
   { path: "/terms", label: "terms" },
@@ -23,6 +124,10 @@ export function renderStorefront({
   paid = false,
   preview = false,
   siteUrl = null,
+  home = null,
+  server = null,
+  detail = null,
+  structuredData = null,
 }) {
   const { sections, catalog } = look;
   const locale = shop.locale ?? "en";
@@ -52,10 +157,10 @@ export function renderStorefront({
             key="products"
             initiallyPaid={paid}
             shopId={shop.id}
-            products={products}
-            categories={categories}
+            products={detail ? [detail.product] : products}
+            categories={detail ? [] : categories}
             currency={shop.currency}
-            showCategories={sections.showCategories}
+            showCategories={detail ? false : sections.showCategories}
             navigation={catalog.navigation}
             showPriceBadge={catalog.showPriceBadge}
             preview={preview}
@@ -91,6 +196,7 @@ export function renderStorefront({
   return (
     <div className={look.className} {...look.attributes} lang={htmlLang(locale)}>
       <style dangerouslySetInnerHTML={{ __html: look.css }} />
+      {preview ? null : <PagesStyle />}
       <div className="qs-wrap">
         <header className="qs-header">
           <div className="qs-brand">
@@ -98,13 +204,21 @@ export function renderStorefront({
               // eslint-disable-next-line @next/next/no-img-element
               <img className="qs-logo" src={shop.logo} alt="" />
             )}
-            <h1 className="qs-title">{shop.name}</h1>
+            {detail ? (
+              <p className="qs-title">
+                <a className="qs-title-link" href={home ?? "/"}>{shop.name}</a>
+              </p>
+            ) : (
+              <h1 className="qs-title">{shop.name}</h1>
+            )}
             {sections.hero.map(renderSection)}
           </div>
           {look.heroStyle === "split" && <div className="qs-hero-art" aria-hidden="true" />}
         </header>
 
-        {sections.body.map((section) => {
+        {detail ? renderDetail({ detail, shop, home, t, products: renderSection("products") }) : null}
+
+        {(detail ? sections.body.filter((section) => section !== "products" && section !== "topBuyers") : sections.body).map((section) => {
           const content = renderSection(section);
           if (!content) return null;
           return (
@@ -113,7 +227,10 @@ export function renderStorefront({
             </section>
           );
         })}
+
+        {!detail && server ? renderServer({ server, t }) : null}
       </div>
+      {structuredData ? <StructuredData json={structuredData} /> : null}
 
       <div className="qs-layer">
         <footer className="qs-footer">
