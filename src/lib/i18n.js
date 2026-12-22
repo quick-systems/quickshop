@@ -1,18 +1,24 @@
 import { createElement, Fragment } from "react";
 
 import { formatMoney, ZERO_DECIMAL } from "@/lib/currencies";
-import { HOME_LANG_COOKIE, HOME_LANG_LABELS, HOME_LANG_MAX_AGE, HOME_LANGS, normaliseHomeLang, pickHomeLang } from "@/lib/home-lang";
+import { HOME_LANG_COOKIE, HOME_LANG_MAX_AGE, PANEL_LANG_LABELS, PANEL_LANGS, panelLang, pickHomeLang } from "@/lib/home-lang";
 
 export { msg } from "@/lib/msg";
 
-// The dashboard speaks the homepage's two languages and follows the same choice: the qs_lang cookie, then the
-// visitor's country, then the browser.
-export const LANGS = HOME_LANGS;
+// The dashboard speaks English and Polish and follows the homepage's choice: the qs_lang cookie, then the
+// visitor's country, then the browser. Any of the homepage's other 17 languages reads the dashboard in English.
+export const LANGS = PANEL_LANGS;
 export const LANG_COOKIE = HOME_LANG_COOKIE;
 export const LANG_COOKIE_MAX_AGE = HOME_LANG_MAX_AGE;
-export const LANG_LABELS = HOME_LANG_LABELS;
-export const normaliseLang = normaliseHomeLang;
-export const pickLang = pickHomeLang;
+export const LANG_LABELS = PANEL_LANG_LABELS;
+
+export function normaliseLang(value) {
+  return PANEL_LANGS.includes(value) ? value : null;
+}
+
+export function pickLang(input) {
+  return panelLang(pickHomeLang(input));
+}
 
 export function intlLocale(lang, english = "en-GB") {
   return lang === "pl" ? "pl-PL" : english;

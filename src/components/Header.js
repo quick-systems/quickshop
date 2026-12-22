@@ -15,9 +15,9 @@ import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
 import ConditionalHeader from "./ConditionalHeader";
 import { focusRing } from "@/components/dash/ui";
-import LanguageToggle from "@/components/home/LanguageToggle";
+import LanguageSelect from "@/components/home/LanguageSelect";
 
-// English labels; the homepage passes its own (English or Polish).
+// English labels; the homepage passes its own (in the page's language).
 const DEFAULT_NAV = {
   themes: "Themes",
   checkout: "Checkout",
@@ -215,7 +215,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
             </nav>
 
             <div className="hidden items-center gap-2 lg:flex">
-              {lang && <LanguageToggle value={lang} label={copy.language} />}
+              {lang && <LanguageSelect value={lang} label={copy.language} />}
               {session ? (
                 <div className="relative" data-account-menu>
                   <button
@@ -319,9 +319,9 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
                   </Link>
                 ))}
                 {lang && (
-                  <div className="flex items-center justify-between px-3 py-2.5">
-                    <span className="text-sm font-semibold text-white/50">{copy.language}</span>
-                    <LanguageToggle value={lang} label={copy.language} />
+                  <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <span aria-hidden="true" className="min-w-0 truncate text-sm font-semibold text-white/50">{copy.language}</span>
+                    <LanguageSelect value={lang} label={copy.language} />
                   </div>
                 )}
                 <div className="mt-2 grid grid-cols-1 gap-2 border-t border-white/[0.06] px-1 pt-3">

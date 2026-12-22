@@ -21,7 +21,7 @@ function swatch(palette) {
   return { background: `radial-gradient(circle, ${s.accent ?? "#a855f7"} 0 40%, ${s.bg ?? "#111"} 44%)` };
 }
 
-function ThemeCard({ theme, href, t, onOpen }) {
+function ThemeCard({ theme, href, t, lang, onOpen }) {
   const shot = theme.shots.hero?.url ?? theme.covers[theme.palettes[0]?.id] ?? null;
   const count = theme.palettes.length;
   return (
@@ -60,12 +60,12 @@ function ThemeCard({ theme, href, t, onOpen }) {
         <span className="mt-0.5 flex min-h-4 items-center justify-between gap-2">
           <span className="min-w-0 truncate text-[12px] font-medium text-white/40">{theme.author ? fill(t.by, { author: theme.author }) : ""}</span>
           {count > 0 && (
-            <span className="flex shrink-0 items-center -space-x-1 sm:gap-1 sm:space-x-0" title={`${count} ${plural(count, t.palettes)}`}>
+            <span className="flex shrink-0 items-center -space-x-1 sm:gap-1 sm:space-x-0" title={`${count} ${plural(count, t.palettes, lang)}`}>
               {theme.palettes.map((palette) => (
                 <span key={palette.id} className="h-3 w-3 rounded-full ring-2 ring-[var(--qs-raised,#0e0e12)] sm:h-3.5 sm:w-3.5 sm:ring-1 sm:ring-white/20" style={swatch(palette)} aria-hidden="true" />
               ))}
               <span className="sr-only">
-                {count} {plural(count, t.palettes)}
+                {count} {plural(count, t.palettes, lang)}
               </span>
             </span>
           )}
@@ -76,7 +76,7 @@ function ThemeCard({ theme, href, t, onOpen }) {
 }
 
 /** Every theme as a card from its real screenshots, each opening its live store, then the editor demo. */
-export default function Themes({ themes, themeCount, locale, t, stage, children }) {
+export default function Themes({ themes, themeCount, locale, lang = "en", t, stage, children }) {
   const gridId = useId();
   const gridRef = useRef(null);
   const [all, setAll] = useState(false);
@@ -101,13 +101,13 @@ export default function Themes({ themes, themeCount, locale, t, stage, children 
   return (
     <section id="themes" aria-labelledby="themes-title" className="relative isolate scroll-mt-16 py-16 sm:py-24">
       <div className="qs-section-light qs-showcase-light" data-scroll aria-hidden="true" />
-      <SectionHead id="themes-title" eyebrow={t.eyebrow} title={fill(t.title, { count: themeCount, themes: plural(themeCount, t.nouns) })} sub={t.sub} />
+      <SectionHead id="themes-title" eyebrow={t.eyebrow} title={fill(t.title, { count: themeCount, themes: plural(themeCount, t.nouns, lang) })} sub={t.sub} />
 
       <div className="mx-auto mt-10 max-w-6xl px-3 sm:mt-14 sm:px-6">
         <ul ref={gridRef} id={gridId} className="grid scroll-mt-24 grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4" data-reveal-stagger="rise">
           {themes.map((theme, index) => (
             <li key={theme.id} className={hiddenClass(index)} style={all && index >= FIRST ? { "--j": Math.min(index - FIRST, 12) } : undefined}>
-              <ThemeCard theme={theme} href={showcasePath(locale, theme.id) ?? "#themes"} t={t} onOpen={setOpenId} />
+              <ThemeCard theme={theme} href={showcasePath(locale, theme.id) ?? "#themes"} t={t} lang={lang} onOpen={setOpenId} />
             </li>
           ))}
         </ul>

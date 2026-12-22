@@ -17,7 +17,8 @@ import Themes from "@/components/home/Themes";
 import { homeCopy } from "@/content/home/copy";
 import { THEME_COUNT } from "@/content/stats";
 import { siteUrl } from "@/lib/custom-domain-server";
-import { SHOWCASE_LOCALES } from "@/lib/showcase-locales";
+import { htmlLang } from "@/lib/locales";
+import { SHOWCASE_LOCALE_CODES, SHOWCASE_LOCALES } from "@/lib/showcase-locales";
 import { showcaseSample } from "@/lib/showcase-sample";
 
 import "./home.css";
@@ -53,11 +54,12 @@ function PlainHero({ hero }) {
   );
 }
 
-export default function Home({ lang = "en", themes = [] }) {
-  const copy = homeCopy(lang);
+export default async function Home({ lang = "en", themes = [] }) {
+  const copy = await homeCopy(lang);
   const themeCount = themes.length || THEME_COUNT;
   const stageThemes = themes.slice(0, STAGE_THEMES);
-  const storeLocale = lang === "pl" ? "pl" : "en";
+  // The demo store speaks the visitor's language when it has it, English otherwise.
+  const storeLocale = SHOWCASE_LOCALE_CODES.includes(lang) ? lang : "en";
   const host = hostOf(siteUrl());
   // The demo catalog in the visitor's language, with art served from this site.
   const sample = showcaseSample(storeLocale, "");
@@ -71,13 +73,13 @@ export default function Home({ lang = "en", themes = [] }) {
   const setupTheme = themes.find((theme) => theme.palettes.length > 1) ?? themes[0] ?? null;
 
   return (
-    <div lang={lang} className="qs-home relative overflow-x-clip">
+    <div lang={htmlLang(lang)} className="qs-home relative overflow-x-clip">
       <Header nav={copy.nav} lang={lang} standalone />
       <main>
         {stageThemes.length > 0 ? <StoreStage themes={stageThemes} themeCount={themeCount} locale={storeLocale} hero={copy.hero} t={copy.stage} /> : <PlainHero hero={copy.hero} />}
         <Setup t={copy.setup} shop={shop} theme={setupTheme} command={SETUP_COMMAND} />
         {themes.length > 0 && (
-          <Themes themes={themes} themeCount={themeCount} locale={storeLocale} t={copy.themes} stage={copy.stage}>
+          <Themes themes={themes} themeCount={themeCount} locale={storeLocale} lang={lang} t={copy.themes} stage={copy.stage}>
             <Studio themes={themes} locale={storeLocale} siteHost={host} t={copy.studio} />
           </Themes>
         )}

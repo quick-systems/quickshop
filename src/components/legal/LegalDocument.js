@@ -23,8 +23,9 @@ function Body({ items }) {
   );
 }
 
-export default function LegalDocument({ doc }) {
+export default async function LegalDocument({ doc }) {
   const ui = UI[doc.lang];
+  const copy = await homeCopy(doc.lang);
 
   return (
     <div lang={doc.lang} className="relative isolate min-h-screen">
@@ -116,7 +117,7 @@ export default function LegalDocument({ doc }) {
         </nav>
       </main>
       {/* The footer speaks the document's language, like the cookie banner on this page. */}
-      <Footer copy={homeCopy(doc.lang).footer} lang={doc.lang} />
+      <Footer copy={copy.footer} lang={doc.lang} />
     </div>
   );
 }

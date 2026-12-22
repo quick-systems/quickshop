@@ -2,8 +2,8 @@ import Home from "@/components/home/Home";
 import { getHomeLang } from "@/lib/home-lang-server";
 import { homepageThemes } from "@/lib/homepage-themes";
 
-// The page renders in English or Polish per visitor, and its title, description and preview
-// cards speak the same language as the page.
+// The page renders in any of the 19 store languages per visitor. Its title, description and
+// preview cards speak English or Polish; the other languages read the English ones.
 const META = {
   en: {
     title: "quickshop - the Minecraft webstore that pays you directly",
@@ -46,7 +46,7 @@ export async function generateMetadata() {
   };
 }
 
-// English or Polish per visitor (saved choice, country, browser), so the page renders per request;
+// One of 19 languages per visitor (saved choice, country, browser), so the page renders per request;
 // the theme list behind it is cached.
 export default async function Page() {
   const [lang, themes] = await Promise.all([getHomeLang(), homepageThemes()]);

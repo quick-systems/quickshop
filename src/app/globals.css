@@ -783,3 +783,15 @@ body:not(:has(.qs-store)) {
 body:has([aria-modal="true"]) [data-cookie-banner] {
   display: none;
 }
+
+/* Japanese has no spaces, so a headline may break inside a word ("サーバ" / "ー"). Break the
+   hero headline only at punctuation, and set it a little smaller on phones so each line fits. */
+:lang(ja) #hero-title {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 639px) {
+  :lang(ja) #hero-title {
+    font-size: 2.1rem;
+  }
+}
