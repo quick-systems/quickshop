@@ -1547,12 +1547,21 @@ test('a merged submission waits for its previews and is published by the pipelin
   t.github.state.noPreviews = true;
   const res = await t.api.act(row.id, body);
   const out = await json(res);
-  assert.equal(res.status, 409);
+  // Waiting for the preview images is progress, not a failure: 202, no error, the submission stays merged.
+  assert.equal(res.status, 202);
+  assert.equal(out.error, false);
+  assert.equal(out.waiting, true);
   assert.equal(out.code, 'previews_pending');
   assert.equal(out.merged, true);
-  assert.match(out.message, /previews for this theme are missing/);
-  assert.equal(t.db.tables.themeSubmission[0].status, 'publish_failed');
+  assert.match(out.message, /Waiting for the preview images/);
+  const waiting = t.db.tables.themeSubmission[0];
+  assert.equal(waiting.status, 'merged');
+  assert.equal(waiting.lastError, null);
+  assert.equal(waiting.validation.operation.result, 'waiting');
+  assert.equal(waiting.validation.operation.code, 'previews_pending');
   assert.equal(t.db.tables.theme.length, 0);
+  const shown = await json(await t.api.submission(row.id));
+  assert.equal(shown.submission.operation.result, 'waiting');
 
   t.github.state.noPreviews = false;
   t.github.publishMain(Object.fromEntries(Object.entries(t.github.state.files).filter(([path]) => path.startsWith(`/${UPSTREAM}/${MERGE_SHA}/`)).map(([path, content]) => [path.slice(`/${UPSTREAM}/${MERGE_SHA}/`.length), content])));

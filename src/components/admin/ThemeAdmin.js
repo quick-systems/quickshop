@@ -35,6 +35,7 @@ const REVIEW_LABELS = {
   merge_failed: "Merge failed",
   publishing: "Publishing",
   publish_failed: "Publish failed",
+  waiting_previews: "Waiting for previews",
   rejected: "Rejected",
   published: "Published",
   withdrawn: "Withdrawn",
@@ -50,6 +51,7 @@ const REVIEW_TONES = {
   merge_failed: "danger",
   publishing: "info",
   publish_failed: "danger",
+  waiting_previews: "info",
   rejected: "danger",
   published: "pro",
   withdrawn: "muted",
@@ -78,8 +80,13 @@ const CHECK_RUN_LABELS = {
 };
 const MERGE_STATES = ["merging", "merged", "publishing", "publish_failed", "published"];
 
+// Merged and waiting for the themes repository to render the preview images; the pipeline publishes it by itself.
+const waitingForPreviews = (submission) => submission.status === "merged" && submission.operation?.result === "waiting";
+const reviewStatus = (submission) => (waitingForPreviews(submission) ? "waiting_previews" : submission.status);
+
 function syncState(submission) {
   if (submission.status === "published") return { text: `Live in quickshop since ${when(submission.publishedAt)}`, tone: "text-emerald-400" };
+  if (waitingForPreviews(submission)) return { text: "Merged. Waiting for the preview images, then it goes live by itself.", tone: "text-sky-400" };
   if (submission.status === "publishing") return { text: "Merged. Publishing to quickshop...", tone: "text-sky-400" };
   if (submission.status === "merged") return { text: "Merged. Not live in quickshop yet.", tone: "text-amber-400" };
   if (submission.status === "publish_failed") return { text: "Merged, but not live in quickshop. Retry publish when the cause is fixed.", tone: "text-red-400" };
@@ -267,6 +274,21 @@ function SubmissionDetail({ id, previewBase, onChanged, onClose }) {
     };
   }, [id, version]);
 
+  // While the theme waits for its preview images, check again every 20 seconds so the panel turns Published by itself.
+  const watching = Boolean(detail?.submission && waitingForPreviews(detail.submission));
+  const changed = useRef(onChanged);
+  useEffect(() => {
+    changed.current = onChanged;
+  });
+  useEffect(() => {
+    if (!watching) return undefined;
+    const timer = setInterval(() => {
+      setVersion((value) => value + 1);
+      changed.current?.();
+    }, 20000);
+    return () => clearInterval(timer);
+  }, [watching]);
+
   useEffect(() => {
     panel.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }, [id]);
@@ -356,7 +378,7 @@ function SubmissionDetail({ id, previewBase, onChanged, onClose }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={status} label={REVIEW_LABELS[status]} />
+          <StatusBadge status={reviewStatus(submission)} label={REVIEW_LABELS[reviewStatus(submission)]} />
           <button type="button" onClick={onClose} className={button}>
             Close
           </button>
@@ -464,6 +486,14 @@ function SubmissionDetail({ id, previewBase, onChanged, onClose }) {
               </>
             ) : null}
           </dl>
+          {operation && operation.result === "waiting" && status === "merged" ? (
+            <p role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-200">
+              <span className="loader mt-0.5 shrink-0 scale-50" aria-hidden="true" />
+              <span>
+                {operation.message} {watching ? "This page checks again every 20 seconds." : null}
+              </span>
+            </p>
+          ) : null}
           {operation && operation.result === "failed" ? (
             <p role="status" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300">
               {operation.kind === "merge" ? "Approve & Merge stopped" : "Publish stopped"}
@@ -1201,6 +1231,7 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
   return (
     <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-10 sm:px-6">
       <PageHeader
+        back={{ href: "/admin", label: "Admin panel" }}
         eyebrow={label}
         title={brand === "quickpay" ? "Quickshop themes" : "Themes"}
         description={
@@ -1214,7 +1245,7 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
               </span>
             ) : null}
             <a href="/admin" className={secondaryButton}>
-              Stats
+              Admin panel
             </a>
             <button type="button" onClick={load} disabled={loading} className={secondaryButton}>
               {loading ? "Refreshing..." : "Refresh"}
@@ -1327,7 +1358,7 @@ export default function ThemeAdmin({ brand = "quickshop", previewBase = "" }) {
                         {item.validation.warnings.length ? <span className="block text-amber-400">{item.validation.warnings.length} warning(s)</span> : null}
                       </td>
                       <td className={td}>
-                        <StatusBadge status={item.status} label={REVIEW_LABELS[item.status]} />
+                        <StatusBadge status={reviewStatus(item)} label={REVIEW_LABELS[reviewStatus(item)]} />
                       </td>
                       <td className={`${td} text-white/50`}>{PR_LABELS[item.prState] ?? "-"}</td>
                       <td className={`${td} text-white/50`}>{item.prMergedAt ? `Merged ${when(item.prMergedAt)}` : "Not merged"}</td>

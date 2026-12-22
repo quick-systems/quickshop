@@ -324,3 +324,12 @@ test('the dashboard earned total is split per currency instead of adding PLN and
   const page = await readFile(new URL('../src/app/app/page.js', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /`\$\$\{earned/);
 });
+
+test('the theme admin shows a theme waiting for its previews as in progress and links back to the admin panel', async () => {
+  const source = await readFile(new URL('../src/components/admin/ThemeAdmin.js', import.meta.url), 'utf8');
+  assert.match(source, /waiting_previews: "Waiting for previews"/);
+  assert.match(source, /waiting_previews: "info"/);
+  assert.match(source, /submission\.status === "merged" && submission\.operation\?\.result === "waiting"/);
+  assert.match(source, /back=\{\{ href: "\/admin", label: "Admin panel" \}\}/);
+  assert.doesNotMatch(source, />\s*Stats\s*</);
+});

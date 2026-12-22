@@ -1095,6 +1095,25 @@ async function publishSubmission({ prisma, admin, app, row, reader, repo, now, a
     });
     return failure(status, message, { code, merged: failedStatus === "publish_failed", ...extra });
   };
+  // Previews are rendered by the themes repo after every merge, so a merged theme without them yet is not a failure:
+  // the submission goes back to merged, marked as waiting, and the pipeline publishes it when the preview pull request
+  // merges. The answer is 202 so the panel shows it as in progress, never as an error.
+  const wait = async (code, message) => {
+    const operation = { ...started, result: "waiting", code, message, finishedAt: new Date().toISOString() };
+    await recordOperation(prisma, row, {
+      status: "merged",
+      from: "publishing",
+      operation,
+      data: { lastError: null },
+      event: "publish_waiting",
+      eventDetail: { code },
+      admin,
+      app,
+      auditAction: "submission_publish",
+      auditDetail: { result: "waiting", code, prNumber: row.prNumber ?? null, mergeCommitSha: row.mergeCommitSha ?? null, at: now.toISOString() },
+    });
+    return { ok: false, status: 202, waiting: true, message, code, merged: true };
+  };
 
   if (!reader || !repo) return stop(503, "repo_config", "The themes repository is not configured");
   let state = row;
@@ -1140,10 +1159,9 @@ async function publishSubmission({ prisma, admin, app, row, reader, repo, now, a
     return stop(502, "previews_unreadable", `The theme previews could not be read from GitHub (${String(error?.message ?? "error").slice(0, 120)}). Retry publish.`);
   }
   if (!previews.ready) {
-    return stop(
-      409,
+    return wait(
       "previews_pending",
-      `The previews for this theme are ${previews.status}: ${previews.problems[0]?.message ?? "not ready"}. The preview workflow renders them after the merge and publishing continues by itself when they are ready.`
+      "Merged. Waiting for the preview images: the themes repository renders them after the merge (usually 2 to 5 minutes), then quickshop publishes the theme by itself. Nothing to do."
     );
   }
   const theme = ready.theme;

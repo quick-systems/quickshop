@@ -25,6 +25,7 @@ export async function POST(request, { params }) {
   const action = parsed.input.action;
   const github = action === "approve_merge" ? themeAdminGithub({ write: true }) : action === "refresh" || action === "publish" ? themeAdminGithub() : {};
   const result = await runSubmissionAction({ prisma: guard.prisma, admin: guard.admin, app: guard.app, id, input: parsed.input, ...github });
+  if (result.waiting) return Response.json({ error: false, waiting: true, code: result.code ?? null, merged: true, message: result.message }, { status: 202 });
   if (!result.ok) return adminFail(result.message, result.status, { code: result.code ?? null, merged: result.merged === true, problems: result.problems ?? [], errors: result.errors ?? [], mismatches: result.mismatches ?? [] });
   return adminOk({ submission: result.submission });
 }
