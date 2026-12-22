@@ -90,7 +90,9 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
   const [viewer, setViewer] = useState(false);
   const src = theme ? showcasePath(locale, theme.id, palette) : null;
 
-  const [frames, setFrames] = useState(() => (src ? [{ id: 0, src, ready: false }] : []));
+  // Each frame keeps the entrance it was born with: the first fades in, later ones open like a curtain. Deciding it
+  // from the frame's position instead would restart the animation of the frame on screen when the next one is added.
+  const [frames, setFrames] = useState(() => (src ? [{ id: 0, src, ready: false, enter: "qs-frame-fade" }] : []));
   const stores = useRef(new Map());
   const browse = useRef(0);
 
@@ -107,7 +109,11 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
   const show = (nextTheme, nextPalette, nextLocale) => {
     const next = showcasePath(nextLocale, nextTheme.id, nextPalette);
     if (!next) return;
-    setFrames((list) => (list.at(-1)?.src === next ? list : [...list.filter((frame) => frame.ready).slice(-1), { id: (list.at(-1)?.id ?? 0) + 1, src: next, ready: false }]));
+    setFrames((list) =>
+      list.at(-1)?.src === next
+        ? list
+        : [...list.filter((frame) => frame.ready).slice(-1), { id: (list.at(-1)?.id ?? 0) + 1, src: next, ready: false, enter: list.some((frame) => frame.ready) ? "qs-frame-reveal" : "qs-frame-fade" }],
+    );
   };
 
   const pickTheme = (next) => {
@@ -303,10 +309,10 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
                         className={`object-cover object-top transition-opacity duration-700 ${ready ? "opacity-0" : "opacity-100"}`}
                       />
                     )}
-                    {frames.map((frame, index) => (
+                    {frames.map((frame) => (
                       <div
                         key={frame.id}
-                        className={`absolute inset-0 ${frame.ready ? (index === 0 && frames.length === 1 ? "qs-frame-fade" : "qs-frame-reveal") : "invisible"}`}
+                        className={`absolute inset-0 ${frame.ready ? frame.enter : "invisible"}`}
                       >
                         <StoreFrame
                           src={frame.src}

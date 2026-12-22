@@ -192,12 +192,28 @@ export default function Studio({ themes, locale, siteHost, t }) {
   // The preview device: the visitor's pick, otherwise the phone on small screens.
   const [device, setDevice] = useState(null);
   const store = useRef(null);
-  const latest = useRef({ settings, touched });
-  useEffect(() => {
-    latest.current = { settings, touched };
-  });
-
+  const lastFocus = useRef({ key: null, timer: 0 });
   const src = theme ? showcasePath(locale, theme.id, palette) : null;
+  const frameId = `${src}-${frameKey}`;
+  // The store on screen stays until the next one has loaded, so a new theme or palette never opens on an empty window.
+  const [shown, setShown] = useState(null);
+  const [loadedId, setLoadedId] = useState(null);
+  const latest = useRef({ settings, touched, frameId });
+  useEffect(() => {
+    latest.current = { settings, touched, frameId };
+  });
+  const frames = [shown && shown.id !== frameId ? shown : null, { id: frameId, src }].filter(Boolean);
+  const onFrameStore = (frame) => (next) => {
+    if (frame.id !== latest.current.frameId) return;
+    store.current = next;
+    applyTo(next, latest.current.settings, latest.current.touched);
+    setLoadedId(frame.id);
+    // Once the new store has faded in, the one under it can go.
+    window.setTimeout(() => {
+      if (latest.current.frameId === frame.id) setShown(frame);
+    }, 750);
+  };
+
   const phone = device ? device === "phone" : small;
   const virtualWidth = phone ? PHONE.width : VIRTUAL;
   const scale = size ? size.width / virtualWidth : 1;
@@ -210,7 +226,11 @@ export default function Studio({ themes, locale, siteHost, t }) {
     setTouched(nextTouched);
     if (EASED.has(key)) easeNextChange(store.current);
     applyTo(store.current, nextSettings, nextTouched);
-    focusOn(store.current, key);
+    // A color dragged in the picker or a name being typed changes many times a second: the store scrolls to the part
+    // once, not again on every step, which would keep it jumping under the visitor's finger.
+    if (lastFocus.current.key !== key) focusOn(store.current, key);
+    window.clearTimeout(lastFocus.current.timer);
+    lastFocus.current = { key, timer: window.setTimeout(() => (lastFocus.current.key = null), 1200) };
   };
 
   const reset = () => {
@@ -466,22 +486,25 @@ export default function Studio({ themes, locale, siteHost, t }) {
             </div>
             <div className={`relative flex h-[42svh] min-h-[260px] justify-center overflow-hidden sm:h-[460px] lg:h-auto lg:min-h-0 lg:flex-1 ${phone && !small ? "py-4" : ""}`}>
               <div ref={viewportRef} className={`relative h-full ${phone && !small ? "w-[min(100%,360px)] overflow-hidden rounded-[22px] ring-1 ring-white/15" : "w-full"}`}>
-                {near && src && size && (
-                  <StoreFrame
-                    key={`${src}-${frameKey}`}
-                    src={src}
-                    title={`${theme.name} · ${t.label}`}
-                    width={virtualWidth}
-                    height={virtualHeight}
-                    scale={scale}
-                    interactive={!coarse}
-                    onStore={(next) => {
-                      store.current = next;
-                      applyTo(next, latest.current.settings, latest.current.touched);
-                    }}
-                    className="qs-frame-fade"
-                  />
-                )}
+                {near &&
+                  src &&
+                  size &&
+                  frames.map((frame) => {
+                    const current = frame.id === frameId;
+                    return (
+                      <StoreFrame
+                        key={frame.id}
+                        src={frame.src}
+                        title={`${theme.name} · ${t.label}`}
+                        width={virtualWidth}
+                        height={virtualHeight}
+                        scale={scale}
+                        interactive={!coarse && current}
+                        onStore={onFrameStore(frame)}
+                        className={current && loadedId !== frame.id ? "invisible" : "qs-frame-fade"}
+                      />
+                    );
+                  })}
               </div>
             </div>
           </div>

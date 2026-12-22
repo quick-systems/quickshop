@@ -343,7 +343,13 @@ export default function ShopLook() {
           )}
           {canEdit && (
             <button type="button" className={primaryButton} disabled={!dirty || busy} onClick={save} title="Save (Ctrl+S)">
-              {busy ? "Saving..." : dirty ? "Save changes" : "Saved"}
+              {/* Sized for its longest label, so the row does not reflow under the color picker when the first change lands. */}
+              <span className="grid justify-items-center">
+                <span className="invisible col-start-1 row-start-1" aria-hidden="true">
+                  Save changes
+                </span>
+                <span className="col-start-1 row-start-1">{busy ? "Saving..." : dirty ? "Save changes" : "Saved"}</span>
+              </span>
             </button>
           )}
         </>

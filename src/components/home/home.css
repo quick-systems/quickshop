@@ -272,6 +272,21 @@
 .qs-frame-reveal {
   animation: qsFrameReveal 0.85s var(--qs-ease-in-out) both;
 }
+/* Phones get the same curtain without the light: a filter over a live store frame makes mobile Safari repaint the
+   whole frame on every step, so the curtain stutters there. */
+@keyframes qsFrameRevealTouch {
+  from {
+    clip-path: circle(0% at 50% 100%);
+  }
+  to {
+    clip-path: circle(150% at 50% 100%);
+  }
+}
+@media (pointer: coarse) {
+  .qs-frame-reveal {
+    animation-name: qsFrameRevealTouch;
+  }
+}
 @keyframes qsLoadBar {
   from {
     transform: translateX(-100%);
