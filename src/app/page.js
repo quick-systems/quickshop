@@ -1,4 +1,5 @@
 import Home from "@/components/home/Home";
+import HomeJsonLd from "@/components/marketing/HomeJsonLd";
 import { getHomeLang } from "@/lib/home-lang-server";
 import { homepageThemes } from "@/lib/homepage-themes";
 
@@ -50,5 +51,10 @@ export async function generateMetadata() {
 // the theme list behind it is cached.
 export default async function Page() {
   const [lang, themes] = await Promise.all([getHomeLang(), homepageThemes()]);
-  return <Home lang={lang} themes={themes} />;
+  return (
+    <>
+      <HomeJsonLd lang={lang} />
+      <Home lang={lang} themes={themes} />
+    </>
+  );
 }
