@@ -11,6 +11,8 @@ export const SECTION_LABELS = {
   categories: msg("Category navigation"),
   products: msg("Products"),
   topBuyers: msg("Top buyers"),
+  goal: msg("Monthly goal"),
+  recent: msg("Recent purchases"),
 };
 
 export const COLOR_FIELDS = [

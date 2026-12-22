@@ -25,6 +25,7 @@ const drafts = await load('lib/theme-drafts.js');
 const look = await load('lib/storefront-look.js');
 const storefrontCss = await load('lib/storefront-css.js');
 const protect = await load('lib/storefront-protect.js');
+const widgetsCss = await load('lib/store-widgets-css.js');
 const editor = await load('lib/theme-editor.js');
 const contrast = await load('lib/color-contrast.js');
 
@@ -376,7 +377,7 @@ test('the unsaved preview endpoint renders through the production CSS path and n
   const body = await json(res);
   const validated = theme.validateTheme(candidate).theme;
   const root = css.storeRootProps(validated);
-  assert.equal(body.look.css, `${storefrontCss.STOREFRONT_CSS}${css.themeCss(validated)}\n${protect.protectionCss(validated)}`);
+  assert.equal(body.look.css, `${storefrontCss.STOREFRONT_CSS}${widgetsCss.WIDGETS_CSS}${css.themeCss(validated)}\n${protect.protectionCss(validated)}`);
   assert.ok(body.look.css.includes('--qs-accent:#00ff88'));
   assert.ok(body.look.css.includes('.qs-store .qs-card:where(:not(.qs-layer *)){border-width:3px}.qs-store .qs-card:where(.qs-layer *){border-width:3px}'));
   assert.equal(body.look.className, root.className);

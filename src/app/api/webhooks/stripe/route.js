@@ -4,15 +4,14 @@ import { sendMail, isMailConfigured } from "@/lib/mail";
 import { formatMoney } from "@/lib/currencies";
 import { renderOrderAlert, renderReceipt } from "@/lib/email-templates";
 import { consumePromoReservation, releasePromoReservation } from "@/lib/promo-codes";
-import { cartServerIp, heldServerIp } from "@/lib/order-routing";
 import { PRO_CHECKOUT_APP } from "@/lib/pro-plan";
 import { ACTIVE_SUBSCRIPTION, legacyPriceIds, subscriptionApp } from "@/lib/plan-billing";
 import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
-import { orderActionLines, orderActions } from "@/lib/product-commands";
-import { splitActions } from "@/lib/order-delivery";
-import { cartFromMetadata, newOrderId } from "@/lib/orders";
+import { buildOrder, loadOrderProducts, takeStock } from "@/lib/order-lines";
+import { cartLines, newOrderId } from "@/lib/orders";
+import { pickVariant } from "@/lib/product-config";
 import { CHECKOUT_SIGNATURE, checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
 import { PLAN_FIELDS, feePercentForUser, pricePlan } from "@/lib/plans";
 
@@ -184,46 +183,39 @@ async function recordOrder(event) {
     console.error(`checkout ${s.id} on ${event.account} was refunded or disputed before its order was recorded; the order is not delivered`);
   }
 
-  const items = cartFromMetadata(meta);
-
-  const products = await prisma.product.findMany({
-    where: { id: { in: items.map((i) => i.id).filter(Boolean) }, shopId: meta.shop_id },
-    select: { id: true, name: true, action: true, price: true, categoryId: true, category: { select: { internalIp: true } } },
-  });
-  const byId = new Map(products.map((p) => [p.id, p]));
-
-  const orderLines = [];
-  const orderItems = [];
-  let firstName = null;
-  let totalQty = 0;
-  const route = cartServerIp(items.map((it) => byId.get(it.id)).filter(Boolean));
-  const serverIp = route.mixed ? heldServerIp(route.ips) : route.serverIp;
-  for (const it of items) {
-    const product = byId.get(it.id);
-    if (!product) continue;
-    const qty = Math.max(1, Number(it.q) || 1);
-    if (!firstName) firstName = product.name;
-    totalQty += qty;
-    orderItems.push({ productId: product.id, name: product.name, qty, price: Number(product.price) });
-    orderLines.push({ product, qty });
-  }
-
-  const single = items.length === 1 && (Number(items[0].q) || 1) === 1;
-  const productName = single
-    ? firstName || "Product"
-    : `${firstName || "Order"}${totalQty > 1 ? ` + ${totalQty - 1} more` : ""}`;
+  const cart = cartLines(meta);
+  // Products are read now, not at checkout: a product deleted since is left out of the order, and an option's
+  // commands are the ones the seller has set when the order is recorded.
+  const byId = await loadOrderProducts(prisma, meta.shop_id, cart.map((line) => line.productId));
 
   const currency = (s.currency ?? "pln").toUpperCase();
   const zeroDecimal = currency === "JPY";
-  const price = (s.amount_total ?? 0) / (zeroDecimal ? 1 : 100);
+  const unit = zeroDecimal ? 1 : 100;
+  const price = (s.amount_total ?? 0) / unit;
   const orderId = newOrderId();
-  // A mode changed during payment: split the order so each server runs its own commands.
-  const actions = route.mixed
-    ? splitActions(orderActionLines(orderLines, { shop: shop.name, currency, orderId }))
-    : orderActions(orderLines, { shop: shop.name, currency, orderId });
+  for (const line of cart) {
+    const product = byId.get(line.productId);
+    if (product && line.variantId && !pickVariant(product, line.variantId)) {
+      console.error(`order ${orderId}: option ${line.variantId} of ${product.id} is gone; the product's own commands run`);
+    }
+  }
+  const built = buildOrder(cart, byId, { shop: shop.name, currency, orderId, unit });
+  const route = built.route;
+  const serverIp = built.serverIp;
+  const actions = built.actions;
+  const orderItems = built.items;
+  const single = cart.length === 1 && cart[0].quantity === 1;
+  const productName = single ? orderItems[0]?.name || "Product" : built.productName;
 
   const legacyCode = meta.code_id && meta.code_reserved !== "1" ? meta.code_id : null;
   const reservedCode = meta.code_id && meta.code_reserved === "1" ? meta.code_id : null;
+  // Only a reserved code is one checkout checked against this shop; legacy sessions keep no code on the order.
+  const promoCodeId = typeof reservedCode === "string" && reservedCode.length <= 64 ? reservedCode : null;
+  // What the code took off: the cart at list prices (signed at checkout) minus what Stripe charged.
+  const listAmount = Number(meta.list_amount);
+  const discountAmount = promoCodeId && Number.isInteger(listAmount) && listAmount >= (s.amount_total ?? 0)
+    ? (listAmount - (s.amount_total ?? 0)) / unit
+    : null;
   let order;
   try {
     order = await prisma.$transaction(async (tx) => {
@@ -231,7 +223,7 @@ async function recordOrder(event) {
         data: {
           id: orderId,
           shopId: meta.shop_id,
-          productId: single ? items[0].id : null,
+          productId: single ? cart[0].productId : null,
           productName,
           actions: actions.length ? JSON.stringify(actions) : null,
           items: orderItems.length ? orderItems : null,
@@ -242,9 +234,13 @@ async function recordOrder(event) {
           customerEmail: s.customer_details?.email ?? null,
           paymentIntentId,
           applicationFeeAmount: proof.fee,
+          ...(promoCodeId ? { promoCodeId, discountAmount } : {}),
           ...holds,
         },
       });
+      // A paid order is always recorded: a product that sold out meanwhile is set to 0, never oversold twice.
+      const short = await takeStock(tx, built.demand, byId);
+      if (short.length) console.error(`order ${orderId} took more than the stock left of ${short.join(", ")}; stock set to 0`);
       if (reservedCode) await consumePromoReservation(s.id, tx);
       if (legacyCode) {
         const counted = await tx.promoCode.updateMany({
@@ -684,11 +680,12 @@ async function syncSubscription(sub, checkoutUserId, attempt = 0) {
   }
 
   if (!isActive(sub)) {
-    const { count } = await prisma.user.updateMany({
+    // The stored theme stays: the storefront shows the default theme while the plan lacks premium themes
+    // (resolveStoreTheme), and the seller's choice comes back with the plan.
+    await prisma.user.updateMany({
       where: { id: user.id, stripeSubscriptionId: sub.id, deletedAt: null },
       data: { accountType: "BASIC", stripeSubscriptionStatus: shortText(sub.status) },
     });
-    if (count) await clearProThemesFor(user.id);
     return;
   }
   const plan = planOfSubscription(sub);
@@ -743,15 +740,4 @@ async function handleSubscriptionChange(event) {
   if (typeof snapshot?.id !== "string") return;
   const sub = await getStripe().subscriptions.retrieve(snapshot.id);
   await syncSubscription(sub);
-}
-
-async function clearProThemesFor(userId) {
-  const proThemes = await prisma.theme.findMany({ where: { proOnly: true }, select: { id: true } });
-  const proIds = proThemes.map((t) => t.id);
-  if (!proIds.length) return;
-
-  await prisma.shop.updateMany({
-    where: { ownerId: userId, theme: { in: proIds } },
-    data: { theme: null, themePalette: null },
-  });
 }

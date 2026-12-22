@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_TR = Object.freeze({
   PLN: "Polonya zlotisi",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Yok" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Sınırsız" : `En fazla ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_TR[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_TR[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_TR = [
       { type: "heading", text: "Kaç mağaza" },
       {
         type: "p",
-        text: `Free ve Pro planları en fazla ${SHOP_LIMIT} mağazanı kapsar; Network'te sınır yoktur. Başkalarının seninle paylaştığı mağazalar sayılmaz. Genelde sunucu veya ağ başına bir mağaza açılır.`,
+        text: `Free'de kendine ait ${SHOP_LIMIT} mağaza, Pro'da en fazla ${PRO_LIMITS.shops} mağaza açabilirsin; Network'te adil kullanım çerçevesinde plan sınırı yoktur. Başkalarının seninle paylaştığı mağazalar sayılmaz. Genelde sunucu veya ağ başına bir mağaza açılır. Daha küçük bir plana geçtiğinde mevcut mağazaların çalışmaya devam eder; yalnızca yenisini açamazsın.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Birini yardıma çağırmak için mağazanı aç ve “Team”e tıkla (mağaza menüsünde veya “Manage” ızgarasında). E-posta adresiyle ya da Discord kullanıcı adıyla davet edersin - görünen ad değil, giriş yapılan @'li ad.",
+        text: `Birini yardıma çağırmak için mağazanı aç ve “Team”e tıkla (mağaza menüsünde veya “Manage” ızgarasında). E-posta adresiyle ya da Discord kullanıcı adıyla davet edersin - görünen ad değil, giriş yapılan @'li ad. Ekip koltukları mağaza sahibinin planıyla gelir: Free'de yoktur, Pro'da mağaza başına en fazla ${PRO_LIMITS.teamMembers} kişi, Network'te ${NETWORK_LIMITS.teamMembers} kişidir ve bekleyen davetler de buna dahildir. Daha küçük bir plana geçildiğinde zaten ekipte olan kişiler kalır.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Ekipteki herkes mağazanın tamamını yönetir: ürünleri, sunucu modlarını, promosyon kodlarını, voucherları, MOTD'yi, siparişleri ve iadeleri. Bir ekip üyesinin oluşturduğu API anahtarı da bu mağaza için çalışır, yani üye plugin'i kendi sunucusunda çalıştırabilir.",
+        text: "Pro'da ekipteki herkes mağazanın tamamını yönetir: ürünleri, sunucu modlarını, promosyon kodlarını, voucherları, MOTD'yi, siparişleri ve iadeleri. Network'te her kişiye ne yapabileceğini belirleyen bir rol verirsin; örneğin siparişlerle ve teslimatlarla ilgilenen ama ürünlere dokunmayan destek ekibi. Bir ekip üyesinin oluşturduğu API anahtarı da bu mağaza için çalışır, yani üye plugin'i kendi sunucusunda çalıştırabilir.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_TR = [
         type: "p",
         text: "Hatalar: eksik veya hatalı shop_id, order_id ya da claim_token için 400, Missing API key veya Invalid API key için 401, No shop with that id for this key için 404 ve mağaza çok sık sorduğunda Retry-After başlığıyla (saniye olarak) 429: dakikada 20 test, 180 sipariş listesi ve 300 üstlenme, mağazanın tüm sunucuları için ortak. Son kullanım ve son iletişim yalnızca anahtar ve sınır kontrolünü geçen istekler için güncellenir.",
       },
+      { type: "heading", text: "Yeni plugin sürümlerinden gelen raporlar" },
+      { type: "p", text: "Yeni plugin sürümleri quickshop'a biraz daha fazla bilgi verebilir. Bunların hepsi isteğe bağlıdır: mevcut plugin sürümleri bunların hiçbirini göndermez ve hiçbir değişiklik olmadan çalışır. Sipariş sorgusu şu parametreleri ekleyebilir; quickshop bunları sunucu başına en fazla dakikada bir kaydeder ve mağazanın “Servers” sayfasında gösterir. Okuyamadığı bir değer atılır ve sorgu her zamanki gibi yanıt verir." },
+      {
+        type: "table",
+        columns: ["Parametre", "Değer"],
+        rows: [
+          ["players", "Çevrimiçi oyuncu sayısı, en fazla 100.000 olan bir tam sayı."],
+          ["max_players", "Oyuncu kapasitesi, en fazla 100.000 olan bir tam sayı. players bundan büyükse players atılır."],
+          ["platform", "Sunucu yazılımı, örneğin Paper 1.21.4: en fazla 40 harf, rakam, boşluk ve . _ ( ) + / -"],
+          ["version", "Plugin sürümü: en fazla 32 harf, rakam ve . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail, bir siparişin çalıştırılmasının başarısız olduğunu bildirir: JSON { shop_id, order_id, error }; order_id bir <order id>~<part> kaydı olabilir. Sipariş beklemede kalır, böylece plugin onu sonraki bir sorguda yeniden dener ve satıcı hatayı siparişin sayfasında “LAST ERROR” olarak ve geçmişinde görür. Aynı hata yeniden bildirilirse yalnızca bir kez kaydedilir. recorded: true veya false, 409 already_delivered, refunded veya disputed ya da 404 Order not found yanıtı verir ve mağaza başına dakikada 120 rapora izin verir. Bunu hiç çağırmayan plugin'ler, başarısız olan bir siparişi eskisi gibi beklemede bırakır." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_TR = [
         rows: [
           ["Aylık fiyat", "Ücretsiz, sonsuza dek", planPrices("PRO"), planPrices("NETWORK")],
           ["Satışlardan platform komisyonu", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Mağazaların", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Stripe işlem ücretleri", "Stripe'a ödenir", "Stripe'a ödenir", "Stripe'a ödenir"],
+          ["Mağazaların", ...planCount("shops", "Sınırsız")],
+          ["Mağaza başına sunucu", ...planCount("serversPerShop", "Sınırsız")],
+          ["Mağaza başına görünür ürün", ...planCount("activeProductsPerShop", "Sınırsız")],
+          ["Mağaza başına ekip üyesi", ...planSeats("Yalnızca sahibi", "{n}, rollerle")],
           ["Satış grafikleri", `${ANALYTICS_DAYS.BASIC} gün`, `${ANALYTICS_DAYS.PRO} gün`, `${ANALYTICS_DAYS.NETWORK} gün`],
-          ["Premium temalar", "Hayır", "Evet", "Evet"],
+          ["Ürünler, ödeme, plugin ile teslimat, voucherlar ve indirim kodları", "Evet", "Evet", "Evet"],
+          ["Varyantlar, paketler ve stok", ...planHas("advancedProducts", "Evet", "Hayır")],
+          ["Zamanlanmış indirimler ve yayınlama", ...planHas("scheduledPromotions", "Evet", "Hayır")],
+          ["Gelişmiş indirim kodları", ...planHas("advancedCoupons", "Evet", "Hayır")],
+          ["Premium temalar", ...planHas("premiumThemes", "Evet", "Hayır")],
           ...(DOMAINS ? [["Özel alan adı", DOMAINS_ON_BASIC ? "Evet" : "Hayır", "Evet", "Evet"]] : []),
-          ["Öncelikli destek", "Hayır", "Hayır", "Evet"],
+          ["Mağaza widget'ları ve gelişmiş görünüm", ...planHas("advancedAppearance", "Evet", "Hayır")],
+          ["“Powered by quickshop” yazısını gizleme", ...planHas("branding", "Evet", "Hayır")],
+          ["Gelişmiş raporlar, CSV dışa aktarma ve mağaza yedeği", ...planHas("exports", "Evet", "Hayır")],
+          ["Özel CSS", ...planHas("customCss", "Evet", "Hayır")],
+          ["Ekip rolleri", ...planHas("advancedRoles", "Evet", "Hayır")],
+          ["Salt okunur REST API", ...planHas("apiAccess", "Evet", "Hayır")],
+          ["Tüm mağaza ve sunuculara genel bakış", ...planHas("networkManagement", "Evet", "Hayır")],
+          ["Öncelikli destek", ...planHas("prioritySupport", "Evet", "Hayır")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Sınırsız, adil kullanım çerçevesinde plan sınırı olmadığı anlamına gelir. Görünür ürünler gizlenmemiş olanlardır, bir sunucu, sunucu modlarındaki bir dahili adrestir ve ekip üyelerine bekleyen davetler de dahildir. Stripe'ın işlem ücretleri hiçbir planın parçası değildir: Stripe bunları kendi Stripe bakiyenden alır.",
+      },
+      { type: "heading", text: "Her planın içeriği" },
+      {
+        type: "p",
+        text: `Free, ${FREE_LIMITS.serversPerShop} sunucu ve en fazla ${FREE_LIMITS.activeProductsPerShop} görünür ürünle ${FREE_LIMITS.shops} mağaza açar. Plugin'in teslim ettiği rankleri, kitleri ve anahtarları satarsın; yüzde indirimli, kullanım sınırı ve bitiş tarihi olan indirim kodları verirsin; standart temaları, duyuru çubuğunu ve topluluk widget'ını kullanırsın ve ${ANALYTICS_DAYS.BASIC} günlük satış grafiklerini görürsün. Her planda “Servers” sayfası ve her siparişte, ödemeden onu çalıştıran sunucuya kadar uzanan bir teslimat zaman çizelgesi bulunur. Mağazayı yalnızca sen yönetirsin.`,
+      },
+      {
+        type: "p",
+        text: `Pro büyüyen sunucular içindir: en fazla ${PRO_LIMITS.shops} mağaza, mağaza başına ${PRO_LIMITS.serversPerShop} sunucu ve ${PRO_LIMITS.activeProductsPerShop} görünür ürün, mağaza başına ${PRO_LIMITS.teamMembers} ekip üyesi, ${ANALYTICS_DAYS.PRO} günlük satış grafikleri ve ${PRO_FEE} platform komisyonu. Şunları ekler:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Varyantlar ve paketler: VIP'i tek bir ürünün seçenekleri olarak 30, 90 ve 365 günlük sat, ürünleri bir paket halinde birleştir ve belirlediğin stokta satışı durdur.",
+          "Zamanlanmış indirimler ve yayınlama: bir indirim veya yeni bir ürün, seçtiğin saatlerde başlar ve biter.",
+          "Gelişmiş indirim kodları: sabit tutar indirimi, başlangıç tarihi, minimum sepet, yalnızca bazı ürünler veya kategoriler için geçerli kodlar ve oyuncu başına sınır.",
+          DOMAINS
+            ? "Premium temalar, özel alan adı, satış hedefi ve son satın almalar için mağaza widget'ları ve gelişmiş görünüm ayarları."
+            : "Premium temalar, satış hedefi ve son satın almalar için mağaza widget'ları ve gelişmiş görünüm ayarları.",
+          "Gelişmiş raporlar, siparişlerinin ve satışlarının CSV dışa aktarımı ve tüm mağazanın yedeği.",
+          "Mağazandaki “Powered by quickshop” yazısını gizlemek gibi marka kontrolleri.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network, çok sayıda sunucusu ve ekibi olan ağlar içindir: platform komisyonu yok (${NETWORK_FEE}), mağaza, sunucu veya ürün için plan sınırı yok, mağaza başına ${NETWORK_LIMITS.teamMembers} ekip üyesi ve ${ANALYTICS_DAYS.NETWORK} günlük satış grafikleri. Pro'daki her şeyi içerir ve şunları ekler:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Ekip rolleri: destek ekibi ürünlere veya ödemelere dokunmadan siparişlerle ve teslimatlarla ilgilenebilir.",
+          "Kendi araçların ve panellerin için salt okunur bir REST API.",
+          "Herhangi bir temanın üzerine özel CSS.",
+          "Tüm mağazalarına ve sunucularına tek bir genel bakış.",
+          "Öncelikli destek.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Ürünler, ödeme, plugin, sunucu modları, promosyon kodları, voucherlar, MOTD, Look sayfası ve ekipler her planda aynı çalışır. Satış grafikleri plana göre son 30, 90 veya 365 günü gösterir; hiçbir plan siparişleri silmez.",
+        text: "Ödeme sayfası, sana yapılan ödemeler, plugin, sunucu modları, voucherlar, MOTD ve Look sayfası her planda aynı çalışır. Hiçbir plan siparişleri silmez; grafik geçmişi yalnızca grafiklerin gösterdiği dönemi sınırlar.",
       },
       { type: "heading", text: "Plan değiştirme" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_TR = [
       { type: "p", text: "Her ödeme, “Account” sayfasındaki “Invoices” içinde PDF ile görünen bir fatura alır. Bkz. [Faturalar ve makbuzlar](#invoices)." },
       {
         type: "p",
-        text: `Free'ye döndüğünde yeni satışlara ${FEE} komisyon uygulanır, daha uzun satış grafikleri kilitlenir${DOMAINS && !DOMAINS_ON_BASIC ? ", özel alan adları mağazayı açmayı bırakır" : ""} ve premium temalı mağazalar varsayılan görünüme geçer. Network'ten inmek tüm mağazalarını çalışır halde bırakır, ancak planın sınırından, yani ${SHOP_LIMIT} mağazadan fazlan olduğu sürece yenisini oluşturamazsın.`,
+        text: `Daha küçük bir plana geçmek hiçbir şeyi silmez. Yeni sınırların üzerindeki mağazalar, sunucular, ürünler ve ekip üyeleri çalışmaya devam eder; yalnızca bir sınırın üzerindeyken yenisini ekleyemezsin. Free'ye döndüğünde yeni satışlara ${FEE} komisyon uygulanır, daha uzun satış grafikleri kilitlenir${DOMAINS && !DOMAINS_ON_BASIC ? ", özel alan adları mağazayı açmayı bırakır ama kayıtlı kalır" : ""}, premium temalı mağazalar varsayılan görünüme geçer ve özel CSS artık uygulanmaz. Önceden ayarladığın zamanlanmış indirimler çalışmaya devam eder.`,
       },
       { type: "note", text: "quickshop ve quickpay ortak bir hesap kullanır, bu yüzden tek bir plan ikisini de kapsar." },
+    ],
+  },
+  {
+    section: "Hesap",
+    slug: "api",
+    title: "REST API",
+    summary: "Siparişlerini, ürünlerini ve satışlarını kendi araçlarından oku.",
+    blocks: [
+      { type: "p", text: "Network planı, sahibi olduğun mağazalar için salt okunur bir REST API içerir. Bir Discord botunu, bir tabloyu veya kendi panelini beslemek için kullan. Mağazalarında hiçbir şeyi asla değiştirmez." },
+      { type: "heading", text: "API anahtarları" },
+      { type: "p", text: `Panelde “Account” sayfasını aç ve “Network API” bölümünü bul. “All your stores” veya tek bir mağaza seç, ardından “New API key” düğmesine tıkla. Anahtar qsa_ ile başlar ve yalnızca bir kez tam olarak gösterilir, bu yüzden hemen kopyala. En fazla ${MAX_API_KEYS} API anahtarı tutabilir, her birinin en son ne zaman kullanıldığını görebilir ve istediğini iptal edebilirsin.` },
+      { type: "note", text: "API anahtarları ile plugin anahtarları ayrıdır. Bir plugin anahtarı REST API'de, bir API anahtarı da plugin'de asla çalışmaz. API anahtarlarını şifre gibi sakla." },
+      { type: "p", text: "Bir mağaza için anahtarı yalnızca mağazanın sahibi oluşturabilir. Yalnızca ekip üyesi olarak yardım ettiğin mağazalar API'ye dahil değildir. Anahtar her istekte planını kontrol eder: planın artık API erişimi içermiyorsa, Network'e dönene kadar istekler 403 ve plan_feature koduyla reddedilir. Anahtar iptali her planda çalışır." },
+      { type: "heading", text: "İstek gönderme" },
+      { type: "p", text: "Anahtarı Authorization başlığında Bearer token olarak gönder. Her yanıt JSON'dur." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endpoint", "Ne döndürür"],
+        rows: [
+          ["GET /api/v1/shops", "Anahtarın okuyabildiği mağazalar, en eskiden başlayarak: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Siparişler, en yeniden başlayarak. limit (1 ile ${ORDER_PAGE_MAX} arası, varsayılan ${ORDER_PAGE_DEFAULT}), cursor (önceki sayfanın next_cursor değeri) ve since (ISO 8601 tarihi veya unix saniyesi; o anda veya sonrasında oluşturulan siparişler).`],
+          ["GET /api/v1/shops/{id}/products", `Gizli olanlar dahil tüm ürünler, sabit bir sırayla. limit (1 ile ${ORDER_PAGE_MAX} arası, varsayılan ${ORDER_PAGE_DEFAULT}) ve cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Bugün dahil son days gün için UTC günü başına gelir ve sipariş sayısı, iade edilen siparişler hariç. days 1 ile ${PLANS.NETWORK.analyticsDays} arası, varsayılan 30.`],
+        ],
+      },
+      { type: "p", text: "Siparişler ve ürünler { \"data\": [...], \"next_cursor\": \"...\" } biçiminde sayfalar halinde gelir. Sonraki sayfa için next_cursor değerini cursor olarak geri gönder; null olduğunda başka sayfa yoktur. Mağazalar { \"data\": [...] }, satışlar ise tek bir { \"data\": {...} } nesnesi olarak gelir. Zamanlar unix saniyesidir, satış günleri YYYY-MM-DD tarihleridir ve tutarlar düz sayılardır." },
+      {
+        type: "list",
+        items: [
+          "Bir siparişte id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed ve created_at bulunur. Alıcıların e-posta adresleri asla API'de yer almaz.",
+          "Bir üründe id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at ve updated_at bulunur.",
+          "Satışlarda currency, days, revenue, orders ve her gün için bir { day, revenue, orders } kaydı içeren series bulunur.",
+        ],
+      },
+      { type: "heading", text: "Hatalar ve sınırlar" },
+      { type: "p", text: "Bir hata, error: true ve bir message içeren JSON'dur; çoğu hata ayrıca bir code taşır." },
+      {
+        type: "table",
+        columns: ["Durum", "Anlamı"],
+        rows: [
+          ["400", "Bir parametre geçerli değil (bad_request kodu), örneğin bir cursor, since veya days değeri. Mesaj hangisi olduğunu söyler."],
+          ["401", "Anahtar eksik, yanlış, iptal edilmiş veya bir API anahtarı değil (unauthorized kodu)."],
+          ["403", "Planın API erişimi içermiyor (plan_feature kodu)."],
+          ["404", "Bu anahtar için bu id'ye sahip mağaza yok (not_found kodu): mağaza senin değil ya da anahtar başka bir mağaza için."],
+          ["429", `Çok fazla istek. Her anahtar dakikada ${API_REQUESTS_PER_MINUTE} istek yapabilir; Retry-After'da yazan saniye kadar bekle.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_TR = [
         type: "list",
         items: [
           "Sunucu çalışıyor mu ve mağazanın “Settings” sayfası “Plugin connected” gösteriyor mu? Göstermiyorsa shopId ve apiKey'i kontrol et ve /quickshop test yaz, Velocity'de /quickshopv test.",
+          "Mağazanın “Servers” sayfasını aç: plugin'i sorgu yapan her sunucuyu, her birinin en son ne zaman bağlandığını ve onu bekleyen siparişleri listeler. Siparişin kendi sayfası teslimat geçmişini (gönderildi, teslim edildi, yeniden denendi veya elle işaretlendi), yeni bir plugin'in bildirdiği son hatayı ve uygun olduğunda “Retry delivery” düğmesini gösterir.",
           "Bir ağda: siparişin SERVER değeri bir backend'in serverInternalIp değeriyle, aynı harf boyutu ve portla birebir eşleşiyor mu? Backend yalnızca kendi adresinin siparişlerini alır, bu yüzden uyumsuzluk siparişi günlükte hiçbir satır olmadan “Waiting” olarak bırakır. Bir modun adresini değiştirmek bekleyen siparişlerini taşır, bu yüzden serverInternalIp değerini de yeni adrese ayarla.",
           "deliverToOfflinePlayers false mu ve alıcı çevrimdışı mı? Sipariş, alıcı sunucuya girdiğinde teslim edilir.",
           "Sipariş “Held” mi? İtirazdaki bir ödeme Stripe'ı bekler.",
@@ -1761,7 +1892,7 @@ export const DOCS_TR = [
           ],
           ["“quickshop is rate limiting this shop right now. Try again in ...” (oyunda)", "Bu mağaza için dakikada 20'den fazla test. Belirtilen süre kadar bekle."],
           ["“No plugin has connected yet”", "Bu mağaza için henüz hiçbir plugin quickshop'a bağlanmadı. Yapılandırmayı kontrol et, yeniden yükle, sonra test et."],
-          [`“Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.”`, "İhtiyacın olmayan bir mağazayı sil veya Network'e geç."],
+          ["“... includes up to ... stores. ... raises the limit.”", "Planının mağaza sınırı. Mağazaların çalışmaya devam eder; ihtiyacın olmayan birini sil veya “Account” sayfasından daha büyük bir plana geç."],
           ["“Today's exchange rate could not be loaded”", "Yeni bir para birimini kaydetmek için kur gerekir. Birkaç dakika sonra tekrar dene."],
           ["“... have an open Stripe dispute / are not delivered yet / are still open”", "Mağaza henüz silinemez. Bkz. [Mağaza ayarları](#shop-settings)."],
           ["“This theme comes with the Pro and Network plans”", "Premium temalar, mağaza sahibinin hesabında Pro veya Network gerektirir."],

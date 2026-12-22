@@ -10,6 +10,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { escapeHtml } from "@/lib/utils";
 import { RowSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
+import { UpgradePrompt, isPlanDenial } from "@/components/dash/UpgradePrompt";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash, faLayerGroup, faPen, faNetworkWired, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { EmptyState, ErrorState, PageHeader, RedirectingNotice, fieldLabel, iconButton, iconDangerButton, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
@@ -33,6 +34,9 @@ export default function Categories() {
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
+  // A plan denial (serversPerShop) for the new mode form or the mode being edited.
+  const [denial, setDenial] = useState(null);
+  const [editDenial, setEditDenial] = useState(null);
 
   const [editingId, setEditingId] = useState(null);
   const [eName, setEName] = useState("");
@@ -74,6 +78,7 @@ export default function Categories() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setDenial(null);
     try {
       const res = await fetch(`/api/shops/${id}/categories`, {
         method: "POST",
@@ -81,7 +86,9 @@ export default function Categories() {
         body: JSON.stringify({ name, icon, internalIp }),
       });
       const data = await res.json();
-      if (data.error) {
+      if (isPlanDenial(data)) {
+        setDenial(data);
+      } else if (data.error) {
         setError(t.api(data.message));
         setAttempt((value) => value + 1);
       } else {
@@ -99,6 +106,7 @@ export default function Categories() {
   };
 
   const startEdit = (c) => {
+    setEditDenial(null);
     setEditingId(c.id);
     setEName(c.name);
     setEIcon(c.icon || "");
@@ -115,8 +123,10 @@ export default function Categories() {
         body: JSON.stringify({ name: eName, icon: eIcon, internalIp: eIp }),
       });
       const data = await res.json();
-      if (data.error) toast(t("Couldn't save mode"), data.message ? t.api(data.message) : "", { type: "error" });
+      if (isPlanDenial(data)) setEditDenial(data);
+      else if (data.error) toast(t("Couldn't save mode"), data.message ? t.api(data.message) : "", { type: "error" });
       else {
+        setEditDenial(null);
         setCategories((prev) => prev.map((c) => (c.id === catId ? { ...c, ...data.category } : c)));
         setEditingId(null);
         toast(
@@ -203,6 +213,7 @@ export default function Categories() {
               />
             </label>
           </div>
+          {denial && <UpgradePrompt denial={denial} onDismiss={() => setDenial(null)} className="mt-4" />}
           {error && (
             <p key={attempt} role="alert" className="qs-error-in mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
               {error}
@@ -239,6 +250,7 @@ export default function Categories() {
                         <input value={eIp} onChange={(e) => setEIp(e.target.value)} placeholder="10.0.0.5:25565" spellCheck={false} className={`mt-1.5 ${inputClass} font-mono`} />
                       </label>
                     </div>
+                    {editDenial && <UpgradePrompt denial={editDenial} onDismiss={() => setEditDenial(null)} className="mt-4" />}
                     <div className="mt-4 flex justify-end gap-2">
                       <button type="button" onClick={() => setEditingId(null)} className={secondaryButton}>
                         {t("Cancel")}

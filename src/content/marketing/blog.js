@@ -17,10 +17,7 @@ const NETWORK_USD = PLANS.NETWORK.prices.USD;
 const LANGUAGES = LOCALES.length;
 const CURRENCY_COUNT = CURRENCIES.length;
 
-// What the platform fee comes to at a monthly sales volume, plan price included. Stripe's fees are separate.
-const monthly = (id, sales) => Math.round((PLANS[id].prices.USD + (sales * PLANS[id].feePercent) / 100) * 100) / 100;
 const usd = (amount) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
-const FEE_ROWS = [500, 1000, 3000].map((sales) => [usd(sales), usd(monthly("BASIC", sales)), usd(monthly("PRO", sales)), usd(monthly("NETWORK", sales))]);
 
 export const BLOG_PUBLISHED = "2026-12-22";
 
@@ -214,9 +211,8 @@ export const POSTS = [
         "Vouchers give one unit of a product free, for giveaways and events.",
       ] },
       { type: "h2", text: "Know what each sale costs you" },
-      { type: "p", text: `The platform fee is ${FREE_FEE} on Free, ${PRO_FEE} on Pro (${usd(PRO_USD)} a month) and ${NETWORK_FEE} on Network (${usd(NETWORK_USD)} a month). What you pay quickshop in a month, plan included, at a few sales volumes in USD:` },
-      { type: "table", columns: ["Sales in a month", "Free", "Pro", "Network"], rows: FEE_ROWS },
-      { type: "p", text: "Stripe's processing fees come on top on every plan and depend on the payment method and the buyer's country. The [pricing page](/pricing) has a calculator for any volume, in USD, EUR or PLN." },
+      { type: "p", text: `The platform fee is ${FREE_FEE} on Free, ${PRO_FEE} on Pro (${usd(PRO_USD)} a month) and ${NETWORK_FEE} on Network (${usd(NETWORK_USD)} a month). Stripe's processing fees come on top on every plan, paid to Stripe from your own balance, and depend on the payment method and the buyer's country.` },
+      { type: "p", text: "Pick a plan by what your store needs, not by a sales target. Pro lets one product carry 30, 90 and 365-day options as variants, runs a weekend sale that starts and ends on its own, and adds fixed-amount codes, minimum carts and per-player limits. The [pricing page](/pricing) compares every plan, in USD, EUR or PLN." },
       { type: "h2", text: "Then watch the numbers" },
       { type: "p", text: "The shop page charts revenue and orders over 7 and 30 days on Free, up to 90 days on Pro and 365 days on Network, compared with the period before. Change one thing at a time, such as a price or a new tier, and compare." },
     ],
@@ -257,6 +253,7 @@ export const POSTS = [
         "A mode without an internal address only groups products on the store, without routing.",
         "A reward for the whole network needs a command that works from one backend, such as a LuckPerms command when LuckPerms shares its data between backends.",
         "Up to 30 modes per shop.",
+        `Each distinct internal address counts as one server: ${PLANS.BASIC.limits.serversPerShop} per store on Free, ${PLANS.PRO.limits.serversPerShop} on Pro and no plan limit on Network. Modes that share an address, or have none, add no server.`,
       ] },
       { type: "p", text: "A single server needs none of this: leave Server modes empty and every order is delivered on that server. More on the plugin on the [Minecraft plugin page](/features/minecraft-plugin)." },
     ],

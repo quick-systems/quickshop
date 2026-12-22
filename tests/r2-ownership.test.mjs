@@ -195,6 +195,10 @@ async function uploadRoute(manageable, { limiterDown = false, user = 'user_aaaaa
         ok: (data, init) => Response.json({ error: false, ...data }, init),
         fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
       },
+      '@/lib/shop-roles': {
+        ROLE_DENIED: 'Your role in this store does not allow this',
+        shopForCapability: async (id) => (manageable.includes(id) ? { shop: { id }, role: 'manager' } : { shop: null, role: null }),
+      },
     },
   });
   const send = (fields, headers = {}) => {

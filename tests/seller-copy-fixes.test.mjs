@@ -134,18 +134,23 @@ test('max uses has one rule on create and on edit', async () => {
       'next/server': nextServer(),
       '@/lib/prisma': {
         prisma: {
+          // The caller owns the shop of the code (team roles, src/lib/shop-roles.js).
+          shop: {
+            findFirst: async () => ({ ownerId: 'user_1', members: [] }),
+            findUnique: async () => ({ id: 'shop_1', currency: 'PLN' }),
+          },
           promoCode: {
-            findFirst: async () => ({ id: 'code_1' }),
+            findUnique: async () => ({ id: 'code_1', shopId: 'shop_1', code: 'SUMMER', discountPercent: 20, usageLimit: null, usedCount: 0, expiresAt: null, rules: null }),
             update: async (args) => { writes.push(args.data); return { id: 'code_1', code: 'SUMMER', discountPercent: 20, usedCount: 0, ...args.data }; },
           },
         },
       },
+      '@prisma/client': { Prisma: { DbNull: 'DB_NULL' } },
       '@/lib/api': {
         requireUser: async () => ({ user: { id: 'user_1' } }),
         ok: (data, init) => Response.json({ error: false, ...data }, init),
         fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
       },
-      '@/lib/shop-access': { shopScopedWhere: () => ({}) },
     },
   });
   const patch = (body) => route.PATCH(jsonRequest('http://localhost/api/codes/code_1', { method: 'PATCH', body }), { params: Promise.resolve({ id: 'code_1' }) });

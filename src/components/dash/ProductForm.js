@@ -28,8 +28,12 @@ import {
     productPriceLimits,
 } from "@/lib/product-input";
 import { exampleValues } from "@/lib/product-commands";
+import { CONFIG_MESSAGES, bundleParts, parseProductConfig, parseStock } from "@/lib/product-config";
+import { EXTRA_DEFAULTS, badLocalInput, configFromForm, extrasFromProduct } from "@/lib/product-form";
+import ProductAdvanced, { initialSections } from "@/components/dash/ProductAdvanced";
+import { UpgradePrompt, isPlanDenial } from "@/components/dash/UpgradePrompt";
 
-const EMPTY = { name: "", icon: "", price: "", categoryId: "", description: "", compareAtPrice: "", maxPerOrder: "", hidden: false };
+const EMPTY = { name: "", icon: "", price: "", categoryId: "", description: "", compareAtPrice: "", maxPerOrder: "", hidden: false, ...EXTRA_DEFAULTS };
 
 function snapshot(form, commands) {
     return JSON.stringify({
@@ -52,6 +56,7 @@ function formFields(product) {
         compareAtPrice: product.compareAtPrice ?? "",
         maxPerOrder: product.maxPerOrder ?? "",
         hidden: product.hidden === true,
+        ...extrasFromProduct(product),
     };
 }
 
@@ -129,6 +134,10 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
     const [formError, setFormError] = useState(null);
     const [saving, setSaving] = useState(false);
     const [done, setDone] = useState(false);
+    const [catalog, setCatalog] = useState({ products: [], plan: null });
+    const [sections, setSections] = useState(() => initialSections(EMPTY));
+    const [savedStock, setSavedStock] = useState("");
+    const [denial, setDenial] = useState(null);
 
     const dirty = useMemo(() => snapshot(form, commands) !== saved, [form, commands, saved]);
     const guard = useUnsavedGuard(dirty && !done);
@@ -144,10 +153,12 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
             const source = !editing && copyFrom
                 ? fetch(`/api/products/${encodeURIComponent(copyFrom)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
                 : Promise.resolve({});
-            const [res, cats, copied] = await Promise.all([
+            const [res, cats, copied, list] = await Promise.all([
                 main,
                 fetch(`/api/shops/${shopId}/categories`, { cache: "no-store" }).then((r) => r.json()).catch(() => ({})),
                 source,
+                // The store's products (for bundles) and the plan's product features.
+                fetch(`/api/shops/${shopId}/products`, { cache: "no-store" }).then((r) => r.json()).catch(() => ({})),
             ]);
             const data = await res.json().catch(() => ({}));
             if (res.status === 404) {
@@ -156,6 +167,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
             }
             if (!res.ok || data.error) throw new Error("load");
             if (!cats.error && Array.isArray(cats.categories)) setCategories(cats.categories);
+            if (!list.error && Array.isArray(list.products)) setCatalog({ products: list.products, plan: list.plan ?? null });
             if (editing) {
                 if (!data.product) throw new Error("product");
                 const next = formFields(data.product);
@@ -163,6 +175,8 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                 setForm(next);
                 setCommands(rows);
                 setSaved(snapshot(next, rows));
+                setSavedStock(next.stock);
+                setSections(initialSections(next));
                 setCurrency(data.product.currency || null);
                 setShopName(data.product.shopName || "");
             } else {
@@ -173,11 +187,13 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                 if (original && !copied.error) {
                     const categoryIds = Array.isArray(cats.categories) ? cats.categories.map((category) => category.id) : [];
                     const fields = formFields(original);
+                    // A copy keeps the options, bundle, sale and the rest of the settings.
                     setForm({
                         ...fields,
                         name: copyName(original.name, t("(copy)")),
                         categoryId: fields.categoryId && categoryIds.includes(fields.categoryId) ? fields.categoryId : "",
                     });
+                    setSections(initialSections(fields));
                     setCommands(createCommandRows(original.action ?? ""));
                 }
             }
@@ -217,6 +233,13 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
         if (compareAtPrice.error) found.compareAtPrice = `${t.api(compareAtPrice.error)}.`;
         const maxPerOrder = checkMaxPerOrder(form.maxPerOrder);
         if (maxPerOrder.error) found.maxPerOrder = `${t.api(maxPerOrder.error)}.`;
+        const config = configFromForm(form);
+        const extras = [form.saleStart, form.saleEnd, form.publishAt, form.unpublishAt].some(badLocalInput)
+            ? { error: CONFIG_MESSAGES.date }
+            : parseProductConfig(config, { prices: productPriceLimits(currency), price: price.value, productId, maxPerOrder: maxPerOrder.value });
+        if (extras.error) found.config = `${t.api(extras.error)}.`;
+        const stock = parseStock(form.stock);
+        if (stock.error) found.config = found.config ?? `${t.api(stock.error)}.`;
         setErrors(found);
         if (Object.keys(found).length) {
             setAttempt((value) => value + 1);
@@ -225,17 +248,26 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
 
         setSaving(true);
         setFormError(null);
+        setDenial(null);
+        // Stock goes out only when the seller changed it, so saving other fields never puts back units sold meanwhile.
+        const sendStock = editing ? String(form.stock) !== String(savedStock) : stock.value != null;
         try {
             const res = await fetch(editing ? `/api/products/${productId}` : `/api/shops/${shopId}/products`, {
                 method: editing ? "PATCH" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    ...form,
+                    // The plain fields; the advanced ones go out as config (and stock) below.
+                    name: form.name,
+                    icon: form.icon,
+                    price: form.price,
+                    categoryId: form.categoryId,
                     action: action.value ?? "",
                     description: description.value ?? "",
                     compareAtPrice: compareAtPrice.value,
                     maxPerOrder: maxPerOrder.value,
                     hidden: form.hidden === true,
+                    config,
+                    ...(sendStock ? { stock: stock.value } : {}),
                     ...(editing ? { currency: currency || "$" } : {}),
                 }),
             });
@@ -252,7 +284,8 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                 router.push(back);
                 return;
             }
-            setFormError(data.message ? t.api(data.message) : t("Something went wrong. Please try again."));
+            if (isPlanDenial(data)) setDenial(data);
+            else setFormError(data.message ? t.api(data.message) : t("Something went wrong. Please try again."));
         } catch {
             setFormError(t("Something went wrong. Please try again."));
         }
@@ -271,6 +304,9 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
     const salePreview = preview && Number.isFinite(compareNumber) && compareNumber > priceNumber ? formatMoney(compareNumber, currency) : null;
 
     const shake = (field) => (errors[field] ? shakeClass(attempt) : "");
+    // Bundles hold plain products of this store, never another bundle or the product itself.
+    const bundleCandidates = catalog.products.filter((product) => product.id !== productId && !bundleParts(product).length);
+    const isPart = Boolean(productId) && catalog.products.some((product) => product.id !== productId && bundleParts(product).some((part) => part.productId === productId));
 
     return (
         <main className={pageClass}>
@@ -493,6 +529,26 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                         />
                                     </div>
                                 </div>
+
+                                <div className="mt-8">
+                                    <ProductAdvanced
+                                        form={form}
+                                        setForm={(update) => {
+                                            setForm(update);
+                                            if (errors.config) setErrors((prev) => ({ ...prev, config: undefined }));
+                                        }}
+                                        currency={currency}
+                                        limits={priceLimits}
+                                        candidates={bundleCandidates}
+                                        features={catalog.plan?.features}
+                                        sections={sections}
+                                        setSections={setSections}
+                                        isPart={isPart}
+                                    />
+                                    <FieldError id="config-error">{errors.config}</FieldError>
+                                </div>
+
+                                {denial && <UpgradePrompt denial={denial} onDismiss={() => setDenial(null)} className="mt-6" />}
 
                                 {formError && (
                                     <p role="alert" className="qs-error-in mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">

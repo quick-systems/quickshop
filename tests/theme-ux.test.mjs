@@ -225,6 +225,7 @@ test('the shop sales chart leaves refunded orders out, like the earned totals', 
       },
       '@/lib/config': { analyticsDaysFor: () => 30 },
       '@/lib/shop-access': { shopOwnerPlan: async () => 'BASIC' },
+      '@/lib/shop-roles': { ROLE_DENIED: 'denied', shopForCapability: async () => ({ shop: { id: 's1' }, role: 'owner' }) },
     },
   });
   const res = await route.GET(jsonRequest('http://localhost/api/shops/s1/sales?days=7', { method: 'GET' }), { params: Promise.resolve({ id: 's1' }) });
@@ -279,7 +280,7 @@ test('order list helpers name every state, keep refunds out of revenue and filte
   ];
   same(orders.map(view.orderState), ['delivered', 'pending', 'refunded', 'held']);
   const summary = view.summariseOrders(orders);
-  same(summary.counts, { all: 4, delivered: 1, pending: 1, held: 1, refunded: 1 });
+  same(summary.counts, { all: 4, delivered: 1, pending: 1, failed: 0, held: 1, refunded: 1 });
   same(summary.revenue, [
     { currency: 'PLN', amount: 34.99 },
     { currency: 'EUR', amount: 5 },

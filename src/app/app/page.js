@@ -222,7 +222,7 @@ export default function App() {
                   ? t.n(stats.shared_shops, "+ {count} shared with you", "+ {count} shared with you")
                   : maxShops == null
                     ? t("{plan} plan, no shop limit", { plan: planName(plan) })
-                    : t("{plan} plan, Network has no shop limit", { plan: planName(plan) })
+                    : t.n(maxShops, "{plan} plan, up to {count} shop", "{plan} plan, up to {count} shops", { plan: planName(plan) })
               }
             >
               <Meter ratio={maxShops ? (stats.shops ?? 0) / maxShops : 0} />

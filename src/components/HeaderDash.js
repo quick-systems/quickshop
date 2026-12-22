@@ -10,15 +10,17 @@ import '@fortawesome/fontawesome-svg-core/styles.css';
 config.autoAddCss = false;
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faAnglesLeft, faAnglesRight, faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faPalette, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faAnglesLeft, faAnglesRight, faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faPalette, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers, faChartColumn, faWandMagicSparkles, faNetworkWired, faServer, faLock } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
-import { focusRing, labelClass } from "@/components/dash/ui";
+import { Badge, focusRing, labelClass } from "@/components/dash/ui";
 import LanguageToggle from "@/components/home/LanguageToggle";
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/msg";
+import { planAllows } from "@/lib/plans";
 
 const MAIN_LINKS = [
   { key: "shops", href: "/app", icon: faShop, label: msg("Shops") },
+  { key: "network", href: "/app/network", icon: faNetworkWired, label: msg("Network"), feature: "networkManagement" },
   { key: "wallet", href: "/app/wallet", icon: faWallet, label: msg("Wallet") },
   { key: "themes", href: "/app/themes", icon: faPenRuler, label: msg("Themes") },
   { key: "account", href: "/app/account", icon: faUser, label: msg("Account") },
@@ -27,13 +29,16 @@ const MAIN_LINKS = [
 const SHOP_LINKS = [
   { key: "homepage", suffix: "", icon: faHome, label: msg("Homepage") },
   { key: "orders", suffix: "/orders", icon: faBagShopping, label: msg("Orders") },
+  { key: "reports", suffix: "/reports", icon: faChartColumn, label: msg("Reports") },
   { key: "products", suffix: "/products", icon: faBox, label: msg("Products") },
   { key: "categories", suffix: "/categories", icon: faLayerGroup, label: msg("Server modes") },
+  { key: "servers", suffix: "/servers", icon: faServer, label: msg("Servers") },
   { key: "look", suffix: "/look", icon: faPalette, label: msg("Look") },
   { key: "setup", suffix: "/setup", icon: faGear, label: msg("Settings") },
   { key: "vouchers", suffix: "/vouchers", icon: faTicket, label: msg("Vouchers") },
   { key: "codes", suffix: "/codes", icon: faTag, label: msg("Promo codes") },
   { key: "motd", suffix: "/motd", icon: faBullhorn, label: msg("MOTD") },
+  { key: "widgets", suffix: "/widgets", icon: faWandMagicSparkles, label: msg("Widgets") },
   { key: "team", suffix: "/team", icon: faUsers, label: msg("Team") },
 ];
 
@@ -106,6 +111,7 @@ export default function HeaderWrapper() {
     : pathname?.startsWith("/app/themes") ? "themes"
     : pathname?.startsWith("/app/wallet") ? "wallet"
     : pathname?.startsWith("/app/account") ? "account"
+    : pathname?.startsWith("/app/network") ? "network"
     : pathname?.startsWith("/app") ? "shops" : "";
 
   const closeAll = () => {
@@ -131,11 +137,24 @@ export default function HeaderWrapper() {
         : "text-white/55 hover:bg-white/[0.03] hover:text-white"
     }`;
 
-  const NavItem = ({ href, icon, label, active }) => (
+  // The session carries the subscription plan only, so a granted plan may still show the lock; the page itself
+  // asks the server, which decides.
+  const locked = (feature) => Boolean(feature) && Boolean(session) && !planAllows(session.user?.accountType, feature);
+
+  const NavItem = ({ href, icon, label, active, lock = false }) => (
     <Link onClick={closeAll} href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
       {active && <span className="absolute left-0 top-1/2 h-3.5 w-[3px] -translate-y-1/2 rounded-r-[1px] bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.6)]" aria-hidden="true" />}
       <FontAwesomeIcon icon={icon} fixedWidth className={`shrink-0 text-[13px] ${active ? "text-purple-400" : "text-white/35"}`} />
       <span className="qs-side-label truncate">{t(label)}</span>
+      {/* The PlanLock look without its link: a link inside this link would not be valid HTML. */}
+      {lock && (
+        <span className="qs-side-label ml-auto" title={t("Comes with {plan}", { plan: "Network" })}>
+          <Badge tone="locked">
+            <FontAwesomeIcon icon={faLock} className="h-2.5 w-2.5" aria-hidden="true" />
+            Network
+          </Badge>
+        </span>
+      )}
     </Link>
   );
 
@@ -210,7 +229,7 @@ export default function HeaderWrapper() {
           <nav aria-label={t("Main")} className="flex w-full flex-col gap-0.5">
             <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>{t("Menu")}</p>
             {MAIN_LINKS.map((link) => (
-              <NavItem key={link.key} href={link.href} icon={link.icon} label={link.label} active={activeMenu === link.key} />
+              <NavItem key={link.key} href={link.href} icon={link.icon} label={link.label} active={activeMenu === link.key} lock={locked(link.feature)} />
             ))}
           </nav>
         </div>

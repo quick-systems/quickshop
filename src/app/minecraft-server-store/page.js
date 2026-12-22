@@ -3,7 +3,7 @@ import { faCoins, faCrown, faKey, faNetworkWired, faShieldHalved, faHandFist } f
 import { CheckoutDemo, PluginDemo } from "@/components/marketing/HomeSections";
 import { CardGrid, CheckList, Code, Cta, Faq, Hero, MarketingShell, Related, Section, Steps } from "@/components/marketing/parts";
 import StoreDemo from "@/components/marketing/StoreDemo";
-import { CURRENCY_COUNT, FEES_EN, LANGUAGE_COUNT, SHOP_LIMIT, THEMES } from "@/content/marketing/facts";
+import { CURRENCY_COUNT, FEES_EN, LANGUAGE_COUNT, PLANS, SHOP_LIMIT, THEMES } from "@/content/marketing/facts";
 import { marketingPage } from "@/content/marketing/pages";
 import { marketingMetadata, softwareApplicationLd } from "@/lib/marketing-seo";
 
@@ -30,7 +30,7 @@ const FAQ = [
   { q: "Can I bring my products from Tebex or CraftingStore?", a: "Yes. The importer copies your packages with their names, prices, descriptions and images as hidden products; you add the commands and switch them on. [Moving your store](/migrate)." },
   { q: "Can the store run on my own domain?", a: "On the Pro and Network plans, yes, for example shop.yourserver.net, with HTTPS set up for you. [Custom domains](/features/custom-domains)." },
   { q: "Which languages and currencies can players use?", a: `A store speaks one of ${LANGUAGE_COUNT} languages and charges in one of ${CURRENCY_COUNT} currencies, both set per shop. Players pay with cards, Apple Pay, Google Pay and local methods such as BLIK and iDEAL where they fit.` },
-  { q: "How many stores can I run?", a: `Up to ${SHOP_LIMIT} on Free and Pro, unlimited on Network. One store per server or network is the usual setup.` },
+  { q: "How many stores can I run?", a: `${SHOP_LIMIT} on Free, up to ${PLANS.PRO.limits.shops} on Pro and no plan limit on Network, under fair use. One store per server or network is the usual setup.` },
 ];
 
 export default function MinecraftServerStorePage() {
@@ -73,9 +73,9 @@ export default function MinecraftServerStorePage() {
           <div className="flex flex-col gap-4">
             <CheckList
               items={[
-                "No monthly fee to start: Free has every selling feature.",
+                "No monthly fee to start: Free sells, delivers and pays out like every other plan.",
                 "You are the merchant: refunds, disputes and payouts live in your own Stripe Dashboard.",
-                "Promo codes, vouchers for giveaways, a message of the day and team access on every plan.",
+                "Promo codes, vouchers for giveaways and a message of the day on every plan, team access from Pro.",
                 "Sales charts and a receipt email for every paid order.",
                 "[How to create a Minecraft server store, step by step](/blog/how-to-create-a-minecraft-server-store).",
               ]}

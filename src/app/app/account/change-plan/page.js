@@ -11,7 +11,7 @@ import PlanCurrencySwitch, { usePlanCurrency } from "@/components/PlanCurrencySw
 import { planCards } from "@/lib/plan-view";
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/msg";
-import { formatPercent, grantCovers, isPaidPlan, planCatalog, planCurrency, planFromKey, planName, planOffer, redundantSubscription } from "@/lib/plans";
+import { PLAN_IDS, formatPercent, grantCovers, isPaidPlan, planCatalog, planCurrency, planFromKey, planName, planOf, planOffer, redundantSubscription } from "@/lib/plans";
 import { currentPath, stripeFailure, useStripeRedirect } from "@/lib/stripe-redirect";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faXmark, faGem } from "@fortawesome/free-solid-svg-icons";
@@ -55,14 +55,19 @@ function confirmCopy(t, action, plan, current, grant) {
         };
     }
     if (action === "change") {
-        const limit = CATALOG[plan.id].maxShops;
+        const smaller = PLAN_IDS.indexOf(plan.id) < PLAN_IDS.indexOf(planOf(current));
         return {
             title: t("Switch to {plan}?", { plan: plan.name }),
             label: t("Review on Stripe"),
             body: (
                 <>
                     {t("{plan} costs {price}. Stripe shows the prorated amount for the rest of this billing period before you confirm, and your plan changes once you do.", { plan: plan.name, price })}
-                    {limit != null && ` ${t("{plan} includes up to {count} shops: the ones you have stay open, but you cannot add more above that.", { plan: plan.name, count: limit })}`}
+                    {smaller && (
+                        <>
+                            {" "}
+                            {t("Nothing is deleted: stores, servers, products and team members above the {plan} limits keep working, you only cannot add more. Custom CSS stops applying, and Network features such as team roles and the API lock.", { plan: plan.name })}
+                        </>
+                    )}
                 </>
             ),
         };
@@ -77,7 +82,13 @@ function confirmCopy(t, action, plan, current, grant) {
                     ? grant.until
                         ? t("After that, your granted {plan} plan applies until {date}.", { plan: planName(grant.plan), date: planDate(t, grant.until) })
                         : t("After that, your granted {plan} plan applies.", { plan: planName(grant.plan) })
-                    : t("After that, new sales pay the {fee} platform fee, premium themes, custom domains and the longer sales charts lock, and you cannot add shops above {count}.", { fee: formatPercent(CATALOG.BASIC.feePercent), count: CATALOG.BASIC.maxShops })}
+                    : t("After that, nothing is deleted: your stores, servers, products and team members keep working, but you cannot add more beyond the Free limits of {shops} store, {servers} server per store and {products} visible products per store. New sales pay the {fee} platform fee and sales charts go back to {days} days. Premium themes, a custom domain and custom CSS stop applying, and scheduled sales you already set keep running.", {
+                          fee: formatPercent(CATALOG.BASIC.feePercent),
+                          shops: CATALOG.BASIC.limits.shops,
+                          servers: CATALOG.BASIC.limits.serversPerShop,
+                          products: CATALOG.BASIC.limits.activeProductsPerShop,
+                          days: CATALOG.BASIC.analyticsDays,
+                      })}
             </>
         ),
     };
@@ -173,10 +184,9 @@ export default function ChangePlan() {
                     back={{ href: "/app/account", label: t("Account") }}
                     eyebrow={t("PLAN")}
                     title={plan ? t("You are on {plan}", { plan: planName(plan) }) : t("Your plan")}
-                    description={t("Pro lowers the platform fee to {fee} and adds premium themes, a custom domain and {days} days of sales charts. Network removes the fee and the shop limit and charts {networkDays} days.", {
+                    description={t("Pro lowers the platform fee to {fee} and adds up to {shops} stores, variants, scheduled sales, premium themes and a custom domain. Network removes the fee and the plan limits and adds team roles, the API and custom CSS. Paid plans renew monthly until you cancel.", {
                         fee: formatPercent(CATALOG.PRO.feePercent),
-                        days: CATALOG.PRO.analyticsDays,
-                        networkDays: CATALOG.NETWORK.analyticsDays,
+                        shops: CATALOG.PRO.limits.shops,
                     })}
                     actions={
                         plan && (
@@ -300,7 +310,7 @@ export default function ChangePlan() {
 
                 {plan && (
                     <p className="mt-6 text-sm font-medium text-white/40">
-                        {t("Stripe's own processing fees apply on every plan. Invoices for your plan and the monthly platform fee documents are on your account page.")}
+                        {t("Stripe's own processing fees apply on every plan and are paid to Stripe. Invoices for your plan and the monthly platform fee documents are on your account page.")}
                     </p>
                 )}
             </div>

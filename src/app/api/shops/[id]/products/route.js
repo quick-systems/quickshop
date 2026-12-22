@@ -1,5 +1,6 @@
-import { prisma } from "@/lib/prisma";
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
+import { PLAN_FIELDS, planLimit, planOf } from "@/lib/plans";
+import { activeProductCount, featureCheck, planDenied } from "@/lib/entitlements";
 import {
   checkCompareAtPrice,
   checkMaxPerOrder,
@@ -10,6 +11,9 @@ import {
   checkProductName,
   checkProductPrice,
 } from "@/lib/product-input";
+import { catalogShop, checkBundle, checkProductExtras, paidDenial, withVisibleRoom } from "@/lib/product-save";
+import { shopForCapability } from "@/lib/shop-roles";
+import { prisma } from "@/lib/prisma";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { forgetStoreSeo } from "@/lib/store-seo-server";
 
@@ -24,6 +28,8 @@ const PRODUCT_FIELDS = {
   compareAtPrice: true,
   hidden: true,
   maxPerOrder: true,
+  config: true,
+  stock: true,
 };
 
 function productJson(product, currency) {
@@ -31,25 +37,42 @@ function productJson(product, currency) {
     ...product,
     price: Number(product.price),
     compareAtPrice: product.compareAtPrice == null ? null : Number(product.compareAtPrice),
+    config: product.config ?? null,
+    stock: product.stock ?? null,
     ...(currency ? { currency } : {}),
   };
 }
+
+const SHOP_FIELDS = { id: true, name: true, currency: true, owner: { select: { ...PLAN_FIELDS } } };
 
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
-  const shop = await requireShop(id, user.id);
-  if (!shop) return fail("Unknown shop", 404);
+  // Every team member can see the catalog; changing it takes the catalog capability (canEdit).
+  const access = await shopForCapability(id, user.id, "catalog", SHOP_FIELDS);
+  if (!access.shop) return fail("Unknown shop", 404);
+  const { shop } = access;
 
-  const products = await prisma.product.findMany({
-    where: { shopId: id },
-    orderBy: { createdAt: "asc" },
-    select: PRODUCT_FIELDS,
+  const [products, visible] = await Promise.all([
+    prisma.product.findMany({ where: { shopId: id }, orderBy: { createdAt: "asc" }, select: PRODUCT_FIELDS }),
+    activeProductCount(id),
+  ]);
+  const plan = planOf(shop.owner);
+
+  return ok({
+    products: products.map((product) => productJson(product, shop.currency)),
+    canEdit: !access.denied,
+    plan: {
+      id: plan,
+      features: {
+        advancedProducts: !featureCheck(shop.owner, "advancedProducts"),
+        scheduledPromotions: !featureCheck(shop.owner, "scheduledPromotions"),
+      },
+      visibleProducts: { used: visible, max: planLimit(plan, "activeProductsPerShop") },
+    },
   });
-
-  return ok({ products: products.map((product) => productJson(product, shop.currency)) });
 }
 
 export async function POST(request, { params }) {
@@ -57,8 +80,9 @@ export async function POST(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  const shop = await requireShop(id, user.id);
-  if (!shop) return fail("Unknown shop", 404);
+  const access = await catalogShop(id, user.id, SHOP_FIELDS);
+  if (!access.shop) return fail(access.message, access.status);
+  const { shop } = access;
 
   let body;
   try {
@@ -86,6 +110,13 @@ export async function POST(request, { params }) {
   if (hidden.error) return fail(hidden.error);
   const maxPerOrder = checkMaxPerOrder(body?.maxPerOrder);
   if (maxPerOrder.error) return fail(maxPerOrder.error);
+  const extras = checkProductExtras(body, { currency: shop.currency, price: price.value, maxPerOrder: maxPerOrder.value });
+  if (extras.error) return fail(extras.error);
+
+  const denial = paidDenial(shop.owner, {}, extras);
+  if (denial) return planDenied(denial);
+  const bundleError = await checkBundle(id, null, extras.config);
+  if (bundleError) return fail(bundleError);
 
   let categoryId = null;
   if (typeof body?.categoryId === "string" && body.categoryId) {
@@ -96,22 +127,27 @@ export async function POST(request, { params }) {
     if (cat) categoryId = cat.id;
   }
 
-  const product = await prisma.product.create({
-    data: {
-      shopId: id,
-      name: name.value,
-      icon: icon.value,
-      action: action.value,
-      price: price.value,
-      categoryId,
-      description: description.value,
-      compareAtPrice: compareAtPrice.value,
-      hidden: hidden.value,
-      maxPerOrder: maxPerOrder.value,
-    },
-    select: PRODUCT_FIELDS,
-  });
+  const saved = await withVisibleRoom(id, shop.owner, hidden.value ? 0 : 1, (tx) =>
+    tx.product.create({
+      data: {
+        shopId: id,
+        name: name.value,
+        icon: icon.value,
+        action: action.value,
+        price: price.value,
+        categoryId,
+        description: description.value,
+        compareAtPrice: compareAtPrice.value,
+        hidden: hidden.value,
+        maxPerOrder: maxPerOrder.value,
+        ...(extras.config ? { config: extras.config } : {}),
+        ...(extras.stock != null ? { stock: extras.stock } : {}),
+      },
+      select: PRODUCT_FIELDS,
+    })
+  );
+  if (saved.denial) return planDenied(saved.denial);
 
   forgetStoreSeo(id);
-  return ok({ product: productJson(product) }, { status: 201 });
+  return ok({ product: productJson(saved.value) }, { status: 201 });
 }

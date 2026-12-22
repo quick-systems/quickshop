@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_RO = Object.freeze({
   PLN: "zlot polonez",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Niciunul" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Fără limită" : `Până la ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_RO[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_RO[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Câte magazine" },
       {
         type: "p",
-        text: `Planurile Free și Pro includ până la ${SHOP_LIMIT} magazine ale tale; Network nu are limită. Magazinele pe care ți le-au dat în folosință alții nu se numără. De obicei se creează un magazin pentru fiecare server sau rețea.`,
+        text: `Free include ${SHOP_LIMIT} magazin al tău, Pro până la ${PRO_LIMITS.shops}, iar Network nu are limită de plan, în limitele unei utilizări corecte. Magazinele pe care ți le-au dat în folosință alții nu se numără. De obicei se creează un magazin pentru fiecare server sau rețea. Magazinele pe care le ai deja continuă să funcționeze după trecerea la un plan mai mic; doar nu mai poți deschide altul.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Deschide magazinul și apasă „Team” (în meniul magazinului sau în grila „Manage”) ca să inviți pe cineva să te ajute. Inviți după adresa de e-mail sau după numele de utilizator Discord - cel cu @, cu care se face autentificarea, nu numele afișat.",
+        text: `Deschide magazinul și apasă „Team” (în meniul magazinului sau în grila „Manage”) ca să inviți pe cineva să te ajute. Inviți după adresa de e-mail sau după numele de utilizator Discord - cel cu @, cu care se face autentificarea, nu numele afișat. Locurile din echipă depind de planul proprietarului magazinului: niciunul în Free, până la ${PRO_LIMITS.teamMembers} persoane pe magazin în Pro și ${NETWORK_LIMITS.teamMembers} în Network, inclusiv invitațiile în așteptare. Cei care sunt deja în echipă rămân și după trecerea la un plan mai mic.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Fiecare membru al echipei administrează întregul magazin: produsele, modurile de server, codurile promoționale, voucherele, MOTD, comenzile și rambursările. O cheie API creată de un membru al echipei funcționează și pentru acest magazin, deci el poate porni pluginul pe propriul server.",
+        text: "În Pro, fiecare membru al echipei administrează întregul magazin: produsele, modurile de server, codurile promoționale, voucherele, MOTD, comenzile și rambursările. În Network, dai fiecărei persoane un rol care decide ce poate face, de exemplu asistență care se ocupă de comenzi și livrări, dar nu de produse. O cheie API creată de un membru al echipei funcționează și pentru acest magazin, deci el poate porni pluginul pe propriul server.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_RO = [
         type: "p",
         text: "Erori: 400 pentru shop_id, order_id sau claim_token lipsă sau greșit, 401 Missing API key sau Invalid API key, 404 No shop with that id for this key și 429 cu antetul Retry-After (în secunde), când magazinul întreabă prea des: 20 de teste, 180 de liste de comenzi și 300 de preluări pe minut, în comun pentru toate serverele magazinului. Ultima folosire și ultimul contact se schimbă doar pentru cererile care trec de verificarea cheii și a limitei.",
       },
+      { type: "heading", text: "Rapoarte de la pluginurile mai noi" },
+      { type: "p", text: "Versiunile mai noi ale pluginului pot transmite quickshop ceva mai multe informații. Totul este opțional: versiunile actuale ale pluginului nu trimit nimic din acestea și funcționează neschimbat. Interogarea comenzilor poate adăuga acești parametri, pe care quickshop îi salvează cel mult o dată pe minut pentru fiecare server și îi afișează pe pagina „Servers” a magazinului. O valoare pe care nu o poate citi este ignorată, iar interogarea răspunde ca de obicei." },
+      {
+        type: "table",
+        columns: ["Parametru", "Valoare"],
+        rows: [
+          ["players", "Jucătorii online, un număr întreg de până la 100.000."],
+          ["max_players", "Locurile pentru jucători, un număr întreg de până la 100.000. Când players este mai mare, players este ignorat."],
+          ["platform", "Software-ul serverului, de exemplu Paper 1.21.4: până la 40 de litere, cifre, spații și . _ ( ) + / -"],
+          ["version", "Versiunea pluginului: până la 32 de litere, cifre și . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail raportează că rularea unei comenzi a eșuat: JSON { shop_id, order_id, error }, unde order_id poate fi o intrare <order id>~<part>. Comanda rămâne în așteptare, așa că pluginul o încearcă din nou la o interogare ulterioară, iar vânzătorul vede eroarea pe pagina comenzii ca „LAST ERROR” și în istoricul ei. Aceeași eroare raportată din nou este înregistrată o singură dată. Răspunde recorded: true sau false, 409 already_delivered, refunded sau disputed ori 404 Order not found și permite 120 de rapoarte pe minut pentru fiecare magazin. Pluginurile care nu îl apelează lasă în așteptare o comandă care eșuează, ca până acum." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_RO = [
         rows: [
           ["Preț pe lună", "Gratuit, pentru totdeauna", planPrices("PRO"), planPrices("NETWORK")],
           ["Comisionul platformei la vânzări", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Magazinele tale", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Comisioane de procesare Stripe", "Se plătesc către Stripe", "Se plătesc către Stripe", "Se plătesc către Stripe"],
+          ["Magazinele tale", ...planCount("shops", "Fără limită")],
+          ["Servere pe magazin", ...planCount("serversPerShop", "Fără limită")],
+          ["Produse vizibile pe magazin", ...planCount("activeProductsPerShop", "Fără limită")],
+          ["Membri ai echipei pe magazin", ...planSeats("Doar proprietarul", "{n}, cu roluri")],
           ["Grafice de vânzări", `${ANALYTICS_DAYS.BASIC} de zile`, `${ANALYTICS_DAYS.PRO} de zile`, `${ANALYTICS_DAYS.NETWORK} de zile`],
-          ["Teme premium", "Nu", "Da", "Da"],
+          ["Produse, plată, livrare prin plugin, vouchere și coduri de reducere", "Da", "Da", "Da"],
+          ["Variante, pachete și stoc", ...planHas("advancedProducts", "Da", "Nu")],
+          ["Promoții și publicare programate", ...planHas("scheduledPromotions", "Da", "Nu")],
+          ["Coduri de reducere avansate", ...planHas("advancedCoupons", "Da", "Nu")],
+          ["Teme premium", ...planHas("premiumThemes", "Da", "Nu")],
           ...(DOMAINS ? [["Domeniu propriu", DOMAINS_ON_BASIC ? "Da" : "Nu", "Da", "Da"]] : []),
-          ["Suport prioritar", "Nu", "Nu", "Da"],
+          ["Widgeturi în magazin și aspect avansat", ...planHas("advancedAppearance", "Da", "Nu")],
+          ["Ascunderea „Powered by quickshop”", ...planHas("branding", "Da", "Nu")],
+          ["Rapoarte avansate, exporturi CSV și backup al magazinului", ...planHas("exports", "Da", "Nu")],
+          ["CSS personalizat", ...planHas("customCss", "Da", "Nu")],
+          ["Roluri în echipă", ...planHas("advancedRoles", "Da", "Nu")],
+          ["REST API doar pentru citire", ...planHas("apiAccess", "Da", "Nu")],
+          ["Privire de ansamblu asupra tuturor magazinelor și serverelor", ...planHas("networkManagement", "Da", "Nu")],
+          ["Suport prioritar", ...planHas("prioritySupport", "Da", "Nu")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Fără limită înseamnă fără limită de plan, în limitele unei utilizări corecte. Produsele vizibile sunt cele care nu sunt ascunse, un server este o adresă internă din modurile de server, iar membrii echipei includ invitațiile în așteptare. Comisioanele de procesare Stripe nu fac parte din niciun plan: Stripe le reține din propriul tău sold Stripe.",
+      },
+      { type: "heading", text: "Ce include fiecare plan" },
+      {
+        type: "p",
+        text: `Free deschide ${FREE_LIMITS.shops} magazin cu ${FREE_LIMITS.serversPerShop} server și până la ${FREE_LIMITS.activeProductsPerShop} de produse vizibile. Vinzi ranguri, kituri și chei pe care le livrează pluginul, oferi coduri de reducere cu procent, limită de utilizări și dată de sfârșit, folosești temele standard, bara de anunțuri și widgetul de comunitate și vezi grafice de vânzări pe ${ANALYTICS_DAYS.BASIC} de zile. Fiecare plan are pagina „Servers” și, la fiecare comandă, o cronologie a livrării, de la plată până la serverul care a executat-o. Doar tu administrezi magazinul.`,
+      },
+      {
+        type: "p",
+        text: `Pro este pentru servere în creștere: până la ${PRO_LIMITS.shops} magazine, ${PRO_LIMITS.serversPerShop} servere și ${PRO_LIMITS.activeProductsPerShop} de produse vizibile pe magazin, ${PRO_LIMITS.teamMembers} membri ai echipei pe magazin, grafice de vânzări pe ${ANALYTICS_DAYS.PRO} de zile și un comision de platformă de ${PRO_FEE}. Adaugă:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Variante și pachete: VIP pe 30, 90 și 365 de zile ca opțiuni ale aceluiași produs, produse grupate în pachete și vânzări care se opresc la stocul pe care îl setezi.",
+          "Promoții și publicare programate: o promoție sau un produs nou începe și se încheie la ora pe care o alegi.",
+          "Coduri de reducere avansate: o reducere cu sumă fixă, o dată de început, un coș minim, coduri doar pentru anumite produse sau categorii și o limită pe jucător.",
+          DOMAINS
+            ? "Teme premium, domeniu propriu, widgeturi în magazin pentru un obiectiv de vânzări și achizițiile recente și setări avansate de aspect."
+            : "Teme premium, widgeturi în magazin pentru un obiectiv de vânzări și achizițiile recente și setări avansate de aspect.",
+          "Rapoarte avansate, exporturi CSV ale comenzilor și vânzărilor și un backup al întregului magazin.",
+          "Setări de branding, de exemplu ascunderea „Powered by quickshop” din magazin.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network este pentru rețele cu multe servere și echipă: fără comision de platformă (${NETWORK_FEE}), fără limită de plan pentru magazine, servere sau produse, ${NETWORK_LIMITS.teamMembers} membri ai echipei pe magazin și grafice de vânzări pe ${ANALYTICS_DAYS.NETWORK} de zile. Include tot ce are Pro și adaugă:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Roluri în echipă, ca asistența să se ocupe de comenzi și livrări fără acces la produse sau viramente.",
+          "Un REST API doar pentru citire, pentru propriile tale unelte și panouri.",
+          "CSS personalizat peste orice temă.",
+          "O privire de ansamblu asupra tuturor magazinelor și serverelor tale.",
+          "Suport prioritar.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Produsele, plata, pluginul, modurile de server, codurile promoționale, voucherele, MOTD, pagina Look și echipele funcționează la fel în orice plan. Graficele de vânzări arată ultimele 30, 90 sau 365 de zile, în funcție de plan; niciun plan nu șterge comenzi.",
+        text: "Plata, viramentele, pluginul, modurile de server, voucherele, MOTD și pagina Look funcționează la fel pe orice plan. Niciun plan nu șterge comenzi; istoricul graficelor limitează doar ce arată graficele.",
       },
       { type: "heading", text: "Schimbarea planului" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_RO = [
       { type: "p", text: "Fiecare plată primește o factură, vizibilă în „Invoices” pe pagina „Account”, cu PDF. Vezi [Facturi și chitanțe](#invoices)." },
       {
         type: "p",
-        text: `După revenirea la Free, vânzările noi au comisionul ${FEE}, graficele de vânzări mai lungi se blochează${DOMAINS && !DOMAINS_ON_BASIC ? ", domeniile proprii nu mai deschid magazinul" : ""}, iar magazinele cu temă premium trec la aspectul implicit. Coborârea din Network lasă toate magazinele tale în funcțiune, dar nu vei putea crea altele cât timp ai mai multe decât limita planului, adică ${SHOP_LIMIT}.`,
+        text: `Trecerea la un plan mai mic nu șterge nimic. Magazinele, serverele, produsele și membrii echipei peste noile limite continuă să funcționeze; doar nu mai poți adăuga altele cât timp ești peste o limită. După revenirea la Free, vânzările noi au comisionul ${FEE}, graficele de vânzări mai lungi se blochează${DOMAINS && !DOMAINS_ON_BASIC ? ", domeniile proprii nu mai deschid magazinul, dar rămân salvate" : ""}, magazinele cu temă premium trec la aspectul implicit, iar CSS-ul personalizat nu se mai aplică. Promoțiile programate pe care le-ai setat deja rulează în continuare.`,
       },
       { type: "note", text: "quickshop și quickpay au un cont comun, deci un singur plan le acoperă pe amândouă." },
+    ],
+  },
+  {
+    section: "Cont",
+    slug: "api",
+    title: "API REST",
+    summary: "Citește comenzile, produsele și vânzările din propriile tale unelte.",
+    blocks: [
+      { type: "p", text: "Planul Network include un API REST doar pentru citire pentru magazinele pe care le deții. Folosește-l pentru un bot de Discord, un tabel sau propriul tău panou. Nu modifică niciodată nimic în magazinele tale." },
+      { type: "heading", text: "Chei API" },
+      { type: "p", text: `Deschide „Account” în panou și găsește „Network API”. Alege „All your stores” sau un singur magazin, apoi apasă „New API key”. Cheia începe cu qsa_ și este afișată complet o singură dată, așa că copiaz-o imediat. Poți păstra până la ${MAX_API_KEYS} chei API, poți vedea când a fost folosită ultima dată fiecare și poți revoca oricare dintre ele.` },
+      { type: "note", text: "Cheile API și cheile pluginului sunt separate. O cheie de plugin nu funcționează niciodată în API-ul REST, iar o cheie API nu funcționează niciodată în plugin. Păstrează cheile API ca pe niște parole." },
+      { type: "p", text: "Doar proprietarul unui magazin poate crea o cheie pentru el. Magazinele la care doar ajuți ca membru al echipei nu fac parte din API. Cheia verifică planul tău la fiecare cerere: dacă planul nu mai include acces la API, cererile sunt refuzate cu 403 și codul plan_feature până revii la Network. Revocarea unei chei funcționează pe orice plan." },
+      { type: "heading", text: "Cum trimiți cereri" },
+      { type: "p", text: "Trimite cheia în antetul Authorization, ca token Bearer. Fiecare răspuns este JSON." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endpoint", "Ce returnează"],
+        rows: [
+          ["GET /api/v1/shops", "Magazinele pe care cheia le poate citi, de la cel mai vechi: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Comenzile, de la cele mai noi. limit (de la 1 la ${ORDER_PAGE_MAX}, implicit ${ORDER_PAGE_DEFAULT}), cursor (next_cursor din pagina anterioară) și since (o dată ISO 8601 sau secunde unix; comenzile create în acel moment sau după).`],
+          ["GET /api/v1/shops/{id}/products", `Toate produsele, inclusiv cele ascunse, într-o ordine stabilă. limit (de la 1 la ${ORDER_PAGE_MAX}, implicit ${ORDER_PAGE_DEFAULT}) și cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Venitul și numărul de comenzi pe zi UTC pentru ultimele days zile, inclusiv azi, fără comenzile rambursate. days de la 1 la ${PLANS.NETWORK.analyticsDays}, implicit 30.`],
+        ],
+      },
+      { type: "p", text: "Comenzile și produsele vin în pagini sub forma { \"data\": [...], \"next_cursor\": \"...\" }. Trimite next_cursor înapoi ca cursor pentru pagina următoare; când este null, nu mai sunt pagini. Magazinele vin ca { \"data\": [...] }, iar vânzările ca un singur obiect { \"data\": {...} }. Momentele sunt în secunde unix, zilele vânzărilor sunt date YYYY-MM-DD, iar sumele sunt numere simple." },
+      {
+        type: "list",
+        items: [
+          "O comandă are id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed și created_at. Adresele de e-mail ale cumpărătorilor nu fac niciodată parte din API.",
+          "Un produs are id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at și updated_at.",
+          "Vânzările au currency, days, revenue, orders și series, cu câte o intrare { day, revenue, orders } pe zi.",
+        ],
+      },
+      { type: "heading", text: "Erori și limite" },
+      { type: "p", text: "O eroare este JSON cu error: true și un message, iar majoritatea erorilor au și un code." },
+      {
+        type: "table",
+        columns: ["Stare", "Semnificație"],
+        rows: [
+          ["400", "Un parametru nu este valid (codul bad_request), de exemplu o valoare cursor, since sau days. Mesajul spune care."],
+          ["401", "Cheia lipsește, este greșită, a fost revocată sau nu este o cheie API (codul unauthorized)."],
+          ["403", "Planul tău nu include acces la API (codul plan_feature)."],
+          ["404", "Niciun magazin cu acest id pentru această cheie (codul not_found): nu este al tău sau cheia este pentru alt magazin."],
+          ["429", `Prea multe cereri. Fiecare cheie poate face ${API_REQUESTS_PER_MINUTE} de cereri pe minut; așteaptă câte secunde indică Retry-After.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_RO = [
         type: "list",
         items: [
           "Serverul rulează, iar „Settings” al magazinului arată „Plugin connected”? Dacă nu, verifică shopId și apiKey și scrie /quickshop test, iar pe Velocity /quickshopv test.",
+          "Deschide pagina „Servers” a magazinului: arată fiecare server al cărui plugin interoghează quickshop, când a dat ultima dată semn de viață fiecare și comenzile care îl așteaptă. Pagina comenzii arată istoricul livrării (trimisă, livrată, reîncercată sau marcată manual), ultima eroare raportată de un plugin mai nou și, când se aplică, „Retry delivery”.",
           "Într-o rețea: SERVER-ul comenzii se potrivește exact cu serverInternalIp al unui backend, cu aceleași majuscule și același port? Un backend primește doar comenzile pentru adresa lui, deci o nepotrivire lasă comanda ca „Waiting”, fără nicio linie în log. Schimbarea adresei unui mod îi mută comenzile în așteptare, așa că setează și serverInternalIp la noua adresă.",
           "deliverToOfflinePlayers are valoarea false, iar cumpărătorul e offline? Comanda va fi livrată când intră pe server.",
           "Comanda este „Held”? Plata în dispută așteaptă Stripe.",
@@ -1761,7 +1892,7 @@ export const DOCS_RO = [
           ],
           ["„quickshop is rate limiting this shop right now. Try again in ...” (în joc)", "Peste 20 de teste pe minut pentru acest magazin. Așteaptă cât se indică."],
           ["„No plugin has connected yet”", "Niciun plugin nu s-a conectat încă la quickshop pentru acest magazin. Verifică configurarea, dă reload, apoi testează."],
-          [`„Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.”`, "Șterge un magazin de care nu mai ai nevoie sau treci la Network."],
+          ["„... includes up to ... stores. ... raises the limit.”", "Limita de magazine a planului tău. Magazinele tale continuă să funcționeze; șterge unul de care nu mai ai nevoie sau treci la un plan mai mare din „Account”."],
           ["„Today's exchange rate could not be loaded”", "Salvarea unei monede noi cere cursul. Încearcă din nou peste câteva minute."],
           ["„... have an open Stripe dispute / are not delivered yet / are still open”", "Magazinul nu poate fi încă șters. Vezi [Setările magazinului](#shop-settings)."],
           ["„This theme comes with the Pro and Network plans”", "Temele premium cer Pro sau Network în contul proprietarului magazinului."],

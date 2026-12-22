@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 
+import { msg } from "@/lib/msg";
 import { prisma } from "@/lib/prisma";
+import { DEFAULT_ROLE, ROLES } from "@/lib/shop-role-names";
 import { getBaseUrl } from "@/lib/stripe";
 
 const DISCORD_ME_URL = "https://discord.com/api/v10/users/@me";
@@ -112,9 +114,29 @@ export function inviteIsFor(invite, user, discordIdentity = null) {
   return false;
 }
 
-export function newInviteToken() {
-  return randomBytes(32).toString("hex");
+// The role an invitation grants rides on its token as a ".role" suffix (shop_invites has no role column). The
+// server writes the token and looks it up by exact match, so changing the suffix in a link only breaks the link.
+export function newInviteToken(role = DEFAULT_ROLE) {
+  const token = randomBytes(32).toString("hex");
+  return role && role !== DEFAULT_ROLE && ROLES.includes(role) ? `${token}.${role}` : token;
 }
+
+/** The role an invitation grants, read from its token; plain tokens (and every older invite) give manager. */
+export function inviteRole(token) {
+  const suffix = String(token ?? "").split(".")[1];
+  return ROLES.includes(suffix) ? suffix : DEFAULT_ROLE;
+}
+
+/**
+ * Serializes seat changes of one store (new invites, accepted invites) so two of them cannot both take the
+ * last free seat. Call inside a transaction; the lock is released when it ends.
+ */
+export function lockSeats(tx, shopId) {
+  return tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quickshop:seats:${shopId}`}))`;
+}
+
+/** The message the invitee sees when the store has no free seat when they accept. The invite stays usable. */
+export const SEATS_FULL = msg("This store has no free team seat right now. Ask the owner to free a seat or change their plan, then open this link again.");
 
 export function inviteLink(token) {
   return `${getBaseUrl()}/app/invite/${token}`;

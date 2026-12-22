@@ -12,12 +12,13 @@ import { CURRENCIES, formatMoney } from "@/lib/currencies";
 import { LOCALES, isLocale, localeInfo } from "@/lib/locales";
 import { storefrontText } from "@/lib/storefront-i18n";
 import { cleanShopName, MAX_SHOP_NAME } from "@/lib/shop-settings";
-import { planName, shopLimitFor } from "@/lib/plans";
+import { planCatalog, planForLimit, planName, shopLimitFor } from "@/lib/plans";
 import { Skeleton } from "@/components/Skeleton";
 import { ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, focusRing, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
 import { ChoiceMark, StepProgress, SuccessMark } from "@/components/dash/flow";
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/msg";
+import { UpgradePrompt, isPlanDenial } from "@/components/dash/UpgradePrompt";
 
 const STEPS = [
     { id: "name", label: msg("Name") },
@@ -29,6 +30,14 @@ const STEPS = [
 
 const CURRENCY_LANGUAGE = { PLN: "pl", CZK: "cs", BRL: "pt", CHF: "de", SEK: "sv", NOK: "nb", DKK: "da", JPY: "ja" };
 const SAMPLE_PRICE = { JPY: 1500 };
+
+/** The smallest plan with room for one more shop, for the limit notice, or null when none has. */
+function nextShopPlan(count) {
+    const id = planForLimit("shops", count);
+    if (!id) return null;
+    const plan = planCatalog()[id];
+    return { name: plan.name, limit: plan.limits.shops };
+}
 
 function browserLocale() {
     if (typeof navigator === "undefined") return "en";
@@ -122,6 +131,7 @@ export default function NewShop() {
     const [nameError, setNameError] = useState(null);
     const [nameAttempt, setNameAttempt] = useState(0);
     const [formError, setFormError] = useState(null);
+    const [denial, setDenial] = useState(null);
     const [creating, setCreating] = useState(false);
     const [created, setCreated] = useState(null);
 
@@ -176,6 +186,7 @@ export default function NewShop() {
     }, [created, router]);
 
     const atLimit = Boolean(limits?.max) && limits.shops >= limits.max;
+    const nextPlan = atLimit ? nextShopPlan(limits.shops) : null;
     const current = STEPS[step];
 
     const goTo = (target) => {
@@ -226,6 +237,7 @@ export default function NewShop() {
             return;
         }
         setFormError(null);
+        setDenial(null);
         setCreating(true);
         try {
             const res = await legalFetch("/api/shops", {
@@ -236,6 +248,13 @@ export default function NewShop() {
             const data = await res.json();
             if (data?.shop_id) {
                 setCreated({ name: cleaned.name, href: `/app/shop/${encodeURIComponent(data.shop_id)}` });
+                return;
+            }
+            // Another shop was opened since the page loaded: the server's plan answer, with the way up.
+            if (isPlanDenial(data)) {
+                setFormError(null);
+                setDenial(data);
+                setCreating(false);
                 return;
             }
             setFormError(res.status === 409 && data?.code === "legal_acceptance_required"
@@ -322,7 +341,11 @@ export default function NewShop() {
                             {t("Shop limit reached")}
                         </p>
                         <p className="mt-2 text-sm font-medium text-white/50">
-                            {t.n(limits.max, "The {plan} plan includes {count} shops. Delete a shop you no longer need, or switch to Network for unlimited shops.", "The {plan} plan includes {count} shops. Delete a shop you no longer need, or switch to Network for unlimited shops.", { plan: planName(limits.plan) })}
+                            {t.n(limits.max, "The {plan} plan includes {count} shop. Your shops keep working; to open another, delete one you no longer need or move to a bigger plan.", "The {plan} plan includes {count} shops. Your shops keep working; to open another, delete one you no longer need or move to a bigger plan.", { plan: planName(limits.plan) })}{" "}
+                            {nextPlan &&
+                                (nextPlan.limit == null
+                                    ? t("{plan} has no shop limit.", { plan: nextPlan.name })
+                                    : t.n(nextPlan.limit, "{plan} includes up to {count} shop.", "{plan} includes up to {count} shops.", { plan: nextPlan.name }))}
                         </p>
                         <div className="mt-6 flex flex-wrap gap-2">
                             <Link href="/app/account/change-plan" className={`${primaryButton} qs-press`}>
@@ -466,6 +489,7 @@ export default function NewShop() {
                                 )}
                             </Panel>
 
+                            {denial && <UpgradePrompt denial={denial} onDismiss={() => setDenial(null)} />}
                             {formError && (
                                 <p role="alert" className="qs-error-in rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                                     {formError}

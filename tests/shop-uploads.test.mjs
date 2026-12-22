@@ -34,7 +34,7 @@ const api = (userId, prisma) => ({
 
 function iconPrisma({ product, category, shopLogo = null, others = [] }) {
   const refs = (where, rows) => rows.filter((row) => row.shopId === where.shopId && row.icon === where.icon).length;
-  return {
+  const db = {
     product: {
       findFirst: async () => (product ? { ...product, shop: { currency: 'USD' } } : null),
       update: async ({ data }) => { Object.assign(product, data); return { ...product }; },
@@ -47,8 +47,16 @@ function iconPrisma({ product, category, shopLogo = null, others = [] }) {
       delete: async () => category,
       count: async ({ where }) => refs(where, others.filter((row) => row.kind === 'category')),
     },
-    shop: { count: async ({ where }) => (shopLogo && where.logo === shopLogo ? 1 : 0) },
+    shop: {
+      count: async ({ where }) => (shopLogo && where.logo === shopLogo ? 1 : 0),
+      // The caller owns the shop, so the team-role check lets every change through.
+      findFirst: async () => ({ ownerId: 'user_owner', members: [] }),
+      findUnique: async () => ({ id: product?.shopId ?? category?.shopId ?? 'shop_mine' }),
+    },
+    $transaction: async (fn) => fn(db),
+    $executeRaw: async () => 0,
   };
+  return db;
 }
 
 async function iconRoute(path, prisma) {
@@ -59,6 +67,7 @@ async function iconRoute(path, prisma) {
       aws4fetch: { AwsClient: r2Client(calls) },
       '@/lib/prisma': { prisma },
       '@/lib/api': api('user_owner', prisma),
+      '@prisma/client': { Prisma: { DbNull: 'DB_NULL' } },
     },
   });
   return { route, calls };

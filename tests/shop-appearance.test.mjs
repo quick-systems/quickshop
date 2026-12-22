@@ -170,3 +170,17 @@ test('theme CSS that repeats its own colors no longer hides editor and shop colo
   assert.equal(appearanceCss(defaultTheme()), '');
   assert.equal(appearanceCss({ shopColors: { accent: 'red;}body{display:none' } }), '');
 });
+
+test('the section order accepts the widget sections, and look settings saved before them still parse', async () => {
+  const { sanitizeAppearance, storedAppearance } = await lib();
+  const withWidgets = sanitizeAppearance({ sections: ['info', 'network', 'motd', 'goal', 'products', 'recent', 'topBuyers'] });
+  assert.equal(withWidgets.ok, true);
+  assert.deepEqual(plain(withWidgets.appearance.sections), ['info', 'network', 'motd', 'goal', 'products', 'recent', 'topBuyers']);
+  assert.equal(sanitizeAppearance({ sections: ['products', 'goal', 'goal'] }).ok, false);
+  assert.equal(sanitizeAppearance({ sections: ['products', 'community'] }).ok, false);
+  const old = { accent: '#ff8800', sections: ['info', 'network', 'motd', 'products', 'categories', 'topBuyers'] };
+  assert.deepEqual(plain(storedAppearance(old)), old);
+  assert.equal(sanitizeAppearance(old).ok, true);
+  const schema = await load('lib/theme-schema.js');
+  assert.equal(typeof schema.themeFromData, 'function');
+});

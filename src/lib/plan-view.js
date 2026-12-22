@@ -6,20 +6,51 @@ export function feeLabel(percent) {
 }
 
 export function shopsLabel(maxShops) {
-  return maxShops == null ? msg("Unlimited shops") : `Up to ${maxShops} shops`;
+  if (maxShops == null) return msg("Unlimited stores");
+  return maxShops === 1 ? msg("1 store") : `Up to ${maxShops} stores`;
+}
+
+function serversLabel(max) {
+  if (max == null) return msg("Unlimited servers per store");
+  return max === 1 ? msg("1 server per store") : `Up to ${max} servers per store`;
+}
+
+function productsLabel(max) {
+  return max == null ? msg("Unlimited visible products") : `Up to ${max} visible products per store`;
+}
+
+function teamLabel(max) {
+  return max ? `Up to ${max} team members per store` : msg("Owner only, no team members");
 }
 
 const BLURB = {
   BASIC: msg("Everything you need to open your first shop."),
-  PRO: msg("A lower fee, premium themes and your own domain."),
-  NETWORK: msg("No platform fee and no shop limit, for bigger networks."),
+  PRO: msg("A lower fee, more stores and the tools to run sales."),
+  NETWORK: msg("No platform fee and no plan limits, for networks with staff."),
 };
+
+// What each card lists after the limits: the paid features, on or off for the plan. Labels are English, the key
+// the page translates.
+const FEATURE_LINES = [
+  [msg("Premium themes"), (plan) => plan.features.premiumThemes],
+  [msg("Custom domain"), (plan) => plan.features.customDomain],
+  [msg("Variants, bundles and stock"), (plan) => plan.features.advancedProducts],
+  [msg("Scheduled sales and publishing"), (plan) => plan.features.scheduledPromotions],
+  [msg("Advanced discount codes"), (plan) => plan.features.advancedCoupons],
+  [msg("Store widgets and branding controls"), (plan) => plan.features.advancedAppearance && plan.features.branding],
+  [msg("Reports, CSV exports and store backup"), (plan) => plan.features.advancedAnalytics && plan.features.exports],
+  [msg("Team roles"), (plan) => plan.features.advancedRoles],
+  [msg("Read-only API and custom CSS"), (plan) => plan.features.apiAccess && plan.features.customCss],
+  [msg("Network overview"), (plan) => plan.features.networkManagement],
+  [msg("Priority support"), (plan) => plan.features.prioritySupport],
+];
 
 export function planCards(currency = DEFAULT_PLAN_CURRENCY, catalog = planCatalog()) {
   const code = planCurrency(currency) ?? DEFAULT_PLAN_CURRENCY;
   return ["BASIC", "PRO", "NETWORK"].map((id) => {
     const plan = catalog[id];
     const paid = id !== "BASIC";
+    const limits = plan.limits ?? {};
     return {
       id,
       key: plan.key,
@@ -32,13 +63,12 @@ export function planCards(currency = DEFAULT_PLAN_CURRENCY, catalog = planCatalo
       feePercent: plan.feePercent,
       features: [
         { label: feeLabel(plan.feePercent), on: true },
-        { label: msg("Unlimited items"), on: true },
-        { label: msg("Fast and secure checkout"), on: true },
         { label: shopsLabel(plan.maxShops), on: true },
+        { label: serversLabel(limits.serversPerShop), on: true },
+        { label: productsLabel(limits.activeProductsPerShop), on: true },
+        { label: teamLabel(limits.teamMembers), on: true },
         { label: `${plan.analyticsDays} days of sales charts`, on: true },
-        { label: msg("Premium themes"), on: plan.proThemes },
-        { label: msg("Custom domain"), on: plan.customDomain },
-        { label: msg("Priority support"), on: plan.prioritySupport },
+        ...FEATURE_LINES.map(([label, test]) => ({ label, on: Boolean(test(plan)) })),
       ],
     };
   });

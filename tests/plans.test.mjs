@@ -18,7 +18,7 @@ test('each plan has the approved fee and limits, and a seller\'s own rate always
   assert.equal(config.analyticsDaysFor('NETWORK'), 365);
 
   const plans = await load('lib/plans.js');
-  assert.deepEqual([plans.shopLimitFor('BASIC'), plans.shopLimitFor('PRO'), plans.shopLimitFor('NETWORK')], [10, 10, null]);
+  assert.deepEqual([plans.shopLimitFor('BASIC'), plans.shopLimitFor('PRO'), plans.shopLimitFor('NETWORK')], [1, 5, null]);
   assert.equal(plans.formatPlanPrice('PRO', 'PLN'), '49 PLN');
   assert.equal(plans.formatPlanPrice('NETWORK', 'USD'), '$29');
 });
@@ -153,4 +153,35 @@ test('a partial refund made in the Stripe Dashboard gets a credit note and keeps
   const foreign = await webhook(other.stripe, { ...order, refundedAt: null });
   assert.equal((await foreign(charge('acct_other', false))).status, 200);
   assert.equal(other.notes.length, 0);
+});
+
+test('each plan has the approved limits and features, and unlimited only means the fair-use cap', async () => {
+  const plans = await load('lib/plans.js');
+  const catalog = plans.planCatalog();
+  const limits = (id) => {
+    const { shops, serversPerShop, activeProductsPerShop, teamMembers } = catalog[id].limits;
+    return { shops, serversPerShop, activeProductsPerShop, teamMembers };
+  };
+  assert.deepEqual(limits('BASIC'), { shops: 1, serversPerShop: 1, activeProductsPerShop: 25, teamMembers: 0 });
+  assert.deepEqual(limits('PRO'), { shops: 5, serversPerShop: 5, activeProductsPerShop: 250, teamMembers: 3 });
+  assert.deepEqual(limits('NETWORK'), { shops: null, serversPerShop: null, activeProductsPerShop: null, teamMembers: 15 });
+  for (const id of plans.PLAN_IDS) assert.equal(catalog[id].maxShops, catalog[id].limits.shops, id);
+  assert.deepEqual([catalog.BASIC.analyticsDays, catalog.PRO.analyticsDays, catalog.NETWORK.analyticsDays], [30, 90, 365]);
+  assert.equal(plans.enforcedLimit('NETWORK', 'shops'), plans.FAIR_USE.shops);
+  assert.equal(plans.enforcedLimit('NETWORK', 'activeProductsPerShop'), plans.FAIR_USE.activeProductsPerShop);
+  assert.equal(plans.enforcedLimit('PRO', 'serversPerShop'), 5);
+
+  const on = (id) => Object.entries(catalog[id].features).filter(([, value]) => value).map(([key]) => key).sort();
+  assert.deepEqual(on('BASIC'), []);
+  for (const feature of ['premiumThemes', 'customDomain', 'advancedAppearance', 'advancedProducts', 'scheduledPromotions', 'advancedCoupons', 'advancedAnalytics', 'exports', 'branding']) {
+    assert.equal(plans.planAllows('PRO', feature), true, feature);
+    assert.equal(plans.planAllows('BASIC', feature), false, feature);
+  }
+  for (const feature of ['customCss', 'apiAccess', 'advancedRoles', 'networkManagement', 'prioritySupport']) {
+    assert.equal(plans.planAllows('PRO', feature), false, feature);
+    assert.equal(plans.planAllows('NETWORK', feature), true, feature);
+  }
+  assert.deepEqual(on('NETWORK'), [...plans.PLAN_FEATURES].sort());
+  assert.equal(plans.planForLimit('shops', 1), 'PRO');
+  assert.equal(plans.planForLimit('shops', 5), 'NETWORK');
 });

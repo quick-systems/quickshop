@@ -205,6 +205,66 @@ export const MOTD_CSS = `
 @media (prefers-reduced-motion:reduce){.qs-store.qs-anim .qs-motd{animation:none}}
 `;
 
+// The catalog tools and product details (StorefrontProducts.js, ProductFacts.js): search and sort, the featured row,
+// badges, the sale countdown, stock, bundle contents, option chips and the checkout summary. Part of the theme DOM
+// contract, so themes can restyle them; the defaults follow the theme's own colours, corners and badge style.
+export const CATALOG_CSS = `
+.qs-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 0 0}
+.qs-toolbar .qs-input{margin-top:0}
+.qs-search{flex:1 1 240px;min-width:0}
+.qs-sort{display:flex;align-items:center;gap:8px;flex:0 1 auto;color:var(--qs-muted);font-size:13px;font-weight:700}
+.qs-sort-label{white-space:nowrap}
+.qs-sort-select{width:auto;min-width:0;cursor:pointer}
+.qs-sort-select option{background:var(--qs-elevated,var(--qs-card));color:var(--qs-fg)}
+@media (max-width:480px){.qs-sort{flex:1 1 100%}.qs-sort-select{flex:1}}
+.qs-featured{padding:20px 0 0}
+.qs-featured-title{margin:0;font-family:var(--qs-heading-font,var(--qs-font,ui-sans-serif,system-ui,-apple-system,sans-serif));font-size:20px;font-weight:var(--qs-heading-weight,900);letter-spacing:var(--qs-heading-tracking,-.02em)}
+.qs-featured .qs-grid{padding-bottom:12px}
+.qs-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.qs-badge{display:inline-flex;align-items:center;padding:3px 9px;border:1px solid transparent;border-radius:999px;background:color-mix(in srgb,var(--qs-accent) 24%,var(--qs-card));color:var(--qs-fg);font-size:11px;font-weight:800;line-height:1.4;letter-spacing:.02em}
+.qs-badge-sale{background:var(--qs-danger,#ef4444);color:#fff}
+.qs-badge-new{background:color-mix(in srgb,var(--qs-success,#22c55e) 26%,var(--qs-card))}
+.qs-badge-sold-out{background:color-mix(in srgb,var(--qs-muted) 30%,var(--qs-card))}
+.qs-store[data-badge="solid"] .qs-badge:not(.qs-badge-sale):not(.qs-badge-sold-out){background:var(--qs-accent);color:var(--qs-accent-fg)}
+.qs-store[data-badge="outline"] .qs-badge{background:transparent;border-color:currentColor;color:var(--qs-accent-2)}
+.qs-store[data-badge="outline"] .qs-badge-sale{color:var(--qs-danger,#f87171)}
+.qs-store[data-badge="outline"] .qs-badge-sold-out{color:var(--qs-muted)}
+.qs-countdown{margin:2px 0 0;color:var(--qs-muted);font-size:12px;font-weight:700}
+.qs-countdown time{color:var(--qs-fg);font-variant-numeric:tabular-nums}
+.qs-stock{margin:2px 0 0;color:var(--qs-warning,#f59e0b);font-size:12px;font-weight:800}
+.qs-includes{margin:2px 0 0;color:var(--qs-muted);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.qs-min-note{margin:4px 0 0;color:var(--qs-muted);font-size:12px}
+.qs-variants{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;border:0;min-width:0}
+.qs-variant-label{float:left;width:100%;margin:0 0 2px;padding:0;color:var(--qs-muted);font-size:12px;font-weight:700}
+.qs-variant{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;cursor:pointer;padding:7px 11px;border:1px solid var(--qs-border);border-radius:var(--qs-btn-radius,12px);background:color-mix(in srgb,var(--qs-fg) 4%,transparent);color:var(--qs-fg);font-size:13px;line-height:1.25;transition:border-color .2s,background-color .2s}
+.qs-variant:hover{border-color:var(--qs-accent-2)}
+.qs-variant.active{border-color:var(--qs-accent-2);background:color-mix(in srgb,var(--qs-accent) 18%,transparent)}
+.qs-variant-input{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.qs-variant:has(.qs-variant-input:focus-visible){outline:2px solid var(--qs-focus,var(--qs-accent-2));outline-offset:2px}
+.qs-variant-name{font-weight:800;overflow-wrap:anywhere}
+.qs-variant-price{color:var(--qs-accent-2);font-size:12px;font-weight:800}
+.qs-variant-price .qs-card-was{margin-right:6px}
+.qs-variants:disabled .qs-variant{cursor:not-allowed;opacity:.55}
+.qs-card-soldout .qs-card-media{filter:grayscale(.6);opacity:.7}
+.qs-store[data-products="list"] .qs-card-body>:not(.qs-buy){grid-column:1}
+.qs-line-variant{color:var(--qs-accent-2);font-weight:700}
+.qs-summary{margin:14px 0 0;padding:12px 14px;border:1px solid var(--qs-border);border-radius:12px;background:color-mix(in srgb,var(--qs-fg) 3%,transparent)}
+.qs-summary-lines{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.qs-summary-line{display:flex;justify-content:space-between;gap:12px;font-size:13px}
+.qs-summary-name{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.qs-summary-name small{display:block;margin-top:2px;color:var(--qs-muted);font-weight:500}
+.qs-summary-price{white-space:nowrap;font-weight:700}
+.qs-subtotal,.qs-discount{display:flex;justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--qs-border);color:var(--qs-muted);font-size:13px}
+.qs-discount{margin-top:6px;padding-top:0;border-top:0;color:var(--qs-success,#22c55e);font-weight:700}
+.qs-summary .qs-total{margin:8px 0 0;font-size:16px}
+.qs-promo{display:flex;align-items:stretch;gap:8px}
+.qs-promo .qs-input{flex:1;min-width:0}
+.qs-promo .qs-btn-ghost{margin-top:14px}
+.qs-modal .qs-promo-msg{margin:8px 0 0}
+.qs-modal .qs-err{color:var(--qs-danger,#f87171)}
+@media (pointer:coarse){.qs-store .qs-variant,.qs-store .qs-sort-select,.qs-store .qs-search{min-height:44px}}
+`;
+
 const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion:reduce){.qs-store *,.qs-store *::before,.qs-store *::after{animation:none!important}.qs-store .qs-card,.qs-store .qs-card-media img,.qs-store .qs-mode-card,.qs-store .qs-top-card,.qs-store .qs-fab{transition:none!important}.qs-store .qs-card:hover,.qs-store .qs-card:hover .qs-card-media img,.qs-store .qs-mode-card:hover,.qs-store .qs-top-card:hover,.qs-store .qs-fab:hover{transform:none!important}}
 `;
 
@@ -247,4 +307,4 @@ export const PAGES_CSS = `
 .qs-index a:hover{color:var(--qs-accent-2);text-decoration:underline;text-underline-offset:3px}
 `;
 
-export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${VARIANT_CSS}${REDUCED_MOTION_CSS}\n`;
+export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${CATALOG_CSS}${VARIANT_CSS}${REDUCED_MOTION_CSS}\n`;

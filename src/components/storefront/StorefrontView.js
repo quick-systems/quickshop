@@ -2,6 +2,9 @@ import Link from "next/link";
 
 import StorefrontProducts from "@/components/storefront/StorefrontProducts";
 import StorefrontNetwork from "@/components/storefront/StorefrontNetwork";
+import { BundleIncludes, ProductBadges, StockNote } from "@/components/storefront/ProductFacts";
+import AnnouncementBar from "@/components/storefront/AnnouncementBar";
+import { RecentPurchases, StoreGoal } from "@/components/storefront/StorefrontWidgets";
 import { PagesStyle, StructuredData } from "@/components/storefront/StorefrontExtras";
 import { avatarPath } from "@/lib/mc-avatar";
 import { htmlLang, legalLanguage } from "@/lib/locales";
@@ -95,12 +98,15 @@ function renderDetail({ detail, shop, home, t, products }) {
           </div>
           <div className="qs-detail-body">
             {category ? <p className="qs-detail-category">{category}</p> : null}
+            <ProductBadges product={product} t={t} />
             <h1 className="qs-detail-name">{product.name}</h1>
             <p className="qs-detail-price">
-              {product.compareAtLabel ? <s className="qs-card-was">{product.compareAtLabel}</s> : null}
-              {product.priceLabel}
+              {product.compareAtLabel && !product.fromPrice ? <s className="qs-card-was">{product.compareAtLabel}</s> : null}
+              {product.fromPrice ? t("fromPrice", { price: product.priceLabel }) : product.priceLabel}
             </p>
+            <StockNote product={product} t={t} />
             {product.description ? <p className="qs-detail-desc">{product.description}</p> : null}
+            <BundleIncludes product={product} t={t} />
           </div>
         </article>
       </section>
@@ -115,7 +121,7 @@ function renderDetail({ detail, shop, home, t, products }) {
               <li key={item.id}>
                 <a className="qs-related-link" href={item.href}>
                   <span className="qs-related-name">{item.name}</span>
-                  <span className="qs-related-price">{item.priceLabel}</span>
+                  <span className="qs-related-price">{item.fromPrice ? t("fromPrice", { price: item.priceLabel }) : item.priceLabel}</span>
                 </a>
               </li>
             ))}
@@ -147,6 +153,7 @@ export function renderStorefront({
   server = null,
   detail = null,
   structuredData = null,
+  widgets = null,
 }) {
   const { sections, catalog } = look;
   const locale = shop.locale ?? "en";
@@ -158,11 +165,13 @@ export function renderStorefront({
       case "info":
         return <p key="info" className="qs-sub">{t("tagline")}</p>;
       case "network":
-        return shop.networkIp ? (
+        return shop.networkIp || widgets?.community ? (
           <StorefrontNetwork
             key="network"
             shopId={shop.id}
-            address={shop.networkIp}
+            address={widgets?.community?.address ?? shop.networkIp}
+            discord={widgets?.community?.discord ?? null}
+            ping={Boolean(shop.networkIp)}
             initialOnline={players?.online ?? null}
             preview={preview}
             locale={locale}
@@ -170,6 +179,10 @@ export function renderStorefront({
         ) : null;
       case "motd":
         return motd;
+      case "goal":
+        return widgets?.goal ? <StoreGoal key="goal" goal={widgets.goal} locale={locale} /> : null;
+      case "recent":
+        return widgets?.recent ? <RecentPurchases key="recent" recent={widgets.recent} locale={locale} /> : null;
       case "products":
         return (
           <StorefrontProducts
@@ -177,6 +190,8 @@ export function renderStorefront({
             initiallyPaid={paid}
             shopId={shop.id}
             products={detail ? [detail.product] : products}
+            catalog={detail ? detail.catalog ?? null : null}
+            single={Boolean(detail)}
             categories={detail ? [] : categories}
             currency={shop.currency}
             showCategories={detail ? false : sections.showCategories}
@@ -216,6 +231,7 @@ export function renderStorefront({
     <div className={look.className} {...look.attributes} lang={htmlLang(locale)}>
       <style dangerouslySetInnerHTML={{ __html: look.css }} />
       {preview ? null : <PagesStyle />}
+      {widgets?.announcement ? <AnnouncementBar shopId={shop.id} announcement={widgets.announcement} locale={locale} preview={preview} /> : null}
       <div className="qs-wrap">
         <header className="qs-header">
           <div className="qs-brand">
@@ -257,8 +273,13 @@ export function renderStorefront({
         <footer className="qs-footer">
           <span className="qs-footer-brand">{shop.name}</span>
           <span className="qs-footer-credit">
-            {t("poweredBy")} {siteUrl ? <a href={`${siteUrl}/`}>quickshop</a> : <Link href="/">quickshop</Link>} &bull; {t("madeBy")}{" "}
-            <a href="https://kotelek.dev" target="_blank" rel="noopener noreferrer">xKotelek</a>
+            {/* Pro and Network stores may hide the credit (branding); the brand notice below always stays. */}
+            {widgets?.branding?.hideCredit ? null : (
+              <>
+                {t("poweredBy")} {siteUrl ? <a href={`${siteUrl}/`}>quickshop</a> : <Link href="/">quickshop</Link>} &bull; {t("madeBy")}{" "}
+                <a href="https://kotelek.dev" target="_blank" rel="noopener noreferrer">xKotelek</a>
+              </>
+            )}
             {/* Required by Mojang's brand guidelines; inside the protected credit so themes cannot hide it. */}
             <small style={{ display: "block", marginTop: 6, fontSize: 11, opacity: 0.75 }}>
               quickshop is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.

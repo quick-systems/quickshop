@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
+import { catalogShop } from "@/lib/product-save";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { forgetStoreSeo } from "@/lib/store-seo-server";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
@@ -24,8 +25,10 @@ export async function POST(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  const shop = await requireShop(id, user.id, { id: true, currency: true });
-  if (!shop) return fail("Unknown shop", 404);
+  // Imports add products, so they take the catalog capability like any product change.
+  const access = await catalogShop(id, user.id, { id: true, currency: true });
+  if (!access.shop) return fail(access.message, access.status);
+  const { shop } = access;
 
   let body;
   try {

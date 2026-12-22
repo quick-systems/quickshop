@@ -56,10 +56,13 @@ test('the storefront page renders theme CSS only through the sanitiser', async (
   const lookSource = await read('lib/storefront-look.js');
   const view = await read('components/storefront/StorefrontView.js');
   const preview = await read('app/shop/theme-preview/[id]/page.js');
-  assert.match(source, /const look = storefrontLook\(applyAppearance\(data\.theme, shop\.appearance\)\);/);
+  assert.match(source, /const base = storefrontLook\(applyAppearance\(data\.theme, shop\.appearance\), \{ customCss: widgets\?\.customCss \}\);/);
+  assert.match(source, /const look = \{ \.\.\.base, sections: placeWidgetSections\(/);
   assert.match(source, /return renderStorefront\(\{\s+look,/);
   assert.doesNotMatch(source, /dangerouslySetInnerHTML/);
-  assert.match(lookSource, /css: `\$\{STOREFRONT_CSS\}\$\{themeCss\(theme\)\}\\n\$\{appearanceCss\(theme\)\}\$\{protectionCss\(theme\)\}`,/);
+  assert.match(lookSource, /css: `\$\{STOREFRONT_CSS\}\$\{WIDGETS_CSS\}\$\{themeCss\(theme\)\}\\n\$\{appearanceCss\(theme\)\}\$\{own\}\$\{protectionCss\(protectedTheme\)\}`,/);
+  // The store's own CSS goes through the same checker as theme CSS.
+  assert.match(lookSource, /const checked = checkCustomCss\(css\);/);
   assert.equal(view.match(/dangerouslySetInnerHTML/g).length, 1);
   assert.match(view, /<style dangerouslySetInnerHTML=\{\{ __html: look\.css \}\} \/>/);
   assert.match(preview, /initialLook=\{storefrontLook\(draftTheme\(draft\)\)\}/);

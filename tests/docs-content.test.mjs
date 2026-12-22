@@ -41,7 +41,16 @@ test('the docs state the limits the code enforces', async () => {
   assert.match(text, new RegExp(`up to ${input.PRODUCT_LIMITS.name} characters`));
   assert.match(text, new RegExp(`1 to ${promo.MAX_USAGE_LIMIT.toLocaleString('en-US')}`));
   assert.match(text, new RegExp(`Up to ${promo.MAX_CODE_LENGTH} characters`));
-  assert.match(text, new RegExp(`up to ${planCatalog().BASIC.maxShops} shops you own`));
+  const plans = planCatalog();
+  assert.match(text, new RegExp(`Free includes ${plans.BASIC.maxShops} shop you own, Pro up to ${plans.PRO.maxShops}`));
+  for (const fact of [
+    `${plans.PRO.limits.activeProductsPerShop} visible products per shop`,
+    `${plans.PRO.limits.teamMembers} team members per shop`,
+    `${plans.NETWORK.limits.teamMembers} team members per shop`,
+    'Stripe processing fees',
+    'Moving to a smaller plan deletes nothing',
+  ]) assert.ok(text.includes(fact), fact);
+  assert.doesNotMatch(text, /up to 1 shops|1 shops/);
   for (const variable of COMMAND_VARIABLES) assert.ok(text.includes(`{${variable.name}}`), variable.name);
   for (const locale of LOCALES) assert.ok(text.includes(locale.english), locale.english);
   for (const currency of CURRENCIES) assert.ok(text.includes(currency.code), currency.code);

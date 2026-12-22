@@ -106,3 +106,22 @@ export function pluginConnection(credentials) {
     lastUsedAt: last,
   };
 }
+
+// A game server's own heartbeat (plugin_servers.lastSeenAt). The plugin polls every few seconds and a heartbeat is
+// written at most once a minute, so five quiet minutes already mean something is wrong; after a day it is offline.
+export const SERVER_STALE_AFTER = 5 * MINUTE;
+export const SERVER_OFFLINE_AFTER = DAY;
+
+/** "online", "stale" or "offline" from a server's last heartbeat, or "never" when it has not sent one. */
+export function serverHealth(lastSeenAt, now = Date.now()) {
+  if (!lastSeenAt) return "never";
+  const last = new Date(lastSeenAt).getTime();
+  if (!Number.isFinite(last)) return "never";
+  const gap = new Date(now).getTime() - last;
+  if (gap <= SERVER_STALE_AFTER) return "online";
+  if (gap <= SERVER_OFFLINE_AFTER) return "stale";
+  return "offline";
+}
+
+/** The form a server address is compared in: the plugin and a mode may differ in case or spaces. */
+export const serverKey = (address) => String(address ?? "").trim().toLowerCase();

@@ -11,6 +11,7 @@ import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import GithubConnectionCard from "@/components/GithubConnectionCard";
 import BillingPanel from "@/components/dash/BillingPanel";
+import ApiKeysPanel from "@/components/dash/ApiKeysPanel";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, dangerButton, iconButton, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
@@ -375,6 +376,8 @@ export default function Account() {
                         )}
                     </div>
                 </Panel>
+
+                <ApiKeysPanel index={2} />
 
                 <div className="qs-rise" style={{ "--i": 2 }}>
                     <GithubConnectionCard />

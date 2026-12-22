@@ -5,6 +5,7 @@ import { authPluginShop, markPluginSeen } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { NOT_HELD, disputeHeld } from "@/lib/orders";
 import { CLAIM_TOKEN, itemTooLarge, orderTooLarge, pluginPart } from "@/lib/plugin-orders";
+import { recordOrderEvent } from "@/lib/order-events";
 import { NO_TOKEN, deliveryState, parsePartId, serialiseState, splitParts, unroutable } from "@/lib/order-delivery";
 
 export const dynamic = "force-dynamic";
@@ -92,9 +93,12 @@ export async function POST(request) {
 
   const { count } = await prisma.order.updateMany({
     where: { id: order.id, shopId: auth.shop.id, delivered: false, refundedAt: null, AND: [NOT_HELD] },
-    data: { delivered: true, deliveredAt: new Date(), claimToken },
+    data: { delivered: true, deliveredAt: new Date(), claimToken, deliveryError: null },
   });
-  if (count === 1) return claimed();
+  if (count === 1) {
+    await recordOrderEvent({ orderId: order.id, shopId: auth.shop.id, type: "delivered", server: order.serverIp });
+    return claimed();
+  }
   const latest = await claimState(order.id, auth.shop.id);
   if (latest?.delivered) return deliveredAnswer(order.id, auth.shop.id, latest, claimToken);
   if (!latest?.refundedAt && disputeHeld(latest)) return disputed();
@@ -147,8 +151,11 @@ async function claimPart(shopId, ref, claimToken) {
     }
     const parts = { ...state.parts, [part.index]: claimToken ?? NO_TOKEN };
     const done = splitParts(order).every((item) => parts[item.index]);
-    const data = { claimToken: serialiseState({ ...state, parts }), ...(done ? { delivered: true, deliveredAt: new Date() } : {}) };
-    if (await swap(data, { AND: [NOT_HELD] })) return claimed();
+    const data = { claimToken: serialiseState({ ...state, parts }), ...(done ? { delivered: true, deliveredAt: new Date(), deliveryError: null } : {}) };
+    if (await swap(data, { AND: [NOT_HELD] })) {
+      await recordOrderEvent({ orderId: order.id, shopId, type: "delivered", server: part.server, detail: `part ${part.index}` });
+      return claimed();
+    }
   }
   return NextResponse.json({ error: true, message: "The order is busy, try again" }, { status: 503 });
 }

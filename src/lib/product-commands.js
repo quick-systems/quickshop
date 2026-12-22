@@ -61,16 +61,19 @@ export function orderActions(lines, options) {
   return orderActionLines(lines, options).flatMap((line) => line.actions);
 }
 
+// A line is { product, qty } and may carry its own commands (a variant's), name ("Rank · 30 days") and unit
+// price, which replace the product's for that line. Bundle parts come as their own lines, so each part runs
+// with its own name and price and is routed to its own server.
 export function orderActionLines(lines, { shop = "", currency = "", orderId = "" } = {}) {
   const out = [];
   for (const line of Array.isArray(lines) ? lines : []) {
     const product = line?.product;
-    const commands = splitCommands(product?.action);
+    const commands = splitCommands(typeof line?.commands === "string" ? line.commands : product?.action);
     if (!commands.length) continue;
     const qty = Math.max(1, Math.ceil(Number(line.qty) || 1));
     const values = {
-      product: product.name,
-      price: commandPrice(product.price, currency),
+      product: typeof line.name === "string" && line.name ? line.name : product.name,
+      price: commandPrice(line.price ?? product.price, currency),
       currency: String(currency ?? "").toUpperCase(),
       shop,
       order_id: orderId,

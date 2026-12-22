@@ -31,6 +31,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   const mails = [];
   const retrieved = [];
   const canceled = [];
+  const stockWrites = [];
   let codeUses = 0;
   class FixtureStripe extends Stripe {
     constructor(...args) {
@@ -90,7 +91,19 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
       findUnique: async () => ({ name: 'Fixture shop', owner: { stripeAccountId: 'acct_fixture' } }),
       updateMany: async (args) => { shopUpdates.push(args); return { count: 1 }; },
     },
-    product: { findMany: async () => products },
+    product: {
+      findMany: async () => products,
+      // Stock is taken with a conditional update, like Postgres does it: only while enough is left.
+      updateMany: async ({ where, data }) => {
+        const row = products.find((item) => item.id === where.id);
+        if (!row || row.stock == null) return { count: 0 };
+        if (where.stock?.gte != null && row.stock < where.stock.gte) return { count: 0 };
+        row.stock = data.stock?.decrement != null ? row.stock - data.stock.decrement : data.stock;
+        stockWrites.push([row.id, row.stock]);
+        return { count: 1 };
+      },
+      findUnique: async ({ where }) => products.find((item) => item.id === where.id) ?? null,
+    },
     order: {
       findUnique: async ({ where }) => orders.find((order) => order.paymentIntentId === where.paymentIntentId),
       create: async ({ data }) => {
@@ -147,7 +160,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   async function link(specifier) {
     if (cache.has(specifier)) return cache.get(specifier);
     let linkedModule;
-    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/plans', '@/lib/plan-billing', '@/lib/issuer', '@/content/legal-v2/owner', '@/lib/product-commands', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail', '@/lib/checkout-proof'].includes(specifier)) {
+    if (['@/lib/stripe', '@/lib/order-routing', '@/lib/order-delivery', '@/lib/pro-plan', '@/lib/plans', '@/lib/plan-billing', '@/lib/issuer', '@/content/legal-v2/owner', '@/lib/product-commands', '@/lib/product-config', '@/lib/order-lines', '@/lib/orders', '@/lib/billing-documents', '@/lib/buyer-mail', '@/lib/checkout-proof'].includes(specifier)) {
       linkedModule = new SourceTextModule(await readFile(new URL(`../src/${specifier.slice(2)}.js`, import.meta.url), 'utf8'), { context });
       cache.set(specifier, linkedModule);
       await linkedModule.link(link);
@@ -171,7 +184,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   await route.link(link);
   await route.evaluate();
   return {
-    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes, feeCalls,
+    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes, feeCalls, stockWrites,
     get codeUses() { return codeUses; },
     async send(event, secret = connectSecret) {
       const payload = JSON.stringify(event);
@@ -613,14 +626,18 @@ test('a recovered subscription leaves a tombstoned row untouched in the database
   assert.deepEqual(app.canceled.map((c) => c.id), ['sub_pg_tomb']);
 });
 
-test('a downgrade switches Pro themes back to the default theme and keeps the shop online', async () => {
+test('a downgrade keeps the stored Pro theme, and the store renders the default theme until the plan is back', async () => {
   const app = await handler({ subscription: proSubscription({ status: 'canceled' }), proThemes: [{ id: 'neon' }] });
   assert.equal((await app.send(platformEvent('customer.subscription.deleted', proSubscription({ status: 'canceled' })), platformSecret)).status, 200);
   assert.equal(app.users[0].data.accountType, 'BASIC');
-  assert.equal(app.shopUpdates.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].where)), { ownerId: 'user_fixture', theme: { in: ['neon'] } });
-  assert.deepEqual(JSON.parse(JSON.stringify(app.shopUpdates[0].data)), { theme: null, themePalette: null });
-  assert.ok(!('onboardingCompleted' in app.shopUpdates[0].data));
+  // Nothing on the shops is written: the seller's theme choice and the shop's state stay as they were.
+  assert.equal(app.shopUpdates.length, 0);
+  const { load } = await import('./helpers/load.mjs');
+  const look = await load('lib/storefront-theme.js');
+  const row = { id: 'neon', proOnly: true, data: {} };
+  assert.equal(look.resolveStoreTheme(row, 'BASIC').reason, 'pro');
+  assert.equal(look.resolveStoreTheme(row, 'BASIC').applied, false);
+  assert.equal(look.resolveStoreTheme(row, 'PRO').applied, true);
 });
 
 test('the order records the platform fee Stripe shows on the payment, which has to be the fee quickshop signed', async () => {
@@ -816,4 +833,75 @@ test('a cart spread over several metadata values is recorded whole', async () =>
   assert.equal(app.orders[0].items.length, 20);
   assert.equal(app.orders[0].productName, 'Item 0 + 1279 more');
   assert.equal(JSON.parse(app.orders[0].actions).length, 20 * 64);
+});
+
+const VIP = {
+  id: 'prod_vip', name: 'VIP', price: 5, action: 'lp user {player} parent add vip', categoryId: 'mode_survival', stock: null,
+  config: { variants: [{ id: 'v_week', name: '7 days', price: 3, commands: 'lp user {player} parent addtemp vip 7d\nsay {product} for {price}' }, { id: 'v_month', name: '30 days', price: 9 }] },
+  category: { internalIp: 'survival' },
+};
+
+test('a paid option runs its own commands, carries its name and records what the buyer paid per unit', async () => {
+  const app = await handler({ products: [structuredClone(VIP)] });
+  const items = JSON.stringify([{ id: 'prod_vip', q: 2, v: 'v_week', t: 540 }, { id: 'prod_vip', q: 1, v: 'v_month', t: 900 }]);
+  assert.equal((await app.send(checkout({ amount_total: 1440, metadata: { shop_id: 'shop_fixture', nickname: 'Player', items } }))).status, 200);
+  const [order] = app.orders;
+  assert.deepEqual(JSON.parse(JSON.stringify(order.items)), [
+    { productId: 'prod_vip', name: 'VIP · 7 days', qty: 2, price: 2.7, variantId: 'v_week', variant: '7 days' },
+    { productId: 'prod_vip', name: 'VIP · 30 days', qty: 1, price: 9, variantId: 'v_month', variant: '30 days' },
+  ]);
+  assert.equal(order.productName, 'VIP · 7 days + 2 more');
+  assert.deepEqual(JSON.parse(order.actions).map((action) => action.command), [
+    'lp user {player} parent addtemp vip 7d', 'say VIP · 7 days for 3.00',
+    'lp user {player} parent addtemp vip 7d', 'say VIP · 7 days for 3.00',
+    'lp user {player} parent add vip',
+  ]);
+  assert.equal(order.serverIp, 'survival');
+});
+
+test('each unit of a bundle runs every part\'s commands on the part\'s own server, and stock is taken once per payment', async () => {
+  const key = { id: 'prod_key', name: 'Key', price: 1, action: 'crate key give {player} vote 1', categoryId: 'mode_sky', stock: 10, config: null, category: { internalIp: 'skyblock' } };
+  const pack = { id: 'prod_pack', name: 'Pack', price: 12, action: 'say {player} got {product}', categoryId: 'mode_survival', stock: 3, config: { bundle: [{ productId: 'prod_key', quantity: 3 }] }, category: { internalIp: 'survival' } };
+  const app = await handler({ products: [pack, key] });
+  const event = checkout({ amount_total: 2400, metadata: { shop_id: 'shop_fixture', nickname: 'Player', items: JSON.stringify([{ id: 'prod_pack', q: 2, t: 2400 }]) } });
+  assert.equal((await app.send(event)).status, 200);
+  assert.equal((await app.send(event)).status, 200, 'a resent event is a no-op');
+  assert.equal(app.orders.length, 1);
+  const [order] = app.orders;
+  assert.equal(order.serverIp, 'skyblock + survival');
+  const actions = JSON.parse(order.actions);
+  assert.deepEqual(actions.filter((action) => action.server === 'survival').map((action) => action.command), ['say {player} got Pack', 'say {player} got Pack']);
+  assert.deepEqual(actions.filter((action) => action.server === 'skyblock').map((action) => action.command), Array(6).fill('crate key give {player} vote 1'));
+  assert.deepEqual(app.stockWrites, [['prod_pack', 1], ['prod_key', 4]]);
+});
+
+test('a paid order for more than the stock left is still recorded and sets the stock to 0', async () => {
+  const key = { id: 'prod_key', name: 'Key', price: 1, action: 'key {player}', stock: 1, config: null, category: null };
+  const app = await handler({ products: [key] });
+  assert.equal((await app.send(checkout({ amount_total: 300, metadata: { shop_id: 'shop_fixture', nickname: 'Player', items: JSON.stringify([{ id: 'prod_key', q: 3 }]) } }))).status, 200);
+  assert.equal(app.orders.length, 1);
+  assert.equal(JSON.parse(app.orders[0].actions).length, 3);
+  assert.equal(key.stock, 0);
+});
+
+test('an order records the reserved code and what it took off; without a code it records neither', async () => {
+  const app = await handler({ products: [structuredClone(VIP)] });
+  const items = JSON.stringify([{ id: 'prod_vip', q: 2, v: 'v_month', t: 1620 }]);
+  await app.send(checkout({ amount_total: 1620, metadata: { shop_id: 'shop_fixture', nickname: 'Player', code_id: 'promo_fixture', code_reserved: '1', list_amount: '1800', items } }));
+  assert.equal(app.orders[0].promoCodeId, 'promo_fixture');
+  assert.equal(app.orders[0].discountAmount, 1.8);
+  assert.equal(app.orders[0].items[0].price, 8.1);
+
+  const plainApp = await handler({ products: [structuredClone(VIP)] });
+  await plainApp.send(checkout({ payment_intent: 'pi_plain', metadata: { shop_id: 'shop_fixture', nickname: 'Player', items: JSON.stringify([{ id: 'prod_vip', q: 1, v: 'v_month' }]) } }));
+  assert.ok(!('promoCodeId' in plainApp.orders[0]));
+  assert.equal(plainApp.orders[0].items[0].price, 9, 'a session without paid amounts records the list price');
+});
+
+test('an option removed after payment still records the paid order with the product\'s own commands', async () => {
+  const app = await handler({ products: [structuredClone(VIP)] });
+  await app.send(checkout({ metadata: { shop_id: 'shop_fixture', nickname: 'Player', items: JSON.stringify([{ id: 'prod_vip', q: 1, v: 'v_gone' }]) } }));
+  assert.equal(app.orders.length, 1);
+  assert.equal(app.orders[0].items[0].name, 'VIP');
+  assert.deepEqual(JSON.parse(app.orders[0].actions).map((action) => action.command), ['lp user {player} parent add vip']);
 });

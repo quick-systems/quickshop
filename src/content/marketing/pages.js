@@ -88,7 +88,7 @@ export const LANDING_PAGES = [
     alternates: { pl: "/pl/cennik" },
     title: "Pricing: free to start, fees from 0% - quickshop",
     description:
-      "Compare the Free, Pro and Network plans for your Minecraft store: platform fee per sale, monthly price in USD, EUR or PLN, shops, sales charts, premium themes and custom domains.",
+      "Compare the Free, Pro and Network plans for your Minecraft store: platform fee per sale, monthly price in USD, EUR or PLN, stores, servers, team seats and features.",
     crumb: "Pricing",
     changeFrequency: "monthly",
     priority: 0.8,
@@ -145,7 +145,7 @@ export const LANDING_PAGES = [
     alternates: { en: "/pricing" },
     title: "Cennik quickshop: start za darmo, prowizja od 0%",
     description:
-      "Porównaj plany Free, Pro i Network dla sklepu serwera Minecraft: prowizja od sprzedaży, cena w PLN, EUR lub USD, liczba sklepów, wykresy sprzedaży, motywy premium i własna domena.",
+      "Porównaj plany Free, Pro i Network dla sklepu serwera Minecraft: prowizja od sprzedaży, cena w PLN, EUR lub USD, sklepy, serwery, miejsca dla zespołu i funkcje.",
     crumb: "Cennik",
     changeFrequency: "monthly",
     priority: 0.7,

@@ -16,8 +16,12 @@ async function membersRoute() {
       findFirst: async ({ where }) => (where.email.equals.toLowerCase() === known.email ? known : null),
       findMany: async ({ where }) => (where.discordUsername === 'knownhandle' ? [known] : []),
     },
-    shopMember: { findUnique: async () => null },
+    $transaction: async (fn) => fn(prisma),
+    $executeRaw: async () => 0,
+    shop: { findUnique: async () => ({ ownerId: 'user_owner', owner: { accountType: 'PRO', grantedPlan: null, grantedPlanUntil: null } }) },
+    shopMember: { findUnique: async () => null, count: async () => 0 },
     shopInvite: {
+      count: async () => 0,
       deleteMany: async () => ({ count: 0 }),
       create: async ({ data }) => {
         created.push(data);
@@ -181,7 +185,13 @@ async function acceptRoute({ invite, user, me, holders, claimed = 1 }) {
     },
     account: { findFirst: async () => ({ providerAccountId: me.id, access_token: 'tok' }) },
     user: { findMany: async ({ where, take }) => (holders[where.discordUsername] ?? []).filter((id) => id !== where.id?.not).slice(0, take).map((id) => ({ id })) },
-    shopMember: { upsert: async ({ create }) => { members.push(create.userId); return create; } },
+    $executeRaw: async () => 0,
+    shop: { findUnique: async () => ({ ownerId: 'user_owner', owner: { accountType: 'PRO', grantedPlan: null, grantedPlanUntil: null } }) },
+    shopMember: {
+      findUnique: async () => null,
+      count: async () => 0,
+      upsert: async ({ create }) => { members.push(create.userId); return create; },
+    },
   };
   const route = await load('app/api/invites/[token]/route.js', {
     mocks: {

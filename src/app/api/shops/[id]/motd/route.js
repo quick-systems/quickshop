@@ -1,14 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { PLAN_FIELDS, planOf } from "@/lib/plans";
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
 import { MOTD_LIMITS, MOTD_TONES, readMotd, validateMotd } from "@/lib/motd";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { sameOrigin } from "@/lib/same-origin";
-import { shopAccessWhere } from "@/lib/shop-access";
 import { STOREFRONT_CSS } from "@/lib/storefront-css";
 import { resolveStoreTheme } from "@/lib/storefront-theme";
 import { appearanceCss, applyAppearance } from "@/lib/shop-appearance";
 import { storeRootProps, themeCss } from "@/lib/theme-css";
+import { ROLE_DENIED, shopCapabilityWhere, shopForCapability } from "@/lib/shop-roles";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export async function GET(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  const shop = await requireShop(id, user.id, {
+  const { shop, denied } = await shopForCapability(id, user.id, "storefront", {
     id: true,
     motd: true,
     theme: true,
@@ -60,6 +60,7 @@ export async function GET(request, { params }) {
     owner: { select: { ...PLAN_FIELDS } },
   });
   if (!shop) return fail("Unknown shop", 404);
+  if (denied) return fail(ROLE_DENIED, 403);
 
   return ok({
     motd: readMotd(shop.motd),
@@ -79,8 +80,9 @@ export async function PATCH(request, { params }) {
   if (!limit.ok) return tooMany(limit.retryAfter);
 
   const { id } = await params;
-  const shop = await requireShop(id, user.id, { id: true, motd: true });
+  const { shop, denied } = await shopForCapability(id, user.id, "storefront", { id: true, motd: true });
   if (!shop) return fail("Unknown shop", 404);
+  if (denied) return fail(ROLE_DENIED, 403);
 
   const declared = Number(request.headers.get("content-length"));
   if (Number.isFinite(declared) && declared > MOTD_LIMITS.bytes) return fail(TOO_LARGE, 413);
@@ -111,7 +113,7 @@ export async function PATCH(request, { params }) {
   if (!result.ok) return fail(result.error);
 
   const saved = await prisma.shop.updateMany({
-    where: { id: shop.id, ...shopAccessWhere(user.id) },
+    where: { id: shop.id, ...shopCapabilityWhere(user.id, "storefront") },
     data: { motd: result.motd },
   });
   if (saved.count !== 1) return fail("Unknown shop", 404);

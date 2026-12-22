@@ -687,50 +687,11 @@
     inset 0 0 0 1px rgb(168 85 247 / 0.45),
     0 40px 100px -50px rgb(168 85 247 / 0.5);
 }
-/* The input is as tall as a finger needs (28px); the 6px track is drawn inside it. */
-.qs-range {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 28px;
-  background: transparent;
-  accent-color: #a855f7;
-  --qs-range-track: rgb(255 255 255 / 0.1);
-}
-.qs-range::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--qs-range-track);
-}
-.qs-range::-moz-range-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--qs-range-track);
-}
-.qs-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  margin-top: -8px;
-  width: 22px;
-  height: 22px;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow:
-    0 0 0 4px rgb(168 85 247 / 0.35),
-    0 4px 12px rgb(0 0 0 / 0.4);
-  transition: transform 0.2s ease;
-}
-.qs-range:active::-webkit-slider-thumb {
-  transform: scale(1.12);
-}
-.qs-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
-  border: 0;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow:
-    0 0 0 4px rgb(168 85 247 / 0.35),
-    0 4px 12px rgb(0 0 0 / 0.4);
+/* The full comparison. Opaque, so the sticky first column covers the cells that scroll under it on a phone. */
+.qs-price-table {
+  background: #0b0b0f;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 40px 100px -50px rgb(0 0 0 / 0.9);
 }
 
 /* ---------- quickpay ---------- */

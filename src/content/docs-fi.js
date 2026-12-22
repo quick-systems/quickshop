@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_FI = Object.freeze({
   PLN: "Puolan zloty",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Ei ole" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Rajaton" : `Enintään ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_FI[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_FI[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Kuinka monta kauppaa" },
       {
         type: "p",
-        text: `Free- ja Pro-paketit kattavat enintään ${SHOP_LIMIT} omaa kauppaa; Networkissa ei ole rajaa. Kaupat, jotka muut ovat jakaneet sinulle, eivät lasketa mukaan. Yleensä perustetaan yksi kauppa palvelinta tai verkkoa kohti.`,
+        text: `Freessä on ${SHOP_LIMIT} oma kauppa, Prossa enintään ${PRO_LIMITS.shops}, ja Networkissa paketti ei rajoita määrää, kohtuullisen käytön puitteissa. Muiden sinulle jakamia kauppoja ei lasketa mukaan. Yleensä perustetaan yksi kauppa palvelinta tai verkkoa kohti. Jo olemassa olevat kauppasi toimivat edelleen, kun siirryt pienempään pakettiin; et vain voi avata uutta.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Avaa kauppa ja napsauta ”Team” (kaupan valikossa tai ”Manage”-ruudukossa) kutsuaksesi jonkun avuksi. Kutsut sähköpostiosoitteella tai Discord-käyttäjänimellä - sillä @-merkkisellä, jolla kirjaudutaan, ei näyttönimellä.",
+        text: `Avaa kauppa ja napsauta ”Team” (kaupan valikossa tai ”Manage”-ruudukossa) kutsuaksesi jonkun avuksi. Kutsut sähköpostiosoitteella tai Discord-käyttäjänimellä - sillä @-merkkisellä, jolla kirjaudutaan, ei näyttönimellä. Tiimipaikat määräytyvät kaupan omistajan paketin mukaan: Freessä ei yhtään, Prossa enintään ${PRO_LIMITS.teamMembers} henkilöä kauppaa kohden ja Networkissa ${NETWORK_LIMITS.teamMembers}, odottavat kutsut mukaan lukien. Tiimissä jo olevat pysyvät tiimissä, vaikka siirryt pienempään pakettiin.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Jokainen tiimissä hallitsee koko kauppaa: tuotteita, palvelinmuotoja, alennuskoodeja, lahjakoodeja, MOTD:tä, tilauksia ja hyvityksiä. Tiimin jäsenen luoma API-avain toimii myös tässä kaupassa, joten hän voi käynnistää pluginin omalla palvelimellaan.",
+        text: "Prossa jokainen tiimissä hallitsee koko kauppaa: tuotteita, palvelinmuotoja, alennuskoodeja, lahjakoodeja, MOTD:tä, tilauksia ja hyvityksiä. Networkissa annat jokaiselle henkilölle roolin, joka määrää, mitä hän saa tehdä, esimerkiksi tukihenkilöille, jotka hoitavat tilauksia ja toimituksia mutta eivät tuotteita. Tiimin jäsenen luoma API-avain toimii myös tässä kaupassa, joten hän voi käynnistää pluginin omalla palvelimellaan.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_FI = [
         type: "p",
         text: "Virheet: 400 puuttuvalle tai virheelliselle shop_id-, order_id- tai claim_token-arvolle, 401 Missing API key tai Invalid API key, 404 No shop with that id for this key sekä 429 otsakkeella Retry-After (sekunteina), kun kauppa kysyy liian usein: 20 testiä, 180 tilauslistaa ja 300 haltuunottoa minuutissa, yhteisesti kaikille kaupan palvelimille. Viimeisin käyttö ja viimeisin yhteys muuttuvat vain kyselyillä, jotka läpäisevät avaimen ja rajan tarkistuksen.",
       },
+      { type: "heading", text: "Uudempien pluginien raportit" },
+      { type: "p", text: "Uudemmat plugin-julkaisut voivat kertoa quickshopille hieman enemmän. Kaikki tämä on valinnaista: nykyiset plugin-versiot eivät lähetä mitään siitä ja toimivat ennallaan. Tilauskysely voi lisätä nämä parametrit, jotka quickshop tallentaa enintään kerran minuutissa palvelinta kohti ja näyttää kaupan ”Servers”-sivulla. Arvo, jota se ei pysty lukemaan, jätetään pois, ja kysely vastaa silti tavalliseen tapaan." },
+      {
+        type: "table",
+        columns: ["Parametri", "Arvo"],
+        rows: [
+          ["players", "Paikalla olevat pelaajat, kokonaisluku enintään 100 000."],
+          ["max_players", "Pelaajapaikat, kokonaisluku enintään 100 000. Jos players on suurempi, players jätetään pois."],
+          ["platform", "Palvelinohjelmisto, esimerkiksi Paper 1.21.4: enintään 40 kirjainta, numeroa, välilyöntiä ja merkkejä . _ ( ) + / -"],
+          ["version", "Pluginin versio: enintään 32 kirjainta, numeroa ja merkkejä . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail ilmoittaa, että tilauksen suorittaminen epäonnistui: JSON { shop_id, order_id, error }, jossa order_id voi olla <order id>~<part>-kirjaus. Tilaus jää odottamaan, joten plugin yrittää sitä uudelleen myöhemmällä kyselyllä, ja myyjä näkee virheen tilauksen sivulla kohdassa ”LAST ERROR” ja sen historiassa. Uudelleen ilmoitettu sama virhe kirjataan vain kerran. Vastaus on recorded: true tai false, 409 already_delivered, refunded tai disputed tai 404 Order not found, ja raportteja sallitaan 120 minuutissa kauppaa kohti. Pluginit, jotka eivät koskaan kutsu sitä, jättävät epäonnistuvan tilauksen odottamaan kuten ennenkin." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_FI = [
         rows: [
           ["Hinta kuukaudessa", "Ilmainen, ikuisesti", planPrices("PRO"), planPrices("NETWORK")],
           ["Alustan provisio myynnistä", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Kauppasi", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Stripen käsittelymaksut", "Maksetaan Stripelle", "Maksetaan Stripelle", "Maksetaan Stripelle"],
+          ["Kauppasi", ...planCount("shops", "Rajaton")],
+          ["Palvelimet kauppaa kohden", ...planCount("serversPerShop", "Rajaton")],
+          ["Näkyvät tuotteet kauppaa kohden", ...planCount("activeProductsPerShop", "Rajaton")],
+          ["Tiimin jäsenet kauppaa kohden", ...planSeats("Vain omistaja", "{n}, rooleilla")],
           ["Myyntikaaviot", `${ANALYTICS_DAYS.BASIC} päivää`, `${ANALYTICS_DAYS.PRO} päivää`, `${ANALYTICS_DAYS.NETWORK} päivää`],
-          ["Premium-teemat", "Ei", "Kyllä", "Kyllä"],
+          ["Tuotteet, maksu, toimitus pluginilla, lahjakoodit ja alennuskoodit", "Kyllä", "Kyllä", "Kyllä"],
+          ["Variantit, paketit ja varasto", ...planHas("advancedProducts", "Kyllä", "Ei")],
+          ["Ajastetut kampanjat ja julkaisut", ...planHas("scheduledPromotions", "Kyllä", "Ei")],
+          ["Laajemmat alennuskoodit", ...planHas("advancedCoupons", "Kyllä", "Ei")],
+          ["Premium-teemat", ...planHas("premiumThemes", "Kyllä", "Ei")],
           ...(DOMAINS ? [["Oma verkkotunnus", DOMAINS_ON_BASIC ? "Kyllä" : "Ei", "Kyllä", "Kyllä"]] : []),
-          ["Ensisijainen tuki", "Ei", "Ei", "Kyllä"],
+          ["Kaupan widgetit ja laajempi ulkoasu", ...planHas("advancedAppearance", "Kyllä", "Ei")],
+          ["”Powered by quickshop” -tekstin piilotus", ...planHas("branding", "Kyllä", "Ei")],
+          ["Laajemmat raportit, CSV-viennit ja kaupan varmuuskopio", ...planHas("exports", "Kyllä", "Ei")],
+          ["Oma CSS", ...planHas("customCss", "Kyllä", "Ei")],
+          ["Tiimiroolit", ...planHas("advancedRoles", "Kyllä", "Ei")],
+          ["REST API (vain luku)", ...planHas("apiAccess", "Kyllä", "Ei")],
+          ["Kaikkien kauppojen ja palvelimien yhteisnäkymä", ...planHas("networkManagement", "Kyllä", "Ei")],
+          ["Ensisijainen tuki", ...planHas("prioritySupport", "Kyllä", "Ei")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Rajaton tarkoittaa, ettei paketti rajoita määrää, kohtuullisen käytön puitteissa. Näkyvät tuotteet ovat ne, joita ei ole piilotettu, palvelin on yksi sisäinen osoite palvelinmuodoissasi, ja tiimin jäseniin lasketaan myös odottavat kutsut. Stripen käsittelymaksut eivät kuulu mihinkään pakettiin: Stripe veloittaa ne omalta Stripe-saldoltasi.",
+      },
+      { type: "heading", text: "Mitä kukin paketti sisältää" },
+      {
+        type: "p",
+        text: `Freessä avaat ${FREE_LIMITS.shops} kaupan, jossa on ${FREE_LIMITS.serversPerShop} palvelin ja enintään ${FREE_LIMITS.activeProductsPerShop} näkyvää tuotetta. Myyt arvoja, kittejä ja avaimia, jotka plugin toimittaa, annat alennuskoodeja prosenttialennuksella, käyttörajalla ja päättymispäivällä, käytät perusteemoja, ilmoituspalkkia ja yhteisöwidgetiä ja näet myyntikaaviot ${ANALYTICS_DAYS.BASIC} päivältä. Jokaisessa paketissa on ”Servers”-sivu ja jokaisen tilauksen toimitusaikajana maksusta siihen palvelimeen, joka toimituksen suoritti. Vain sinä hallitset kauppaa.`,
+      },
+      {
+        type: "p",
+        text: `Pro on kasvaville palvelimille: enintään ${PRO_LIMITS.shops} kauppaa, ${PRO_LIMITS.serversPerShop} palvelinta ja ${PRO_LIMITS.activeProductsPerShop} näkyvää tuotetta kauppaa kohden, ${PRO_LIMITS.teamMembers} tiimin jäsentä kauppaa kohden, myyntikaaviot ${ANALYTICS_DAYS.PRO} päivältä ja ${PRO_FEE} provisio. Lisäksi Pro tuo:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Variantit ja paketit: myy VIP 30, 90 ja 365 päiväksi saman tuotteen vaihtoehtoina, yhdistä tuotteita paketeiksi ja lopeta myynti asettamaasi varastomäärään.",
+          "Ajastetut kampanjat ja julkaisut: kampanja tai uusi tuote alkaa ja päättyy valitsemanasi aikana.",
+          "Laajemmat alennuskoodit: kiinteä alennussumma, alkamispäivä, ostoskorin vähimmäissumma, vain tiettyihin tuotteisiin tai kategorioihin pätevät koodit ja pelaajakohtainen raja.",
+          DOMAINS
+            ? "Premium-teemat, oma verkkotunnus, kaupan widgetit myyntitavoitteelle ja viimeisimmille ostoille sekä ulkoasun laajemmat asetukset."
+            : "Premium-teemat, kaupan widgetit myyntitavoitteelle ja viimeisimmille ostoille sekä ulkoasun laajemmat asetukset.",
+          "Laajemmat raportit, tilausten ja myynnin CSV-viennit sekä koko kaupan varmuuskopio.",
+          "Brändäysasetukset, kuten ”Powered by quickshop” -tekstin piilottaminen kaupastasi.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network on verkostoille, joilla on paljon palvelimia ja henkilökuntaa: ei provisiota (${NETWORK_FEE}), paketti ei rajoita kauppojen, palvelimien tai tuotteiden määrää, ${NETWORK_LIMITS.teamMembers} tiimin jäsentä kauppaa kohden ja myyntikaaviot ${ANALYTICS_DAYS.NETWORK} päivältä. Se sisältää kaiken, mitä Prossa on, ja tuo lisäksi:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Tiimiroolit, jotta tukihenkilöt voivat hoitaa tilauksia ja toimituksia koskematta tuotteisiin tai tilityksiin.",
+          "REST API (vain luku) omille työkaluillesi ja paneeleillesi.",
+          "Oma CSS minkä tahansa teeman päälle.",
+          "Yksi näkymä kaikkiin kauppoihisi ja palvelimiisi.",
+          "Ensisijainen tuki.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Tuotteet, maksu, plugin, palvelinmuodot, alennuskoodit, lahjakoodit, MOTD, Look-sivu ja tiimit toimivat samoin jokaisessa paketissa. Myyntikaaviot näyttävät viimeiset 30, 90 tai 365 päivää paketista riippuen; mikään paketti ei poista tilauksia.",
+        text: "Maksu, tilitykset, plugin, palvelinmuodot, lahjakoodit, MOTD ja Look-sivu toimivat samoin jokaisessa paketissa. Mikään paketti ei poista tilauksia; kaavioiden historiaraja vaikuttaa vain siihen, mitä kaaviot näyttävät.",
       },
       { type: "heading", text: "Paketin vaihtaminen" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_FI = [
       { type: "p", text: "Jokainen maksu saa laskun, joka näkyy ”Account”-sivun kohdassa ”Invoices” PDF:nä. Katso [Laskut ja kuitit](#invoices)." },
       {
         type: "p",
-        text: `Kun palaat Free-pakettiin, uuden myynnin provisio on ${FEE}, pidemmät myyntikaaviot lukittuvat${DOMAINS && !DOMAINS_ON_BASIC ? ", omat verkkotunnukset lakkaavat avaamasta kauppaa" : ""}, ja kaupat, joissa on premium-teema, siirtyvät oletusulkoasuun. Network-paketista poistuminen jättää kaikki kauppasi toimimaan, mutta et voi perustaa uusia, niin kauan kuin niitä on enemmän kuin paketin raja, eli ${SHOP_LIMIT}.`,
+        text: `Pienempään pakettiin siirtyminen ei poista mitään. Uudet rajat ylittävät kaupat, palvelimet, tuotteet ja tiimin jäsenet toimivat edelleen; et vain voi lisätä uusia niin kauan kuin olet rajan yli. Kun palaat Free-pakettiin, uuden myynnin provisio on ${FEE}, pidemmät myyntikaaviot lukittuvat${DOMAINS && !DOMAINS_ON_BASIC ? ", omat verkkotunnukset lakkaavat avaamasta kauppaa mutta pysyvät tallessa" : ""}, kaupat, joissa on premium-teema, siirtyvät oletusulkoasuun ja oma CSS lakkaa olemasta käytössä. Jo asettamasi ajastetut kampanjat jatkuvat.`,
       },
       { type: "note", text: "quickshopilla ja quickpaylla on yhteinen tili, joten yksi paketti kattaa molemmat." },
+    ],
+  },
+  {
+    section: "Tili",
+    slug: "api",
+    title: "REST API",
+    summary: "Lue tilauksesi, tuotteesi ja myyntisi omilla työkaluillasi.",
+    blocks: [
+      { type: "p", text: "Network-paketti sisältää lukuoikeudella toimivan REST API:n kauppoihin, jotka omistat. Käytä sitä Discord-botin, taulukon tai oman hallintapaneelisi tietolähteenä. Se ei koskaan muuta mitään kaupoissasi." },
+      { type: "heading", text: "API-avaimet" },
+      { type: "p", text: `Avaa dashboardissa ”Account” ja etsi kohta ”Network API”. Valitse ”All your stores” tai yksi kauppa ja napsauta ”New API key”. Avain alkaa qsa_ ja näkyy kokonaan vain kerran, joten kopioi se heti. Voit pitää enintään ${MAX_API_KEYS} API-avainta, nähdä milloin kutakin käytettiin viimeksi ja perua minkä tahansa niistä.` },
+      { type: "note", text: "API-avaimet ja pluginin avaimet ovat erillisiä. Pluginin avain ei koskaan toimi REST API:ssa, eikä API-avain koskaan toimi pluginissa. Käsittele API-avaimia kuin salasanoja." },
+      { type: "p", text: "Vain kaupan omistaja voi luoda sille avaimen. Kaupat, joita vain autat hoitamaan tiimin jäsenenä, eivät kuulu API:in. Avain tarkistaa pakettisi jokaisella kyselyllä: jos pakettisi ei enää sisällä API-pääsyä, kyselyt hylätään vastauksella 403 ja koodilla plan_feature, kunnes olet taas Network-paketissa. Avaimen voi perua missä tahansa paketissa." },
+      { type: "heading", text: "Kyselyjen tekeminen" },
+      { type: "p", text: "Lähetä avain Authorization-otsakkeessa Bearer-tunnisteena. Jokainen vastaus on JSONia." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endpoint", "Mitä se palauttaa"],
+        rows: [
+          ["GET /api/v1/shops", "Kaupat, joita avain voi lukea, vanhimmasta alkaen: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Tilaukset uusimmasta alkaen. limit (1-${ORDER_PAGE_MAX}, oletus ${ORDER_PAGE_DEFAULT}), cursor (edellisen sivun next_cursor) ja since (ISO 8601 -päivämäärä tai unix-sekunnit; sinä hetkenä tai sen jälkeen luodut tilaukset).`],
+          ["GET /api/v1/shops/{id}/products", `Kaikki tuotteet, myös piilotetut, pysyvässä järjestyksessä. limit (1-${ORDER_PAGE_MAX}, oletus ${ORDER_PAGE_DEFAULT}) ja cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Tulot ja tilausten määrä UTC-päivää kohti viimeisiltä days päivältä tänään mukaan lukien, ilman hyvitettyjä tilauksia. days 1-${PLANS.NETWORK.analyticsDays}, oletus 30.`],
+        ],
+      },
+      { type: "p", text: "Tilaukset ja tuotteet tulevat sivuina muodossa { \"data\": [...], \"next_cursor\": \"...\" }. Lähetä next_cursor takaisin cursor-arvona seuraavaa sivua varten; kun se on null, sivuja ei ole enempää. Kaupat tulevat muodossa { \"data\": [...] } ja myynti yhtenä { \"data\": {...} } -objektina. Ajat ovat unix-sekunteja, myynnin päivät YYYY-MM-DD-päivämääriä ja summat tavallisia lukuja." },
+      {
+        type: "list",
+        items: [
+          "Tilauksella on id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed ja created_at. Ostajien sähköpostiosoitteet eivät koskaan kuulu API:in.",
+          "Tuotteella on id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at ja updated_at.",
+          "Myynnillä on currency, days, revenue, orders ja series, jossa on yksi { day, revenue, orders } -merkintä päivää kohti.",
+        ],
+      },
+      { type: "heading", text: "Virheet ja rajat" },
+      { type: "p", text: "Virhe on JSONia, jossa on error: true ja message, ja useimmissa virheissä on myös code." },
+      {
+        type: "table",
+        columns: ["Tila", "Merkitys"],
+        rows: [
+          ["400", "Parametri ei kelpaa (code bad_request), esimerkiksi cursor-, since- tai days-arvo. Viesti kertoo, mikä."],
+          ["401", "Avain puuttuu, on väärä, peruttu tai ei ole API-avain (code unauthorized)."],
+          ["403", "Pakettisi ei sisällä API-pääsyä (code plan_feature)."],
+          ["404", "Tällä avaimella ei ole kauppaa tällä id:llä (code not_found): kauppa ei ole sinun, tai avain on toiselle kaupalle."],
+          ["429", `Liikaa kyselyjä. Kukin avain voi tehdä ${API_REQUESTS_PER_MINUTE} kyselyä minuutissa; odota Retry-After-otsakkeen ilmoittama määrä sekunteja.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_FI = [
         type: "list",
         items: [
           "Onko palvelin käynnissä ja näyttääkö kaupan ”Settings” ”Plugin connected”? Jos ei, tarkista shopId ja apiKey ja kirjoita /quickshop test, ja Velocityssä /quickshopv test.",
+          "Avaa kaupan ”Servers”-sivu: se luettelee jokaisen palvelimen, jonka plugin kyselee, milloin kukin viimeksi otti yhteyttä ja sille odottavat tilaukset. Tilauksen omalla sivulla näkyy sen toimitushistoria (lähetetty, toimitettu, yritetty uudelleen tai merkitty käsin), uudemman pluginin viimeksi ilmoittama virhe ja tarvittaessa ”Retry delivery”.",
           "Verkossa: vastaako tilauksen SERVER täsmälleen jonkin taustapalvelimen serverInternalIp-arvoa, samoilla isoilla ja pienillä kirjaimilla ja portilla? Taustapalvelin saa vain oman osoitteensa tilaukset, joten epäsuhta jättää tilauksen tilaan ”Waiting” ilman yhtään lokirivia. Muodon osoitteen vaihtaminen siirtää sen odottavat tilaukset, joten aseta myös serverInternalIp uuteen osoitteeseen.",
           "Onko deliverToOfflinePlayers arvossa false ja ostaja offline? Tilaus toimitetaan, kun hän liittyy palvelimelle.",
           "Onko tilaus tilassa ”Held”? Riidassa oleva maksu odottaa Stripeä.",
@@ -1761,7 +1892,7 @@ export const DOCS_FI = [
           ],
           ["”quickshop is rate limiting this shop right now. Try again in ...” (pelissä)", "Yli 20 testiä minuutissa tälle kaupalle. Odota ilmoitettu aika."],
           ["”No plugin has connected yet”", "Mikään plugin ei ole vielä ottanut yhteyttä quickshopiin tämän kaupan osalta. Tarkista asetukset, lataa uudelleen ja testaa sitten."],
-          [`”Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.”`, "Poista kauppa, jota et enää tarvitse, tai siirry Networkiin."],
+          ["”... includes up to ... stores. ... raises the limit.”", "Pakettisi kauppojen enimmäismäärä. Kauppasi toimivat edelleen; poista kauppa, jota et enää tarvitse, tai siirry suurempaan pakettiin kohdassa ”Account”."],
           ["”Today's exchange rate could not be loaded”", "Uuden valuutan tallentaminen vaatii kurssin. Yritä uudelleen muutaman minuutin kuluttua."],
           ["”... have an open Stripe dispute / are not delivered yet / are still open”", "Kauppaa ei voi vielä poistaa. Katso [Kaupan asetukset](#shop-settings)."],
           ["”This theme comes with the Pro and Network plans”", "Premium-teemat vaativat Pro- tai Network-paketin kaupan omistajan tilillä."],

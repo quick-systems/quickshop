@@ -219,6 +219,8 @@ async function importRoutes(routes, { limited = false } = {}) {
     mocks: {
       '@/lib/prisma': { prisma: db.prisma },
       '@/lib/api': routeApi(shop),
+      // The import routes take the catalog capability (tests/product-catalog.test.mjs covers the roles).
+      '@/lib/product-save': { catalogShop: async (id) => (id === shop.id ? { shop, role: 'owner' } : { status: 404, message: 'Unknown shop' }) },
       '@/lib/ratelimit': {
         rateLimit: async () => (limited ? { ok: false, retryAfter: 60 } : { ok: true }),
         tooMany: (retryAfter) => Response.json({ error: true, message: 'Too many requests' }, { status: 429, headers: { 'Retry-After': String(retryAfter) } }),

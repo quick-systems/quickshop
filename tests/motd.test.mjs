@@ -238,17 +238,34 @@ function memoryPrisma({ shops, members = [], users, themes = {} }) {
   const counters = new Map();
   const matches = (shop, where = {}) => Object.entries(where).every(([key, value]) => {
     if (key === 'OR') return value.some((clause) => matches(shop, clause));
-    if (key === 'members') return members.some((member) => member.shopId === shop.id && member.userId === value.some.userId);
+    if (key === 'members') return members.some((member) => member.shopId === shop.id && member.userId === value.some.userId && roleMatches(member.role ?? null, value.some));
     return shop[key] === value;
   });
+  // The role part of shopCapabilityWhere: { OR: [{ role: null }, { role: { notIn } }] } or { role: { in } }.
+  const roleMatches = (role, where) => {
+    if (where.OR) return where.OR.some((clause) => roleMatches(role, clause));
+    if (!('role' in where)) return true;
+    if (where.role === null) return role === null;
+    if (where.role.in) return where.role.in.includes(role);
+    if (where.role.notIn) return role !== null && !where.role.notIn.includes(role);
+    return true;
+  };
   const view = (shop) => ({ ...shop, owner: { accountType: users[shop.ownerId]?.accountType ?? 'BASIC' } });
   return {
     writes,
     user: { findUnique: async ({ where }) => users[where.id] ?? null },
     theme: { findUnique: async ({ where }) => themes[where.id] ?? null },
     shop: {
-      findFirst: async ({ where }) => {
+      findFirst: async ({ where, select }) => {
         const shop = shops.find((item) => matches(item, where));
+        if (shop && select?.members) {
+          const mine = members.filter((member) => member.shopId === shop.id && member.userId === select.members.where.userId);
+          return { ownerId: shop.ownerId, members: mine.map((member) => ({ role: member.role ?? null })) };
+        }
+        return shop ? view(shop) : null;
+      },
+      findUnique: async ({ where }) => {
+        const shop = shops.find((item) => item.id === where.id);
         return shop ? view(shop) : null;
       },
       updateMany: async ({ where, data }) => {
@@ -319,7 +336,11 @@ test('the owner and shop members read and save the MOTD; outsiders and other sho
   const savedBody = await saved.json();
   assert.equal(savedBody.motd.title, 'Welcome');
   assert.ok(Date.parse(savedBody.motd.updatedAt) > Date.now() - 60000);
-  assert.deepEqual(plain(prisma.writes[0].where), { id: 'shop_a', OR: [{ ownerId: OWNER }, { members: { some: { userId: OWNER } } }] });
+  // The write re-checks access in the same statement: the owner, or a member whose role includes the storefront.
+  assert.deepEqual(plain(prisma.writes[0].where), {
+    id: 'shop_a',
+    OR: [{ ownerId: OWNER }, { members: { some: { userId: OWNER, OR: [{ role: null }, { role: { notIn: ['editor', 'support', 'viewer'] } }] } } }],
+  });
 
   call.as(MEMBER);
   assert.equal((await call.get('shop_a')).status, 200);

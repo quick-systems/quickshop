@@ -1,6 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { planDenied } from "@/lib/entitlements";
+import { serverDenial, serverLock } from "@/lib/server-limit";
+import { serverKey } from "@/lib/plugin-status";
+import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
 import { releaseShopUpload } from "@/lib/uploads";
 import { rerouteWaitingOrders } from "@/lib/mode-reroute";
 import { forgetStoreSeo } from "@/lib/store-seo-server";
@@ -15,6 +19,9 @@ export async function PATCH(request, { params }) {
     select: { id: true, shopId: true, icon: true, internalIp: true },
   });
   if (!category) return fail("Unknown category", 404);
+  const access = await shopForCapability(category.shopId, user.id, "catalog", { id: true });
+  if (!access.shop) return fail("Unknown category", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
 
   let body;
   try {
@@ -47,13 +54,22 @@ export async function PATCH(request, { params }) {
       select: { id: true, name: true, icon: true, internalIp: true, position: true, _count: { select: { products: true } } },
     });
   const moved = "internalIp" in data && (data.internalIp ?? null) !== (category.internalIp ?? null);
-  const { updated, rerouted } = moved
+  // Only a new address can add a server; the same one in other case or spacing, or none at all, never does.
+  const adds = moved && data.internalIp && serverKey(data.internalIp) !== serverKey(category.internalIp);
+  const result = moved
     ? await prisma.$transaction(async (tx) => {
+        if (adds) {
+          await serverLock(tx, category.shopId);
+          const denial = await serverDenial(tx, category.shopId, data.internalIp, id);
+          if (denial) return { denial };
+        }
         const row = await write(tx);
         const count = await rerouteWaitingOrders(tx, { shopId: category.shopId, categoryId: id, from: category.internalIp, to: data.internalIp });
         return { updated: row, rerouted: count };
       })
     : { updated: await write(prisma), rerouted: 0 };
+  if (result.denial) return planDenied(result.denial);
+  const { updated, rerouted } = result;
   if (category.icon && category.icon !== updated.icon) await releaseShopUpload(category.icon, category.shopId);
   forgetStoreSeo(category.shopId);
 
@@ -73,6 +89,9 @@ export async function DELETE(request, { params }) {
     select: { id: true, shopId: true, icon: true },
   });
   if (!category) return fail("Unknown category", 404);
+  const access = await shopForCapability(category.shopId, user.id, "catalog", { id: true });
+  if (!access.shop) return fail("Unknown category", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
 
   await prisma.category.delete({ where: { id } });
   if (category.icon) await releaseShopUpload(category.icon, category.shopId);

@@ -1,0 +1,126 @@
+// Polish dashboard text for this area: English text (the key the code passes to t) to Polish.
+const pl = {
+  // Sidebar and section names
+  "Widgets": "Widżety",
+  "Monthly goal": "Cel miesięczny",
+  "Recent purchases": "Ostatnie zakupy",
+
+  // Widgets page
+  "widget-tone::Info": "Informacja",
+  "widget-tone::Sale": "Promocja",
+  "widget-tone::Warning": "Ostrzeżenie",
+  "Only the percentage": "Tylko procent",
+  "Amount raised and target": "Zebrana kwota i cel",
+  "2 minutes ago": "2 minuty temu",
+  "1 hour ago": "godzinę temu",
+  "yesterday": "wczoraj",
+  "Could not load the widgets.": "Nie udało się wczytać widżetów.",
+  "Could not save. Please try again.": "Nie udało się zapisać. Spróbuj ponownie.",
+  "Widgets saved": "Widżety zapisane",
+  "Your store shows the changes now.": "Twój sklep już pokazuje zmiany.",
+  "The widgets could not be loaded": "Nie udało się wczytać widżetów",
+  "WIDGETS": "WIDŻETY",
+  "Store widgets": "Widżety sklepu",
+  "Small extras on your store: an announcement bar, a monthly goal, recent purchases and a Discord button.":
+    "Małe dodatki w sklepie: pasek ogłoszeń, cel miesięczny, ostatnie zakupy i przycisk Discorda.",
+  "Announcement bar": "Pasek ogłoszeń",
+  "A short line at the top of every store page, for a sale, an event or news.":
+    "Krótka linijka na górze każdej strony sklepu, na promocję, wydarzenie albo nowości.",
+  "Show the announcement bar": "Pokaż pasek ogłoszeń",
+  "Your announcement": "Twoje ogłoszenie",
+  "Learn more": "Więcej",
+  "{count} of {max} characters": "{count} z {max} znaków",
+  "Link (optional)": "Link (opcjonalnie)",
+  "Link text": "Tekst linku",
+  "Style": "Styl",
+  "Buyers can close it": "Kupujący mogą go zamknąć",
+  "Closed stays closed in that browser until you change the text.": "Zamknięty zostaje zamknięty w tej przeglądarce, dopóki nie zmienisz tekstu.",
+  "Schedule": "Harmonogram",
+  "Times are in your time zone ({zone}). Leave both empty to show it all the time.":
+    "Godziny w twojej strefie czasowej ({zone}). Zostaw oba pola puste, żeby pokazywać go cały czas.",
+  "Remove the schedule": "Usuń harmonogram",
+  "A progress bar toward a sales goal for this month. It resets on the 1st (UTC) and counts paid orders that were not refunded.":
+    "Pasek postępu do celu sprzedaży w tym miesiącu. Zeruje się 1. dnia miesiąca (UTC) i liczy opłacone zamówienia bez zwrotów.",
+  "Show the monthly goal": "Pokaż cel miesięczny",
+  "Title": "Tytuł",
+  "Target ({currency})": "Cel ({currency})",
+  "What buyers see": "Co widzą kupujący",
+  "Buyers see how much was raised this month and the target.": "Kupujący widzą, ile zebrano w tym miesiącu, i cel.",
+  "Buyers see only the percentage, never an amount.": "Kupujący widzą tylko procent, nigdy kwotę.",
+  "The latest purchases of the last 30 days: product, a partly hidden nickname and when. Never emails, prices or order numbers.":
+    "Najnowsze zakupy z ostatnich 30 dni: produkt, częściowo ukryty nick i kiedy. Nigdy e-maile, ceny ani numery zamówień.",
+  "Show recent purchases": "Pokaż ostatnie zakupy",
+  "Someone bought {product}": "Ktoś kupił {product}",
+  "{name} bought {product}": "{name} kupił(a) {product}",
+  "How many to show": "Ile pokazać",
+  "Hide nicknames": "Ukryj nicki",
+  "Shows \"Someone bought...\" instead of a partly hidden nickname.": "Pokazuje \"Ktoś kupił...\" zamiast częściowo ukrytego nicku.",
+  "A Join Discord button next to the server address, in the store's server address section.":
+    "Przycisk dołączenia do Discorda obok adresu serwera, w sekcji adresu serwera w sklepie.",
+  "Discord invite": "Zaproszenie na Discorda",
+  "A discord.gg or discord.com/invite link.": "Link discord.gg lub discord.com/invite.",
+  "Address players copy": "Adres, który kopiują gracze",
+  "Leave empty to use {address} from your settings.": "Zostaw puste, żeby użyć {address} z ustawień.",
+  "Shown with a copy button. Your settings have no server address yet.": "Pokazywany z przyciskiem kopiowania. W ustawieniach nie ma jeszcze adresu serwera.",
+  "The goal and recent purchases sit around the products. Move them under Look, Sections.":
+    "Cel i ostatnie zakupy są przy produktach. Przeniesiesz je w Wygląd, Sekcje.",
+  "Open Look": "Otwórz Wygląd",
+  "Turn this widget off?": "Wyłączyć ten widżet?",
+  "Turn off": "Wyłącz",
+  "Your plan no longer includes it, so turning it back on needs Pro.": "Twój plan już go nie obejmuje, więc ponowne włączenie wymaga Pro.",
+  "Your widget changes are not saved yet. If you leave now they are lost.": "Zmiany widżetów nie są jeszcze zapisane. Jeśli teraz wyjdziesz, przepadną.",
+
+  // Look page: branding and custom CSS
+  "Branding": "Branding",
+  "Hide the quickshop credit": "Ukryj dopisek quickshop",
+  "Removes \"Powered by quickshop\" from the store footer and from link previews. The legal links and the Minecraft notice stay.":
+    "Usuwa \"Działa na quickshop\" ze stopki sklepu i z podglądów linków. Linki prawne i informacja o Minecraft zostają.",
+  "Browser tab icon": "Ikona karty przeglądarki",
+  "A square image works best. Without one, the store uses its logo.": "Najlepiej kwadratowy obrazek. Bez niego sklep używa swojego logo.",
+  "Use the logo": "Użyj logo",
+  "Your plan no longer includes branding, so the store shows the credit and its logo icon again. Your settings are kept.":
+    "Twój plan nie obejmuje już brandingu, więc sklep znowu pokazuje dopisek i ikonę z logo. Ustawienia zostają zapisane.",
+  "Your custom CSS is saved but not shown, because your plan no longer includes it. You can still reset it.":
+    "Twój własny CSS jest zapisany, ale niewidoczny, bo plan już go nie obejmuje. Nadal możesz go zresetować.",
+  "Same rules as theme CSS: start selectors with .qs-store, use the store's classes, no url(), @import or scripts. Up to 64 KB.":
+    "Te same zasady co CSS motywu: selektory zaczynają się od .qs-store, używają klas sklepu, bez url(), @import i skryptów. Do 64 KB.",
+  "Line {line}: {message}": "Linia {line}: {message}",
+  "Pause custom CSS": "Wstrzymaj własny CSS",
+  "Shows the store without it while you fix something. The CSS stays saved.": "Pokazuje sklep bez niego, gdy coś poprawiasz. CSS zostaje zapisany.",
+  "Custom CSS saved": "Własny CSS zapisany",
+  "Save CSS": "Zapisz CSS",
+  "Reset CSS": "Resetuj CSS",
+  "Only the shop owner can change branding and custom CSS.": "Tylko właściciel sklepu może zmieniać branding i własny CSS.",
+  "Remove your custom CSS?": "Usunąć twój własny CSS?",
+  "Remove CSS": "Usuń CSS",
+  "Custom CSS removed": "Własny CSS usunięty",
+  "The store shows the theme as it is.": "Sklep pokazuje motyw bez zmian.",
+  "The store goes back to the theme and your look settings. This cannot be undone.":
+    "Sklep wraca do motywu i twoich ustawień wyglądu. Tego nie da się cofnąć.",
+
+  // API messages: /api/shops/[id]/storefront and src/lib/store-widgets.js
+  "Only the shop owner can change branding and custom CSS": "Tylko właściciel sklepu może zmieniać branding i własny CSS",
+  "Custom CSS is larger than 64 KB": "Własny CSS jest większy niż 64 KB",
+  "Custom CSS must be text": "Własny CSS musi być tekstem",
+  "Custom CSS is not valid": "Własny CSS jest nieprawidłowy",
+  "Widgets must be an object": "Widżety muszą być obiektem",
+  "The announcement can be at most 160 characters": "Ogłoszenie może mieć najwyżej 160 znaków",
+  "The announcement link must be an https:// address": "Link ogłoszenia musi być adresem https://",
+  "The link label can be at most 40 characters": "Tekst linku może mieć najwyżej 40 znaków",
+  "Unknown announcement style": "Nieznany styl ogłoszenia",
+  "The start time is not a valid date": "Czas rozpoczęcia nie jest prawidłową datą",
+  "The end time is not a valid date": "Czas zakończenia nie jest prawidłową datą",
+  "The announcement must end after it starts": "Ogłoszenie musi kończyć się po rozpoczęciu",
+  "An announcement can be scheduled for at most a year": "Ogłoszenie można zaplanować najwyżej na rok",
+  "Write the announcement text first": "Najpierw wpisz tekst ogłoszenia",
+  "The goal title can be at most 60 characters": "Tytuł celu może mieć najwyżej 60 znaków",
+  "The goal must be a positive amount": "Cel musi być kwotą większą od zera",
+  "Unknown way to show the goal": "Nieznany sposób pokazywania celu",
+  "Set the goal amount first": "Najpierw ustaw kwotę celu",
+  "Show between 1 and 10 purchases": "Pokaż od 1 do 10 zakupów",
+  "Use a Discord invite link like https://discord.gg/yourserver": "Użyj linku z zaproszeniem na Discorda, np. https://discord.gg/twojserwer",
+  "The server address may only use letters, digits, dots, dashes and a port": "Adres serwera może zawierać tylko litery, cyfry, kropki, myślniki i port",
+  "Upload the icon from this page": "Prześlij ikonę z tej strony",
+};
+
+export default pl;

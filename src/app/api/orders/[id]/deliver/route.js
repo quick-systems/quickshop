@@ -3,6 +3,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { disputeHeld } from "@/lib/orders";
 import { deliveryState, serialiseState } from "@/lib/order-delivery";
+import { recordOrderEvent } from "@/lib/order-events";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ export async function POST(request, { params }) {
     },
   });
   if (!order) return fail("Unknown order", 404);
+  // Stays with the owner, also for roles that may retry deliveries: it tells every plugin never to run the order,
+  // so it can skip a delivery the buyer paid for, and only the owner answers for that.
   if (order.shop.ownerId !== user.id) return fail("Only the shop owner can mark an order delivered", 403);
   if (order.refundedAt) return fail("This order was refunded, so it is never delivered", 409);
   if (order.delivered) return fail("This order is already delivered", 409);
@@ -38,10 +41,12 @@ export async function POST(request, { params }) {
       delivered: true,
       deliveredAt: at,
       claimToken: serialiseState({ ...state, manual: { by: user.id, at: at.toISOString() } }),
+      deliveryError: null,
     },
   });
   if (marked.count !== 1) return fail("The order changed in the meantime. Reload the page and check it again.", 409);
 
   console.info(`order ${order.id} of shop ${order.shopId} marked delivered by hand by user ${user.id}`);
+  await recordOrderEvent({ orderId: order.id, shopId: order.shopId, type: "manual", detail: user.id });
   return ok({ delivered: true, delivered_at: Math.floor(at.getTime() / 1000) });
 }

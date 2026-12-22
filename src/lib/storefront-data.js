@@ -4,10 +4,30 @@ import { formatMoney } from "@/lib/currencies";
 import { fetchPlayerCount } from "@/lib/mcstatus";
 import { resolveStoreTheme } from "@/lib/storefront-theme";
 import { publicMotd } from "@/lib/motd";
-import { storefrontProduct } from "@/lib/storefront-products";
+import { isPublished } from "@/lib/product-config";
+import { storefrontProduct, storeOrder } from "@/lib/storefront-products";
 import { STORE_OWNER_FIELDS, STORE_SEO_FIELDS } from "@/lib/store-seo-server";
 
 export const DOMAIN_FIELDS = { customDomain: true, customDomainVerifiedAt: true };
+
+/**
+ * Names of the products bundles include. A part is usually on sale itself and already loaded; one that is hidden
+ * from the store is still delivered with the bundle, so its name is read apart, from this shop only.
+ */
+async function bundleNames(shopId, loaded, listed) {
+  const names = new Map(loaded.map((product) => [product.id, product.name]));
+  const missing = new Set();
+  for (const product of listed) {
+    const bundle = product.config?.bundle;
+    if (!Array.isArray(bundle)) continue;
+    for (const part of bundle) if (typeof part?.productId === "string" && !names.has(part.productId)) missing.add(part.productId);
+  }
+  if (missing.size) {
+    const rows = await prisma.product.findMany({ where: { shopId, id: { in: [...missing] } }, select: { id: true, name: true } });
+    for (const row of rows) names.set(row.id, row.name);
+  }
+  return names;
+}
 
 /**
  * Everything a storefront renders, read once. The theme comes back with the shop's palette
@@ -40,11 +60,29 @@ export async function loadStorefront(id, { extras = true } = {}) {
       products: {
         where: { hidden: false },
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, icon: true, price: true, categoryId: true, description: true, compareAtPrice: true, maxPerOrder: true },
+        select: {
+          id: true,
+          name: true,
+          icon: true,
+          price: true,
+          categoryId: true,
+          description: true,
+          compareAtPrice: true,
+          maxPerOrder: true,
+          config: true,
+          stock: true,
+          createdAt: true,
+          hidden: true,
+        },
       },
     },
   });
   if (!shop) return null;
+
+  // One instant for the whole page, so the publish window, sales and the "New" badge all agree.
+  const now = new Date();
+  const listed = storeOrder(shop.products.filter((product) => isPublished(product, now)));
+  const names = await bundleNames(id, shop.products, listed);
 
   const themeRow = shop.theme ? await prisma.theme.findUnique({ where: { id: shop.theme }, select: { data: true, proOnly: true } }) : null;
   const { theme } = resolveStoreTheme(themeRow, planOf(shop.owner), shop.themePalette);
@@ -66,7 +104,7 @@ export async function loadStorefront(id, { extras = true } = {}) {
     theme,
     players,
     topBuyers: topRows.map((row) => ({ nickname: row.nickname, total: formatMoney(Number(row.total), shop.currency) })),
-    products: shop.products.map((product) => storefrontProduct(product, shop.currency)),
+    products: listed.map((product) => storefrontProduct(product, shop.currency, { now, names })),
     categories: shop.categories.map((category) => ({ id: category.id, name: category.name, icon: category.icon })),
     motd: publicMotd(shop.motd),
   };

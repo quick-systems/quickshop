@@ -58,7 +58,7 @@ test('the storefront page leaves hidden products out and the product card render
   const page = await readFile(new URL('../src/lib/storefront-data.js', import.meta.url), 'utf8');
   assert.match(page, /where: \{ hidden: false \}/);
   const card = await readFile(new URL('../src/components/storefront/StorefrontProducts.js', import.meta.url), 'utf8');
-  for (const needle of ['className="qs-card-desc"', 'className="qs-card-was"', 'canAddMore(byId[id], c[id])', 'disabled={!canAddMore(p, cart[p.id])}']) assert.ok(card.includes(needle), needle);
+  for (const needle of ['className="qs-card-desc"', 'className="qs-card-was"', 'addToCart(c, byId[id], variantId)', 'disabled={!canAddMore(p, units)}']) assert.ok(card.includes(needle), needle);
   const contract = await load('lib/theme-contract.js');
   for (const name of ['qs-card-desc', 'qs-card-was']) assert.ok(contract.STORE_CLASSES.includes(name), name);
 });
@@ -73,14 +73,23 @@ async function productRoutes(owned = {}) {
   const writes = [];
   const prisma = {
     product: {
+      count: async () => 0,
       create: async ({ data }) => { writes.push(['create', data]); return { id: 'prod_1', ...data }; },
       findFirst: async () => ({ id: 'prod_1', shopId: 'shop_1', name: 'VIP', icon: null, action: null, price: 5, categoryId: null, compareAtPrice: 8, hidden: false, maxPerOrder: null, shop: { currency: 'USD', name: 'Sky' }, ...owned }),
       update: async ({ data }) => { writes.push(['update', data]); return { id: 'prod_1', name: 'VIP', icon: null, action: null, price: 5, compareAtPrice: null, ...data }; },
     },
     category: { findFirst: async () => null },
+    // user_a owns shop_1 on the Free plan with nothing visible yet.
+    shop: {
+      findFirst: async () => ({ ownerId: 'user_a', members: [] }),
+      findUnique: async ({ select }) => (select?.owner ? { ownerId: 'user_a', owner: { accountType: 'BASIC' } } : { id: 'shop_1', currency: 'USD', owner: { accountType: 'BASIC' } }),
+    },
+    $transaction: async (fn) => fn(prisma),
+    $executeRaw: async () => 0,
   };
   const mocks = {
     '@/lib/prisma': { prisma },
+    '@prisma/client': { Prisma: { DbNull: 'DB_NULL' } },
     '@/lib/api': { ...api, requireShop: async () => ({ id: 'shop_1', currency: 'USD' }) },
     '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }), tooMany: () => new Response(null, { status: 429 }) },
     '@/lib/shop-access': { shopScopedWhere: () => ({}) },
@@ -136,6 +145,7 @@ async function checkoutRoute(products, { locale = 'en' } = {}) {
     shop: { findUnique: async () => ({ id: 'shop_1', name: 'Sky', currency: 'EUR', locale, game: 'MINECRAFT', onboardingCompleted: true, ownerId: 'user_1', owner: { accountType: 'BASIC' } }) },
     product: { findMany: async ({ where }) => products.filter((product) => where.id.in.includes(product.id)) },
     order: { create: async (args) => { calls.push(['order', args]); return { id: args.data.id }; } },
+    $transaction: async (fn) => fn(prisma),
   };
   const route = await load('app/api/storefront/[id]/checkout/route.js', {
     mocks: {
@@ -151,10 +161,17 @@ async function checkoutRoute(products, { locale = 'en' } = {}) {
 const RANK = { id: 'prod_rank', name: 'Rank', price: 0, action: 'lp user {player} parent add vip', hidden: false, maxPerOrder: 1, category: null };
 const CAPE = { id: 'prod_cape', name: 'Cape', price: 3, action: 'cape {player}', hidden: true, maxPerOrder: null, category: null };
 
-test('checkout holds a cart to the product limit', async () => {
+test('checkout refuses a cart over the product limit with a message, instead of quietly charging for fewer', async () => {
   const t = await checkoutRoute([RANK]);
   const res = await t.post([{ product_id: 'prod_rank', quantity: 5 }]);
-  assert.equal(res.status, 200);
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.message, 'You can buy at most 1 of Rank in one order');
+  assert.equal(body.max, 1);
+  assert.deepEqual(t.calls, []);
+
+  const ok = await t.post([{ product_id: 'prod_rank', quantity: 1 }]);
+  assert.equal(ok.status, 200);
   const order = t.calls.find(([name]) => name === 'order')[1];
   assert.equal(order.data.items[0].qty, 1);
   assert.equal(JSON.parse(order.data.actions).length, 1);

@@ -19,8 +19,10 @@ import {
 import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 import { normaliseLocale, stripeLocale } from "@/lib/locales";
 import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
-import { orderActions } from "@/lib/product-commands";
-import { cartMetadata, newOrderId } from "@/lib/orders";
+import { cartMetadata, cartMetadataLine, newOrderId } from "@/lib/orders";
+import { isPublished, itemName, minPerOrder, pickVariant, productVariants, unitPrice } from "@/lib/product-config";
+import { buildOrder, loadOrderProducts, stockDemand, stockShortage, takeStock } from "@/lib/order-lines";
+import { applyPromo, buyerUses, promoRules } from "@/lib/promo-rules";
 import { customDomainHome } from "@/lib/custom-domain-server";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
 import { checkoutPaymentMethodParams } from "@/lib/payment-methods";
@@ -30,6 +32,11 @@ export const dynamic = "force-dynamic";
 const MAX_ITEMS = 20;
 const MAX_QTY = 64;
 const SESSION_TTL_SECONDS = PROMO_HOLD_SECONDS;
+const VARIANT_ID = /^v_[a-z0-9]{4,16}$/;
+
+// Thrown inside the free order's transaction when stock ran out since the cart was checked, to roll it back.
+class SoldOut extends Error {}
+class BuyerLimit extends Error {}
 
 export async function POST(request, { params }) {
   const { id: shopId } = await params;
@@ -56,12 +63,17 @@ export async function POST(request, { params }) {
   const codeInput = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
   const rawItems = Array.isArray(body?.items) ? body.items : [];
 
+  // One line per product and option: the same product in two options is two lines, the same option twice is one.
   const wanted = new Map();
   for (const item of rawItems.slice(0, MAX_ITEMS)) {
     const pid = typeof item?.product_id === "string" ? item.product_id : null;
     if (!pid) continue;
+    const vid = typeof item?.variant_id === "string" && item.variant_id ? item.variant_id : null;
     const qty = Math.min(MAX_QTY, Math.max(1, Math.round(Number(item?.quantity) || 1)));
-    wanted.set(pid, (wanted.get(pid) || 0) + qty);
+    const key = `${pid}|${vid ?? ""}`;
+    const line = wanted.get(key) ?? { key, productId: pid, variantId: vid, quantity: 0 };
+    line.quantity += qty;
+    wanted.set(key, line);
   }
   if (wanted.size === 0) {
     return Response.json({ error: true, message: say("Your cart is empty") }, { status: 400 });
@@ -101,25 +113,83 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: say("This shop cannot take payments yet") }, { status: 409 });
   }
 
-  const found = await prisma.product.findMany({
-    where: { id: { in: [...wanted.keys()] }, shopId },
-    select: { id: true, name: true, price: true, action: true, hidden: true, maxPerOrder: true, category: { select: { internalIp: true } } },
-  });
-  const products = found.filter((product) => !product.hidden);
-  const unavailable = [...wanted.keys()].filter((id) => !products.some((product) => product.id === id));
+  const now = new Date();
+  const productIds = [...new Set([...wanted.values()].map((line) => line.productId))];
+  const byId = await loadOrderProducts(prisma, shopId, productIds);
+  const found = productIds.map((id) => byId.get(id)).filter(Boolean);
+  // A product outside its publish window is as unavailable as a hidden one.
+  const products = found.filter((product) => isPublished(product, now));
+  const unavailable = productIds.filter((id) => !products.some((product) => product.id === id));
   if (products.length === 0) {
     return Response.json({ error: true, unavailable, message: say("None of those products exist") }, { status: 404 });
   }
   if (unavailable.length) {
-    const names = found.filter((product) => product.hidden).map((product) => product.name);
+    const names = found.filter((product) => !isPublished(product, now)).map((product) => product.name);
     const message = storefrontText(locale, "unavailableRemoved", { products: names.join(", ") || storefrontText(locale, "yourItem") });
     return Response.json({ error: true, unavailable, message }, { status: 409 });
   }
+
+  // A product with options needs one of them; a product without takes none. An option the seller removed
+  // since the page loaded is stale, so the buyer reloads instead of paying for something else.
+  const lines = [];
+  for (const line of wanted.values()) {
+    const product = byId.get(line.productId);
+    const variant = pickVariant(product, line.variantId);
+    if (variant === undefined) {
+      if (line.variantId == null && productVariants(product).length) {
+        return Response.json(
+          { error: true, product_id: product.id, message: say("Choose an option for {product}", { product: product.name }) },
+          { status: 400 }
+        );
+      }
+      const known = typeof line.variantId === "string" && VARIANT_ID.test(line.variantId);
+      return Response.json(
+        { error: true, stale: known, product_id: product.id, message: say("{product} is no longer sold in that option. Reload the page to see the current options.", { product: product.name }) },
+        { status: known ? 409 : 400 }
+      );
+    }
+    lines.push({ ...line, product, variant });
+  }
+
+  // Limits per order count every option of a product together.
+  const perProduct = new Map();
+  for (const line of lines) perProduct.set(line.productId, (perProduct.get(line.productId) ?? 0) + line.quantity);
+  for (const product of products) {
+    const quantity = perProduct.get(product.id) ?? 0;
+    if (product.maxPerOrder && quantity > product.maxPerOrder) {
+      return Response.json(
+        { error: true, product_id: product.id, max: product.maxPerOrder, message: say("You can buy at most {count} of {product} in one order", { count: product.maxPerOrder, product: product.name }) },
+        { status: 400 }
+      );
+    }
+    const min = minPerOrder(product);
+    if (quantity < min) {
+      return Response.json(
+        { error: true, product_id: product.id, min, message: say("{product} is sold in orders of at least {count}", { count: min, product: product.name }) },
+        { status: 400 }
+      );
+    }
+  }
+
+  // Stock covers bundle parts too. The webhook takes it for real; this only stops a cart that cannot be filled.
+  const shortage = stockShortage(stockDemand(lines, byId), byId);
+  if (shortage) {
+    const { product, left } = shortage;
+    return Response.json(
+      {
+        error: true,
+        product_id: product.id,
+        left,
+        message: left === 0 ? say("{product} is sold out", { product: product.name }) : say("Only {count} of {product} left", { count: left, product: product.name }),
+      },
+      { status: 409 }
+    );
+  }
+
   const route = cartServerIp(products);
   if (route.mixed) {
     return Response.json({ error: true, message: say(MIXED_SERVERS_MESSAGE) }, { status: 400 });
   }
-  const serverIp = route.serverIp;
 
   const currency = shop.currency;
   // A shop sells in one currency and the total is priced here, from the database. The page sends the
@@ -136,38 +206,69 @@ export async function POST(request, { params }) {
   if (codeInput) {
     discount = await prisma.promoCode.findFirst({
       where: { shopId, code: codeInput },
-      select: { id: true, discountPercent: true, usageLimit: true, usedCount: true, expiresAt: true },
+      select: { id: true, discountPercent: true, usageLimit: true, usedCount: true, expiresAt: true, rules: true },
     });
     if (!discount) return Response.json({ error: true, message: say("That code is not valid") }, { status: 422 });
-    if (discount.expiresAt && discount.expiresAt < new Date()) {
+    if (discount.expiresAt && discount.expiresAt < now) {
       return Response.json({ error: true, message: say("That code has expired") }, { status: 422 });
     }
   }
 
-  const lineItems = [];
-  const metaItems = [];
-  const orderItems = [];
-  const orderLines = [];
-  for (const product of products) {
-    const qty = product.maxPerOrder ? Math.min(product.maxPerOrder, wanted.get(product.id)) : wanted.get(product.id);
-    let unitAmount = Math.round(Number(product.price) * unit);
-    if (discount) unitAmount = Math.round(unitAmount * (1 - discount.discountPercent / 100));
-    if (unitAmount < 0) unitAmount = 0;
+  // Every price comes from the database: the option's price (or the product's), then a running sale.
+  const priced = lines.map((line) => {
+    const price = unitPrice(line.product, line.variant, now);
+    return {
+      ...line,
+      name: itemName(line.product, line.variant),
+      unitMinor: Math.max(0, Math.round(price.price * unit)),
+      onSale: Boolean(price.sale),
+    };
+  });
+  const listTotal = priced.reduce((sum, line) => sum + line.unitMinor * line.quantity, 0);
 
+  let charged = priced.map((line) => ({ key: line.key, unitMinor: line.unitMinor, quantity: line.quantity }));
+  const perBuyerLimit = discount ? promoRules(discount)?.perBuyerLimit ?? null : null;
+  let uses;
+  if (discount) {
+    uses = perBuyerLimit != null ? await buyerUses(prisma, discount.id, nickname) : undefined;
+    const applied = applyPromo(
+      discount,
+      priced.map((line) => ({ key: line.key, productId: line.productId, categoryId: line.product.categoryId ?? null, unitMinor: line.unitMinor, quantity: line.quantity, onSale: line.onSale })),
+      { now, buyerUses: uses, currency, checkUsage: false }
+    );
+    if (!applied.ok) return Response.json({ error: true, message: say(applied.message, applied.vars) }, { status: 422 });
+    charged = applied.lines;
+  }
+
+  const byKey = new Map(priced.map((line) => [line.key, line]));
+  const lineItems = [];
+  const paidByKey = new Map();
+  for (const line of charged) {
+    const source = byKey.get(line.key);
+    if (!source || line.quantity <= 0) continue;
+    const unitAmount = Math.max(0, Math.round(line.unitMinor));
+    paidByKey.set(line.key, (paidByKey.get(line.key) ?? 0) + unitAmount * line.quantity);
     lineItems.push({
-      quantity: qty,
+      quantity: line.quantity,
       price_data: {
         currency: currency.toLowerCase(),
         unit_amount: unitAmount,
-        product_data: { name: product.name },
+        product_data: { name: source.name },
       },
     });
-    metaItems.push({ id: product.id, q: qty });
-    orderItems.push({ productId: product.id, name: product.name, qty, price: unitAmount / unit });
-    orderLines.push({ product, qty });
   }
+  const cart = priced.map((line) => ({
+    productId: line.productId,
+    variantId: line.variant?.id ?? null,
+    quantity: line.quantity,
+    paidMinor: paidByKey.get(line.key) ?? 0,
+  }));
+  const metaItems = cart.map(cartMetadataLine);
 
   const totalAmount = lineItems.reduce((sum, li) => sum + li.price_data.unit_amount * li.quantity, 0);
+  // A discount can bring one line to nothing next to paid lines. Stripe's page only lists what it charges, so free
+  // lines stay out of it; delivery reads the signed cart metadata, which still holds every line.
+  const stripeLineItems = lineItems.filter((li) => li.price_data.unit_amount > 0);
   const storefront = customDomainHome(request.headers, shop) ?? `${getBaseUrl()}/shop/${shopId}`;
 
   const releaseCode = () => {
@@ -186,8 +287,20 @@ export async function POST(request, { params }) {
     });
     return released > 0 && reservePromoUse(discount.id);
   };
+  // A per-player limit counts paid orders, which only exist once Stripe confirms. Until then each open checkout
+  // holds one of the player's remaining uses for as long as a checkout can stay open, so opening several at once
+  // cannot pass the limit. The hold is a fixed window, so at a window's edge a player can at most reach twice the
+  // remaining uses; it fails closed when the limiter is down.
+  const holdBuyerUse = async () => {
+    if (perBuyerLimit == null) return { ok: true };
+    const remaining = Math.max(1, perBuyerLimit - (uses ?? 0));
+    const key = `promo-buyer:${discount.id}:${String(nickname).trim().toLowerCase()}`;
+    return rateLimit(key, remaining, PROMO_HOLD_SECONDS, { failClosed: true });
+  };
   const reserveCode = async () => {
     if (!discount) return { ok: true };
+    const buyerHold = await holdBuyerUse();
+    if (!buyerHold.ok) return { ok: false, retryAfter: buyerHold.retryAfter ?? PROMO_HOLD_SECONDS };
     if (!(await takeUse())) return { ok: false };
     if (discount.usageLimit == null) return { ok: true };
     const hold = await rateLimit(`promo-hold:${discount.id}:${clientKey}`, holdsPerBuyer(discount.usageLimit), PROMO_HOLD_SECONDS, {
@@ -208,35 +321,47 @@ export async function POST(request, { params }) {
   };
 
   if (totalAmount <= 0) {
-    const first = orderItems[0];
-    const totalQty = orderItems.reduce((n, i) => n + i.qty, 0);
-    const productName =
-      orderItems.length === 1 && orderItems[0].qty === 1
-        ? first.name
-        : `${first?.name || "Order"}${totalQty > 1 ? ` + ${totalQty - 1} more` : ""}`;
-
     const reserved = await reserveCode();
     if (!reserved.ok) return refused(reserved);
 
     const orderId = newOrderId();
-    const actions = orderActions(orderLines, { shop: shop.name, currency, orderId });
+    const built = buildOrder(cart, byId, { shop: shop.name, currency, orderId, unit });
     try {
-      await prisma.order.create({
-        data: {
-          id: orderId,
-          shopId,
-          productId: orderItems.length === 1 ? first.productId : null,
-          productName,
-          actions: actions.length ? JSON.stringify(actions) : null,
-          items: orderItems,
-          serverIp,
-          price: 0,
-          currency,
-          nickname,
-        },
+      await prisma.$transaction(async (tx) => {
+        // A free order is written here and now, so the per-player count is taken again under a lock that two
+        // requests for the same player and code share, and the order lands before the lock is released.
+        if (perBuyerLimit != null) {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quickshop:promo-buyer:${discount.id}:${String(nickname).trim().toLowerCase()}`}))`;
+          if ((await buyerUses(tx, discount.id, nickname)) >= perBuyerLimit) throw new BuyerLimit();
+        }
+        // Nothing is charged yet, so a product that sold out since the check refuses the order instead.
+        const short = await takeStock(tx, built.demand, byId, { strict: true });
+        if (short.length) throw new SoldOut(short[0]);
+        await tx.order.create({
+          data: {
+            id: orderId,
+            shopId,
+            productId: built.items.length === 1 ? built.items[0].productId : null,
+            productName: built.productName,
+            actions: built.actions.length ? JSON.stringify(built.actions) : null,
+            items: built.items,
+            serverIp: built.serverIp,
+            price: 0,
+            currency,
+            nickname,
+            ...(discount ? { promoCodeId: discount.id, discountAmount: listTotal / unit } : {}),
+          },
+        });
       });
     } catch (error) {
       await releaseCode();
+      if (error instanceof BuyerLimit) {
+        return Response.json({ error: true, message: say("You have already used this code") }, { status: 422 });
+      }
+      if (error instanceof SoldOut) {
+        const product = byId.get(error.message);
+        return Response.json({ error: true, product_id: product?.id, left: 0, message: say("{product} is sold out", { product: product?.name ?? "" }) }, { status: 409 });
+      }
       throw error;
     }
 
@@ -265,7 +390,7 @@ export async function POST(request, { params }) {
         mode: "payment",
         locale: stripeLocale(locale),
         expires_at: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
-        line_items: lineItems,
+        line_items: stripeLineItems,
         ...checkoutPaymentMethodParams(),
         ...(discount?.usageLimit != null ? { excluded_payment_method_types: DELAYED_PAYMENT_METHODS } : {}),
         payment_intent_data: {
@@ -278,7 +403,7 @@ export async function POST(request, { params }) {
           nickname,
           ...cartMetadata(metaItems),
           fee_amount: String(applicationFee),
-          ...(discount ? { code_id: discount.id, code_reserved: "1" } : {}),
+          ...(discount ? { code_id: discount.id, code_reserved: "1", list_amount: String(listTotal) } : {}),
         }),
         success_url: `${storefront}?paid=1`,
         cancel_url: storefront,

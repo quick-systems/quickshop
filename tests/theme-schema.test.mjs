@@ -117,7 +117,7 @@ test('invalid values are rejected with path and message', () => {
     [{ layout: { sections: ['info', 'ads'] } }, 'layout.sections[1]', /one of/],
     [{ layout: { sections: ['info', 'topBuyers'] } }, 'layout.sections', /must include "products"/],
     [{ layout: { sections: ['products', 'products'] } }, 'layout.sections[1]', /twice/],
-    [{ layout: { sections: [] } }, 'layout.sections', /1 to 6/],
+    [{ layout: { sections: [] } }, 'layout.sections', /1 to 8/],
     [{ layout: { sections: 'products' } }, 'layout.sections', /list/],
     [{ components: { button: { variant: 'link' } } }, 'components.button.variant', /one of/],
     [{ components: { productCard: { showPriceBadge: 'true' } } }, 'components.productCard.showPriceBadge', /true or false/],

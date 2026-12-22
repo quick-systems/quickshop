@@ -1,5 +1,5 @@
-import { PricingCalculator } from "@/components/marketing/HomeSections";
-import { Cta, Faq, Hero, MarketingShell, PlanStrip, Related, Section, Table } from "@/components/marketing/parts";
+import { PlanComparison } from "@/components/marketing/HomeSections";
+import { Cta, Faq, Hero, MarketingShell, PlanStrip, Related } from "@/components/marketing/parts";
 import { FEE, PLANS, planPrices } from "@/content/marketing/facts";
 import { marketingPage } from "@/content/marketing/pages";
 import { marketingMetadata, softwareApplicationLd } from "@/lib/marketing-seo";
@@ -9,26 +9,13 @@ const PAGE = marketingPage("pl-pricing");
 export const metadata = marketingMetadata(PAGE);
 
 const PLN_FIRST = ["PLN", "EUR", "USD"];
-const shops = (id) => (PLANS[id].maxShops == null ? "Bez limitu" : `Do ${PLANS[id].maxShops}`);
-const yes = (value) => (value ? "Tak" : "Nie");
-
-const ROWS = [
-  ["Cena miesięcznie", "Za darmo", planPrices("PRO", PLN_FIRST), planPrices("NETWORK", PLN_FIRST)],
-  ["Prowizja platformy od sprzedaży", FEE.BASIC, FEE.PRO, PLANS.NETWORK.feePercent === 0 ? "Brak" : FEE.NETWORK],
-  ["Twoje sklepy", shops("BASIC"), shops("PRO"), shops("NETWORK")],
-  ["Wykresy sprzedaży", `${PLANS.BASIC.analyticsDays} dni`, `${PLANS.PRO.analyticsDays} dni`, `${PLANS.NETWORK.analyticsDays} dni`],
-  ["Motywy premium", yes(PLANS.BASIC.proThemes), yes(PLANS.PRO.proThemes), yes(PLANS.NETWORK.proThemes)],
-  ["Własna domena", yes(PLANS.BASIC.customDomain), yes(PLANS.PRO.customDomain), yes(PLANS.NETWORK.customDomain)],
-  ["Priorytetowe wsparcie", yes(PLANS.BASIC.prioritySupport), yes(PLANS.PRO.prioritySupport), yes(PLANS.NETWORK.prioritySupport)],
-  ["Produkty, płatność, plugin, tryby serwera, kody rabatowe, vouchery, ekipa", "Tak", "Tak", "Tak"],
-];
-
 const FAQ = [
   { q: "Czym jest prowizja platformy?", a: `To część każdej sprzedaży dla quickshop: ${FEE.BASIC} w planie Free, ${FEE.PRO} w Pro i ${FEE.NETWORK} w Network. Stripe pobiera ją w chwili sprzedaży, więc nie ma nic do zapłacenia później, a zwrot zamówienia z poziomu quickshop oddaje ci też prowizję.` },
-  { q: "Czy opłaty Stripe są wliczone?", a: "Nie. Stripe pobiera własną opłatę za obsługę płatności w każdym planie, z twojego salda Stripe. Zależy ona od metody płatności i kraju kupującego." },
-  { q: "Kiedy opłaca się Pro albo Network?", a: "Ustaw suwak powyżej na swoją miesięczną sprzedaż: kalkulator dodaje cenę planu i prowizję, a najtańszy plan oznacza. Przy małej sprzedaży najtańszy jest Free; im więcej sprzedajesz, tym bardziej niższa prowizja przeważa nad abonamentem." },
+  { q: "Czy opłaty Stripe są wliczone?", a: "Nie. Stripe pobiera własną opłatę za obsługę płatności w każdym planie i płacisz ją Stripe z własnego salda Stripe. Zależy ona od metody płatności i kraju kupującego. To ty jesteś sprzedawcą, pieniądze trafiają prosto na twoje konto Stripe, a quickshop nigdy ich nie przechowuje." },
+  { q: "Który plan pasuje do mojego serwera?", a: `Free to jeden sklep z jednym serwerem i do ${PLANS.BASIC.limits.activeProductsPerShop} widocznych produktów. Pro pasuje do rosnącego serwera: do ${PLANS.PRO.limits.shops} sklepów, ${PLANS.PRO.limits.serversPerShop} serwerów i ${PLANS.PRO.limits.activeProductsPerShop} widocznych produktów na sklep, ${PLANS.PRO.limits.teamMembers} osoby w zespole, warianty, planowane promocje i motywy premium. Network jest dla sieci z wieloma serwerami i ekipą: bez limitów planu w ramach uczciwego użytkowania, ${PLANS.NETWORK.limits.teamMembers} osób w zespole z rolami, API i własny CSS.` },
   { q: "W jakiej walucie płacę za plan?", a: "W PLN, EUR lub USD. Płatność proponuje walutę na podstawie języka przeglądarki i możesz ją zmienić; subskrypcja i faktury zostają w tej walucie." },
-  { q: "Czy mogę zmienić lub anulować plan?", a: "W każdej chwili. Zmianę między Pro i Network Stripe rozlicza proporcjonalnie. Po anulowaniu plan działa do końca opłaconego okresu, potem do nowych sprzedaży stosuje się prowizja planu Free." },
+  { q: "Jak działa rozliczenie?", a: "Płatny plan odnawia się co miesiąc, dopóki go nie anulujesz. Anulujesz w każdej chwili w panelu: plan działa do końca opłaconego okresu, potem do nowych sprzedaży stosuje się prowizja planu Free. Zmianę między Pro i Network Stripe rozlicza proporcjonalnie." },
+  { q: "Co się stanie, gdy przejdę na mniejszy plan?", a: "Nic nie jest usuwane. Twoje sklepy, serwery, produkty i osoby w zespole działają dalej; nie dodasz tylko kolejnych ponad limity mniejszego planu. Płatne dodatki, takie jak motywy premium, własna domena i własny CSS, przestają działać, a promocje, które już zaplanowałeś, odbędą się normalnie." },
   { q: "Czy dostanę fakturę?", a: "Tak. Każda płatność za Pro lub Network ma fakturę, a co miesiąc dostajesz jeden dokument z zapłaconymi prowizjami. Faktury są wystawiane bez VAT na podstawie art. 113 ust. 1 ustawy o VAT." },
   { q: "Czy jeden plan obejmuje też quickpay?", a: "Tak. quickshop i quickpay mają wspólne konto, więc jeden plan obejmuje oba." },
 ];
@@ -40,7 +27,7 @@ export default function CennikPage() {
         eyebrow="Cennik"
         title="Cennik sklepu"
         accent="dla serwera Minecraft."
-        sub="W każdym planie sprzedajesz, wydajesz zakupy i dostajesz wypłaty tak samo. Plany obniżają prowizję i dodają sklepy, dłuższe wykresy, motywy premium i własną domenę."
+        sub="W każdym planie sprzedajesz, wydajesz zakupy i dostajesz wypłaty tak samo. Płatne plany obniżają prowizję i dodają sklepy, serwery, produkty, miejsca dla zespołu i narzędzia do promocji."
         primary={{ label: "Zacznij za darmo" }}
         secondary={{ label: "Itemshop Minecraft", href: "/pl/itemshop-minecraft" }}
       >
@@ -54,11 +41,7 @@ export default function CennikPage() {
         />
       </Hero>
 
-      <PricingCalculator lang="pl" />
-
-      <Section id="compare" eyebrow="Porównanie" title="Free, Pro i Network obok siebie.">
-        <Table caption="Porównanie planów" columns={["", "Free", "Pro", "Network"]} rows={ROWS} />
-      </Section>
+      <PlanComparison lang="pl" expanded />
 
       <Faq title="Pytania o cennik" items={FAQ} />
 
@@ -72,7 +55,7 @@ export default function CennikPage() {
         ]}
       />
 
-      <Cta title="Otwórz sklep" accent="za darmo." sub="Bez karty. Zmień plan, gdy niższa prowizja zacznie się opłacać." primary={{ label: "Zacznij za darmo" }} secondary={{ label: "Dokumentacja", href: "/docs?lang=pl" }} />
+      <Cta title="Otwórz sklep" accent="za darmo." sub="Bez karty. Przejdź na Pro lub Network, gdy serwer będzie potrzebował więcej." primary={{ label: "Zacznij za darmo" }} secondary={{ label: "Dokumentacja", href: "/docs?lang=pl" }} />
     </MarketingShell>
   );
 }

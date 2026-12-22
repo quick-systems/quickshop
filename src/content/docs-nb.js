@@ -10,6 +10,8 @@ import { PRODUCT_LIMITS, productPriceLimits } from "@/lib/product-input";
 import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME } from "@/lib/shop-settings";
 import { PLAN_CURRENCIES, formatPercent, formatPlanAmount, planCatalog } from "@/lib/plans";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Ingen" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Ubegrenset" : `Opptil ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_NB[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_NB[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Hvor mange butikker" },
       {
         type: "p",
-        text: `Planene Free og Pro dekker opptil ${SHOP_LIMIT} av dine egne butikker; Network har ingen grense. Butikker som andre har delt med deg, teller ikke med. Vanligvis oppretter man én butikk per server eller nettverk.`,
+        text: `Free dekker ${SHOP_LIMIT} egen butikk, Pro opptil ${PRO_LIMITS.shops}, og Network har ingen grense i planen, innenfor rimelig bruk. Butikker som andre har delt med deg, teller ikke med. Vanligvis oppretter man én butikk per server eller nettverk. Butikker du allerede har, fortsetter å fungere etter et bytte til en mindre plan; du kan bare ikke opprette en ny.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Åpne butikken og klikk «Team» (i butikkmenyen eller i «Manage»-rutenettet) for å invitere noen som kan hjelpe til. Du inviterer via e-postadresse eller Discord-brukernavn - det med @ som man logger inn med, ikke visningsnavnet.",
+        text: `Åpne butikken og klikk «Team» (i butikkmenyen eller i «Manage»-rutenettet) for å invitere noen som kan hjelpe til. Du inviterer via e-postadresse eller Discord-brukernavn - det med @ som man logger inn med, ikke visningsnavnet. Teamplassene følger planen til butikkeieren: ingen på Free, opptil ${PRO_LIMITS.teamMembers} personer per butikk på Pro og ${NETWORK_LIMITS.teamMembers} på Network, ventende invitasjoner medregnet. De som allerede er i teamet, blir værende etter et bytte til en mindre plan.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Alle i teamet styrer hele butikken: produkter, servermoduser, kampanjekoder, kuponger, MOTD, bestillinger og refusjoner. En API-nøkkel som et teammedlem har opprettet, fungerer også for denne butikken, så medlemmet kan kjøre pluginen på sin egen server.",
+        text: "På Pro styrer alle i teamet hele butikken: produkter, servermoduser, kampanjekoder, kuponger, MOTD, bestillinger og refusjoner. På Network gir du hver person en rolle som avgjør hva de kan gjøre, for eksempel supportpersonale som håndterer bestillinger og leveringer, men ikke produkter. En API-nøkkel som et teammedlem har opprettet, fungerer også for denne butikken, så medlemmet kan kjøre pluginen på sin egen server.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_NB = [
         type: "p",
         text: "Feil: 400 for manglende eller feil shop_id, order_id eller claim_token, 401 Missing API key eller Invalid API key, 404 No shop with that id for this key og 429 med headeren Retry-After (i sekunder) når butikken spør for ofte: 20 tester, 180 bestillingslister og 300 overtakelser i minuttet, til sammen for alle serverne i butikken. Siste bruk og siste kontakt endres bare for forespørsler som består nøkkel- og grensekontrollen.",
       },
+      { type: "heading", text: "Rapporter fra nyere pluginversjoner" },
+      { type: "p", text: "Nyere versjoner av pluginen kan fortelle quickshop litt mer. Alt dette er valgfritt: dagens pluginversjoner sender ingenting av det og fungerer uendret. Når pluginen henter bestillinger, kan den legge til disse parameterne, som quickshop lagrer høyst én gang i minuttet per server og viser på siden «Servers» for butikken. En verdi quickshop ikke kan lese, blir forkastet, og forespørselen besvares som vanlig." },
+      {
+        type: "table",
+        columns: ["Parameter", "Verdi"],
+        rows: [
+          ["players", `Spillere på nett, et heltall opptil ${(100000).toLocaleString("nb-NO")}.`],
+          ["max_players", `Antall spillerplasser, et heltall opptil ${(100000).toLocaleString("nb-NO")}. Er players høyere, forkastes players.`],
+          ["platform", "Serverprogramvaren, for eksempel Paper 1.21.4: opptil 40 bokstaver, sifre, mellomrom og . _ ( ) + / -"],
+          ["version", "Pluginversjonen: opptil 32 bokstaver, sifre og . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail melder at kjøringen av en bestilling mislyktes: JSON { shop_id, order_id, error }, der order_id kan være en oppføring <order id>~<part>. Bestillingen forblir ventende, så pluginen prøver igjen ved en senere henting, og selgeren ser feilen på bestillingssiden som «LAST ERROR» og i historikken. Den samme feilen meldt på nytt registreres bare én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og det tillates 120 meldinger i minuttet per butikk. Pluginversjoner som aldri kaller den, lar en mislykket bestilling stå som ventende, som før." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_NB = [
         rows: [
           ["Pris per måned", "Gratis, for alltid", planPrices("PRO"), planPrices("NETWORK")],
           ["Plattformgebyr på salg", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Butikkene dine", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Stripes behandlingsgebyrer", "Betales til Stripe", "Betales til Stripe", "Betales til Stripe"],
+          ["Butikkene dine", ...planCount("shops", "Ubegrenset")],
+          ["Servere per butikk", ...planCount("serversPerShop", "Ubegrenset")],
+          ["Synlige produkter per butikk", ...planCount("activeProductsPerShop", "Ubegrenset")],
+          ["Teammedlemmer per butikk", ...planSeats("Bare eieren", "{n}, med roller")],
           ["Salgsdiagrammer", `${ANALYTICS_DAYS.BASIC} dager`, `${ANALYTICS_DAYS.PRO} dager`, `${ANALYTICS_DAYS.NETWORK} dager`],
-          ["Premium-temaer", "Nei", "Ja", "Ja"],
+          ["Produkter, betaling, levering via plugin, kuponger og kampanjekoder", "Ja", "Ja", "Ja"],
+          ["Varianter, pakker og lager", ...planHas("advancedProducts", "Ja", "Nei")],
+          ["Planlagte kampanjer og publisering", ...planHas("scheduledPromotions", "Ja", "Nei")],
+          ["Avanserte kampanjekoder", ...planHas("advancedCoupons", "Ja", "Nei")],
+          ["Premium-temaer", ...planHas("premiumThemes", "Ja", "Nei")],
           ...(DOMAINS ? [["Eget domene", DOMAINS_ON_BASIC ? "Ja" : "Nei", "Ja", "Ja"]] : []),
-          ["Prioritert support", "Nei", "Nei", "Ja"],
+          ["Butikkwidgeter og avansert utseende", ...planHas("advancedAppearance", "Ja", "Nei")],
+          ["Skjul «Powered by quickshop»", ...planHas("branding", "Ja", "Nei")],
+          ["Avanserte rapporter, CSV-eksport og sikkerhetskopi av butikken", ...planHas("exports", "Ja", "Nei")],
+          ["Egen CSS", ...planHas("customCss", "Ja", "Nei")],
+          ["Teamroller", ...planHas("advancedRoles", "Ja", "Nei")],
+          ["Skrivebeskyttet REST API", ...planHas("apiAccess", "Ja", "Nei")],
+          ["Oversikt over alle butikker og servere", ...planHas("networkManagement", "Ja", "Nei")],
+          ["Prioritert support", ...planHas("prioritySupport", "Ja", "Nei")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Ubegrenset betyr ingen grense i planen, innenfor rimelig bruk. Synlige produkter er de som ikke er skjult, en server er én intern adresse i servermodusene dine, og ventende invitasjoner regnes som teammedlemmer. Stripes behandlingsgebyrer er ikke en del av noen plan: Stripe trekker dem fra din egen Stripe-saldo.",
+      },
+      { type: "heading", text: "Hva hver plan inneholder" },
+      {
+        type: "p",
+        text: `Med Free åpner du ${FREE_LIMITS.shops} butikk med ${FREE_LIMITS.serversPerShop} server og opptil ${FREE_LIMITS.activeProductsPerShop} synlige produkter. Du selger ranks, kits og nøkler som pluginen leverer, gir kampanjekoder med prosentrabatt, bruksgrense og sluttdato, bruker standardtemaene, en kunngjøringslinje og en community-widget, og ser ${ANALYTICS_DAYS.BASIC} dager med salgsdiagrammer. Alle planer har «Servers»-siden og en leveringstidslinje på hver bestilling, fra betalingen til serveren som utførte leveringen. Bare du styrer butikken.`,
+      },
+      {
+        type: "p",
+        text: `Pro er for voksende servere: opptil ${PRO_LIMITS.shops} butikker, ${PRO_LIMITS.serversPerShop} servere og ${PRO_LIMITS.activeProductsPerShop} synlige produkter per butikk, ${PRO_LIMITS.teamMembers} teammedlemmer per butikk, ${ANALYTICS_DAYS.PRO} dager med salgsdiagrammer og et plattformgebyr på ${PRO_FEE}. Pro legger til:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Varianter og pakker: selg VIP for 30, 90 og 365 dager som valg i ett produkt, sett sammen produkter i pakker og stopp salget ved lagerbeholdningen du angir.",
+          "Planlagte kampanjer og publisering: en kampanje eller et nytt produkt starter og slutter på tidspunktene du velger.",
+          "Avanserte kampanjekoder: et fast beløp i rabatt, en startdato, en minste handlekurv, koder som bare gjelder enkelte produkter eller kategorier, og en grense per spiller.",
+          DOMAINS
+            ? "Premium-temaer, eget domene, butikkwidgeter for et salgsmål og nylige kjøp, og avanserte innstillinger for utseendet."
+            : "Premium-temaer, butikkwidgeter for et salgsmål og nylige kjøp, og avanserte innstillinger for utseendet.",
+          "Avanserte rapporter, CSV-eksport av bestillingene og salget ditt, og en sikkerhetskopi av hele butikken.",
+          "Innstillinger for merkevaren, for eksempel å skjule «Powered by quickshop» i butikken din.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network er for nettverk med mange servere og stor stab: ingen plattformgebyr (${NETWORK_FEE}), ingen grense i planen for butikker, servere eller produkter, ${NETWORK_LIMITS.teamMembers} teammedlemmer per butikk og ${ANALYTICS_DAYS.NETWORK} dager med salgsdiagrammer. Network inneholder alt i Pro og legger til:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Teamroller, slik at supportpersonale kan håndtere bestillinger og leveringer uten å røre produkter eller utbetalinger.",
+          "Et skrivebeskyttet REST API for dine egne verktøy og dashbord.",
+          "Egen CSS oppå hvilket som helst tema.",
+          "Én oversikt over alle butikkene og serverne dine.",
+          "Prioritert support.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Produkter, betaling, plugin, servermoduser, kampanjekoder, kuponger, MOTD, Look-siden og team fungerer likt på alle planer. Salgsdiagrammene viser de siste 30, 90 eller 365 dagene avhengig av planen; ingen plan sletter bestillinger.",
+        text: "Betaling, utbetalinger, pluginen, servermoduser, kuponger, MOTD og Look-siden fungerer likt på alle planer. Ingen plan sletter bestillinger; diagramhistorikken begrenser bare hva diagrammene viser.",
       },
       { type: "heading", text: "Bytte plan" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_NB = [
       { type: "p", text: "Hver betaling får en faktura, som du ser under «Invoices» på siden «Account» med PDF. Se [Fakturaer og kvitteringer](#invoices)." },
       {
         type: "p",
-        text: `Når du går tilbake til Free, har nytt salg et gebyr på ${FEE}, lengre salgsdiagrammer låses${DOMAINS && !DOMAINS_ON_BASIC ? ", egne domener slutter å åpne butikken" : ""}, og butikker med et premium-tema går over til standardutseendet. Å gå ned fra Network lar alle butikkene dine fortsette å fungere, men du kan ikke opprette nye så lenge du har flere enn grensen for planen, som er ${SHOP_LIMIT}.`,
+        text: `Et bytte til en mindre plan sletter ingenting. Butikker, servere, produkter og teammedlemmer over de nye grensene fortsetter å fungere; du kan bare ikke legge til flere så lenge du er over en grense. Når du går tilbake til Free, har nytt salg et gebyr på ${FEE}, lengre salgsdiagrammer låses${DOMAINS && !DOMAINS_ON_BASIC ? ", egne domener slutter å åpne butikken, men forblir lagret" : ""}, butikker med et premium-tema går over til standardutseendet, og egen CSS slutter å gjelde. Planlagte kampanjer som du allerede har satt opp, fortsetter å kjøre.`,
       },
       { type: "note", text: "quickshop og quickpay deler en konto, så én plan dekker begge." },
+    ],
+  },
+  {
+    section: "Konto",
+    slug: "api",
+    title: "REST-API",
+    summary: "Les bestillinger, produkter og salg fra dine egne verktøy.",
+    blocks: [
+      { type: "p", text: "Network-planen har en skrivebeskyttet REST-API for butikkene du eier. Bruk den til å mate en Discord-bot, et regneark eller ditt eget dashbord. Den endrer aldri noe i butikkene dine." },
+      { type: "heading", text: "API-nøkler" },
+      { type: "p", text: `Åpne «Account» i dashbordet og finn «Network API». Velg «All your stores» eller én butikk, og klikk på «New API key». Nøkkelen begynner med qsa_ og vises i sin helhet bare én gang, så kopier den med en gang. Du kan ha opptil ${MAX_API_KEYS} API-nøkler, se når hver av dem sist ble brukt, og tilbakekalle hvilken som helst av dem.` },
+      { type: "note", text: "API-nøkler og pluginnøkler er adskilt. En pluginnøkkel fungerer aldri mot REST-API-en, og en API-nøkkel fungerer aldri i pluginen. Behandle API-nøkler som passord." },
+      { type: "p", text: "Bare eieren av en butikk kan opprette en nøkkel for den. Butikker du bare hjelper til med som teammedlem, er ikke en del av API-en. Nøkkelen sjekker planen din ved hver forespørsel: hvis planen ikke lenger har API-tilgang, avvises forespørsler med 403 og koden plan_feature til du er tilbake på Network. Å tilbakekalle en nøkkel fungerer på alle planer." },
+      { type: "heading", text: "Sende forespørsler" },
+      { type: "p", text: "Send nøkkelen i headeren Authorization som Bearer-token. Hvert svar er JSON." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endepunkt", "Hva det returnerer"],
+        rows: [
+          ["GET /api/v1/shops", "Butikkene nøkkelen kan lese, eldste først: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Bestillinger, nyeste først. limit (fra 1 til ${ORDER_PAGE_MAX}, standard ${ORDER_PAGE_DEFAULT}), cursor (next_cursor fra forrige side) og since (en ISO 8601-dato eller unix-sekunder; bestillinger opprettet på eller etter det tidspunktet).`],
+          ["GET /api/v1/shops/{id}/products", `Alle produkter, også skjulte, i en fast rekkefølge. limit (fra 1 til ${ORDER_PAGE_MAX}, standard ${ORDER_PAGE_DEFAULT}) og cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Inntekter og antall bestillinger per UTC-døgn for de siste days dagene, i dag medregnet, uten refunderte bestillinger. days fra 1 til ${PLANS.NETWORK.analyticsDays}, standard 30.`],
+        ],
+      },
+      { type: "p", text: "Bestillinger og produkter kommer i sider som { \"data\": [...], \"next_cursor\": \"...\" }. Send next_cursor tilbake som cursor for neste side; når den er null, finnes det ikke flere sider. Butikker kommer som { \"data\": [...] } og salg som ett objekt { \"data\": {...} }. Tidspunkter er unix-sekunder, salgsdager er datoer på formen YYYY-MM-DD, og beløp er vanlige tall." },
+      {
+        type: "list",
+        items: [
+          "En bestilling har id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed og created_at. Kjøpernes e-postadresser er aldri en del av API-en.",
+          "Et produkt har id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at og updated_at.",
+          "Salg har currency, days, revenue, orders og series, med én oppføring { day, revenue, orders } per dag.",
+        ],
+      },
+      { type: "heading", text: "Feil og grenser" },
+      { type: "p", text: "En feil er JSON med error: true og en message, og de fleste feil har også en code." },
+      {
+        type: "table",
+        columns: ["Status", "Betydning"],
+        rows: [
+          ["400", "En parameter er ugyldig (koden bad_request), for eksempel en verdi for cursor, since eller days. Meldingen sier hvilken."],
+          ["401", "Nøkkelen mangler, er feil, er tilbakekalt eller er ikke en API-nøkkel (koden unauthorized)."],
+          ["403", "Planen din har ikke API-tilgang (koden plan_feature)."],
+          ["404", "Ingen butikk med den id-en for denne nøkkelen (koden not_found): butikken er ikke din, eller nøkkelen gjelder en annen butikk."],
+          ["429", `For mange forespørsler. Hver nøkkel kan sende ${API_REQUESTS_PER_MINUTE} forespørsler i minuttet; vent så mange sekunder som Retry-After sier.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_NB = [
         type: "list",
         items: [
           "Kjører serveren, og viser «Settings» for butikken «Plugin connected»? Hvis ikke, sjekk shopId og apiKey og skriv /quickshop test, og på Velocity /quickshopv test.",
+          "Åpne siden «Servers» for butikken: den viser hver server der pluginen henter bestillinger, når hver av dem sist meldte seg og hvilke bestillinger som venter på den. Selve bestillingssiden viser leveringshistorikken (sendt, levert, prøvd på nytt eller markert for hånd), den siste feilen en nyere pluginversjon meldte og, når det passer, «Retry delivery».",
           "I et nettverk: stemmer SERVER i bestillingen nøyaktig med serverInternalIp på en av backendene, med samme store og små bokstaver og samme port? En backend får bare bestillinger for sin egen adresse, så et avvik lar bestillingen stå som «Waiting» uten en eneste linje i loggen. Å endre adressen til en modus flytter de ventende bestillingene for den, så sett også serverInternalIp til den nye adressen.",
           "Er deliverToOfflinePlayers satt til false mens kjøperen er offline? Bestillingen leveres når kjøperen kommer inn på serveren.",
           "Er bestillingen «Held»? En betaling i tvist venter på Stripe.",
@@ -1761,7 +1892,7 @@ export const DOCS_NB = [
           ],
           ["«quickshop is rate limiting this shop right now. Try again in ...» (i spillet)", "Mer enn 20 tester i minuttet for denne butikken. Vent så lenge som oppgitt."],
           ["«No plugin has connected yet»", "Ingen plugin har koblet seg til quickshop for denne butikken ennå. Sjekk konfigurasjonen, last inn på nytt, og test deretter."],
-          [`«Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.»`, "Slett en butikk du ikke trenger lenger, eller gå over til Network."],
+          ["«... includes up to ... stores. ... raises the limit.»", "Planens grense for antall butikker. Butikkene dine fortsetter å fungere; slett en butikk du ikke trenger lenger, eller gå over til en større plan under «Account»."],
           ["«Today's exchange rate could not be loaded»", "Å lagre en ny valuta krever en kurs. Prøv igjen om noen minutter."],
           ["«... have an open Stripe dispute / are not delivered yet / are still open»", "Butikken kan ikke slettes ennå. Se [Butikkinnstillinger](#shop-settings)."],
           ["«This theme comes with the Pro and Network plans»", "Premium-temaer krever Pro eller Network på kontoen til eieren av butikken."],

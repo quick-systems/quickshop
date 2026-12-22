@@ -1,5 +1,5 @@
 // Homepage sections reused on the marketing pages, in the page's language: the simulated
-// checkout (demo catalog, nothing is charged), the plugin network diagram and the plan calculator.
+// checkout (demo catalog, nothing is charged), the plugin network diagram and the plan comparison.
 
 import Checkout from "@/components/home/Checkout";
 import Plugin from "@/components/home/Plugin";
@@ -18,6 +18,6 @@ export async function PluginDemo({ lang = "en" }) {
   return <Plugin t={(await homeCopy(lang)).plugin} command="lp user Steve parent add mvp" />;
 }
 
-export async function PricingCalculator({ lang = "en" }) {
-  return <Pricing t={(await homeCopy(lang)).pricing} lang={lang} />;
+export async function PlanComparison({ lang = "en", expanded = false }) {
+  return <Pricing t={(await homeCopy(lang)).pricing} lang={lang} expanded={expanded} />;
 }

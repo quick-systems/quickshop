@@ -736,6 +736,10 @@ export default function SetupShopPage() {
                             ) : (
                                 <Skeleton className="mt-6 h-16 w-full rounded-xl" />
                             )}
+                            <Link href={`/app/shop/${shop.id}/servers`} className={`${smallButton} mt-4`}>
+                                {t("See every server and its last heartbeat")}
+                                <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" aria-hidden="true" />
+                            </Link>
                         </Panel>
 
                         {shop.owned !== false && (

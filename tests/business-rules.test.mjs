@@ -78,6 +78,9 @@ function inviteStore() {
   };
   const prisma = {
     $transaction: async (fn) => fn(prisma),
+    // The seat lock and the owner's plan: a Pro owner with seats to spare, so these tests are about the invitation.
+    $executeRaw: async () => 0,
+    shop: { findUnique: async () => ({ ownerId: 'user_owner', owner: { accountType: 'PRO', grantedPlan: null, grantedPlanUntil: null } }) },
     shopInvite: {
       findUnique: async () => (store.invite ? {
         ...store.invite,
@@ -97,7 +100,11 @@ function inviteStore() {
         return { count: 1 };
       },
     },
-    shopMember: { upsert: async ({ create }) => { store.members.push(create.userId); return create; } },
+    shopMember: {
+      findUnique: async () => null,
+      count: async () => store.members.length,
+      upsert: async ({ create }) => { store.members.push(create.userId); return create; },
+    },
   };
   return { store, prisma };
 }
@@ -352,7 +359,8 @@ test('a cart of twenty different products fits Stripe metadata, which caps every
   for (const [key, value] of Object.entries(session.params.metadata)) assert.ok(value.length <= 500, `${key} is ${value.length} characters`);
   const orders = await load('lib/orders.js');
   const lines = orders.cartFromMetadata(session.params.metadata);
-  assert.deepEqual(JSON.parse(JSON.stringify(lines)), CART.map((product) => ({ id: product.id, q: 64 })));
+  // Each line also carries what the buyer paid for it in minor units (t), so the order records the paid price.
+  assert.deepEqual(JSON.parse(JSON.stringify(lines)), CART.map((product) => ({ id: product.id, q: 64, t: 6400 })));
   assert.deepEqual(JSON.parse(JSON.stringify(orders.cartFromMetadata({ items: '[{"id":"prod_1","q":2}]' }))), [{ id: 'prod_1', q: 2 }], 'sessions made before the split still read');
   assert.deepEqual(JSON.parse(JSON.stringify(orders.cartFromMetadata({ items: 'not json' }))), []);
 });

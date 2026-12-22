@@ -1,6 +1,7 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 
 import { prisma } from "@/lib/prisma";
+import { isPublished } from "@/lib/product-config";
 import { PLAN_FIELDS, planWhere } from "@/lib/plans";
 import { customDomainHome, customDomainPlans, customDomainsEnabled, servesCustomDomain, siteUrl } from "@/lib/custom-domain-server";
 import { productSlug } from "@/lib/store-seo";
@@ -135,7 +136,12 @@ function cachedOwner(owner) {
   };
 }
 
-const SITEMAP_PRODUCT_FIELDS = { id: true, name: true, updatedAt: true };
+const SITEMAP_PRODUCT_FIELDS = { id: true, name: true, updatedAt: true, hidden: true, config: true };
+
+// Products outside their publish window leave the sitemap like hidden ones. The sitemap is cached for up to an
+// hour, so a product that just appeared or ended can show up there or linger that long.
+const sitemapProducts = (products) =>
+  products.filter((product) => isPublished(product)).map((product) => ({ id: product.id, name: product.name, updatedAt: iso(product.updatedAt) }));
 
 async function readStoreSitemap(id) {
   const shop = await prisma.shop.findUnique({
@@ -158,7 +164,7 @@ async function readStoreSitemap(id) {
     updatedAt: iso(shop.updatedAt),
     customDomainVerifiedAt: iso(shop.customDomainVerifiedAt),
     owner: cachedOwner(shop.owner),
-    products: shop.products.map((product) => ({ id: product.id, name: product.name, updatedAt: iso(product.updatedAt) })),
+    products: sitemapProducts(shop.products),
   };
 }
 
@@ -220,7 +226,7 @@ async function readHostedStorePage(page, env) {
       ...row,
       updatedAt: iso(row.updatedAt),
       owner: cachedOwner(row.owner),
-      products: row.products.map((product) => ({ id: product.id, name: product.name, updatedAt: iso(product.updatedAt) })),
+      products: sitemapProducts(row.products),
     };
     // The query already picked these; the same checks the pages use run again so the two never disagree.
     const address = storeAddresses(store, null, env);

@@ -5,12 +5,53 @@ import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faCheck, faXmark, faRotateLeft, faCheckDouble, faRotateRight } from "@fortawesome/free-solid-svg-icons";
 import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
+import { DELIVERY_STATUS, deliveryTimeline } from "@/lib/order-view";
+import { HealthBadge, agoText } from "@/components/dash/ServerStatus";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton, textLink } from "@/components/dash/ui";
+
+// One step of the delivery history, in words.
+function stepText(t, step) {
+    const server = step.server;
+    switch (step.type) {
+        case "created":
+            return t("Paid, order created");
+        case "sent":
+            return server ? t("Sent to {server}", { server }) : t("Sent to a server without an address");
+        case "delivered":
+            return server ? t("Delivered by the plugin on {server}", { server }) : t("Delivered by the plugin");
+        case "failed":
+            return server ? t("The plugin on {server} reported an error", { server }) : t("The plugin reported an error");
+        case "requeued":
+            return step.by_you ? t("Delivery retried by you") : t("Delivery retried from the dashboard");
+        case "manual":
+            return step.by_you ? t("Marked as delivered by hand by you") : t("Marked as delivered by hand");
+        case "disputed":
+            return t("The buyer disputed the payment");
+        case "dispute_closed":
+            return t("Stripe closed the dispute");
+        case "refunded":
+            return t("Refunded to the buyer");
+        default:
+            return step.type;
+    }
+}
+
+const STEP_DOT = {
+    created: "bg-white/40",
+    sent: "bg-sky-400",
+    delivered: "bg-emerald-400",
+    manual: "bg-emerald-400",
+    failed: "bg-red-400",
+    requeued: "bg-purple-400",
+    disputed: "bg-amber-400",
+    dispute_closed: "bg-white/40",
+    refunded: "bg-white/40",
+};
 
 function Row({ label, children, mono }) {
     return (
@@ -35,6 +76,42 @@ export default function OrderDetailPage() {
     const [refunding, setRefunding] = useState(false);
     const refundAttempt = useRef(null);
     const [marking, setMarking] = useState(false);
+    const [delivery, setDelivery] = useState(null);
+    const [deliveryAttempt, setDeliveryAttempt] = useState(0);
+    const [retrying, setRetrying] = useState(false);
+
+    // The delivery side (status, history, servers) loads on its own, so the order still shows if it fails.
+    useEffect(() => {
+        if (status !== "authenticated" || !orderId) return;
+        let active = true;
+        fetch(`/api/orders/${orderId}/delivery`, { cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (active) setDelivery(!data?.error && data?.delivery ? { ...data.delivery, orderId } : null);
+            })
+            .catch(() => {
+                if (active) setDelivery(null);
+            });
+        return () => { active = false; };
+    }, [status, orderId, attempt, deliveryAttempt]);
+
+    const retryDelivery = async () => {
+        if (retrying) return;
+        setRetrying(true);
+        try {
+            const res = await fetch(`/api/orders/${orderId}/requeue`, { method: "POST" });
+            const data = await res.json();
+            if (data.error) {
+                toast(t("Could not retry the delivery"), t.api(data.message, "Please try again."), { type: "error" });
+            } else {
+                toast(t("Delivery queued again"), t("The plugin picks the order up on its next poll."), { type: "success" });
+            }
+        } catch {
+            toast(t("Could not retry the delivery"), t("Please try again."), { type: "error" });
+        }
+        setRetrying(false);
+        setDeliveryAttempt((value) => value + 1);
+    };
 
     const markDelivered = () => {
         const run = async () => {
@@ -48,6 +125,7 @@ export default function OrderDetailPage() {
                     const at = data.delivered_at ?? Math.floor(Date.now() / 1000);
                     setOrder((o) => ({ ...o, delivered: "1", delivered_at: at, manual: { at, by_you: true } }));
                     toast(t("Marked as delivered"), t("The plugin will not run this order."), { type: "success" });
+                    setDeliveryAttempt((value) => value + 1);
                 }
             } catch {
                 toast(t("Could not mark it delivered"), t("Please try again."), { type: "error" });
@@ -177,6 +255,9 @@ export default function OrderDetailPage() {
     const displayOrderId = order.id.startsWith("order_") ? order.id.slice(6) : order.id;
     const delivered = order.delivered === "1";
     const items = Array.isArray(order.items) ? order.items : [];
+    const current = delivery && delivery.orderId === order.id ? delivery : null;
+    const pill = current ? DELIVERY_STATUS[current.status] : null;
+    const timeline = current ? deliveryTimeline(order, current.events) : [];
 
     return (
         <main className={pageClass}>
@@ -189,10 +270,17 @@ export default function OrderDetailPage() {
                             <p className={labelClass}>{t("PAID")}</p>
                             <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white sm:text-[28px]">{formatMoney(order.price, order.currency)}</p>
                         </div>
-                        <Badge tone={delivered ? "success" : order.held ? "danger" : "warning"}>
-                            <FontAwesomeIcon icon={delivered ? faCheck : faXmark} aria-hidden="true" />
-                            {delivered ? (order.manual ? t("Delivered by hand") : t("Delivered")) : order.held ? t("Held: disputed") : t("Not delivered")}
-                        </Badge>
+                        {pill && !(delivered && order.manual) ? (
+                            <Badge tone={pill.tone}>
+                                <FontAwesomeIcon icon={current.status === "delivered" ? faCheck : current.status === "failed" || current.status === "held" ? faXmark : faRotateRight} aria-hidden="true" />
+                                {t(pill.label)}
+                            </Badge>
+                        ) : (
+                            <Badge tone={delivered ? "success" : order.held ? "danger" : "warning"}>
+                                <FontAwesomeIcon icon={delivered ? faCheck : faXmark} aria-hidden="true" />
+                                {delivered ? (order.manual ? t("Delivered by hand") : t("Delivered")) : order.held ? t("Held: disputed") : t("Not delivered")}
+                            </Badge>
+                        )}
                     </div>
 
                     {order.dispute && (
@@ -282,6 +370,90 @@ export default function OrderDetailPage() {
                             </div>
                         </div>
                     </div>
+
+                    {current && (
+                        <section aria-labelledby="delivery-status" className={`rounded-2xl border qs-surface p-5 sm:p-8 ${current.status === "failed" ? "border-red-500/30" : "border-white/[0.08]"}`}>
+                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                    <p id="delivery-status" className={labelClass}>{t("DELIVERY STATUS")}</p>
+                                    <p className="mt-3 max-w-xl text-sm font-medium text-white/55">{t(pill.hint)}</p>
+                                </div>
+                                {current.can_retry && (
+                                    <button type="button" onClick={retryDelivery} disabled={retrying} className={`${secondaryButton} shrink-0`}>
+                                        {retrying ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faRotateRight} className="text-xs" aria-hidden="true" />}
+                                        {t("Retry delivery")}
+                                    </button>
+                                )}
+                            </div>
+
+                            {current.error && current.status === "failed" && (
+                                <div className="mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3">
+                                    <p className="font-mono text-[10px] tracking-[0.14em] text-red-300/80">{t("LAST ERROR")}</p>
+                                    <p className="mt-1 break-words font-mono text-xs text-red-200">{current.error}</p>
+                                </div>
+                            )}
+
+                            {current.status === "sent" && (
+                                <p className="mt-4 rounded-xl border border-sky-500/20 bg-sky-500/[0.06] px-4 py-3 text-sm font-medium text-white/55">
+                                    {t("Waiting for the buyer to join is not a failure. The plugin delivers at once by default; with deliverToOfflinePlayers: false in its config it keeps the order until the buyer is online. {link}", {
+                                        link: (
+                                            <Link key="docs" href="/docs#delivery" className="font-bold text-white/70 underline-offset-2 hover:text-white hover:underline">
+                                                {t("How delivery works")}
+                                            </Link>
+                                        ),
+                                    })}
+                                </p>
+                            )}
+
+                            <div className="mt-4">
+                                <Row label={t("TIMES SENT")} mono>{current.attempts}</Row>
+                                <Row label={t("LAST SENT")} mono>{current.last_attempt_at ? formatUnixTimestamp(current.last_attempt_at) : "-"}</Row>
+                                {current.servers.map((server, index) => (
+                                    <div key={index} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 py-3 last:border-b-0">
+                                        <span className={labelClass}>{current.servers.length > 1 ? t("SERVER {number}", { number: index + 1 }) : t("ROUTES TO")}</span>
+                                        <span className="flex min-w-0 flex-wrap items-center justify-end gap-2 text-sm font-bold text-white">
+                                            <span className="min-w-0 break-all font-mono">
+                                                {server.address
+                                                    ? server.modes.length ? `${server.modes.join(", ")} (${server.address})` : server.address
+                                                    : t("Any server of this shop")}
+                                            </span>
+                                            <HealthBadge health={server.health} />
+                                            <span className="text-xs font-medium text-white/40">
+                                                {server.last_seen_at ? t("last heartbeat {ago}", { ago: agoText(t, server.last_seen_at) }) : t("no heartbeat yet")}
+                                            </span>
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {timeline.length > 0 && (
+                                <>
+                                    <p className={`mt-6 ${labelClass}`}>{t("HISTORY")}</p>
+                                    <ol className="mt-4 flex flex-col">
+                                        {timeline.map((step, index) => (
+                                            <li key={index} className="relative flex gap-3 pb-4 pl-1 last:pb-0">
+                                                <span className="relative flex w-2.5 shrink-0 justify-center" aria-hidden="true">
+                                                    <span className={`mt-1.5 h-2.5 w-2.5 rounded-full ring-4 ring-[#0c0c0e] ${STEP_DOT[step.type] ?? "bg-white/40"}`} />
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-sm font-semibold text-white">{stepText(t, step)}</span>
+                                                    <span className="mt-0.5 block font-mono text-xs text-white/35">{formatUnixTimestamp(step.at)}</span>
+                                                    {step.type === "failed" && step.detail && (
+                                                        <span className="mt-1 block break-words font-mono text-xs text-red-300/80">{step.detail}</span>
+                                                    )}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </>
+                            )}
+
+                            <Link href={`/app/shop/${id}/servers`} className={`${textLink} mt-6`}>
+                                {t("See this shop's servers")}
+                                <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" aria-hidden="true" />
+                            </Link>
+                        </section>
+                    )}
 
                     {Array.isArray(order.parts) && order.parts.length > 0 && (
                         <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">

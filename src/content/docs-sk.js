@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_SK = Object.freeze({
   PLN: "poľský zlotý",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Žiadna" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Bez limitu" : `Do ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_SK[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_SK[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_SK = [
       { type: "heading", text: "Koľko obchodov" },
       {
         type: "p",
-        text: `Plány Free a Pro zahŕňajú do ${SHOP_LIMIT} tvojich obchodov; Network nemá limit. Obchody, ktoré ti sprístupnili iní, sa nepočítajú. Zvyčajne sa zakladá jeden obchod na server alebo sieť.`,
+        text: `Free zahŕňa ${SHOP_LIMIT} tvoj obchod, Pro až ${PRO_LIMITS.shops} a Network nemá limit plánu, v rámci férového používania. Obchody, ktoré ti sprístupnili iní, sa nepočítajú. Zvyčajne sa zakladá jeden obchod na server alebo sieť. Obchody, ktoré už máš, fungujú aj po prechode na menší plán; len nezaložíš ďalší.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_SK = [
     blocks: [
       {
         type: "p",
-        text: "Otvor obchod a klikni na „Team“ (v menu obchodu alebo v mriežke „Manage“), aby si niekoho pozval na pomoc. Pozývaš e-mailovou adresou alebo používateľským menom Discord - tým s @, ktorým sa prihlasuje, nie zobrazovaným menom.",
+        text: `Otvor obchod a klikni na „Team“ (v menu obchodu alebo v mriežke „Manage“), aby si niekoho pozval na pomoc. Pozývaš e-mailovou adresou alebo používateľským menom Discord - tým s @, ktorým sa prihlasuje, nie zobrazovaným menom. Miesta v tíme sa riadia plánom vlastníka obchodu: vo Free žiadne, v Pro až ${PRO_LIMITS.teamMembers} na obchod a v Network ${NETWORK_LIMITS.teamMembers}, vrátane čakajúcich pozvánok. Ľudia, ktorí už v tíme sú, v ňom zostanú aj po prechode na menší plán.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_SK = [
       },
       {
         type: "p",
-        text: "Každý v tíme spravuje celý obchod: produkty, režimy servera, zľavové kódy, poukazy, MOTD, objednávky a vrátenia. Kľúč API vytvorený členom tímu funguje aj pre tento obchod, takže môže spustiť plugin na vlastnom serveri.",
+        text: "V Pro spravuje každý v tíme celý obchod: produkty, režimy servera, zľavové kódy, poukazy, MOTD, objednávky a vrátenia. V Network dáš každému rolu, ktorá určuje, čo smie robiť, napríklad podporu, ktorá vybavuje objednávky a doručenia, ale nie produkty. Kľúč API vytvorený členom tímu funguje aj pre tento obchod, takže môže spustiť plugin na vlastnom serveri.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_SK = [
         type: "p",
         text: "Chyby: 400 pre chýbajúce alebo chybné shop_id, order_id alebo claim_token, 401 Missing API key alebo Invalid API key, 404 No shop with that id for this key a 429 s hlavičkou Retry-After (v sekundách), keď sa obchod pýta príliš často: 20 testov, 180 zoznamov objednávok a 300 prevzatí za minútu, spoločne pre všetky servery obchodu. Posledné použitie a posledný kontakt sa menia iba pri dotazoch, ktoré prejdú kontrolou kľúča a limitu.",
       },
+      { type: "heading", text: "Hlásenia novších pluginov" },
+      { type: "p", text: "Novšie verzie pluginu môžu quickshopu povedať o niečo viac. Všetko je to voliteľné: súčasné verzie pluginu nič z toho neposielajú a fungujú bez zmeny. Dotaz na objednávky môže pridať tieto parametre, ktoré quickshop ukladá najviac raz za minútu pre každý server a ukazuje na stránke „Servers“ obchodu. Hodnota, ktorú nedokáže prečítať, sa zahodí a dotaz odpovie ako zvyčajne." },
+      {
+        type: "table",
+        columns: ["Parameter", "Hodnota"],
+        rows: [
+          ["players", "Hráči online, celé číslo do 100 000."],
+          ["max_players", "Počet slotov pre hráčov, celé číslo do 100 000. Keď je players vyššie, players sa zahodí."],
+          ["platform", "Serverový softvér, napríklad Paper 1.21.4: do 40 písmen, číslic, medzier a znakov . _ ( ) + / -"],
+          ["version", "Verzia pluginu: do 32 písmen, číslic a znakov . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail hlási, že vykonanie objednávky zlyhalo: JSON { shop_id, order_id, error }, kde order_id môže byť záznam <order id>~<part>. Objednávka zostane čakať, takže ju plugin skúsi znova pri niektorom ďalšom dotaze, a predajca vidí chybu na stránke objednávky ako „LAST ERROR“ a v jej histórii. Rovnaká chyba nahlásená znova sa zaznamená iba raz. Odpovie recorded: true alebo false, 409 already_delivered, refunded alebo disputed, alebo 404 Order not found, a povolí 120 hlásení za minútu na obchod. Pluginy, ktoré ho nikdy nevolajú, nechajú zlyhávajúcu objednávku čakať ako doteraz." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_SK = [
         rows: [
           ["Cena mesačne", "Zadarmo, navždy", planPrices("PRO"), planPrices("NETWORK")],
           ["Provízia platformy z predaja", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Tvoje obchody", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Poplatky Stripe za spracovanie", "Platíš Stripe", "Platíš Stripe", "Platíš Stripe"],
+          ["Tvoje obchody", ...planCount("shops", "Bez limitu")],
+          ["Servery na obchod", ...planCount("serversPerShop", "Bez limitu")],
+          ["Viditeľné produkty na obchod", ...planCount("activeProductsPerShop", "Bez limitu")],
+          ["Členovia tímu na obchod", ...planSeats("Len vlastník", "{n}, s rolami")],
           ["Grafy predaja", `${ANALYTICS_DAYS.BASIC} dní`, `${ANALYTICS_DAYS.PRO} dní`, `${ANALYTICS_DAYS.NETWORK} dní`],
-          ["Prémiové témy", "Nie", "Áno", "Áno"],
+          ["Produkty, platba, doručenie pluginom, poukazy a zľavové kódy", "Áno", "Áno", "Áno"],
+          ["Varianty, balíčky a sklad", ...planHas("advancedProducts", "Áno", "Nie")],
+          ["Plánované akcie a zverejnenie", ...planHas("scheduledPromotions", "Áno", "Nie")],
+          ["Pokročilé zľavové kódy", ...planHas("advancedCoupons", "Áno", "Nie")],
+          ["Prémiové témy", ...planHas("premiumThemes", "Áno", "Nie")],
           ...(DOMAINS ? [["Vlastná doména", DOMAINS_ON_BASIC ? "Áno" : "Nie", "Áno", "Áno"]] : []),
-          ["Prioritná podpora", "Nie", "Nie", "Áno"],
+          ["Widgety obchodu a pokročilý vzhľad", ...planHas("advancedAppearance", "Áno", "Nie")],
+          ["Skrytie „Powered by quickshop“", ...planHas("branding", "Áno", "Nie")],
+          ["Pokročilé reporty, exporty CSV a záloha obchodu", ...planHas("exports", "Áno", "Nie")],
+          ["Vlastné CSS", ...planHas("customCss", "Áno", "Nie")],
+          ["Roly v tíme", ...planHas("advancedRoles", "Áno", "Nie")],
+          ["REST API len na čítanie", ...planHas("apiAccess", "Áno", "Nie")],
+          ["Prehľad všetkých obchodov a serverov", ...planHas("networkManagement", "Áno", "Nie")],
+          ["Prioritná podpora", ...planHas("prioritySupport", "Áno", "Nie")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Bez limitu znamená bez limitu plánu, v rámci férového používania. Viditeľné produkty sú tie, ktoré nie sú skryté, server je jedna interná adresa v režimoch servera a do členov tímu sa rátajú aj čakajúce pozvánky. Poplatky Stripe za spracovanie nie sú súčasťou žiadneho plánu: Stripe si ich strháva z tvojho vlastného zostatku Stripe.",
+      },
+      { type: "heading", text: "Čo obsahuje ktorý plán" },
+      {
+        type: "p",
+        text: `Free otvorí ${FREE_LIMITS.shops} obchod s ${FREE_LIMITS.serversPerShop} serverom a až ${FREE_LIMITS.activeProductsPerShop} viditeľnými produktmi. Predávaš hodnosti, kity a kľúče, ktoré doručí plugin, dávaš zľavové kódy s percentuálnou zľavou, limitom použití a dátumom konca, používaš štandardné témy, oznamovaciu lištu a komunitný widget a vidíš grafy predaja za ${ANALYTICS_DAYS.BASIC} dní. Každý plán má stránku „Servers“ a pri každej objednávke časovú os doručenia, od platby po server, ktorý ju vykonal. Obchod spravuješ len ty.`,
+      },
+      {
+        type: "p",
+        text: `Pro je pre rastúce servery: až ${PRO_LIMITS.shops} obchodov, ${PRO_LIMITS.serversPerShop} serverov a ${PRO_LIMITS.activeProductsPerShop} viditeľných produktov na obchod, ${PRO_LIMITS.teamMembers} členovia tímu na obchod, grafy predaja za ${ANALYTICS_DAYS.PRO} dní a provízia platformy ${PRO_FEE}. Pridáva:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Varianty a balíčky: VIP na 30, 90 a 365 dní ako možnosti jedného produktu, produkty spojené do balíčkov a predaj, ktorý skončí pri skladovej zásobe, ktorú nastavíš.",
+          "Plánované akcie a zverejnenie: akcia alebo nový produkt sa začne a skončí v čase, ktorý zvolíš.",
+          "Pokročilé zľavové kódy: zľava o pevnú sumu, dátum začiatku, minimálny košík, kódy len na niektoré produkty alebo kategórie a limit na hráča.",
+          DOMAINS
+            ? "Prémiové témy, vlastnú doménu, widgety obchodu s cieľom predaja a poslednými nákupmi a pokročilé nastavenia vzhľadu."
+            : "Prémiové témy, widgety obchodu s cieľom predaja a poslednými nákupmi a pokročilé nastavenia vzhľadu.",
+          "Pokročilé reporty, exporty objednávok a predaja do CSV a zálohu celého obchodu.",
+          "Nastavenia značky, napríklad skrytie „Powered by quickshop“ v obchode.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network je pre siete s mnohými servermi a tímom: bez provízie platformy (${NETWORK_FEE}), bez limitu plánu na obchody, servery a produkty, ${NETWORK_LIMITS.teamMembers} členov tímu na obchod a grafy predaja za ${ANALYTICS_DAYS.NETWORK} dní. Obsahuje všetko z Pro a pridáva:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Roly v tíme, takže podpora vybavuje objednávky a doručenia bez prístupu k produktom a výplatám.",
+          "REST API len na čítanie pre tvoje vlastné nástroje a prehľady.",
+          "Vlastné CSS nad ľubovoľnou témou.",
+          "Jeden prehľad všetkých tvojich obchodov a serverov.",
+          "Prioritnú podporu.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_SK = [
       },
       {
         type: "p",
-        text: "Produkty, platba, plugin, režimy servera, zľavové kódy, poukazy, MOTD, stránka Look a tímy fungujú rovnako v každom pláne. Grafy predaja ukazujú posledných 30, 90 alebo 365 dní podľa plánu; žiadny plán nemaže objednávky.",
+        text: "Platba, výplaty, plugin, režimy servera, poukazy, MOTD a stránka Look fungujú v každom pláne rovnako. Žiadny plán nemaže objednávky; história grafov obmedzuje len to, čo grafy ukazujú.",
       },
       { type: "heading", text: "Zmena plánu" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_SK = [
       { type: "p", text: "Každá platba dostane faktúru, viditeľnú v „Invoices“ na stránke „Account“ s PDF. Pozri [Faktúry a potvrdenia](#invoices)." },
       {
         type: "p",
-        text: `Po návrate na Free má nový predaj províziu ${FEE}, dlhšie grafy predaja sa zablokujú${DOMAINS && !DOMAINS_ON_BASIC ? ", vlastné domény prestanú otvárať obchod" : ""} a obchody s prémiovou témou prejdú na predvolený vzhľad. Zostup z Network nechá všetky tvoje obchody bežať, ale nezaložíš nové, kým ich máš viac ako limit plánu, teda ${SHOP_LIMIT}.`,
+        text: `Prechod na menší plán nič nemaže. Obchody, servery, produkty a členovia tímu nad novými limitmi ďalej fungujú; len nepridáš ďalšie, kým si nad limitom. Po návrate na Free má nový predaj províziu ${FEE}, dlhšie grafy predaja sa zablokujú${DOMAINS && !DOMAINS_ON_BASIC ? ", vlastné domény prestanú otvárať obchod, ale zostanú uložené" : ""}, obchody s prémiovou témou prejdú na predvolený vzhľad a vlastné CSS sa prestane uplatňovať. Akcie, ktoré už máš naplánované, prebehnú normálne.`,
       },
       { type: "note", text: "quickshop a quickpay majú spoločný účet, takže jeden plán zahŕňa oba." },
+    ],
+  },
+  {
+    section: "Účet",
+    slug: "api",
+    title: "REST API",
+    summary: "Čítaj objednávky, produkty a predaje zo svojich vlastných nástrojov.",
+    blocks: [
+      { type: "p", text: "Plán Network obsahuje REST API iba na čítanie pre obchody, ktoré vlastníš. Použi ho pre Discord bota, tabuľku alebo vlastný prehľad. Nikdy v tvojich obchodoch nič nezmení." },
+      { type: "heading", text: "Kľúče API" },
+      { type: "p", text: `V paneli otvor „Account“ a nájdi „Network API“. Vyber „All your stores“ alebo jeden obchod a klikni na „New API key“. Kľúč začína qsa_ a celý sa ukáže iba raz, tak si ho hneď skopíruj. Môžeš mať do ${MAX_API_KEYS} kľúčov API, vidieť, kedy bol každý naposledy použitý, a ktorýkoľvek z nich zrušiť.` },
+      { type: "note", text: "Kľúče API a kľúče pluginu sú oddelené. Kľúč pluginu nikdy nefunguje v REST API a kľúč API nikdy nefunguje v plugine. Zaobchádzaj s kľúčmi API ako s heslami." },
+      { type: "p", text: "Kľúč pre obchod môže vytvoriť iba jeho vlastník. Obchody, ktoré iba pomáhaš viesť ako člen tímu, do API nepatria. Kľúč pri každom dotaze kontroluje tvoj plán: ak tvoj plán už nezahŕňa prístup k API, dotazy sa odmietnu s 403 a kódom plan_feature, kým nebudeš znova na Network. Zrušiť kľúč sa dá v akomkoľvek pláne." },
+      { type: "heading", text: "Posielanie dotazov" },
+      { type: "p", text: "Kľúč posielaj v hlavičke Authorization ako Bearer token. Každá odpoveď je JSON." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endpoint", "Čo vracia"],
+        rows: [
+          ["GET /api/v1/shops", "Obchody, ktoré kľúč môže čítať, od najstarších: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Objednávky, od najnovších. limit (od 1 do ${ORDER_PAGE_MAX}, predvolene ${ORDER_PAGE_DEFAULT}), cursor (next_cursor z predošlej stránky) a since (dátum ISO 8601 alebo unixové sekundy; objednávky vytvorené v tom okamihu alebo neskôr).`],
+          ["GET /api/v1/shops/{id}/products", `Všetky produkty vrátane skrytých, v stálom poradí. limit (od 1 do ${ORDER_PAGE_MAX}, predvolene ${ORDER_PAGE_DEFAULT}) a cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Tržby a počet objednávok po dňoch UTC za posledných days dní vrátane dneška, bez vrátených objednávok. days od 1 do ${PLANS.NETWORK.analyticsDays}, predvolene 30.`],
+        ],
+      },
+      { type: "p", text: "Objednávky a produkty chodia po stránkach ako { \"data\": [...], \"next_cursor\": \"...\" }. Pre ďalšiu stránku pošli next_cursor späť ako cursor; keď je null, ďalšie stránky nie sú. Obchody chodia ako { \"data\": [...] } a predaje ako jeden objekt { \"data\": {...} }. Časy sú unixové sekundy, dni predajov sú dátumy YYYY-MM-DD a sumy sú obyčajné čísla." },
+      {
+        type: "list",
+        items: [
+          "Objednávka má id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed a created_at. E-mailové adresy kupujúcich nikdy nie sú súčasťou API.",
+          "Produkt má id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at a updated_at.",
+          "Predaje majú currency, days, revenue, orders a series, s jednou položkou { day, revenue, orders } za každý deň.",
+        ],
+      },
+      { type: "heading", text: "Chyby a limity" },
+      { type: "p", text: "Chyba je JSON s error: true a message a väčšina chýb nesie aj code." },
+      {
+        type: "table",
+        columns: ["Stav", "Význam"],
+        rows: [
+          ["400", "Parameter nie je platný (code bad_request), napríklad hodnota cursor, since alebo days. Správa povie ktorý."],
+          ["401", "Kľúč chýba, je nesprávny, zrušený alebo to nie je kľúč API (code unauthorized)."],
+          ["403", "Tvoj plán nezahŕňa prístup k API (code plan_feature)."],
+          ["404", "Pre tento kľúč neexistuje obchod s týmto id (code not_found): nie je tvoj, alebo je kľúč pre iný obchod."],
+          ["429", `Príliš veľa dotazov. Každý kľúč smie poslať ${API_REQUESTS_PER_MINUTE} dotazov za minútu; počkaj toľko sekúnd, koľko uvádza Retry-After.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_SK = [
         type: "list",
         items: [
           "Beží server a „Settings“ obchodu ukazujú „Plugin connected“? Ak nie, skontroluj shopId a apiKey a napíš /quickshop test, na Velocity /quickshopv test.",
+          "Otvor stránku „Servers“ obchodu: vypisuje každý server, ktorého plugin sa dotazuje, kedy sa každý naposledy ozval, a objednávky, ktoré naň čakajú. Vlastná stránka objednávky ukazuje históriu doručenia (odoslané, doručené, zopakované alebo označené ručne), poslednú chybu nahlásenú novším pluginom a, ak sa to dá, „Retry delivery“.",
           "V sieti: zodpovedá SERVER objednávky presne serverInternalIp niektorého backendu, s rovnakou veľkosťou písmen a portom? Backend dostáva iba objednávky pre svoju adresu, takže nezhoda nechá objednávku ako „Waiting“ bez jediného riadku v logu. Zmena adresy režimu presunie jeho čakajúce objednávky, takže nastav aj serverInternalIp na novú adresu.",
           "Má deliverToOfflinePlayers hodnotu false a kupujúci je offline? Objednávka sa doručí, keď vstúpi na server.",
           "Je objednávka „Held“? Platba v spore čaká na Stripe.",
@@ -1761,7 +1892,7 @@ export const DOCS_SK = [
           ],
           ["„quickshop is rate limiting this shop right now. Try again in ...“ (v hre)", "Viac ako 20 testov za minútu pre tento obchod. Počkaj toľko, koľko je uvedené."],
           ["„No plugin has connected yet“", "Žiadny plugin sa ešte nepripojil k quickshop pre tento obchod. Skontroluj konfiguráciu, načítaj znova, potom otestuj."],
-          [`„Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.“`, "Zmaž obchod, ktorý už nepotrebuješ, alebo prejdi na Network."],
+          ["„... includes up to ... stores. ... raises the limit.“", "Limit obchodov tvojho plánu. Tvoje obchody ďalej fungujú; zmaž ten, ktorý už nepotrebuješ, alebo prejdi na vyšší plán v „Account“."],
           ["„Today's exchange rate could not be loaded“", "Uloženie novej meny vyžaduje kurz. Skús to znova o niekoľko minút."],
           ["„... have an open Stripe dispute / are not delivered yet / are still open“", "Obchod sa zatiaľ nedá zmazať. Pozri [Nastavenia obchodu](#shop-settings)."],
           ["„This theme comes with the Pro and Network plans“", "Prémiové témy vyžadujú Pro alebo Network na účte majiteľa obchodu."],

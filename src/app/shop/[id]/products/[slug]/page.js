@@ -10,6 +10,7 @@ import { siteUrl } from "@/lib/custom-domain-server";
 import { productMetadata, productStructuredData } from "@/lib/store-metadata";
 import { isOpenStore, productPath, storeAddresses, storePath } from "@/lib/store-seo-server";
 import { jsonLd, productIdsFromSlug, productSlug } from "@/lib/store-seo";
+import { loadStoreWidgets, storeFavicon } from "@/lib/store-widgets-server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,9 @@ const RELATED = 4;
 // rewrites it here). Only a visible product of this store is found; a hidden or deleted one is a 404.
 export async function generateMetadata({ params }) {
   const { id, slug } = await params;
-  const [shop, product] = await Promise.all([storefrontHead(id), storefrontProductHead(id, slug)]);
-  return productMetadata({ shop, product, headers: await headers() });
+  const [shop, product, favicon] = await Promise.all([storefrontHead(id), storefrontProductHead(id, slug), storeFavicon(id)]);
+  const metadata = productMetadata({ shop, product, headers: await headers() });
+  return favicon && product && isOpenStore(shop) ? { ...metadata, icons: { icon: favicon, apple: favicon } } : metadata;
 }
 
 function decoded(slug) {
@@ -43,7 +45,7 @@ export default async function ProductPage({ params }) {
   const ids = productIdsFromSlug(slug);
   if (!ids.length) notFound();
 
-  const data = await loadStorefront(id, { extras: false });
+  const [data, widgets] = await Promise.all([loadStorefront(id, { extras: false }), loadStoreWidgets(id, { home: false })]);
   if (!data || !isOpenStore(data.shop)) notFound();
   const { shop } = data;
   const product = data.products.find((item) => ids.includes(item.id));
@@ -56,7 +58,7 @@ export default async function ProductPage({ params }) {
 
   const link = (item) => storePath(address.serving, productPath(item));
   const category = data.categories.find((item) => item.id === product.categoryId)?.name ?? null;
-  const look = storefrontLook(applyAppearance(data.theme, shop.appearance));
+  const look = storefrontLook(applyAppearance(data.theme, shop.appearance), { customCss: widgets?.customCss });
 
   return renderStorefront({
     look,
@@ -67,9 +69,12 @@ export default async function ProductPage({ params }) {
     home: storePath(address.serving),
     detail: {
       product,
+      // The whole store, so a cart started on the store page keeps its other products here.
+      catalog: data.products,
       category,
       related: relatedProducts(data.products, product).map((item) => ({ ...item, href: link(item) })),
     },
     structuredData: jsonLd(productStructuredData(shop, product, { category, headers: requestHeaders })),
+    widgets,
   });
 }

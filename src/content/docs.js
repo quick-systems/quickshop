@@ -11,6 +11,7 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { IMPORT_DOC, SELLER_GUIDE_DOCS } from "@/content/seller-guide";
+import { API_REFERENCE_DOC } from "@/content/api-reference";
 
 const PLANS = planCatalog();
 const FEE = formatPercent(PLATFORM_FEE_PERCENT);
@@ -18,8 +19,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "None" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Unlimited" : `Up to ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currency.label})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => locale.english).join(", ");
 const MAX_USES = MAX_USAGE_LIMIT.toLocaleString("en-US");
@@ -133,7 +146,7 @@ export const DOCS = [
       { type: "p", text: "You land on the shop's page. It shows the total earned, a sales chart, takings for the last 24 hours, 7 days and 30 days, and a Manage grid: Products, Server modes, Promo codes, Vouchers, Orders, Team, MOTD and Settings. Edit opens Settings and View opens your store page in a new tab." },
       { type: "note", text: "A new shop is not open yet. Its store page answers \"not found\" and checkout is refused until you install a theme - the Finish setting up your shop banner leads there. See [Go live checklist](#go-live)." },
       { type: "heading", text: "How many shops" },
-      { type: "p", text: `The Free and Pro plans include up to ${SHOP_LIMIT} shops you own; Network has no limit. Shops other people share with you do not count. One shop per server or network is the usual setup.` },
+      { type: "p", text: `Free includes ${SHOP_LIMIT} shop you own, Pro up to ${PRO_LIMITS.shops} and Network has no plan limit, under fair use. Shops other people share with you do not count. One shop per server or network is the usual setup. Shops you already have keep working after a move to a smaller plan; you only cannot open another one.` },
       { type: "p", text: "If quickshop asks you to accept the current terms first, read the listed documents, tick the box and continue. Reading, exporting your data and deleting your account never need this." },
     ],
   },
@@ -248,7 +261,7 @@ export const DOCS = [
     title: "Invite people to your shop",
     summary: "Let staff manage a shop without sharing your login.",
     blocks: [
-      { type: "p", text: "Open a shop and click Team (in the shop menu or the Manage grid) to invite someone to help run it. Invite them by email address, or by their Discord username - the @handle they sign in with, not their display name." },
+      { type: "p", text: `Open a shop and click Team (in the shop menu or the Manage grid) to invite someone to help run it. Invite them by email address, or by their Discord username - the @handle they sign in with, not their display name. Team seats come with the shop owner's plan: none on Free, up to ${PRO_LIMITS.teamMembers} people per shop on Pro and ${NETWORK_LIMITS.teamMembers} on Network, pending invitations included. People already on the team stay after a move to a smaller plan.` },
       {
         type: "steps",
         items: [
@@ -259,7 +272,7 @@ export const DOCS = [
         ],
       },
       { type: "p", text: "An invitation works only for the person it names: an email invitation for the Discord account with that email, a username invitation for the account with that Discord username. It is valid for 7 days, until it is used, or until you revoke it. You can send up to 20 invitations an hour." },
-      { type: "p", text: "Everyone on the team manages the whole shop: products, server modes, promo codes, vouchers, MOTD, orders and refunds. An API key they create works for this shop too, so they can run the plugin on their own server." },
+      { type: "p", text: "On Pro everyone on the team manages the whole shop: products, server modes, promo codes, vouchers, MOTD, orders and refunds. On Network you give each person a role that decides what they can do, for example support staff who handle orders and deliveries but not products. An API key they create works for this shop too, so they can run the plugin on their own server." },
       { type: "note", text: "Only you, the owner, can delete the shop, change its theme, palette or look, mark orders as delivered by hand, and invite or remove people - your plan, your other shops and your Stripe payouts stay yours. Remove someone from the Team page and their access, including their API keys for this shop, ends immediately. A team member can also leave a shop on their own." },
       { type: "heading", text: "When an invitation is refused" },
       {
@@ -773,6 +786,19 @@ export const DOCS = [
       },
       { type: "p", text: "An order whose products span several servers is listed as one entry per server, with the ID <order id>~<part>; claim each like any order. Claiming the order's own ID is refused with 409." },
       { type: "p", text: "Errors: 400 for a missing or malformed shop_id, order_id or claim_token, 401 Missing API key or Invalid API key, 404 No shop with that id for this key, and 429 with a Retry-After header (seconds) when a shop asks too often: 20 tests, 180 order lists and 300 claims a minute, shared by every server of the shop. Last used and last seen only change for requests that pass both the key check and the limit." },
+      { type: "heading", text: "Reports from newer plugins" },
+      { type: "p", text: "Newer plugin releases can tell quickshop a little more. All of it is optional: current plugin versions send none of it and work unchanged. The order poll may add these parameters, which quickshop stores at most once a minute per server and shows on the shop's Servers page. A value it cannot read is dropped and the poll still answers as usual." },
+      {
+        type: "table",
+        columns: ["Parameter", "Value"],
+        rows: [
+          ["players", "Players online, a whole number up to 100000."],
+          ["max_players", "Player slots, a whole number up to 100000. When players is higher, players is dropped."],
+          ["platform", "The server software, for example Paper 1.21.4: up to 40 letters, digits, spaces and . _ ( ) + / -"],
+          ["version", "The plugin version: up to 32 letters, digits and . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail reports that running an order failed: JSON { shop_id, order_id, error }, where order_id may be a <order id>~<part> entry. The order stays pending, so the plugin tries it again on a later poll, and the seller sees the error on the order's page as LAST ERROR and in its history. The same error reported again is recorded once. It answers recorded: true or false, 409 already_delivered, refunded or disputed, or 404 Order not found, and allows 120 reports a minute per shop. Plugins that never call it leave a failing order pending, as before." },
     ],
   },
 
@@ -920,25 +946,69 @@ export const DOCS = [
         rows: [
           ["Price per month", "Free, forever", planPrices("PRO"), planPrices("NETWORK")],
           ["Platform fee per sale", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Shops you own", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Stripe processing fees", "Paid to Stripe", "Paid to Stripe", "Paid to Stripe"],
+          ["Shops you own", ...planCount("shops", "Unlimited")],
+          ["Servers per shop", ...planCount("serversPerShop", "Unlimited")],
+          ["Visible products per shop", ...planCount("activeProductsPerShop", "Unlimited")],
+          ["Team members per shop", ...planSeats("Owner only", "{n}, with roles")],
           ["Sales charts", `${ANALYTICS_DAYS.BASIC} days`, `${ANALYTICS_DAYS.PRO} days`, `${ANALYTICS_DAYS.NETWORK} days`],
-          ["Premium themes", "No", "Yes", "Yes"],
+          ["Products, checkout, plugin delivery, vouchers and discount codes", "Yes", "Yes", "Yes"],
+          ["Variants, bundles and stock", ...planHas("advancedProducts", "Yes", "No")],
+          ["Scheduled sales and publishing", ...planHas("scheduledPromotions", "Yes", "No")],
+          ["Advanced discount codes", ...planHas("advancedCoupons", "Yes", "No")],
+          ["Premium themes", ...planHas("premiumThemes", "Yes", "No")],
           ...(DOMAINS ? [["Custom domain", DOMAINS_ON_BASIC ? "Yes" : "No", "Yes", "Yes"]] : []),
-          ["Priority support", "No", "No", "Yes"],
+          ["Store widgets and advanced appearance", ...planHas("advancedAppearance", "Yes", "No")],
+          ["Hide \"Powered by quickshop\"", ...planHas("branding", "Yes", "No")],
+          ["Advanced reports, CSV exports and store backup", ...planHas("exports", "Yes", "No")],
+          ["Custom CSS", ...planHas("customCss", "Yes", "No")],
+          ["Team roles", ...planHas("advancedRoles", "Yes", "No")],
+          ["Read-only REST API", ...planHas("apiAccess", "Yes", "No")],
+          ["Overview of all shops and servers", ...planHas("networkManagement", "Yes", "No")],
+          ["Priority support", ...planHas("prioritySupport", "Yes", "No")],
+        ],
+      },
+      { type: "p", text: "Unlimited means no plan limit, under fair use. Visible products are the ones not hidden, a server is one internal address on your server modes, and team members include pending invitations. Stripe's processing fees are not part of any plan: Stripe takes them from your own Stripe balance." },
+      { type: "heading", text: "What each plan includes" },
+      { type: "p", text: `Free opens ${FREE_LIMITS.shops} shop with ${FREE_LIMITS.serversPerShop} server and up to ${FREE_LIMITS.activeProductsPerShop} visible products. You sell ranks, kits and keys that the plugin delivers, give discount codes with a percent off, a usage limit and an end date, use the standard themes, an announcement bar and a community widget, and see ${ANALYTICS_DAYS.BASIC} days of sales charts. Every plan has the Servers page and a delivery timeline on each order, from payment to the server that ran it. Only you manage the shop.` },
+      { type: "p", text: `Pro is for growing servers: up to ${PRO_LIMITS.shops} shops, ${PRO_LIMITS.serversPerShop} servers and ${PRO_LIMITS.activeProductsPerShop} visible products per shop, ${PRO_LIMITS.teamMembers} team members per shop, ${ANALYTICS_DAYS.PRO} days of sales charts and a ${PRO_FEE} platform fee. It adds:` },
+      {
+        type: "list",
+        items: [
+          "Variants and bundles: sell VIP for 30, 90 and 365 days as options of one product, bundle products together and stop selling at the stock you set.",
+          "Scheduled sales and publishing: a sale or a new product starts and ends at the times you choose.",
+          "Advanced discount codes: a fixed amount off, a start date, a minimum cart, codes for some products or categories only, and a limit per player.",
+          DOMAINS
+            ? "Premium themes, a custom domain, store widgets for a sales goal and recent purchases, and advanced appearance settings."
+            : "Premium themes, store widgets for a sales goal and recent purchases, and advanced appearance settings.",
+          "Advanced reports, CSV exports of your orders and sales, and a backup of the whole shop.",
+          "Branding controls, such as hiding \"Powered by quickshop\" on your store.",
+        ],
+      },
+      { type: "p", text: `Network is for networks with many servers and staff: no platform fee (${NETWORK_FEE}), no plan limit on shops, servers or products, ${NETWORK_LIMITS.teamMembers} team members per shop and ${ANALYTICS_DAYS.NETWORK} days of sales charts. It includes everything in Pro and adds:` },
+      {
+        type: "list",
+        items: [
+          "Team roles, so support staff can handle orders and deliveries without touching products or payouts.",
+          "A read-only REST API for your own tools and dashboards.",
+          "Custom CSS on top of any theme.",
+          "One overview of all your shops and servers.",
+          "Priority support.",
         ],
       },
       { type: "p", text: "An admin can also grant Pro or Network to an account, with or without an end date. The Account page then shows the plan as granted and until when; you get the higher of the plan you pay for and the grant, and when the grant ends the plan you pay for applies again." },
       { type: "p", text: "You pay a paid plan in PLN, EUR or USD. The checkout suggests the currency from your browser's language and you can switch it; the subscription and its invoices stay in that currency. Stripe's processing fees apply on every plan, and a custom platform fee agreed with you replaces the plan's rate." },
-      { type: "p", text: "Products, checkout, the plugin, server modes, promo codes, vouchers, MOTD, the Look page and teams work the same on every plan. Sales charts show the last 30, 90 or 365 days depending on the plan; no plan deletes orders." },
+      { type: "p", text: "Checkout, payouts, the plugin, server modes, vouchers, MOTD and the Look page work the same on every plan. No plan deletes orders; chart history only limits what the charts show." },
       { type: "heading", text: "Changing plan" },
       { type: "p", text: "Open Account, then See plans or Manage plan. From Free, choosing Pro or Network opens a Stripe checkout, which asks for your billing address; company name and tax ID are optional. Your plan switches once the payment is confirmed and renews every month until you cancel." },
       { type: "p", text: "On a paid plan, Switch to Pro or Switch to Network opens a Stripe page that shows the prorated amount for the rest of the billing period before you confirm. The subscription keeps its currency; to pay in another one, cancel and start a new plan once the old one has ended." },
       { type: "p", text: "Switch to Free opens Stripe's billing page, where you cancel. Your plan stays active until the end of the period you paid for, and your Account page says until when." },
       { type: "p", text: "Each payment gets an invoice, listed under Invoices on the Account page with its PDF. See [Invoices and receipts](#invoices)." },
-      { type: "p", text: `Back on Free, the ${FEE} platform fee applies to new sales, the longer sales charts lock${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store" : ""}, and shops using a premium theme switch to the default look. Moving down from Network keeps all your shops working, but you cannot create new ones while you are over the plan's limit of ${SHOP_LIMIT}.` },
+      { type: "p", text: `Moving to a smaller plan deletes nothing. Shops, servers, products and team members above the new limits keep working; you only cannot add more while you are over a limit. Back on Free, the ${FEE} platform fee applies to new sales, the longer sales charts lock${DOMAINS && !DOMAINS_ON_BASIC ? ", custom domains stop opening the store but stay saved" : ""}, shops using a premium theme switch to the default look and custom CSS stops applying. Scheduled sales you already set keep running.` },
       { type: "note", text: "quickshop and quickpay share one account, so one plan covers both." },
     ],
   },
+  API_REFERENCE_DOC,
   {
     section: "Account",
     slug: "account",
@@ -987,6 +1057,7 @@ export const DOCS = [
         type: "list",
         items: [
           "Is the server online, and do the shop's Settings show Plugin connected? If not, check shopId and apiKey and run /quickshop test, or /quickshopv test on Velocity.",
+          "Open the shop's Servers page: it lists every server whose plugin polls, when each last checked in and the orders waiting for it. The order's own page shows its delivery history (sent, delivered, retried or marked by hand), the last error a newer plugin reported and, when it applies, Retry delivery.",
           "On a network: does the order's SERVER match a backend's serverInternalIp exactly, with the same case and port? A backend only receives orders for its own address, so a mismatch leaves the order Waiting without a line in the log. Changing a mode's address moves its waiting orders, so set serverInternalIp to the new address too.",
           "Is deliverToOfflinePlayers false and the buyer offline? It is delivered when they join.",
           "Is it Held? A disputed payment waits for Stripe.",
@@ -1023,7 +1094,7 @@ export const DOCS = [
           ["Couldn't connect. Check your shopId and apiKey. (in game)", "Copy both again from Settings. A deleted key, or a shop key used for another shop, fails too. If both are right, quickshop answered with an error: try again a little later."],
           ["quickshop is rate limiting this shop right now. Try again in ... (in game)", "More than 20 tests a minute for this shop. Wait as long as it says."],
           ["No plugin has connected yet", "No plugin has reached quickshop for this shop yet. Check the config, reload, then test."],
-          [`Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.`, "Delete a shop you no longer need, or switch to Network."],
+          ["... includes up to ... stores. ... raises the limit.", "Your plan's shop limit. Your shops keep working; delete one you no longer need, or move to a bigger plan in Account."],
           ["Today's exchange rate could not be loaded", "Saving a new currency needs the rate. Try again in a few minutes."],
           ["... have an open Stripe dispute / are not delivered yet / are still open", "The shop cannot be deleted yet. See [Shop settings](#shop-settings)."],
           ["This theme comes with the Pro and Network plans", "Premium themes need Pro or Network on the shop owner's account."],

@@ -30,6 +30,7 @@ async function productRoutes({ limited = false } = {}) {
   const writes = [];
   const prisma = {
     product: {
+      count: async () => 0,
       create: async ({ data }) => {
         writes.push(['create', data]);
         return { id: 'prod_1', ...data, price: data.price, categoryId: null };
@@ -41,10 +42,18 @@ async function productRoutes({ limited = false } = {}) {
       },
     },
     category: { findFirst: async () => null },
+    // user_a owns shop_1 on the Free plan with nothing visible yet.
+    shop: {
+      findFirst: async () => ({ ownerId: 'user_a', members: [] }),
+      findUnique: async ({ select }) => (select?.owner ? { ownerId: 'user_a', owner: { accountType: 'BASIC' } } : { id: 'shop_1', currency: 'USD', owner: { accountType: 'BASIC' } }),
+    },
+    $transaction: async (fn) => fn(prisma),
+    $executeRaw: async () => 0,
   };
   const limits = limiter(limited);
   const mocks = {
     '@/lib/prisma': { prisma },
+    '@prisma/client': { Prisma: { DbNull: 'DB_NULL' } },
     '@/lib/api': { ...api, requireShop: async () => ({ id: 'shop_1', currency: 'USD' }) },
     '@/lib/ratelimit': limits.mock,
     '@/lib/shop-access': { shopScopedWhere: () => ({}) },

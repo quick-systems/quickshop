@@ -10,6 +10,8 @@ import { PRODUCT_LIMITS, productPriceLimits } from "@/lib/product-input";
 import { MAX_CODE_LENGTH, MAX_USAGE_LIMIT } from "@/lib/promo-code-form";
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME } from "@/lib/shop-settings";
 import { PLAN_CURRENCIES, formatPercent, formatPlanAmount, planCatalog } from "@/lib/plans";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Geen" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Onbeperkt" : `Tot ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_NL[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_NL[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_NL = [
       { type: "heading", text: "Hoeveel shops" },
       {
         type: "p",
-        text: `De abonnementen Free en Pro bevatten tot ${SHOP_LIMIT} shops van jezelf; Network heeft geen limiet. Shops die anderen met je delen, tellen niet mee. Meestal maak je één shop per server of netwerk.`,
+        text: `Free bevat ${SHOP_LIMIT} shop van jezelf, Pro tot ${PRO_LIMITS.shops} en Network heeft geen limiet in het abonnement, binnen redelijk gebruik. Shops die anderen met je delen, tellen niet mee. Meestal maak je één shop per server of netwerk. Shops die je al hebt, blijven werken na een overstap naar een kleiner abonnement; je kunt alleen geen nieuwe openen.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Open je shop en klik op “Team” (in het menu van de shop of in het raster “Manage”) om iemand uit te nodigen om te helpen. Je nodigt uit via een e-mailadres of een Discord-gebruikersnaam - die met de @ waarmee je inlogt, niet de weergavenaam.",
+        text: `Open je shop en klik op “Team” (in het menu van de shop of in het raster “Manage”) om iemand uit te nodigen om te helpen. Je nodigt uit via een e-mailadres of een Discord-gebruikersnaam - die met de @ waarmee je inlogt, niet de weergavenaam. Teamplekken horen bij het abonnement van de eigenaar van de shop: geen op Free, tot ${PRO_LIMITS.teamMembers} mensen per shop op Pro en ${NETWORK_LIMITS.teamMembers} op Network, openstaande uitnodigingen meegeteld. Wie al in het team zit, blijft na een overstap naar een kleiner abonnement.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Iedereen in het team beheert de hele shop: producten, servermodi, promocodes, vouchers, MOTD, bestellingen en terugbetalingen. Een API-sleutel die een teamlid aanmaakt, werkt ook voor deze shop, dus die persoon kan de plugin op een eigen server laten draaien.",
+        text: "Op Pro beheert iedereen in het team de hele shop: producten, servermodi, promocodes, vouchers, MOTD, bestellingen en terugbetalingen. Op Network geef je elke persoon een rol die bepaalt wat die mag doen, bijvoorbeeld supportmedewerkers die bestellingen en leveringen afhandelen, maar geen producten. Een API-sleutel die een teamlid aanmaakt, werkt ook voor deze shop, dus die persoon kan de plugin op een eigen server laten draaien.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_NL = [
         type: "p",
         text: "Fouten: 400 voor een ontbrekende of onjuiste shop_id, order_id of claim_token, 401 Missing API key of Invalid API key, 404 No shop with that id for this key en 429 met de header Retry-After (in seconden) als een shop te vaak vraagt: 20 tests, 180 bestellijsten en 300 claims per minuut, gezamenlijk voor alle servers van de shop. Het laatste gebruik en het laatste contact veranderen alleen bij verzoeken die de controle van sleutel en limiet doorstaan.",
       },
+      { type: "heading", text: "Meldingen van nieuwere plugins" },
+      { type: "p", text: "Nieuwere versies van de plugin kunnen quickshop wat meer vertellen. Dat is allemaal optioneel: de huidige pluginversies sturen niets hiervan en werken ongewijzigd. Bij het opvragen van bestellingen kan de plugin deze parameters meesturen. quickshop slaat ze hooguit één keer per minuut per server op en toont ze op de pagina “Servers” van de shop. Een waarde die quickshop niet kan lezen, wordt genegeerd en het verzoek wordt gewoon beantwoord." },
+      {
+        type: "table",
+        columns: ["Parameter", "Waarde"],
+        rows: [
+          ["players", `Spelers online, een geheel getal tot ${(100000).toLocaleString("nl-NL")}.`],
+          ["max_players", `Aantal spelersplaatsen, een geheel getal tot ${(100000).toLocaleString("nl-NL")}. Is players hoger, dan wordt players genegeerd.`],
+          ["platform", "De serversoftware, bijvoorbeeld Paper 1.21.4: tot 40 letters, cijfers, spaties en . _ ( ) + / -"],
+          ["version", "De pluginversie: tot 32 letters, cijfers en . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail meldt dat het uitvoeren van een bestelling is mislukt: JSON { shop_id, order_id, error }, waarbij order_id ook een vermelding <order id>~<part> mag zijn. De bestelling blijft openstaan, dus de plugin probeert het bij een volgende opvraging opnieuw, en de verkoper ziet de fout op de pagina van de bestelling als “LAST ERROR” en in de geschiedenis. Dezelfde fout die opnieuw wordt gemeld, wordt maar één keer vastgelegd. Het antwoord is recorded: true of false, 409 already_delivered, refunded of disputed, of 404 Order not found, en er zijn 120 meldingen per minuut per shop toegestaan. Plugins die dit nooit aanroepen, laten een mislukte bestelling openstaan, net als voorheen." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_NL = [
         rows: [
           ["Prijs per maand", "Gratis, voor altijd", planPrices("PRO"), planPrices("NETWORK")],
           ["Platformcommissie op verkopen", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Jouw shops", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Verwerkingskosten van Stripe", "Betaald aan Stripe", "Betaald aan Stripe", "Betaald aan Stripe"],
+          ["Jouw shops", ...planCount("shops", "Onbeperkt")],
+          ["Servers per shop", ...planCount("serversPerShop", "Onbeperkt")],
+          ["Zichtbare producten per shop", ...planCount("activeProductsPerShop", "Onbeperkt")],
+          ["Teamleden per shop", ...planSeats("Alleen de eigenaar", "{n}, met rollen")],
           ["Verkoopgrafieken", `${ANALYTICS_DAYS.BASIC} dagen`, `${ANALYTICS_DAYS.PRO} dagen`, `${ANALYTICS_DAYS.NETWORK} dagen`],
-          ["Premiumthema's", "Nee", "Ja", "Ja"],
+          ["Producten, betaling, levering via de plugin, vouchers en promocodes", "Ja", "Ja", "Ja"],
+          ["Varianten, bundels en voorraad", ...planHas("advancedProducts", "Ja", "Nee")],
+          ["Geplande acties en publicatie", ...planHas("scheduledPromotions", "Ja", "Nee")],
+          ["Geavanceerde promocodes", ...planHas("advancedCoupons", "Ja", "Nee")],
+          ["Premiumthema's", ...planHas("premiumThemes", "Ja", "Nee")],
           ...(DOMAINS ? [["Eigen domein", DOMAINS_ON_BASIC ? "Ja" : "Nee", "Ja", "Ja"]] : []),
-          ["Prioriteitsondersteuning", "Nee", "Nee", "Ja"],
+          ["Shopwidgets en geavanceerd uiterlijk", ...planHas("advancedAppearance", "Ja", "Nee")],
+          ["“Powered by quickshop” verbergen", ...planHas("branding", "Ja", "Nee")],
+          ["Geavanceerde rapporten, CSV-exports en back-up van de shop", ...planHas("exports", "Ja", "Nee")],
+          ["Eigen CSS", ...planHas("customCss", "Ja", "Nee")],
+          ["Teamrollen", ...planHas("advancedRoles", "Ja", "Nee")],
+          ["Alleen-lezen REST API", ...planHas("apiAccess", "Ja", "Nee")],
+          ["Overzicht van alle shops en servers", ...planHas("networkManagement", "Ja", "Nee")],
+          ["Prioriteitsondersteuning", ...planHas("prioritySupport", "Ja", "Nee")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Onbeperkt betekent geen limiet in het abonnement, binnen redelijk gebruik. Zichtbare producten zijn de producten die niet verborgen zijn, een server is één intern adres in je servermodi en bij teamleden tellen openstaande uitnodigingen mee. De verwerkingskosten van Stripe horen bij geen enkel abonnement: Stripe haalt ze van je eigen Stripe-saldo af.",
+      },
+      { type: "heading", text: "Wat elk abonnement bevat" },
+      {
+        type: "p",
+        text: `Met Free open je ${FREE_LIMITS.shops} shop met ${FREE_LIMITS.serversPerShop} server en tot ${FREE_LIMITS.activeProductsPerShop} zichtbare producten. Je verkoopt ranks, kits en keys die de plugin levert, geeft promocodes met een percentage korting, een gebruikslimiet en een einddatum, gebruikt de standaardthema's, een mededelingenbalk en een communitywidget, en ziet ${ANALYTICS_DAYS.BASIC} dagen aan verkoopgrafieken. Elk abonnement heeft de pagina “Servers” en bij elke bestelling een tijdlijn van de levering, van de betaling tot de server die de levering uitvoerde. Alleen jij beheert de shop.`,
+      },
+      {
+        type: "p",
+        text: `Pro is voor groeiende servers: tot ${PRO_LIMITS.shops} shops, ${PRO_LIMITS.serversPerShop} servers en ${PRO_LIMITS.activeProductsPerShop} zichtbare producten per shop, ${PRO_LIMITS.teamMembers} teamleden per shop, ${ANALYTICS_DAYS.PRO} dagen aan verkoopgrafieken en ${PRO_FEE} platformcommissie. Pro voegt toe:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Varianten en bundels: verkoop VIP voor 30, 90 en 365 dagen als opties van één product, bundel producten samen en stop met verkopen bij de voorraad die je instelt.",
+          "Geplande acties en publicatie: een actie of een nieuw product begint en eindigt op de tijden die jij kiest.",
+          "Geavanceerde promocodes: een vast bedrag korting, een startdatum, een minimaal winkelmandje, codes voor alleen bepaalde producten of categorieën en een limiet per speler.",
+          DOMAINS
+            ? "Premiumthema's, een eigen domein, shopwidgets voor een verkoopdoel en recente aankopen, en geavanceerde instellingen voor het uiterlijk."
+            : "Premiumthema's, shopwidgets voor een verkoopdoel en recente aankopen, en geavanceerde instellingen voor het uiterlijk.",
+          "Geavanceerde rapporten, CSV-exports van je bestellingen en verkopen, en een back-up van de hele shop.",
+          "Instellingen voor branding, zoals “Powered by quickshop” verbergen in je shop.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network is voor netwerken met veel servers en medewerkers: geen platformcommissie (${NETWORK_FEE}), geen limiet in het abonnement op shops, servers of producten, ${NETWORK_LIMITS.teamMembers} teamleden per shop en ${ANALYTICS_DAYS.NETWORK} dagen aan verkoopgrafieken. Het bevat alles uit Pro en voegt toe:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Teamrollen, zodat supportmedewerkers bestellingen en leveringen kunnen afhandelen zonder aan producten of uitbetalingen te komen.",
+          "Een alleen-lezen REST API voor je eigen tools en dashboards.",
+          "Eigen CSS bovenop elk thema.",
+          "Eén overzicht van al je shops en servers.",
+          "Prioriteitsondersteuning.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Producten, betaling, plugin, servermodi, promocodes, vouchers, MOTD, de pagina Look en teams werken op elk abonnement hetzelfde. Verkoopgrafieken tonen de laatste 30, 90 of 365 dagen, afhankelijk van het abonnement; geen enkel abonnement verwijdert bestellingen.",
+        text: "Betaling, uitbetalingen, de plugin, servermodi, vouchers, MOTD en de pagina Look werken op elk abonnement hetzelfde. Geen enkel abonnement verwijdert bestellingen; de geschiedenis van de grafieken beperkt alleen wat ze tonen.",
       },
       { type: "heading", text: "Van abonnement wisselen" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_NL = [
       { type: "p", text: "Elke betaling krijgt een factuur, zichtbaar in “Invoices” op de pagina “Account” met pdf. Zie [Facturen en bevestigingen](#invoices)." },
       {
         type: "p",
-        text: `Na terugkeer naar Free betaal je op nieuwe verkopen ${FEE} commissie, worden langere verkoopgrafieken vergrendeld${DOMAINS && !DOMAINS_ON_BASIC ? ", openen eigen domeinen de shop niet meer" : ""} en gaan shops met een premiumthema over op het standaarduiterlijk. Terugstappen van Network laat al je shops draaien, maar je kunt geen nieuwe aanmaken zolang je er meer hebt dan de limiet van het abonnement, namelijk ${SHOP_LIMIT}.`,
+        text: `Overstappen naar een kleiner abonnement verwijdert niets. Shops, servers, producten en teamleden boven de nieuwe limieten blijven werken; je kunt alleen niets meer toevoegen zolang je boven een limiet zit. Na terugkeer naar Free betaal je op nieuwe verkopen ${FEE} commissie, worden langere verkoopgrafieken vergrendeld${DOMAINS && !DOMAINS_ON_BASIC ? ", openen eigen domeinen de shop niet meer, maar blijven ze opgeslagen" : ""}, gaan shops met een premiumthema over op het standaarduiterlijk en wordt eigen CSS niet meer toegepast. Geplande acties die je al hebt ingesteld, blijven lopen.`,
       },
       { type: "note", text: "quickshop en quickpay delen één account, dus één abonnement geldt voor beide." },
+    ],
+  },
+  {
+    section: "Mijn account",
+    slug: "api",
+    title: "REST-API",
+    summary: "Lees je bestellingen, producten en verkopen uit met je eigen tools.",
+    blocks: [
+      { type: "p", text: "Het Network-abonnement bevat een alleen-lezen REST-API voor de shops die van jou zijn. Gebruik hem voor een Discord-bot, een spreadsheet of je eigen dashboard. Hij verandert nooit iets in je shops." },
+      { type: "heading", text: "API-sleutels" },
+      { type: "p", text: `Open “Account” in het dashboard en zoek “Network API”. Kies “All your stores” of één shop en klik op “New API key”. De sleutel begint met qsa_ en wordt maar één keer volledig getoond, dus kopieer hem meteen. Je kunt tot ${MAX_API_KEYS} API-sleutels hebben, zien wanneer elke sleutel voor het laatst is gebruikt en elke sleutel intrekken.` },
+      { type: "note", text: "API-sleutels en pluginsleutels staan los van elkaar. Een pluginsleutel werkt nooit op de REST-API en een API-sleutel werkt nooit in de plugin. Behandel API-sleutels als wachtwoorden." },
+      { type: "p", text: "Alleen de eigenaar van een shop kan er een sleutel voor maken. Shops die je alleen als teamlid helpt beheren, vallen niet onder de API. De sleutel controleert je abonnement bij elk verzoek: als je abonnement geen API-toegang meer bevat, worden verzoeken geweigerd met 403 en code plan_feature, tot je weer op Network zit. Een sleutel intrekken kan met elk abonnement." },
+      { type: "heading", text: "Verzoeken doen" },
+      { type: "p", text: "Stuur de sleutel mee in de header Authorization als Bearer-token. Elk antwoord is JSON." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endpoint", "Wat het teruggeeft"],
+        rows: [
+          ["GET /api/v1/shops", "De shops die de sleutel kan lezen, oudste eerst: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Bestellingen, nieuwste eerst. limit (van 1 tot ${ORDER_PAGE_MAX}, standaard ${ORDER_PAGE_DEFAULT}), cursor (de next_cursor van de vorige pagina) en since (een ISO 8601-datum of unix-seconden; bestellingen die op of na dat moment zijn gemaakt).`],
+          ["GET /api/v1/shops/{id}/products", `Elk product, ook verborgen producten, in een vaste volgorde. limit (van 1 tot ${ORDER_PAGE_MAX}, standaard ${ORDER_PAGE_DEFAULT}) en cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Omzet en aantal bestellingen per UTC-dag over de laatste days dagen, vandaag meegerekend, zonder terugbetaalde bestellingen. days van 1 tot ${PLANS.NETWORK.analyticsDays}, standaard 30.`],
+        ],
+      },
+      { type: "p", text: "Bestellingen en producten komen in pagina's als { \"data\": [...], \"next_cursor\": \"...\" }. Stuur next_cursor terug als cursor voor de volgende pagina; als hij null is, zijn er geen pagina's meer. Shops komen als { \"data\": [...] } en verkopen als één object { \"data\": {...} }. Tijden zijn unix-seconden, verkoopdagen zijn datums in de vorm YYYY-MM-DD en bedragen zijn gewone getallen." },
+      {
+        type: "list",
+        items: [
+          "Een bestelling heeft id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed en created_at. E-mailadressen van kopers zitten nooit in de API.",
+          "Een product heeft id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at en updated_at.",
+          "Verkopen hebben currency, days, revenue, orders en series, met één vermelding { day, revenue, orders } per dag.",
+        ],
+      },
+      { type: "heading", text: "Fouten en limieten" },
+      { type: "p", text: "Een fout is JSON met error: true en een message, en de meeste fouten hebben ook een code." },
+      {
+        type: "table",
+        columns: ["Status", "Betekenis"],
+        rows: [
+          ["400", "Een parameter is ongeldig (code bad_request), bijvoorbeeld een waarde voor cursor, since of days. De melding zegt welke."],
+          ["401", "De sleutel ontbreekt, is onjuist, is ingetrokken of is geen API-sleutel (code unauthorized)."],
+          ["403", "Je abonnement bevat geen API-toegang (code plan_feature)."],
+          ["404", "Geen shop met die id voor deze sleutel (code not_found): de shop is niet van jou, of de sleutel hoort bij een andere shop."],
+          ["429", `Te veel verzoeken. Elke sleutel mag ${API_REQUESTS_PER_MINUTE} verzoeken per minuut doen; wacht het aantal seconden uit Retry-After af.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_NL = [
         type: "list",
         items: [
           "Draait de server en tonen de “Settings” van de shop “Plugin connected”? Zo niet, controleer dan shopId en apiKey en typ /quickshop test, en op Velocity /quickshopv test.",
+          "Open de pagina “Servers” van de shop: daar staat elke server waarvan de plugin bestellingen opvraagt, wanneer elke server voor het laatst contact had en welke bestellingen op hem wachten. De pagina van de bestelling zelf toont de leveringsgeschiedenis (verstuurd, geleverd, opnieuw geprobeerd of met de hand gemarkeerd), de laatste fout die een nieuwere plugin meldde en, als het kan, “Retry delivery”.",
           "In een netwerk: komt de SERVER van de bestelling precies overeen met de serverInternalIp van een backend, met dezelfde hoofdletters en poort? Een backend krijgt alleen bestellingen voor zijn eigen adres, dus een verschil laat de bestelling op “Waiting” staan zonder een regel in het log. Het adres van een modus wijzigen verplaatst zijn wachtende bestellingen, dus zet ook serverInternalIp op het nieuwe adres.",
           "Staat deliverToOfflinePlayers op false en is de koper offline? De bestelling wordt geleverd zodra hij de server betreedt.",
           "Is de bestelling “Held”? Een betaling in geschil wacht op Stripe.",
@@ -1761,7 +1892,7 @@ export const DOCS_NL = [
           ],
           ["“quickshop is rate limiting this shop right now. Try again in ...” (in het spel)", "Meer dan 20 tests per minuut voor deze shop. Wacht zo lang als staat aangegeven."],
           ["“No plugin has connected yet”", "Er heeft nog geen plugin verbinding gemaakt met quickshop voor deze shop. Controleer de configuratie, laad opnieuw en test dan."],
-          [`“Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.”`, "Verwijder een shop die je niet meer nodig hebt of stap over op Network."],
+          ["“... includes up to ... stores. ... raises the limit.”", "De shoplimiet van je abonnement. Je shops blijven werken; verwijder een shop die je niet meer nodig hebt of stap via “Account” over op een groter abonnement."],
           ["“Today's exchange rate could not be loaded”", "Een nieuwe valuta opslaan vereist een koers. Probeer het over een paar minuten opnieuw."],
           ["“... have an open Stripe dispute / are not delivered yet / are still open”", "De shop kan nog niet worden verwijderd. Zie [Shopinstellingen](#shop-settings)."],
           ["“This theme comes with the Pro and Network plans”", "Premiumthema's vereisen Pro of Network op het account van de eigenaar van de shop."],

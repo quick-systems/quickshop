@@ -27,7 +27,7 @@ const ROWS = [
   ],
   [
     "Monthly price",
-    `Free; Pro ${planPrices("PRO")}; Network ${planPrices("NETWORK")}.`,
+    `Free; Pro ${planPrices("PRO")}; Network ${planPrices("NETWORK")}. Paid plans renew monthly until cancelled.`,
     `Starter free; Plus £12.49 a month. [Source](${TEBEX_PRICING})`,
   ],
   [
@@ -105,7 +105,7 @@ export default function CompareTebexPage() {
         items={[
           { href: "/migrate", label: "Move from Tebex", text: "Import packages in minutes." },
           { href: "/features/stripe-payments", label: "Stripe payments", text: "How direct charges work." },
-          { href: "/pricing", label: "Pricing", text: "Fees by plan, with a calculator." },
+          { href: "/pricing", label: "Pricing", text: "Fees and features by plan." },
           { href: "/docs#taxes", label: "Taxes and being the merchant", text: "What being the seller means." },
         ]}
       />

@@ -8,6 +8,7 @@ import { shopScopedWhere } from "@/lib/shop-access";
 import { logRefundFailure, refundAlreadyDone, refundAttemptKey, refundFailureMessage, refundOutcomeUncertain, refundPayment, refundRetry, refundSettled } from "@/lib/refunds";
 import { creditRefunds } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
+import { ROLE_DENIED, roleCan, shopRole } from "@/lib/shop-roles";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export async function POST(request, { params }) {
     where: { id, ...shopScopedWhere(user.id) },
     select: {
       id: true,
+      shopId: true,
       price: true,
       currency: true,
       customerEmail: true,
@@ -34,6 +36,7 @@ export async function POST(request, { params }) {
   });
 
   if (!order) return fail("Unknown order", 404);
+  if (!roleCan(await shopRole(order.shopId, user.id), "refunds")) return fail(ROLE_DENIED, 403);
   if (order.refundedAt) return fail("This order has already been refunded", 409);
   if (!order.paymentIntentId || Number(order.price) <= 0) {
     return fail("This order has no payment to refund", 422);

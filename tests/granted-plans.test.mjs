@@ -19,7 +19,7 @@ test('a granted plan sets fees, shop limits, sales history and Pro themes, and a
   assert.equal(config.feePercentForUser(granted({ feePercentOverride: '3' })), 3);
   assert.equal(config.feePercentForUser({ accountType: 'PRO', grantedPlan: 'NETWORK', grantedPlanUntil: null }), 0);
 
-  assert.deepEqual([plans.shopLimitFor(granted()), plans.shopLimitFor(expired)], [null, 10]);
+  assert.deepEqual([plans.shopLimitFor(granted()), plans.shopLimitFor(expired)], [null, 1]);
   assert.deepEqual([config.analyticsDaysFor(plans.planOf(granted())), config.analyticsDaysFor(plans.planOf(expired))], [365, 30]);
   assert.equal(themePublic.canUseFullTheme({ proOnly: true }, granted({ grantedPlan: 'PRO' })), true);
   assert.equal(themePublic.canUseFullTheme({ proOnly: true }, expired), false);

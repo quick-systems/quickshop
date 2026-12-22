@@ -6,13 +6,15 @@ import { storefrontStrings } from "@/lib/storefront-i18n";
 
 const groupDigits = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
-export default function StorefrontNetwork({ shopId, address, initialOnline = null, preview = false, locale = "en" }) {
+// The server address section: live player count, the address to copy and, when the owner set one, a button
+// to join their Discord. The community widget lives here instead of a section of its own.
+export default function StorefrontNetwork({ shopId, address, discord = null, ping = true, initialOnline = null, preview = false, locale = "en" }) {
   const t = storefrontStrings(locale);
   const [online, setOnline] = useState(initialOnline);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (preview) return undefined;
+    if (preview || !ping) return undefined;
     let alive = true;
     const tick = async () => {
       try {
@@ -49,10 +51,17 @@ export default function StorefrontNetwork({ shopId, address, initialOnline = nul
           <b>{groupDigits(online)}</b>&nbsp;{t("playersOnline", { count: online })}
         </span>
       )}
-      <button className="qs-ip" onClick={copy} title={t("copyTitle")}>
-        <span className="qs-ip-addr">{address}</span>
-        <span className="qs-ip-tag">{copied ? t("copied") : t("copyIp")}</span>
-      </button>
+      {address ? (
+        <button className="qs-ip" onClick={copy} title={t("copyTitle")}>
+          <span className="qs-ip-addr">{address}</span>
+          <span className="qs-ip-tag">{copied ? t("copied") : t("copyIp")}</span>
+        </button>
+      ) : null}
+      {discord ? (
+        <a className="qs-discord" href={discord} target="_blank" rel="noopener noreferrer nofollow">
+          {t("joinDiscord")}
+        </a>
+      ) : null}
     </div>
   );
 }

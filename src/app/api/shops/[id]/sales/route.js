@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
+import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
 import { analyticsDaysFor } from "@/lib/config";
 import { shopOwnerPlan } from "@/lib/shop-access";
 
@@ -10,7 +11,9 @@ export async function GET(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  if (!(await requireShop(id, user.id))) return fail("Unknown shop", 404);
+  const access = await shopForCapability(id, user.id, "reports", { id: true });
+  if (!access.shop) return fail("Unknown shop", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
 
   const plan = await shopOwnerPlan(id);
   const maxDays = analyticsDaysFor(plan);

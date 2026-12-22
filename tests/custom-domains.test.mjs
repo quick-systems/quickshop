@@ -292,7 +292,7 @@ test('rate limiting keys on X-QS-Client-IP only when the proxy secret matches', 
 });
 
 function checkoutPrisma(shopPatch = {}) {
-  return {
+  const prisma = {
     $queryRaw: async () => [{ count: 1, resetAt: new Date(Date.now() + 60000) }],
     shop: {
       findUnique: async () => ({
@@ -304,7 +304,10 @@ function checkoutPrisma(shopPatch = {}) {
     },
     product: { findMany: async () => [{ id: 'prod_1', name: 'Key', price: 5, action: 'key {player}', hidden: false, maxPerOrder: null, category: null }] },
     order: { create: async () => ({}) },
+    // The free order is written with its stock in one transaction.
+    $transaction: async (fn) => fn(prisma),
   };
+  return prisma;
 }
 
 async function checkout({ headers = {}, env = ENV, shop = {}, price } = {}) {

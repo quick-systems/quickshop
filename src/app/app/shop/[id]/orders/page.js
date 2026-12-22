@@ -17,6 +17,7 @@ const PAGE = 25;
 const DOT = {
     delivered: "bg-emerald-400",
     pending: "bg-amber-400",
+    failed: "bg-red-400",
     held: "bg-red-400",
     refunded: "bg-white/30",
 };
@@ -24,6 +25,7 @@ const DOT = {
 const TONE = {
     delivered: "success",
     pending: "warning",
+    failed: "danger",
     held: "danger",
     refunded: "muted",
 };
@@ -207,7 +209,7 @@ export default function OrdersPage() {
                                 placeholder={t("Search by product, player or order id")}
                             />
                             <div role="group" aria-label={t("Order status")} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-                                {["all", "delivered", "pending", "held", "refunded"].map((key) => (
+                                {["all", "pending", "failed", "delivered", "held", "refunded"].filter((key) => key !== "held" || summary.counts.held > 0 || state === "held").map((key) => (
                                     <button
                                         key={key}
                                         type="button"

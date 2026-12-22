@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_ES = Object.freeze({
   PLN: "esloti polaco",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Ninguna" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Sin límite" : `Hasta ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_ES[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_ES[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_ES = [
       { type: "heading", text: "Cuántas tiendas" },
       {
         type: "p",
-        text: `Los planes Free y Pro incluyen hasta ${SHOP_LIMIT} tiendas tuyas; Network no tiene límite. Las tiendas que otros han compartido contigo no cuentan. Lo habitual es una tienda por servidor o red.`,
+        text: `Free incluye ${SHOP_LIMIT} tienda tuya, Pro hasta ${PRO_LIMITS.shops} y Network no tiene límite de plan, con un uso razonable. Las tiendas que otros han compartido contigo no cuentan. Lo habitual es una tienda por servidor o red. Las tiendas que ya tienes siguen funcionando si pasas a un plan inferior; solo no puedes abrir otra.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_ES = [
     blocks: [
       {
         type: "p",
-        text: "Abre la tienda y haz clic en «Team» (en el menú de la tienda o en la cuadrícula «Manage») para invitar a alguien a ayudarte. Invitas por correo electrónico o por nombre de usuario de Discord: el que lleva @ y con el que se inicia sesión, no el nombre visible.",
+        text: `Abre la tienda y haz clic en «Team» (en el menú de la tienda o en la cuadrícula «Manage») para invitar a alguien a ayudarte. Invitas por correo electrónico o por nombre de usuario de Discord: el que lleva @ y con el que se inicia sesión, no el nombre visible. Las plazas del equipo dependen del plan del propietario de la tienda: ninguna en Free, hasta ${PRO_LIMITS.teamMembers} personas por tienda en Pro y ${NETWORK_LIMITS.teamMembers} en Network, contando las invitaciones pendientes. Quien ya está en el equipo se queda si pasas a un plan inferior.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_ES = [
       },
       {
         type: "p",
-        text: "Cada miembro del equipo gestiona toda la tienda: productos, modos de servidor, códigos promocionales, cupones, MOTD, pedidos y reembolsos. Una clave de API creada por un miembro del equipo también funciona para esta tienda, así que puede poner en marcha el plugin en su propio servidor.",
+        text: "En Pro, cada miembro del equipo gestiona toda la tienda: productos, modos de servidor, códigos promocionales, cupones, MOTD, pedidos y reembolsos. En Network das a cada persona un rol que decide lo que puede hacer, por ejemplo personal de soporte que gestiona pedidos y entregas pero no productos. Una clave de API creada por un miembro del equipo también funciona para esta tienda, así que puede poner en marcha el plugin en su propio servidor.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_ES = [
         type: "p",
         text: "Errores: 400 para un shop_id, order_id o claim_token que falta o es incorrecto, 401 Missing API key o Invalid API key, 404 No shop with that id for this key y 429 con la cabecera Retry-After (en segundos) cuando la tienda consulta con demasiada frecuencia: 20 pruebas, 180 listados de pedidos y 300 reclamos por minuto, en conjunto para todos los servidores de la tienda. El último uso y el último contacto solo cambian con las peticiones que superan la comprobación de la clave y del límite.",
       },
+      { type: "heading", text: "Informes de los plugins más nuevos" },
+      { type: "p", text: "Las versiones más nuevas del plugin pueden contarle algo más a quickshop. Todo es opcional: las versiones actuales del plugin no envían nada de esto y siguen funcionando igual. La consulta de pedidos puede añadir estos parámetros, que quickshop guarda como máximo una vez por minuto y servidor y muestra en la página «Servers» de la tienda. Un valor que no puede leer se descarta y la consulta responde como siempre." },
+      {
+        type: "table",
+        columns: ["Parámetro", "Valor"],
+        rows: [
+          ["players", "Jugadores conectados, un número entero de hasta 100 000."],
+          ["max_players", "Plazas de jugadores, un número entero de hasta 100 000. Si players es mayor, players se descarta."],
+          ["platform", "El software del servidor, por ejemplo Paper 1.21.4: hasta 40 letras, dígitos, espacios y . _ ( ) + / -"],
+          ["version", "La versión del plugin: hasta 32 letras, dígitos y . _ + -"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail informa de que la ejecución de un pedido ha fallado: JSON { shop_id, order_id, error }, donde order_id puede ser una entrada <order id>~<part>. El pedido sigue pendiente, así que el plugin lo vuelve a intentar en una consulta posterior, y el vendedor ve el error en la página del pedido como «LAST ERROR» y en su historial. El mismo error informado de nuevo se registra una sola vez. Responde recorded: true o false, 409 already_delivered, refunded o disputed, o 404 Order not found, y admite 120 informes por minuto y tienda. Los plugins que nunca lo llaman dejan pendiente un pedido que falla, como hasta ahora." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_ES = [
         rows: [
           ["Precio mensual", "Gratis, para siempre", planPrices("PRO"), planPrices("NETWORK")],
           ["Comisión de la plataforma por venta", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["Tus tiendas", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Tarifas de procesamiento de Stripe", "Se pagan a Stripe", "Se pagan a Stripe", "Se pagan a Stripe"],
+          ["Tus tiendas", ...planCount("shops", "Sin límite")],
+          ["Servidores por tienda", ...planCount("serversPerShop", "Sin límite")],
+          ["Productos visibles por tienda", ...planCount("activeProductsPerShop", "Sin límite")],
+          ["Miembros del equipo por tienda", ...planSeats("Solo el propietario", "{n}, con roles")],
           ["Gráficos de ventas", `${ANALYTICS_DAYS.BASIC} días`, `${ANALYTICS_DAYS.PRO} días`, `${ANALYTICS_DAYS.NETWORK} días`],
-          ["Temas premium", "No", "Sí", "Sí"],
+          ["Productos, pago, entrega por el plugin, cupones y códigos promocionales", "Sí", "Sí", "Sí"],
+          ["Variantes, packs y stock", ...planHas("advancedProducts", "Sí", "No")],
+          ["Ofertas y publicaciones programadas", ...planHas("scheduledPromotions", "Sí", "No")],
+          ["Códigos promocionales avanzados", ...planHas("advancedCoupons", "Sí", "No")],
+          ["Temas premium", ...planHas("premiumThemes", "Sí", "No")],
           ...(DOMAINS ? [["Dominio propio", DOMAINS_ON_BASIC ? "Sí" : "No", "Sí", "Sí"]] : []),
-          ["Soporte prioritario", "No", "No", "Sí"],
+          ["Widgets de la tienda y apariencia avanzada", ...planHas("advancedAppearance", "Sí", "No")],
+          ["Ocultar «Powered by quickshop»", ...planHas("branding", "Sí", "No")],
+          ["Informes avanzados, exportaciones CSV y copia de la tienda", ...planHas("exports", "Sí", "No")],
+          ["CSS propio", ...planHas("customCss", "Sí", "No")],
+          ["Roles del equipo", ...planHas("advancedRoles", "Sí", "No")],
+          ["API REST de solo lectura", ...planHas("apiAccess", "Sí", "No")],
+          ["Vista general de todas las tiendas y servidores", ...planHas("networkManagement", "Sí", "No")],
+          ["Soporte prioritario", ...planHas("prioritySupport", "Sí", "No")],
+        ],
+      },
+      {
+        type: "p",
+        text: "Sin límite significa sin límite del plan, con un uso razonable. Los productos visibles son los que no están ocultos, un servidor es una dirección interna de tus modos de servidor y los miembros del equipo incluyen las invitaciones pendientes. Las tarifas de procesamiento de Stripe no forman parte de ningún plan: Stripe las descuenta de tu propio saldo de Stripe.",
+      },
+      { type: "heading", text: "Qué incluye cada plan" },
+      {
+        type: "p",
+        text: `Con Free abres ${FREE_LIMITS.shops} tienda con ${FREE_LIMITS.serversPerShop} servidor y hasta ${FREE_LIMITS.activeProductsPerShop} productos visibles. Vendes rangos, kits y llaves que entrega el plugin, ofreces códigos de descuento con un porcentaje, un límite de usos y una fecha de fin, usas los temas estándar, una barra de anuncios y un widget de comunidad, y ves gráficos de ventas de ${ANALYTICS_DAYS.BASIC} días. Todos los planes tienen la página «Servers» y, en cada pedido, una cronología de entrega, desde el pago hasta el servidor que lo ejecutó. Solo tú gestionas la tienda.`,
+      },
+      {
+        type: "p",
+        text: `Pro es para servidores en crecimiento: hasta ${PRO_LIMITS.shops} tiendas, ${PRO_LIMITS.serversPerShop} servidores y ${PRO_LIMITS.activeProductsPerShop} productos visibles por tienda, ${PRO_LIMITS.teamMembers} miembros del equipo por tienda, gráficos de ventas de ${ANALYTICS_DAYS.PRO} días y una comisión de la plataforma del ${PRO_FEE}. Añade:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Variantes y packs: vende VIP de 30, 90 y 365 días como opciones de un mismo producto, agrupa productos en packs y deja de vender al llegar al stock que fijes.",
+          "Ofertas y publicaciones programadas: una oferta o un producto nuevo empieza y termina a las horas que elijas.",
+          "Códigos promocionales avanzados: un importe fijo de descuento, una fecha de inicio, un carrito mínimo, códigos solo para algunos productos o categorías y un límite por jugador.",
+          DOMAINS
+            ? "Temas premium, un dominio propio, widgets de la tienda para un objetivo de ventas y compras recientes, y ajustes de apariencia avanzados."
+            : "Temas premium, widgets de la tienda para un objetivo de ventas y compras recientes, y ajustes de apariencia avanzados.",
+          "Informes avanzados, exportaciones CSV de tus pedidos y ventas, y una copia de toda la tienda.",
+          "Control de la marca, como ocultar «Powered by quickshop» en tu tienda.",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network es para redes con muchos servidores y equipo: sin comisión de la plataforma (${NETWORK_FEE}), sin límite de plan en tiendas, servidores o productos, ${NETWORK_LIMITS.teamMembers} miembros del equipo por tienda y gráficos de ventas de ${ANALYTICS_DAYS.NETWORK} días. Incluye todo lo de Pro y añade:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Roles del equipo, para que el personal de soporte gestione pedidos y entregas sin tocar productos ni pagos.",
+          "Una API REST de solo lectura para tus propias herramientas y paneles.",
+          "CSS propio encima de cualquier tema.",
+          "Una vista general de todas tus tiendas y servidores.",
+          "Soporte prioritario.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_ES = [
       },
       {
         type: "p",
-        text: "Los productos, el pago, el plugin, los modos de servidor, los códigos promocionales, los cupones, el MOTD, la página Look y los equipos funcionan igual en todos los planes. Los gráficos de ventas muestran los últimos 30, 90 o 365 días según el plan; ningún plan elimina pedidos.",
+        text: "El pago, los pagos que recibes de Stripe, el plugin, los modos de servidor, los cupones, el MOTD y la página Look funcionan igual en todos los planes. Ningún plan elimina pedidos; el historial de gráficos solo limita lo que muestran los gráficos.",
       },
       { type: "heading", text: "Cambiar de plan" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_ES = [
       { type: "p", text: "Cada pago recibe una factura, visible en «Invoices» de la página «Account» con su PDF. Consulta [Facturas y comprobantes](#invoices)." },
       {
         type: "p",
-        text: `Al volver a Free, las ventas nuevas llevan una comisión del ${FEE}, los gráficos de ventas más largos se bloquean${DOMAINS && !DOMAINS_ON_BASIC ? ", los dominios propios dejan de abrir la tienda" : ""} y las tiendas con un tema premium pasan al aspecto por defecto. Bajar de Network deja funcionando todas tus tiendas, pero no podrás crear nuevas mientras tengas más que el límite del plan, que es ${SHOP_LIMIT}.`,
+        text: `Pasar a un plan inferior no borra nada. Las tiendas, servidores, productos y miembros del equipo que superen los nuevos límites siguen funcionando; solo no puedes añadir más mientras estés por encima de un límite. Al volver a Free, las ventas nuevas llevan una comisión del ${FEE}, los gráficos de ventas más largos se bloquean${DOMAINS && !DOMAINS_ON_BASIC ? ", los dominios propios dejan de abrir la tienda pero siguen guardados" : ""}, las tiendas con un tema premium pasan al aspecto por defecto y el CSS propio deja de aplicarse. Las ofertas programadas que ya creaste siguen en marcha.`,
       },
       { type: "note", text: "quickshop y quickpay comparten cuenta, así que un solo plan cubre ambos." },
+    ],
+  },
+  {
+    section: "Cuenta",
+    slug: "api",
+    title: "API REST",
+    summary: "Consulta tus pedidos, productos y ventas desde tus propias herramientas.",
+    blocks: [
+      { type: "p", text: "El plan Network incluye una API REST de solo lectura para las tiendas de las que eres propietario. Úsala para alimentar un bot de Discord, una hoja de cálculo o tu propio panel. Nunca cambia nada en tus tiendas." },
+      { type: "heading", text: "Claves de API" },
+      { type: "p", text: `Abre «Account» en el panel y busca «Network API». Elige «All your stores» o una sola tienda y haz clic en «New API key». La clave empieza por qsa_ y se muestra completa una sola vez, así que cópiala enseguida. Puedes tener hasta ${MAX_API_KEYS} claves de API, ver cuándo se usó cada una por última vez y revocar cualquiera de ellas.` },
+      { type: "note", text: "Las claves de API y las claves del plugin son distintas. Una clave del plugin nunca funciona en la API REST y una clave de API nunca funciona en el plugin. Trata las claves de API como contraseñas." },
+      { type: "p", text: "Solo el propietario de una tienda puede crear una clave para ella. Las tiendas que solo ayudas a gestionar como miembro del equipo no forman parte de la API. La clave comprueba tu plan en cada solicitud: si tu plan ya no incluye acceso a la API, las solicitudes se rechazan con 403 y el código plan_feature hasta que vuelvas a Network. Revocar una clave funciona con cualquier plan." },
+      { type: "heading", text: "Hacer solicitudes" },
+      { type: "p", text: "Envía la clave en la cabecera Authorization como token Bearer. Todas las respuestas son JSON." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Endpoint", "Qué devuelve"],
+        rows: [
+          ["GET /api/v1/shops", "Las tiendas que la clave puede leer, de la más antigua a la más reciente: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Pedidos, del más reciente al más antiguo. limit (de 1 a ${ORDER_PAGE_MAX}, ${ORDER_PAGE_DEFAULT} por defecto), cursor (el next_cursor de la página anterior) y since (una fecha ISO 8601 o segundos Unix; pedidos creados en ese momento o después).`],
+          ["GET /api/v1/shops/{id}/products", `Todos los productos, ocultos incluidos, en un orden estable. limit (de 1 a ${ORDER_PAGE_MAX}, ${ORDER_PAGE_DEFAULT} por defecto) y cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Ingresos y número de pedidos por día UTC en los últimos days días, hoy incluido, sin los pedidos reembolsados. days de 1 a ${PLANS.NETWORK.analyticsDays}, 30 por defecto.`],
+        ],
+      },
+      { type: "p", text: "Los pedidos y los productos llegan por páginas como { \"data\": [...], \"next_cursor\": \"...\" }. Devuelve next_cursor como cursor para pedir la página siguiente; cuando es null, no hay más. Las tiendas llegan como { \"data\": [...] } y las ventas como un solo objeto { \"data\": {...} }. Las horas están en segundos Unix, los días de ventas son fechas YYYY-MM-DD y los importes son números simples." },
+      {
+        type: "list",
+        items: [
+          "Un pedido tiene id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed y created_at. Los correos electrónicos de los compradores nunca forman parte de la API.",
+          "Un producto tiene id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at y updated_at.",
+          "Las ventas tienen currency, days, revenue, orders y series, con una entrada { day, revenue, orders } por día.",
+        ],
+      },
+      { type: "heading", text: "Errores y límites" },
+      { type: "p", text: "Un error es JSON con error: true y un message, y la mayoría de los errores también llevan un code." },
+      {
+        type: "table",
+        columns: ["Estado", "Significado"],
+        rows: [
+          ["400", "Un parámetro no es válido (código bad_request), por ejemplo un valor de cursor, since o days. El mensaje dice cuál."],
+          ["401", "La clave falta, es incorrecta, está revocada o no es una clave de API (código unauthorized)."],
+          ["403", "Tu plan no incluye acceso a la API (código plan_feature)."],
+          ["404", "No hay ninguna tienda con ese id para esta clave (código not_found): no es tuya o la clave es de otra tienda."],
+          ["429", `Demasiadas solicitudes. Cada clave puede hacer ${API_REQUESTS_PER_MINUTE} solicitudes por minuto; espera los segundos que indica Retry-After.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_ES = [
         type: "list",
         items: [
           "¿El servidor está en marcha y los «Settings» de la tienda muestran «Plugin connected»? Si no, revisa shopId y apiKey y escribe /quickshop test, y en Velocity /quickshopv test.",
+          "Abre la página «Servers» de la tienda: muestra cada servidor cuyo plugin consulta, cuándo se conectó cada uno por última vez y los pedidos que lo esperan. La propia página del pedido muestra su historial de entrega (enviado, entregado, reintentado o marcado a mano), el último error que informó un plugin más nuevo y, cuando corresponde, «Retry delivery».",
           "En una red: ¿el SERVER del pedido coincide exactamente con el serverInternalIp de algún backend, con las mismas mayúsculas y minúsculas y el mismo puerto? Un backend solo recibe los pedidos de su dirección, así que una discrepancia deja el pedido en «Waiting» sin ninguna línea en el registro. Cambiar la dirección de un modo traslada sus pedidos pendientes, así que pon también serverInternalIp con la nueva dirección.",
           "¿deliverToOfflinePlayers está en false y el comprador está desconectado? El pedido se entregará cuando entre al servidor.",
           "¿El pedido está «Held»? Un pago en disputa espera a Stripe.",
@@ -1761,7 +1892,7 @@ export const DOCS_ES = [
           ],
           ["«quickshop is rate limiting this shop right now. Try again in ...» (en el juego)", "Más de 20 pruebas por minuto para esta tienda. Espera el tiempo indicado."],
           ["«No plugin has connected yet»", "Ningún plugin se ha conectado aún a quickshop para esta tienda. Revisa la configuración, recarga y prueba."],
-          [`«Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.»`, "Elimina una tienda que ya no necesites o pasa a Network."],
+          ["«... includes up to ... stores. ... raises the limit.»", "El límite de tiendas de tu plan. Tus tiendas siguen funcionando; elimina una que ya no necesites o pasa a un plan superior en «Account»."],
           ["«Today's exchange rate could not be loaded»", "Guardar una moneda nueva necesita el tipo de cambio. Inténtalo de nuevo en unos minutos."],
           ["«... have an open Stripe dispute / are not delivered yet / are still open»", "La tienda aún no se puede eliminar. Consulta [Ajustes de la tienda](#shop-settings)."],
           ["«This theme comes with the Pro and Network plans»", "Los temas premium requieren Pro o Network en la cuenta del propietario de la tienda."],

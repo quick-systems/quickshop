@@ -1,14 +1,17 @@
 import { randomBytes } from "node:crypto";
 
 import { prisma } from "@/lib/prisma";
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
+import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
 
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
 
   const { id } = await params;
-  if (!(await requireShop(id, user.id))) return fail("Unknown shop", 404);
+  const access = await shopForCapability(id, user.id, "catalog", { id: true });
+  if (!access.shop) return fail("Unknown shop", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
 
   const vouchers = await prisma.voucher.findMany({
     where: { shopId: id },
@@ -40,7 +43,9 @@ export async function POST(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  if (!(await requireShop(id, user.id))) return fail("Unknown shop", 404);
+  const access = await shopForCapability(id, user.id, "catalog", { id: true });
+  if (!access.shop) return fail("Unknown shop", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
 
   let body;
   try {

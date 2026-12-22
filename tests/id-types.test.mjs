@@ -12,11 +12,13 @@ test('a filter object as a product categoryId is refused before any category loo
       update: async (args) => { updates.push(args); return { id: 'prod_1' }; },
     },
     category: { findFirst: async (args) => { lookups.push(args); return { id: 'cat_other' }; } },
+    shop: { findFirst: async () => ({ ownerId: 'user_1', members: [] }), findUnique: async () => ({ id: 'shop_1' }) },
   };
   const route = await load('app/api/products/[id]/route.js', {
     mocks: {
       aws4fetch: { AwsClient: class { async fetch() { throw new Error('Unexpected storage call'); } } },
       '@/lib/prisma': { prisma },
+      '@prisma/client': { Prisma: { DbNull: 'DB_NULL' } },
       '@/lib/api': {
         requireUser: async () => ({ user: { id: 'user_1' } }),
         ok: (data, init) => Response.json({ error: false, ...data }, init),

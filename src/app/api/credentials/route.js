@@ -2,8 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { sameOrigin } from "@/lib/same-origin";
-import { findManageableShop } from "@/lib/shop-access";
+import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
 import { newPluginKey } from "@/lib/plugin-keys";
+import { PLUGIN_KEY_WHERE } from "@/lib/api-keys";
 
 const MAX_CREDENTIALS = 10;
 
@@ -34,7 +35,8 @@ export async function GET() {
   if (error) return error;
 
   const rows = await prisma.credential.findMany({
-    where: { userId: user.id },
+    // Network API keys share the table but are managed under /api/api-keys.
+    where: { userId: user.id, ...PLUGIN_KEY_WHERE },
     orderBy: { createdAt: "asc" },
     select: PUBLIC_FIELDS,
   });
@@ -56,15 +58,16 @@ export async function POST(request) {
 
   let shopId = null;
   if (rawShop) {
-    const shop = await findManageableShop(rawShop, user.id, { id: true });
-    if (!shop) return fail("Unknown shop", 404);
-    shopId = shop.id;
+    const access = await shopForCapability(rawShop, user.id, "deliveries", { id: true });
+    if (!access.shop) return fail("Unknown shop", 404);
+    if (access.denied) return fail(ROLE_DENIED, 403);
+    shopId = access.shop.id;
   }
 
   const { key, keyHash, keyPrefix } = newPluginKey();
   const credential = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "quicksystems"."users" WHERE "id" = ${user.id} FOR UPDATE`;
-    const count = await tx.credential.count({ where: { userId: user.id } });
+    const count = await tx.credential.count({ where: { userId: user.id, ...PLUGIN_KEY_WHERE } });
     if (count >= MAX_CREDENTIALS) return null;
     return tx.credential.create({
       data: { userId: user.id, shopId, keyHash, keyPrefix },

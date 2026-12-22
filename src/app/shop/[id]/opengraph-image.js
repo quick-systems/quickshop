@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { r2PublicHost } from "@/lib/r2";
 import { fetchImage } from "@/lib/remote-image";
 import { isOpenStore } from "@/lib/store-seo-server";
+import { PLAN_FIELDS, planOf } from "@/lib/plans";
+import { brandingView, normaliseStorefront } from "@/lib/store-widgets";
 
 export const runtime = "nodejs";
 export const size = { width: 1200, height: 630 };
@@ -24,12 +26,14 @@ export default async function OpengraphImage({ params }) {
   const { id } = await params;
   const shop = await prisma.shop.findUnique({
     where: { id },
-    select: { name: true, logo: true, onboardingCompleted: true, owner: { select: { deletedAt: true } } },
+    select: { name: true, logo: true, currency: true, storefront: true, onboardingCompleted: true, owner: { select: { deletedAt: true, ...PLAN_FIELDS } } },
   });
   // Only an open store has a preview image: no name of a closed or unknown store is drawn.
   if (!isOpenStore(shop)) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   const name = shop.name;
   const logo = await logoDataUrl(shop.logo);
+  // Pro and Network owners who hid the storefront credit get a preview without it too.
+  const credit = !brandingView(normaliseStorefront(shop.storefront, { currency: shop.currency }), planOf(shop.owner)).hideCredit;
 
   return new ImageResponse(
     (
@@ -57,7 +61,7 @@ export default async function OpengraphImage({ params }) {
         ) : null}
         <div style={{ marginTop: 40, fontSize: 68, fontWeight: 800, letterSpacing: "-2px" }}>{name}</div>
         <div style={{ marginTop: 16, fontSize: 30, color: "#c084fc" }}>Buy instantly · delivered in-game</div>
-        <div style={{ marginTop: 48, fontSize: 22, color: "#9a9aa6" }}>powered by quickshop</div>
+        {credit ? <div style={{ marginTop: 48, fontSize: 22, color: "#9a9aa6" }}>powered by quickshop</div> : null}
       </div>
     ),
     size

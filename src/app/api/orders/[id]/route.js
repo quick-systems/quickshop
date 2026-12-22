@@ -3,6 +3,7 @@ import { requireUser, ok, fail } from "@/lib/api";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { disputeState, heldByDispute } from "@/lib/orders";
 import { deliveryState, splitParts, unroutable } from "@/lib/order-delivery";
+import { ROLE_DENIED, roleCan, seesBuyerEmail, shopRole } from "@/lib/shop-roles";
 
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
@@ -37,6 +38,9 @@ export async function GET(request, { params }) {
   });
 
   if (!order) return fail("Unknown order", 404);
+  const role = await shopRole(order.shopId, user.id);
+  if (!role) return fail("Unknown order", 404);
+  if (!roleCan(role, "orders")) return fail(ROLE_DENIED, 403);
 
   const parts = splitParts(order);
   const state = deliveryState(order.claimToken);
@@ -55,7 +59,8 @@ export async function GET(request, { params }) {
       actions: order.actions,
       items: Array.isArray(order.items) ? order.items : [],
       nickname: order.nickname,
-      customer: order.customerEmail,
+      // The buyer's email is personal data, so only the owner and managers see it.
+      customer: seesBuyerEmail(role) ? order.customerEmail : null,
       server_ip: order.serverIp,
       server_mode: serverMode,
       price: Number(order.price),
@@ -70,6 +75,8 @@ export async function GET(request, { params }) {
       held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),
       owned: order.shop.ownerId === user.id,
+      role,
+      can_refund: roleCan(role, "refunds"),
       parts: parts
         ? parts.map((part) => ({
             server_ip: part.server || null,

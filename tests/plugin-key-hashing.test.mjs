@@ -74,6 +74,26 @@ test('plugin auth looks keys up by hash and runs the constant time compare on hi
   assert.ok(lookups.every((where) => Object.keys(where).join() === 'keyHash' && where.keyHash !== KEY));
 });
 
+test('a team member\'s plugin key delivers only while their role may handle deliveries', async () => {
+  const KEY = 'b'.repeat(64);
+  let role = 'viewer';
+  const prisma = {
+    credential: { findUnique: async () => ({ id: 'cred_m', userId: 'user_member', shopId: null, keyHash: sha(KEY) }), update: async () => ({}) },
+    shop: {
+      findFirst: async ({ select }) => ({ id: 'shop_1', name: 'Shop', ownerId: 'user_owner', ...(select.members ? { members: [{ role }] } : {}) }),
+      update: async () => ({}),
+    },
+  };
+  const { authPluginShop } = await load('lib/plugin-auth.js', { mocks: { '@/lib/prisma': { prisma } } });
+  assert.equal((await authPluginShop(pluginRequest(KEY), 'shop_1')).error.status, 403);
+  role = 'editor';
+  assert.equal((await authPluginShop(pluginRequest(KEY), 'shop_1')).error.status, 403);
+  role = 'support';
+  assert.equal((await authPluginShop(pluginRequest(KEY), 'shop_1')).shop.id, 'shop_1');
+  role = null;
+  assert.equal((await authPluginShop(pluginRequest(KEY), 'shop_1')).shop.id, 'shop_1', 'a member from before roles keeps working');
+});
+
 function credentialStore() {
   const rows = [];
   const pick = (row, select) => Object.fromEntries(Object.keys(select).map((key) => [key, row[key]]));
@@ -106,6 +126,15 @@ async function credentialsRoute(store) {
       '@/lib/prisma': { prisma: store.prisma },
       '@/lib/api': api,
       '@/lib/ratelimit': { rateLimit: async () => ({ ok: true }), tooMany: () => Response.json({ error: true }, { status: 429 }) },
+      // shop_mine: owned; shop_viewer: a member whose role cannot handle deliveries; anything else: not on the team.
+      '@/lib/shop-roles': {
+        ROLE_DENIED: 'Your role in this store does not allow this',
+        shopForCapability: async (id) => {
+          if (id === 'shop_mine') return { shop: { id: 'shop_mine' }, role: 'owner' };
+          if (id === 'shop_viewer') return { shop: { id: 'shop_viewer' }, role: 'viewer', denied: true };
+          return { shop: null, role: null };
+        },
+      },
     },
   });
 }
@@ -145,6 +174,7 @@ test('a key can be bound to one shop the user manages, and never to a shop they 
   assert.equal(store.rows[0].shopId, 'shop_mine');
 
   assert.equal((await post(route, { shop_id: 'shop_theirs' })).status, 404);
+  assert.equal((await post(route, { shop_id: 'shop_viewer' })).status, 403, 'a member without deliveries gets no plugin key for that store');
   assert.equal((await post(route, { shop_id: { not: 'x' } })).status, 400);
   assert.equal(store.rows.length, 1);
 });

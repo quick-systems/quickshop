@@ -265,6 +265,9 @@ test('the mode API re-routes in one transaction and tells the seller how many or
     '@/lib/shop-access': { shopScopedWhere: () => ({}) },
     '@/lib/uploads': { releaseShopUpload: async () => {} },
     '@/lib/mode-reroute': { rerouteWaitingOrders: async (tx, args) => { calls.push(['reroute', args]); return 3; } },
+    '@/lib/shop-roles': { ROLE_DENIED: 'denied', shopForCapability: async (shopId) => ({ shop: { id: shopId }, role: 'owner' }) },
+    '@/lib/entitlements': { planDenied: (denial) => Response.json({ error: true, ...denial }, { status: 403 }) },
+    '@/lib/server-limit': { serverLock: async () => {}, serverDenial: async () => null },
   } });
   const patch = (body) => route.PATCH(jsonRequest('http://localhost/api/categories/cat_1', { method: 'PATCH', body }), { params: Promise.resolve({ id: 'cat_1' }) });
   const moved = await (await patch({ internalIp: ' new ' })).json();

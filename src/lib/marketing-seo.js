@@ -93,8 +93,20 @@ export function websiteLd(env = process.env) {
 }
 
 const PLAN_DESCRIPTION = {
-  en: (plan) => `${plan.feePercent}% platform fee per sale, ${plan.maxShops == null ? "unlimited shops" : `up to ${plan.maxShops} shops`}, billed monthly`,
-  pl: (plan) => `Prowizja platformy ${plan.feePercent}% od sprzedaży, ${plan.maxShops == null ? "bez limitu sklepów" : `do ${plan.maxShops} sklepów`}, płatne co miesiąc`,
+  en: (plan) =>
+    [
+      `${plan.feePercent}% platform fee per sale`,
+      plan.maxShops == null ? "unlimited stores under fair use" : plan.maxShops === 1 ? "1 store" : `up to ${plan.maxShops} stores`,
+      plan.limits?.teamMembers ? `${plan.limits.teamMembers} team members per store` : "owner only",
+      plan.id === "BASIC" ? "free forever" : "renews monthly until cancelled",
+    ].join(", "),
+  pl: (plan) =>
+    [
+      `Prowizja platformy ${plan.feePercent}% od sprzedaży`,
+      plan.maxShops == null ? "bez limitu sklepów w ramach uczciwego użytkowania" : plan.maxShops === 1 ? "1 sklep" : `do ${plan.maxShops} sklepów`,
+      plan.limits?.teamMembers ? `zespół do ${plan.limits.teamMembers} osób na sklep` : "tylko właściciel",
+      plan.id === "BASIC" ? "za darmo" : "odnawia się co miesiąc do anulowania",
+    ].join(", "),
 };
 
 /** The product with its real plan prices from plans.js. No ratings or reviews: there are none to cite. */

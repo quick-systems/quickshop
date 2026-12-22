@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
-import { authPluginShop, markPluginSeen } from "@/lib/plugin-auth";
+import { authPluginShop, heartbeatStats, markPluginSeen, recordHeartbeat } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { NOT_HELD, NOT_REFUNDED } from "@/lib/orders";
-import { SERVER_JOIN, SPLIT_MARKER } from "@/lib/order-delivery";
+import { SERVER_JOIN, SPLIT_MARKER, parsePartId } from "@/lib/order-delivery";
+import { markSent } from "@/lib/order-events";
 import { buildPage, pageLimit, pluginItems } from "@/lib/plugin-orders";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +45,10 @@ export async function GET(request) {
     return NextResponse.json({ error: true, message: "Invalid cursor" }, { status: 400 });
   }
 
+  // Optional facts a newer plugin sends along (players, max_players, platform, version); older ones send none. It
+  // runs next to the order query and never fails, so a heartbeat problem cannot hold up a delivery.
+  const heartbeat = recordHeartbeat(auth, ip || "", heartbeatStats(request.nextUrl.searchParams));
+
   const where = { shopId: auth.shop.id, delivered: false, ...NOT_REFUNDED };
   const and = [NOT_HELD];
   // pluginItems narrows split orders to this server's parts.
@@ -63,16 +68,23 @@ export async function GET(request) {
   where.AND = and;
 
   const limit = pageLimit(request.nextUrl.searchParams.get("limit"));
-  const rows = await prisma.order.findMany({
-    where,
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    take: limit,
-    select: { id: true, productName: true, nickname: true, actions: true, serverIp: true, claimToken: true, createdAt: true },
-  });
+  const [rows] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: limit,
+      select: { id: true, productName: true, nickname: true, actions: true, serverIp: true, claimToken: true, createdAt: true, lastAttemptAt: true },
+    }),
+    heartbeat,
+  ]);
   const { orders, oversized, last } = buildPage(rows, limit, (row) => pluginItems(row, ip || null));
   for (const id of oversized) {
     console.warn(`Order ${id} of shop ${auth.shop.id} is too large for the plugin API, it is listed without its actions`);
   }
+
+  // The delivery history notes which server was handed each order (at most once per order every few minutes).
+  const handed = new Set(orders.map((item) => parsePartId(item.id)?.orderId ?? item.id));
+  await markSent(auth.shop.id, rows.filter((row) => handed.has(row.id)), ip || null);
 
   return NextResponse.json({
     error: false,

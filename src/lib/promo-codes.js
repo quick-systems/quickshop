@@ -86,3 +86,62 @@ export async function sweepPromoReservations(codeId, sessionStatus) {
   }
   return released;
 }
+
+export const PROMO_CODE_SELECT = Object.freeze({
+  id: true,
+  code: true,
+  discountPercent: true,
+  usageLimit: true,
+  usedCount: true,
+  expiresAt: true,
+  rules: true,
+  createdAt: true,
+});
+
+/** The dashboard's view of a code row, with usage from codeUsage() when there is any. */
+export function promoCodeView(code, usage = null) {
+  return {
+    id: code.id,
+    value: code.code,
+    discount: code.discountPercent,
+    usage_limit: code.usageLimit,
+    used_count: code.usedCount,
+    expires_at: code.expiresAt,
+    rules: code.rules ?? null,
+    orders: usage?.orders ?? 0,
+    revenue: usage?.revenue ?? 0,
+    discounted: usage?.discounted ?? 0,
+  };
+}
+
+/** Paid orders, revenue and discount given per code, from orders.promoCodeId, refunds left out. One query. */
+export async function codeUsage(shopId, codeIds, db = prisma) {
+  if (!codeIds.length) return new Map();
+  const rows = await db.order.groupBy({
+    by: ["promoCodeId"],
+    where: { shopId, promoCodeId: { in: codeIds }, refundedAt: null },
+    _count: { _all: true },
+    _sum: { price: true, discountAmount: true },
+  });
+  return new Map(
+    rows.map((row) => [
+      row.promoCodeId,
+      { orders: row._count?._all ?? 0, revenue: Number(row._sum?.price ?? 0), discounted: Number(row._sum?.discountAmount ?? 0) },
+    ])
+  );
+}
+
+/**
+ * Whether the products and categories a code's rules name belong to the store. Ids already stored are let through
+ * even when their product is gone since, so a code can still be saved after a product is deleted.
+ */
+export async function ruleIdsBelong(shopId, rules, stored = null, db = prisma) {
+  const fresh = (list, old) => (Array.isArray(list) ? list.filter((id) => !(Array.isArray(old) && old.includes(id))) : []);
+  const products = fresh(rules?.productIds, stored?.productIds);
+  const categories = fresh(rules?.categoryIds, stored?.categoryIds);
+  const [productCount, categoryCount] = await Promise.all([
+    products.length ? db.product.count({ where: { shopId, id: { in: products } } }) : 0,
+    categories.length ? db.category.count({ where: { shopId, id: { in: categories } } }) : 0,
+  ]);
+  return productCount === products.length && categoryCount === categories.length;
+}

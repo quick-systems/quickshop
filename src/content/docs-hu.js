@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_HU = Object.freeze({
   PLN: "lengyel zloty",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "Nincs" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "Korlátlan" : `Legfeljebb ${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_HU[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code} (${currencyName(currency)})`).join(", ");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_HU[locale.code] ?? locale.english).join(", ");
@@ -232,7 +246,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Hány bolt lehet" },
       {
         type: "p",
-        text: `A Free és a Pro csomag legfeljebb ${SHOP_LIMIT} saját boltot tartalmaz; a Network csomagnak nincs korlátja. A boltok, amelyeket mások osztottak meg veled, nem számítanak bele. Általában egy boltot hoznak létre szerverenként vagy hálózatonként.`,
+        text: `A Free csomag ${SHOP_LIMIT} saját boltot tartalmaz, a Pro legfeljebb ${PRO_LIMITS.shops} boltot, a Network csomagnak pedig nincs csomagkorlátja, méltányos használat mellett. A boltok, amelyeket mások osztottak meg veled, nem számítanak bele. Általában egy boltot hoznak létre szerverenként vagy hálózatonként. A meglévő boltjaid kisebb csomagra váltás után is működnek; csak újat nem nyithatsz.`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a boltot, és kattints a „Team” menüpontra (a bolt menüjében vagy a „Manage” rácsban), ha valakit meg akarsz hívni segíteni. E-mail-címmel vagy Discord-felhasználónévvel hívhatsz meg - azzal a @-os névvel, amellyel bejelentkezik, nem a megjelenített névvel.",
+        text: `Nyisd meg a boltot, és kattints a „Team” menüpontra (a bolt menüjében vagy a „Manage” rácsban), ha valakit meg akarsz hívni segíteni. E-mail-címmel vagy Discord-felhasználónévvel hívhatsz meg - azzal a @-os névvel, amellyel bejelentkezik, nem a megjelenített névvel. A csapathelyek a bolttulajdonos csomagjától függenek: a Free csomagban nincs ilyen, a Pro csomagban boltonként legfeljebb ${PRO_LIMITS.teamMembers} fő, a Network csomagban ${NETWORK_LIMITS.teamMembers}, a függő meghívásokat is beleértve. Akik már a csapatban vannak, kisebb csomagra váltás után is maradnak.`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "A csapat minden tagja az egész boltot kezeli: a termékeket, szervermódokat, promóciós kódokat, utalványokat, a MOTD-t, a rendeléseket és a visszatérítéseket. A csapattag által létrehozott API-kulcs ennél a boltnál is működik, így a saját szerverén is elindíthatja a plugint.",
+        text: "A Pro csomagban a csapat minden tagja az egész boltot kezeli: a termékeket, szervermódokat, promóciós kódokat, utalványokat, a MOTD-t, a rendeléseket és a visszatérítéseket. A Network csomagban mindenkinek szerepkört adsz, amely meghatározza, mit tehet, például az ügyfélszolgálatnak, amely a rendeléseket és a kézbesítéseket intézi, de a termékekhez nem nyúl. A csapattag által létrehozott API-kulcs ennél a boltnál is működik, így a saját szerverén is elindíthatja a plugint.",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_HU = [
         type: "p",
         text: "Hibák: 400 a hiányzó vagy hibás shop_id, order_id vagy claim_token esetén, 401 Missing API key vagy Invalid API key, 404 No shop with that id for this key, valamint 429 Retry-After fejléccel (másodpercben), ha a bolt túl gyakran kérdez: percenként 20 teszt, 180 rendeléslista és 300 átvétel, a bolt összes szerverére együtt. Az utolsó használat és az utolsó kapcsolat csak azoknál a kéréseknél változik, amelyek átmennek a kulcs- és korlátellenőrzésen.",
       },
+      { type: "heading", text: "Az újabb pluginok jelentései" },
+      { type: "p", text: "Az újabb pluginkiadások valamivel többet is elárulhatnak a quickshopnak. Mindez opcionális: a jelenlegi pluginverziók semmit sem küldenek ebből, és változatlanul működnek. A rendelések lekérdezése hozzáadhatja ezeket a paramétereket, amelyeket a quickshop szerverenként legfeljebb percenként egyszer tárol, és a bolt „Servers” oldalán mutat. A nem olvasható értéket eldobja, a lekérdezés pedig ugyanúgy válaszol, mint máskor." },
+      {
+        type: "table",
+        columns: ["Paraméter", "Érték"],
+        rows: [
+          ["players", "Online játékosok, egész szám legfeljebb 100 000-ig."],
+          ["max_players", "Játékoshelyek, egész szám legfeljebb 100 000-ig. Ha a players nagyobb, a players értéket eldobja."],
+          ["platform", "A szerverszoftver, például Paper 1.21.4: legfeljebb 40 betű, számjegy, szóköz és a . _ ( ) + / - karakterek"],
+          ["version", "A plugin verziója: legfeljebb 32 betű, számjegy és a . _ + - karakterek"],
+        ],
+      },
+      { type: "p", text: "A POST /api/plugin/orders/fail jelenti, hogy egy rendelés végrehajtása nem sikerült: JSON { shop_id, order_id, error }, ahol az order_id egy <order id>~<part> bejegyzés is lehet. A rendelés függőben marad, így a plugin egy későbbi lekérdezéskor újra megpróbálja, az eladó pedig a rendelés oldalán „LAST ERROR” alatt és az előzményei között látja a hibát. Az újra jelentett ugyanazon hibát csak egyszer rögzíti. A válasz recorded: true vagy false, 409 already_delivered, refunded vagy disputed, vagy 404 Order not found, és boltonként percenként 120 jelentést enged. Azok a pluginok, amelyek soha nem hívják, a sikertelen rendelést a korábbiakhoz hasonlóan függőben hagyják." },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_HU = [
         rows: [
           ["Havi ár", "Ingyenes, örökre", planPrices("PRO"), planPrices("NETWORK")],
           ["Platformjutalék az eladásokból", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["A boltjaid", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Stripe tranzakciós díjak", "A Stripe-nak fizeted", "A Stripe-nak fizeted", "A Stripe-nak fizeted"],
+          ["A boltjaid", ...planCount("shops", "Korlátlan")],
+          ["Szerverek boltonként", ...planCount("serversPerShop", "Korlátlan")],
+          ["Látható termékek boltonként", ...planCount("activeProductsPerShop", "Korlátlan")],
+          ["Csapattagok boltonként", ...planSeats("Csak a tulajdonos", "{n}, szerepkörökkel")],
           ["Értékesítési grafikonok", `${ANALYTICS_DAYS.BASIC} nap`, `${ANALYTICS_DAYS.PRO} nap`, `${ANALYTICS_DAYS.NETWORK} nap`],
-          ["Prémium témák", "Nem", "Igen", "Igen"],
+          ["Termékek, fizetés, kézbesítés pluginnal, utalványok és kedvezménykódok", "Igen", "Igen", "Igen"],
+          ["Változatok, termékcsomagok és készlet", ...planHas("advancedProducts", "Igen", "Nem")],
+          ["Ütemezett akciók és közzététel", ...planHas("scheduledPromotions", "Igen", "Nem")],
+          ["Haladó kedvezménykódok", ...planHas("advancedCoupons", "Igen", "Nem")],
+          ["Prémium témák", ...planHas("premiumThemes", "Igen", "Nem")],
           ...(DOMAINS ? [["Saját domain", DOMAINS_ON_BASIC ? "Igen" : "Nem", "Igen", "Igen"]] : []),
-          ["Elsőbbségi támogatás", "Nem", "Nem", "Igen"],
+          ["Bolt-widgetek és haladó megjelenés", ...planHas("advancedAppearance", "Igen", "Nem")],
+          ["A „Powered by quickshop” elrejtése", ...planHas("branding", "Igen", "Nem")],
+          ["Haladó riportok, CSV-exportok és boltmentés", ...planHas("exports", "Igen", "Nem")],
+          ["Egyéni CSS", ...planHas("customCss", "Igen", "Nem")],
+          ["Csapatszerepkörök", ...planHas("advancedRoles", "Igen", "Nem")],
+          ["Csak olvasható REST API", ...planHas("apiAccess", "Igen", "Nem")],
+          ["Az összes bolt és szerver áttekintése", ...planHas("networkManagement", "Igen", "Nem")],
+          ["Elsőbbségi támogatás", ...planHas("prioritySupport", "Igen", "Nem")],
+        ],
+      },
+      {
+        type: "p",
+        text: "A korlátlan azt jelenti, hogy a csomagnak nincs korlátja, méltányos használat mellett. Látható termék az, amelyik nincs elrejtve, egy szerver egy belső cím a szervermódokban, a csapattagokba pedig a függő meghívások is beleszámítanak. A Stripe tranzakciós díjai egyik csomagnak sem részei: a Stripe a saját Stripe-egyenlegedből vonja le őket.",
+      },
+      { type: "heading", text: "Mit tartalmaznak az egyes csomagok" },
+      {
+        type: "p",
+        text: `A Free ${FREE_LIMITS.shops} boltot nyit ${FREE_LIMITS.serversPerShop} szerverrel és legfeljebb ${FREE_LIMITS.activeProductsPerShop} látható termékkel. Rangokat, kiteket és kulcsokat adsz el, amelyeket a plugin kézbesít, százalékos kedvezménykódokat adhatsz használati korláttal és lejárati dátummal, használod a standard témákat, a közleménysávot és a közösségi widgetet, és ${ANALYTICS_DAYS.BASIC} napos értékesítési grafikonokat látsz. Minden csomagban ott van a „Servers” oldal és minden rendelésnél a kézbesítés idővonala, a fizetéstől a szerverig, amely végrehajtotta. A boltot csak te kezeled.`,
+      },
+      {
+        type: "p",
+        text: `A Pro a növekvő szervereknek szól: legfeljebb ${PRO_LIMITS.shops} bolt, boltonként ${PRO_LIMITS.serversPerShop} szerver és ${PRO_LIMITS.activeProductsPerShop} látható termék, boltonként ${PRO_LIMITS.teamMembers} csapattag, ${ANALYTICS_DAYS.PRO} napos értékesítési grafikonok és ${PRO_FEE} platformjutalék. Ezeket adja hozzá:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Változatok és termékcsomagok: VIP 30, 90 és 365 napra egyetlen termék opcióiként, csomagba fogott termékek, és az eladás leáll az általad beállított készletnél.",
+          "Ütemezett akciók és közzététel: egy akció vagy egy új termék az általad választott időpontban indul és ér véget.",
+          "Haladó kedvezménykódok: fix összegű kedvezmény, kezdő dátum, minimális kosárérték, csak bizonyos termékekre vagy kategóriákra érvényes kódok és játékosonkénti korlát.",
+          DOMAINS
+            ? "Prémium témák, saját domain, bolt-widgetek eladási céllal és legutóbbi vásárlásokkal, valamint haladó megjelenési beállítások."
+            : "Prémium témák, bolt-widgetek eladási céllal és legutóbbi vásárlásokkal, valamint haladó megjelenési beállítások.",
+          "Haladó riportok, a rendelések és eladások CSV-exportja és az egész bolt biztonsági mentése.",
+          "Márkabeállítások, például a „Powered by quickshop” elrejtése a boltodban.",
+        ],
+      },
+      {
+        type: "p",
+        text: `A Network a sok szerverrel és csapattal működő hálózatoknak szól: nincs platformjutalék (${NETWORK_FEE}), nincs csomagkorlát a boltokra, szerverekre és termékekre, boltonként ${NETWORK_LIMITS.teamMembers} csapattag és ${ANALYTICS_DAYS.NETWORK} napos értékesítési grafikonok. Mindent tartalmaz, ami a Pro csomagban van, és ezeket adja hozzá:`,
+      },
+      {
+        type: "list",
+        items: [
+          "Csapatszerepkörök, így az ügyfélszolgálat a termékekhez és a kifizetésekhez való hozzáférés nélkül intézheti a rendeléseket és a kézbesítéseket.",
+          "Csak olvasható REST API a saját eszközeidhez és irányítópultjaidhoz.",
+          "Egyéni CSS bármelyik téma fölött.",
+          "Egyetlen áttekintés az összes boltodról és szerveredről.",
+          "Elsőbbségi támogatás.",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "A termékek, a fizetés, a plugin, a szervermódok, a promóciós kódok, az utalványok, a MOTD, a Look oldal és a csapatok minden csomagban ugyanúgy működnek. Az értékesítési grafikonok a csomagtól függően az utolsó 30, 90 vagy 365 napot mutatják; egyik csomag sem töröl rendeléseket.",
+        text: "A fizetés, a kifizetések, a plugin, a szervermódok, az utalványok, a MOTD és a Look oldal minden csomagban ugyanúgy működik. Egyik csomag sem töröl rendeléseket; a grafikonelőzmények csak azt korlátozzák, amit a grafikonok mutatnak.",
       },
       { type: "heading", text: "Csomagváltás" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_HU = [
       { type: "p", text: "Minden fizetéshez számla készül, amely az „Account” oldal „Invoices” részében látható PDF-fel. Lásd: [Számlák és visszaigazolások](#invoices)." },
       {
         type: "p",
-        text: `A Free csomagra visszatérve az új eladások jutaléka ${FEE}, a hosszabb értékesítési grafikonok zárolódnak${DOMAINS && !DOMAINS_ON_BASIC ? ", a saját domainek nem nyitják meg többé a boltot" : ""}, a prémium témájú boltok pedig az alapértelmezett kinézetre váltanak. A Network csomagról lelépés minden boltodat működésben hagyja, de újat nem hozhatsz létre, amíg több van belőlük a csomag korlátjánál, vagyis ${SHOP_LIMIT}.`,
+        text: `A kisebb csomagra váltás semmit sem töröl. Az új korlátok feletti boltok, szerverek, termékek és csapattagok tovább működnek; csak újakat nem adhatsz hozzá, amíg a korlát felett vagy. A Free csomagra visszatérve az új eladások jutaléka ${FEE}, a hosszabb értékesítési grafikonok zárolódnak${DOMAINS && !DOMAINS_ON_BASIC ? ", a saját domainek nem nyitják meg többé a boltot, de mentve maradnak" : ""}, a prémium témájú boltok az alapértelmezett kinézetre váltanak, az egyéni CSS pedig nem érvényesül többé. A már beállított ütemezett akciók rendben lefutnak.`,
       },
       { type: "note", text: "A quickshopnak és a quickpaynek közös fiókja van, ezért egy csomag mindkettőre vonatkozik." },
+    ],
+  },
+  {
+    section: "Fiók",
+    slug: "api",
+    title: "REST API",
+    summary: "Olvasd ki a rendeléseidet, termékeidet és eladásaidat a saját eszközeiddel.",
+    blocks: [
+      { type: "p", text: "A Network csomag egy csak olvasható REST API-t tartalmaz a saját boltjaidhoz. Használd Discord-bot, táblázat vagy saját irányítópult adatforrásaként. Soha semmit nem módosít a boltjaidban." },
+      { type: "heading", text: "API-kulcsok" },
+      { type: "p", text: `Nyisd meg a dashboardon az „Account” oldalt, és keresd meg a „Network API” részt. Válaszd az „All your stores” lehetőséget vagy egy boltot, majd kattints a „New API key” gombra. A kulcs qsa_ előtaggal kezdődik, és teljes egészében csak egyszer látható, ezért azonnal másold ki. Legfeljebb ${MAX_API_KEYS} API-kulcsod lehet, láthatod, mikor használtad utoljára mindegyiket, és bármelyiket visszavonhatod.` },
+      { type: "note", text: "Az API-kulcsok és a pluginkulcsok különállóak. Pluginkulcs soha nem működik a REST API-n, és API-kulcs soha nem működik a pluginban. Úgy bánj az API-kulcsokkal, mint a jelszavakkal." },
+      { type: "p", text: "Egy bolthoz csak a tulajdonosa hozhat létre kulcsot. Azok a boltok, amelyek vezetésében csak csapattagként segítesz, nem részei az API-nak. A kulcs minden kérésnél ellenőrzi a csomagodat: ha a csomagod már nem tartalmaz API-hozzáférést, a kérések 403-as választ kapnak plan_feature kóddal, amíg újra Network csomagon nem vagy. Kulcsot bármelyik csomagon visszavonhatsz." },
+      { type: "heading", text: "Kérések küldése" },
+      { type: "p", text: "A kulcsot az Authorization fejlécben küldd, Bearer tokenként. Minden válasz JSON." },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["Végpont", "Mit ad vissza"],
+        rows: [
+          ["GET /api/v1/shops", "A boltok, amelyeket a kulcs olvashat, a legrégebbitől: id, name, currency, created_at."],
+          ["GET /api/v1/shops/{id}/orders", `Rendelések, a legújabbtól. limit (1 és ${ORDER_PAGE_MAX} között, alapértelmezés ${ORDER_PAGE_DEFAULT}), cursor (az előző oldal next_cursor értéke) és since (ISO 8601 dátum vagy unix másodperc; az ekkor vagy ezután létrehozott rendelések).`],
+          ["GET /api/v1/shops/{id}/products", `Minden termék, a rejtettek is, állandó sorrendben. limit (1 és ${ORDER_PAGE_MAX} között, alapértelmezés ${ORDER_PAGE_DEFAULT}) és cursor.`],
+          ["GET /api/v1/shops/{id}/sales", `Bevétel és rendelésszám UTC naponként az utolsó days napra, a mait is beleértve, a visszatérített rendelések nélkül. days 1 és ${PLANS.NETWORK.analyticsDays} között, alapértelmezés 30.`],
+        ],
+      },
+      { type: "p", text: "A rendelések és a termékek oldalakban érkeznek: { \"data\": [...], \"next_cursor\": \"...\" }. A következő oldalhoz küldd vissza a next_cursor értékét cursor-ként; ha null, nincs több oldal. A boltok { \"data\": [...] } formában, az eladások egyetlen { \"data\": {...} } objektumként érkeznek. Az időpontok unix másodpercek, az eladási napok YYYY-MM-DD dátumok, az összegek egyszerű számok." },
+      {
+        type: "list",
+        items: [
+          "Egy rendelés mezői: id, product_id, product, items, nickname, price, discount, currency, delivered, delivered_at, refunded_at, disputed és created_at. A vásárlók e-mail-címei soha nem részei az API-nak.",
+          "Egy termék mezői: id, name, description, icon, price, compare_at_price, currency, hidden, stock, max_per_order, category_id, category, created_at és updated_at.",
+          "Az eladások mezői: currency, days, revenue, orders és series, naponként egy { day, revenue, orders } bejegyzéssel.",
+        ],
+      },
+      { type: "heading", text: "Hibák és korlátok" },
+      { type: "p", text: "A hiba JSON error: true és message mezővel, és a legtöbb hiba code mezőt is tartalmaz." },
+      {
+        type: "table",
+        columns: ["Állapot", "Jelentés"],
+        rows: [
+          ["400", "Egy paraméter érvénytelen (code bad_request), például a cursor, since vagy days értéke. Az üzenet megmondja, melyik."],
+          ["401", "A kulcs hiányzik, hibás, visszavont, vagy nem API-kulcs (code unauthorized)."],
+          ["403", "A csomagod nem tartalmaz API-hozzáférést (code plan_feature)."],
+          ["404", "Ehhez a kulcshoz nincs ilyen id-jű bolt (code not_found): nem a tiéd, vagy a kulcs egy másik bolthoz tartozik."],
+          ["429", `Túl sok kérés. Kulcsonként percenként ${API_REQUESTS_PER_MINUTE} kérés engedélyezett; várj annyi másodpercet, amennyit a Retry-After megad.`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_HU = [
         type: "list",
         items: [
           "Fut a szerver, és a bolt „Settings” oldala „Plugin connected” állapotot mutat? Ha nem, ellenőrizd a shopId-t és az apiKey-t, és írd be: /quickshop test, Velocityn pedig /quickshopv test.",
+          "Nyisd meg a bolt „Servers” oldalát: felsorol minden szervert, amelynek a pluginja lekérdez, mikor jelentkezett utoljára mindegyik, és a rá váró rendeléseket. A rendelés saját oldala mutatja a kézbesítési előzményeket (elküldve, kézbesítve, újrapróbálva vagy kézzel megjelölve), az újabb plugin által utoljára jelentett hibát, és ha lehetséges, a „Retry delivery” gombot.",
           "Hálózatban: a rendelés SERVER értéke pontosan egyezik valamelyik backend serverInternalIp értékével, azonos kis- és nagybetűzéssel és porttal? A backend csak a saját címének szóló rendeléseket kapja, ezért az eltérés „Waiting” állapotban hagyja a rendelést, a naplóban egyetlen sor nélkül. A mód címének módosítása átviszi a várakozó rendeléseit, ezért a serverInternalIp értékét is állítsd az új címre.",
           "A deliverToOfflinePlayers értéke false, a vásárló pedig offline? A rendelés akkor kézbesül, amikor belép a szerverre.",
           "A rendelés „Held” állapotú? A vita alatt álló fizetés a Stripe-ra vár.",
@@ -1761,7 +1892,7 @@ export const DOCS_HU = [
           ],
           ["„quickshop is rate limiting this shop right now. Try again in ...” (a játékban)", "Percenként több mint 20 teszt ennél a boltnál. Várj annyit, amennyit megadott."],
           ["„No plugin has connected yet”", "Még egyetlen plugin sem csatlakozott a quickshophoz ennél a boltnál. Ellenőrizd a konfigurációt, töltsd újra, majd teszteld."],
-          [`„Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.”`, "Töröld a már nem használt boltot, vagy válts Network csomagra."],
+          ["„... includes up to ... stores. ... raises the limit.”", "A csomagod boltkorlátja. A boltjaid tovább működnek; törölj egyet, amelyre már nincs szükséged, vagy válts nagyobb csomagra az „Account” oldalon."],
           ["„Today's exchange rate could not be loaded”", "Az új pénznem mentéséhez árfolyam kell. Próbáld újra néhány perc múlva."],
           ["„... have an open Stripe dispute / are not delivered yet / are still open”", "A boltot még nem lehet törölni. Lásd: [Bolt beállításai](#shop-settings)."],
           ["„This theme comes with the Pro and Network plans”", "A prémium témákhoz Pro vagy Network csomag kell a bolt tulajdonosának fiókján."],

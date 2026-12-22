@@ -13,6 +13,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { useToast } from "@/components/ToastContext";
 import { RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { msg } from "@/lib/msg";
+import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/lib/shop-role-names";
 
 export default function InvitePage() {
   const t = useT();
@@ -110,7 +111,10 @@ export default function InvitePage() {
                 })}
               </p>
               <p className="mt-3 text-sm font-medium text-white/45">
-                {t("You will be able to edit its products, server modes, promo codes, vouchers and orders. Your own account and your own shops stay yours alone.")}
+                {t("You join as {role}: {access}. Your own account and your own shops stay yours alone.", {
+                  role: <b className="text-white">{t(ROLE_LABELS[invite.role] ?? ROLE_LABELS.manager)}</b>,
+                  access: t(ROLE_DESCRIPTIONS[invite.role] ?? ROLE_DESCRIPTIONS.manager).toLowerCase(),
+                })}
               </p>
 
               {status === "authenticated" ? (

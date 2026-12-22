@@ -115,7 +115,8 @@ test('a Polish shop renders its storefront, metadata and legal links in Polish w
 
 test('new shops keep a valid language, settings change it, and checkout opens Stripe in it', { skip: dbSkip }, async () => {
   const prisma = await testPrisma();
-  const seller = await makeUser(prisma, { stripeAccountId: uid('acct') });
+  // Pro, because this test opens two stores and Free holds one.
+  const seller = await makeUser(prisma, { stripeAccountId: uid('acct'), accountType: 'PRO' });
   try {
     const api = {
       requireUser: async () => ({ user: seller }),

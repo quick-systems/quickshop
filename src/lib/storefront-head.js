@@ -1,6 +1,7 @@
 import { cache } from "react";
 
 import { prisma } from "@/lib/prisma";
+import { isPublished } from "@/lib/product-config";
 import { DOMAIN_FIELDS } from "@/lib/storefront-data";
 import { STORE_OWNER_FIELDS, STORE_SEO_FIELDS } from "@/lib/store-seo-server";
 import { productIdsFromSlug } from "@/lib/store-seo";
@@ -39,8 +40,12 @@ export const storefrontHead = cache((id) =>
 export const storefrontProductHead = cache(async (shopId, slug) => {
   const ids = productIdsFromSlug(slug);
   if (!ids.length || typeof shopId !== "string") return null;
-  return prisma.product.findFirst({
+  const product = await prisma.product.findFirst({
     where: { id: { in: ids }, shopId, hidden: false },
-    select: { id: true, name: true, description: true, icon: true, price: true, compareAtPrice: true, category: { select: { name: true } } },
+    select: { id: true, name: true, description: true, icon: true, price: true, compareAtPrice: true, hidden: true, config: true, category: { select: { name: true } } },
   });
+  // A product outside its publish window is not on sale, so it gets no title or preview either.
+  if (!product || !isPublished(product)) return null;
+  const { hidden: _hidden, config: _config, ...head } = product;
+  return head;
 });

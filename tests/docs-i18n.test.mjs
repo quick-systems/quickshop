@@ -181,7 +181,12 @@ test('the Polish docs state the same limits and prices as the code', async () =>
   assert.ok(text.includes(`do ${input.PRODUCT_LIMITS.name} znaków`));
   assert.ok(text.includes(`od 1 do ${promo.MAX_USAGE_LIMIT.toLocaleString('pl-PL')}`));
   assert.ok(text.includes(`Do ${promo.MAX_CODE_LENGTH} znaków`));
-  assert.ok(text.includes(`do ${planCatalog().BASIC.maxShops} twoich sklepów`));
+  const plans = planCatalog();
+  assert.ok(text.includes(`Free obejmuje ${plans.BASIC.maxShops} twój sklep, Pro do ${plans.PRO.maxShops} twoich sklepów`));
+  assert.ok(text.includes(`${plans.PRO.limits.activeProductsPerShop} widocznych produktów na sklep`));
+  assert.ok(text.includes(`${plans.NETWORK.limits.teamMembers} członków zespołu na sklep`));
+  assert.ok(text.includes('Przejście na mniejszy plan niczego nie usuwa'));
+  assert.ok(text.includes('Co obejmuje każdy plan'));
   for (const variable of COMMAND_VARIABLES) assert.ok(text.includes(`{${variable.name}}`), variable.name);
   for (const name of Object.values(LANGUAGE_NAMES_PL)) assert.ok(text.includes(name), name);
   for (const currency of CURRENCIES) {

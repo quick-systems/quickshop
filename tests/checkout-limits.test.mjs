@@ -232,7 +232,7 @@ test('the orders API pages with a cursor and still answers the old request shape
       const after = args.where.OR?.[0]?.createdAt?.lt;
       const list = after ? rows.filter((row) => row.createdAt < after) : rows;
       return list.slice(0, args.take);
-    } } } },
+    } }, shop: { findFirst: async () => ({ ownerId: 'user_1', members: [] }) } } },
     '@/lib/api': {
       requireUser: async () => ({ user: { id: 'user_1' } }),
       ok: (data, init) => Response.json({ error: false, ...data }, init),

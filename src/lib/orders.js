@@ -68,3 +68,36 @@ export function cartFromMetadata(meta) {
   }
   return lines;
 }
+
+const VARIANT_ID = /^v_[a-z0-9]{4,16}$/;
+
+/**
+ * The metadata entry for one cart line: product id, quantity, the chosen option (v) when the product has options
+ * and what the buyer paid for the whole line in minor units (t). Short keys, because Stripe caps each value.
+ */
+export function cartMetadataLine({ productId, quantity, variantId = null, paidMinor = null }) {
+  return {
+    id: productId,
+    q: quantity,
+    ...(variantId ? { v: variantId } : {}),
+    ...(Number.isInteger(paidMinor) && paidMinor >= 0 ? { t: paidMinor } : {}),
+  };
+}
+
+/**
+ * The cart a checkout recorded, as { productId, variantId, quantity, paidMinor } lines. Sessions from before
+ * options existed have only id and q: their lines read with no option and no paid amount.
+ */
+export function cartLines(meta) {
+  const lines = [];
+  for (const raw of cartFromMetadata(meta)) {
+    if (!raw || typeof raw.id !== "string" || !raw.id) continue;
+    lines.push({
+      productId: raw.id,
+      variantId: typeof raw.v === "string" && VARIANT_ID.test(raw.v) ? raw.v : null,
+      quantity: Math.max(1, Math.floor(Number(raw.q)) || 1),
+      paidMinor: Number.isInteger(raw.t) && raw.t >= 0 ? raw.t : null,
+    });
+  }
+  return lines;
+}

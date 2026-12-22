@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faClock, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn } from "@fortawesome/free-solid-svg-icons";
+import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faClock, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn, faChartColumn } from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@/components/Dialog";
 import { ShopHomeSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
@@ -435,6 +435,7 @@ export default function ShopPage() {
                                     { href: `/app/shop/${shop.id}/codes`, label: t("Promo codes"), icon: faTags },
                                     { href: `/app/shop/${shop.id}/vouchers`, label: t("Vouchers"), icon: faTicket },
                                     { href: `/app/shop/${shop.id}/orders`, label: t("Orders"), icon: faCalendarDays },
+                                    { href: `/app/shop/${shop.id}/reports`, label: t("Reports"), icon: faChartColumn },
                                     { href: `/app/shop/${shop.id}/team`, label: t("Team"), icon: faUsers },
                                     { href: `/app/shop/${shop.id}/motd`, label: "MOTD", icon: faBullhorn },
                                     { href: `/app/shop/${shop.id}/setup`, label: t("Settings"), icon: faGear },

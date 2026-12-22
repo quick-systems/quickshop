@@ -1,5 +1,9 @@
+import { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
+import { planDenied } from "@/lib/entitlements";
+import { PLAN_FIELDS } from "@/lib/plans";
 import {
   checkCompareAtPrice,
   checkMaxPerOrder,
@@ -10,6 +14,8 @@ import {
   checkProductName,
   checkProductPrice,
 } from "@/lib/product-input";
+import { CONFIG_MESSAGES, minPerOrder } from "@/lib/product-config";
+import { catalogShop, checkBundle, checkProductExtras, paidDenial, withVisibleRoom } from "@/lib/product-save";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { shopScopedWhere } from "@/lib/shop-access";
 import { releaseShopUpload } from "@/lib/uploads";
@@ -30,7 +36,9 @@ async function ownedProduct(id, userId) {
       compareAtPrice: true,
       hidden: true,
       maxPerOrder: true,
-      shop: { select: { currency: true, name: true } },
+      config: true,
+      stock: true,
+      shop: { select: { currency: true, name: true, owner: { select: { ...PLAN_FIELDS } } } },
     },
   });
 }
@@ -55,6 +63,8 @@ export async function GET(request, { params }) {
       compareAtPrice: product.compareAtPrice == null ? null : Number(product.compareAtPrice),
       hidden: product.hidden,
       maxPerOrder: product.maxPerOrder,
+      config: product.config ?? null,
+      stock: product.stock ?? null,
       currency: product.shop.currency,
       shopName: product.shop.name,
     },
@@ -68,6 +78,8 @@ export async function PATCH(request, { params }) {
   const { id } = await params;
   const owned = await ownedProduct(id, user.id);
   if (!owned) return fail("Unknown product", 404);
+  const access = await catalogShop(owned.shopId, user.id, { id: true });
+  if (!access.shop) return fail(access.status === 403 ? access.message : "Unknown product", access.status);
 
   let body;
   try {
@@ -138,13 +150,33 @@ export async function PATCH(request, { params }) {
     data.maxPerOrder = maxPerOrder.value;
   }
 
+  const before = { config: owned.config ?? null, stock: owned.stock ?? null };
+  const maxPerOrder = data.maxPerOrder !== undefined ? data.maxPerOrder : owned.maxPerOrder;
+  const extras = checkProductExtras(body, { currency: owned.shop?.currency, price, maxPerOrder, productId: id, before });
+  if (extras.error) return fail(extras.error);
+  if (body?.config === undefined && maxPerOrder != null && minPerOrder(owned) > maxPerOrder) return fail(CONFIG_MESSAGES.minAboveMax);
+  const denial = paidDenial(owned.shop?.owner, before, extras);
+  if (denial) return planDenied(denial);
+  if (body?.config !== undefined) {
+    const bundleError = await checkBundle(owned.shopId, id, extras.config);
+    if (bundleError) return fail(bundleError);
+    data.config = extras.config ?? Prisma.DbNull;
+  }
+  // Stock is only written when the editor sends it, so a save never puts back units that sold meanwhile.
+  if (body?.stock !== undefined) data.stock = extras.stock;
+
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
-  const product = await prisma.product.update({
-    where: { id },
-    data,
-    select: { id: true, name: true, icon: true, action: true, price: true, description: true, compareAtPrice: true, hidden: true, maxPerOrder: true },
-  });
+  const showing = owned.hidden && data.hidden === false ? 1 : 0;
+  const saved = await withVisibleRoom(owned.shopId, owned.shop?.owner, showing, (tx) =>
+    tx.product.update({
+      where: { id },
+      data,
+      select: { id: true, name: true, icon: true, action: true, price: true, description: true, compareAtPrice: true, hidden: true, maxPerOrder: true, config: true, stock: true },
+    })
+  );
+  if (saved.denial) return planDenied(saved.denial);
+  const product = saved.value;
   if (owned.icon && owned.icon !== product.icon) await releaseShopUpload(owned.icon, owned.shopId);
   forgetStoreSeo(owned.shopId);
 
@@ -158,6 +190,8 @@ export async function DELETE(request, { params }) {
   const { id } = await params;
   const product = await ownedProduct(id, user.id);
   if (!product) return fail("Unknown product", 404);
+  const access = await catalogShop(product.shopId, user.id, { id: true });
+  if (!access.shop) return fail(access.status === 403 ? access.message : "Unknown product", access.status);
 
   await prisma.product.delete({ where: { id } });
   if (product.icon) await releaseShopUpload(product.icon, product.shopId);

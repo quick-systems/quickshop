@@ -1,14 +1,18 @@
 import { randomBytes } from "node:crypto";
 
-import { requireUser, requireShop, ok, fail } from "@/lib/api";
+import { requireUser, ok, fail } from "@/lib/api";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { r2Configured, shopUploadKey, uploadToR2 } from "@/lib/r2";
+import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_BYTES + 64 * 1024;
 const UPLOADS_PER_USER_PER_HOUR = 30;
 const UPLOADS_PER_SHOP_PER_HOUR = 60;
 const KINDS = new Set(["logos", "modes", "products"]);
+// Which team capability an upload needs: product and server mode images are catalog work, the store logo is
+// part of the store's own look.
+const KIND_CAPABILITY = { logos: "storefront", modes: "catalog", products: "catalog" };
 
 const ALLOWED = {
   "image/png": "png",
@@ -81,8 +85,9 @@ export async function POST(request) {
 
   const shopField = form.get("shop_id");
   if (typeof shopField !== "string" || !shopField) return fail("Choose the shop this image is for");
-  const shop = await requireShop(shopField, user.id, { id: true });
+  const { shop, denied } = await shopForCapability(shopField, user.id, KIND_CAPABILITY[kind], { id: true });
   if (!shop) return fail("Unknown shop", 404);
+  if (denied) return fail(ROLE_DENIED, 403);
 
   const perShop = await rateLimit(`upload-shop:${shop.id}`, UPLOADS_PER_SHOP_PER_HOUR, 3600, { failClosed: true });
   if (!perShop.ok) return tooMany(perShop.retryAfter);

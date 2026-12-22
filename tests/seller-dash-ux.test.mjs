@@ -147,13 +147,18 @@ test('new promo codes reject zero, negative and absurd usage limits and over lon
     mocks: {
       '@/lib/prisma': {
         prisma: {
+          // The caller owns the shop (team roles, src/lib/shop-roles.js).
+          shop: {
+            findFirst: async () => ({ ownerId: 'user_1', members: [] }),
+            findUnique: async () => ({ id: 'shop_1', currency: 'PLN' }),
+          },
           promoCode: {
             findFirst: async () => null,
-            create: async ({ data }) => { created.push(data); return { id: 'code_1', code: data.code, discountPercent: data.discountPercent, usageLimit: data.usageLimit, usedCount: 0, expiresAt: null }; },
+            create: async ({ data }) => { created.push(data); return { id: 'code_1', code: data.code, discountPercent: data.discountPercent, usageLimit: data.usageLimit, usedCount: 0, expiresAt: null, rules: null }; },
           },
         },
       },
-      '@/lib/api': apiMock({ id: 'user_1' }, { requireShop: async () => ({ id: 'shop_1' }) }),
+      '@/lib/api': apiMock({ id: 'user_1' }),
     },
   });
   const params = { params: Promise.resolve({ id: 'shop_1' }) };
@@ -164,7 +169,7 @@ test('new promo codes reject zero, negative and absurd usage limits and over lon
   assert.equal(created.length, 0);
   const good = await route.POST(jsonRequest('http://localhost/api/shops/shop_1/codes', { body: { code: 'free', discount: 10, usageLimit: 25 } }), params);
   assert.equal(good.status, 201);
-  same((await good.json()).code, { id: 'code_1', code: 'FREE', discountPercent: 10, usageLimit: 25, usedCount: 0, expiresAt: null });
+  same((await good.json()).code, { id: 'code_1', value: 'FREE', discount: 10, usage_limit: 25, used_count: 0, expires_at: null, rules: null, orders: 0, revenue: 0, discounted: 0 });
 });
 
 test('promo code status and usage come from real counts and dates', () => {
@@ -194,7 +199,12 @@ test('the sales API compares with the previous period only when it fits the plan
   const intervals = [];
   const route = await load('app/api/shops/[id]/sales/route.js', {
     mocks: {
-      '@/lib/prisma': { prisma: { $queryRaw: async (strings, ...values) => { intervals.push(values[1]); return rows; } } },
+      '@/lib/prisma': {
+        prisma: {
+          $queryRaw: async (strings, ...values) => { intervals.push(values[1]); return rows; },
+          shop: { findFirst: async () => ({ ownerId: 'user_1', members: [] }), findUnique: async () => ({ id: 'shop_1' }) },
+        },
+      },
       '@/lib/api': apiMock({ id: 'user_1' }, { requireShop: async () => ({ id: 'shop_1' }) }),
       '@/lib/shop-access': { shopOwnerPlan: async () => plan },
     },
@@ -264,8 +274,23 @@ test('plan cards show Free, Pro and Network in the chosen currency with the conf
   assert.ok(label(card(eur, 'free'), '7% platform fee per sale'));
   assert.ok(label(card(eur, 'pro'), '1.5% platform fee per sale'));
   assert.ok(label(card(eur, 'network'), 'No platform fee'));
-  assert.ok(label(card(eur, 'pro'), 'Up to 10 shops'));
-  assert.ok(label(card(eur, 'network'), 'Unlimited shops'));
+  assert.ok(label(card(eur, 'free'), '1 store'));
+  assert.ok(label(card(eur, 'free'), '1 server per store'));
+  assert.ok(label(card(eur, 'free'), 'Up to 25 visible products per store'));
+  assert.ok(label(card(eur, 'free'), 'Owner only, no team members'));
+  assert.ok(label(card(eur, 'pro'), 'Up to 5 stores'));
+  assert.ok(label(card(eur, 'pro'), 'Up to 5 servers per store'));
+  assert.ok(label(card(eur, 'pro'), 'Up to 250 visible products per store'));
+  assert.ok(label(card(eur, 'pro'), 'Up to 3 team members per store'));
+  assert.ok(label(card(eur, 'network'), 'Unlimited stores'));
+  assert.ok(label(card(eur, 'network'), 'Up to 15 team members per store'));
+  assert.equal(label(card(eur, 'pro'), 'Variants, bundles and stock').on, true);
+  assert.equal(label(card(eur, 'free'), 'Variants, bundles and stock').on, false);
+  assert.equal(label(card(eur, 'pro'), 'Team roles').on, false);
+  assert.equal(label(card(eur, 'network'), 'Team roles').on, true);
+  assert.equal(label(card(eur, 'pro'), 'Read-only API and custom CSS').on, false);
+  // No card claims something the plan does not have.
+  for (const item of eur) assert.equal(label(item, 'Unlimited items'), undefined);
   assert.ok(label(card(eur, 'network'), '365 days of sales charts'));
   assert.equal(label(card(eur, 'pro'), 'Priority support').on, false);
   assert.equal(label(card(eur, 'network'), 'Priority support').on, true);

@@ -39,32 +39,42 @@ const create = (route, name) => route.POST(jsonRequest('http://localhost/api/sho
 test('parallel shop creation cannot push a free account past its limit', { skip: dbSkip }, async () => {
   const user = await makeUser(prisma);
   users.push(user.id);
-  for (let i = 0; i < 9; i++) await makeShop(prisma, user.id);
   const route = await shopsRoute(user);
   const results = await Promise.all(Array.from({ length: 8 }, (_, i) => create(route, `Race ${i}`)));
   const statuses = results.map((r) => r.status);
   assert.equal(statuses.filter((s) => s === 201).length, 1, statuses.join(','));
   assert.equal(statuses.filter((s) => s === 403).length, 7);
-  assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 10);
+  assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 1);
 });
 
-test('a downgrade between the session read and the insert is honoured', { skip: dbSkip }, async () => {
+test('a downgrade between the session read and the insert is honoured, and the stores already open stay', { skip: dbSkip }, async () => {
   const user = await makeUser(prisma, { accountType: 'PRO' });
   users.push(user.id);
-  for (let i = 0; i < 10; i++) await makeShop(prisma, user.id);
+  for (let i = 0; i < 5; i++) await makeShop(prisma, user.id);
   await prisma.user.update({ where: { id: user.id }, data: { accountType: 'BASIC' } });
   const route = await shopsRoute({ ...user, accountType: 'PRO' });
-  assert.equal((await create(route, 'Late')).status, 403);
-  assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 10);
+  const refused = await create(route, 'Late');
+  assert.equal(refused.status, 403);
+  const body = await refused.json();
+  assert.equal(body.code, 'plan_limit');
+  assert.equal(body.limit, 'shops');
+  assert.equal(body.max, 1);
+  assert.equal(body.upgrade, 'NETWORK');
+  assert.match(body.message, /Everything you already have keeps working/);
+  assert.equal(await prisma.shop.count({ where: { ownerId: user.id } }), 5);
+  const listed = await (await route.GET()).json();
+  assert.equal(listed.shops.length, 5);
 });
 
-test('Pro keeps the ten shop limit and Network accounts are not capped', { skip: dbSkip }, async () => {
+test('Pro stops at five stores, Network is capped only by fair use', { skip: dbSkip }, async () => {
   const pro = await makeUser(prisma, { accountType: 'PRO' });
   users.push(pro.id);
-  for (let i = 0; i < 10; i++) await makeShop(prisma, pro.id);
-  const refused = await create(await shopsRoute(pro), 'Pro 11');
+  for (let i = 0; i < 5; i++) await makeShop(prisma, pro.id);
+  const refused = await create(await shopsRoute(pro), 'Pro 6');
   assert.equal(refused.status, 403);
-  assert.match((await refused.json()).message, /up to 10 shops\. Network has no limit/);
+  const body = await refused.json();
+  assert.equal(body.upgrade, 'NETWORK');
+  assert.match(body.message, /Pro includes up to 5 stores\. Network raises the limit/);
 
   const user = await makeUser(prisma, { accountType: 'NETWORK' });
   users.push(user.id);
@@ -72,6 +82,15 @@ test('Pro keeps the ten shop limit and Network accounts are not capped', { skip:
   const route = await shopsRoute(user);
   const results = await Promise.all(Array.from({ length: 3 }, (_, i) => create(route, `Network ${i}`)));
   assert.deepEqual(results.map((r) => r.status), [201, 201, 201]);
+
+  const busy = await makeUser(prisma, { accountType: 'NETWORK' });
+  users.push(busy.id);
+  for (let i = 0; i < 100; i++) await makeShop(prisma, busy.id);
+  const capped = await create(await shopsRoute(busy), 'Network 101');
+  assert.equal(capped.status, 403);
+  const cap = await capped.json();
+  assert.equal(cap.upgrade, null);
+  assert.match(cap.message, /fair-use limit of 100 stores/);
 });
 
 test('a closed or closing account cannot create a shop', { skip: dbSkip }, async () => {

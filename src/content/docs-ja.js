@@ -14,6 +14,8 @@ import { MAX_PALETTES } from "@/lib/theme-contract";
 import { customDomainPlans, customDomainsEnabled, proxyHost } from "@/lib/custom-domain-server";
 import { domainConnectConfig } from "@/lib/domain-connect";
 import { MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { API_REQUESTS_PER_MINUTE, MAX_API_KEYS } from "@/lib/api-limits";
+import { ORDER_PAGE_DEFAULT, ORDER_PAGE_MAX } from "@/lib/order-cursor";
 
 export const CURRENCY_NAMES_JA = Object.freeze({
   PLN: "ポーランド・ズウォティ",
@@ -68,8 +70,20 @@ const PRO_FEE = formatPercent(PLANS.PRO.feePercent);
 const NETWORK_FEE = formatPercent(PLANS.NETWORK.feePercent);
 const planPrices = (id) => PLAN_CURRENCIES.map((code) => formatPlanAmount(PLANS[id].prices[code], code)).join(" / ");
 const planFee = (id) => (PLANS[id].feePercent === 0 ? "なし" : formatPercent(PLANS[id].feePercent));
-const planShops = (id) => (PLANS[id].maxShops == null ? "無制限" : `最大${PLANS[id].maxShops}`);
 const SHOP_LIMIT = PLANS.BASIC.maxShops;
+// The plan table reads every limit and feature from the catalog, Free, Pro and Network in that order.
+const PLAN_ORDER = ["BASIC", "PRO", "NETWORK"];
+const planHas = (feature, yes, no) => PLAN_ORDER.map((id) => (PLANS[id].features[feature] ? yes : no));
+const planCount = (key, unlimited) => PLAN_ORDER.map((id) => (PLANS[id].limits[key] == null ? unlimited : String(PLANS[id].limits[key])));
+const planSeats = (none, withRoles) =>
+  PLAN_ORDER.map((id) => {
+    const seats = PLANS[id].limits.teamMembers;
+    if (!seats) return none;
+    return PLANS[id].features.advancedRoles ? withRoles.replace("{n}", seats) : String(seats);
+  });
+const FREE_LIMITS = PLANS.BASIC.limits;
+const PRO_LIMITS = PLANS.PRO.limits;
+const NETWORK_LIMITS = PLANS.NETWORK.limits;
 const currencyName = (currency) => CURRENCY_NAMES_JA[currency.code] ?? currency.label;
 const CURRENCY_LIST = CURRENCIES.map((currency) => `${currency.code}(${currencyName(currency)})`).join("、");
 const LANGUAGE_LIST = LOCALES.map((locale) => LANGUAGE_NAMES_JA[locale.code] ?? locale.english).join("、");
@@ -232,7 +246,7 @@ export const DOCS_JA = [
       { type: "heading", text: "ショップの数" },
       {
         type: "p",
-        text: `Free と Pro では、ご自身のショップを最大${SHOP_LIMIT}つまで持てます。Network は無制限です。ほかの人から共有されたショップは数に含まれません。通常は、サーバーまたはネットワークごとに1つのショップを作ります。`,
+        text: `Free ではご自身のショップを${SHOP_LIMIT}つ、Pro では最大${PRO_LIMITS.shops}つまで持てます。Network には、フェアユースの範囲内でプランの上限がありません。ほかの人から共有されたショップは数に含まれません。通常は、サーバーまたはネットワークごとに1つのショップを作ります。小さいプランに移っても、すでにあるショップはそのまま動き続けます。新しいショップを開けなくなるだけです。`,
       },
       {
         type: "p",
@@ -403,7 +417,7 @@ export const DOCS_JA = [
     blocks: [
       {
         type: "p",
-        text: "ショップを開いて「Team」(ショップのメニューまたは「Manage」グリッド)をクリックすると、運営を手伝ってくれる人を招待できます。招待には、メールアドレス、または Discord のユーザー名を使います。ユーザー名は、ログインに使う @ 付きの名前で、表示名ではありません。",
+        text: `ショップを開いて「Team」(ショップのメニューまたは「Manage」グリッド)をクリックすると、運営を手伝ってくれる人を招待できます。招待には、メールアドレス、または Discord のユーザー名を使います。ユーザー名は、ログインに使う @ 付きの名前で、表示名ではありません。チームの枠はショップオーナーのプランで決まります。Free ではなし、Pro ではショップごとに最大${PRO_LIMITS.teamMembers}人、Network では${NETWORK_LIMITS.teamMembers}人で、保留中の招待も含みます。小さいプランに移っても、すでにチームにいる人はそのまま残ります。`,
       },
       {
         type: "steps",
@@ -420,7 +434,7 @@ export const DOCS_JA = [
       },
       {
         type: "p",
-        text: "チームの全員が、商品、サーバーモード、プロモコード、バウチャー、MOTD、注文、返金など、ショップ全体を管理できます。チームメンバーが作成した API キーもこのショップで使えるため、その人は自分のサーバーでプラグインを動かせます。",
+        text: "Pro では、チームの全員が、商品、サーバーモード、プロモコード、バウチャー、MOTD、注文、返金など、ショップ全体を管理できます。Network では、メンバーごとにできることを決めるロールを割り当てます。たとえば、注文と配達は扱うけれど商品には触れないサポートスタッフです。チームメンバーが作成した API キーもこのショップで使えるため、その人は自分のサーバーでプラグインを動かせます。",
       },
       {
         type: "note",
@@ -1155,6 +1169,19 @@ export const DOCS_JA = [
         type: "p",
         text: "エラーは次のとおりです。shop_id、order_id、claim_token が欠けている、または不正な場合は 400、Missing API key または Invalid API key は 401、No shop with that id for this key は 404、ショップの問い合わせが多すぎる場合は、Retry-After ヘッダー(秒)つきの 429 です。上限は、1分あたり、テスト20回、注文一覧180回、受け取り300回で、ショップのすべてのサーバーで共有されます。最終使用と最終接続は、キーの確認と上限の確認を通ったリクエストでのみ更新されます。",
       },
+      { type: "heading", text: "新しいプラグインからのレポート" },
+      { type: "p", text: "新しいバージョンのプラグインは、quickshop にもう少し多くの情報を伝えられます。これはすべて任意です。現在のバージョンのプラグインはこれらを送らず、変更なしでそのまま動作します。注文の問い合わせには次のパラメーターを追加できます。quickshop はサーバーごとに最大1分に1回これらを保存し、ショップの「Servers」ページに表示します。読み取れない値は無視され、問い合わせはいつもどおり応答します。" },
+      {
+        type: "table",
+        columns: ["パラメーター", "値"],
+        rows: [
+          ["players", "オンラインのプレイヤー数。100,000 以下の整数です。"],
+          ["max_players", "プレイヤーの最大人数。100,000 以下の整数です。players がこれより大きい場合、players は無視されます。"],
+          ["platform", "サーバーソフトウェア。例: Paper 1.21.4。英字、数字、スペース、. _ ( ) + / - で40文字まで。"],
+          ["version", "プラグインのバージョン。英字、数字、. _ + - で32文字まで。"],
+        ],
+      },
+      { type: "p", text: "POST /api/plugin/orders/fail は、注文の実行に失敗したことを報告します。JSON { shop_id, order_id, error } を送ります。order_id には <order id>~<part> のエントリも使えます。注文は保留のまま残るので、プラグインは後の問い合わせで再び実行を試み、販売者は注文ページの「LAST ERROR」と履歴でエラーを確認できます。同じエラーが再度報告されても、記録されるのは1回だけです。recorded: true または false、409 の already_delivered、refunded、disputed、または 404 の Order not found を返し、ショップごとに1分あたり120件まで報告できます。これを呼び出さないプラグインでは、失敗した注文はこれまでどおり保留のまま残ります。" },
     ],
   },
 
@@ -1609,11 +1636,66 @@ export const DOCS_JA = [
         rows: [
           ["月額", "ずっと無料", planPrices("PRO"), planPrices("NETWORK")],
           ["販売ごとのプラットフォーム手数料", planFee("BASIC"), planFee("PRO"), planFee("NETWORK")],
-          ["ご自身のショップ", planShops("BASIC"), planShops("PRO"), planShops("NETWORK")],
+          ["Stripe の決済手数料", "Stripe に支払い", "Stripe に支払い", "Stripe に支払い"],
+          ["ご自身のショップ", ...planCount("shops", "無制限")],
+          ["ショップあたりのサーバー", ...planCount("serversPerShop", "無制限")],
+          ["ショップあたりの表示中の商品", ...planCount("activeProductsPerShop", "無制限")],
+          ["ショップあたりのチームメンバー", ...planSeats("オーナーのみ", "{n}人、ロールつき")],
           ["売上グラフ", `${ANALYTICS_DAYS.BASIC}日`, `${ANALYTICS_DAYS.PRO}日`, `${ANALYTICS_DAYS.NETWORK}日`],
-          ["プレミアムテーマ", "なし", "あり", "あり"],
+          ["商品、チェックアウト、プラグインによる配達、バウチャー、割引コード", "あり", "あり", "あり"],
+          ["バリエーション、セット商品、在庫", ...planHas("advancedProducts", "あり", "なし")],
+          ["セールと公開の予約", ...planHas("scheduledPromotions", "あり", "なし")],
+          ["高度な割引コード", ...planHas("advancedCoupons", "あり", "なし")],
+          ["プレミアムテーマ", ...planHas("premiumThemes", "あり", "なし")],
           ...(DOMAINS ? [["独自ドメイン", DOMAINS_ON_BASIC ? "あり" : "なし", "あり", "あり"]] : []),
-          ["優先サポート", "なし", "なし", "あり"],
+          ["ショップウィジェットと高度な外観設定", ...planHas("advancedAppearance", "あり", "なし")],
+          ["「Powered by quickshop」の非表示", ...planHas("branding", "あり", "なし")],
+          ["高度なレポート、CSV エクスポート、ショップのバックアップ", ...planHas("exports", "あり", "なし")],
+          ["カスタム CSS", ...planHas("customCss", "あり", "なし")],
+          ["チームのロール", ...planHas("advancedRoles", "あり", "なし")],
+          ["読み取り専用 REST API", ...planHas("apiAccess", "あり", "なし")],
+          ["全ショップと全サーバーの一覧", ...planHas("networkManagement", "あり", "なし")],
+          ["優先サポート", ...planHas("prioritySupport", "あり", "なし")],
+        ],
+      },
+      {
+        type: "p",
+        text: "無制限とは、フェアユースの範囲内でプランの上限がないという意味です。表示中の商品とは非表示にしていない商品、サーバーとはサーバーモードに登録した内部アドレス1つのことで、チームメンバーには保留中の招待も含まれます。Stripe の決済手数料はどのプランにも含まれず、Stripe がご自身の Stripe 残高から差し引きます。",
+      },
+      { type: "heading", text: "各プランの内容" },
+      {
+        type: "p",
+        text: `Free では、サーバー${FREE_LIMITS.serversPerShop}台と最大${FREE_LIMITS.activeProductsPerShop}個の表示中の商品を持つショップを${FREE_LIMITS.shops}つ開けます。プラグインが配達するランク、キット、キーを販売し、割引率、使用回数の上限、終了日を設定した割引コードを発行し、標準テーマ、お知らせバー、コミュニティウィジェットを使い、${ANALYTICS_DAYS.BASIC}日間の売上グラフを確認できます。どのプランにも「Servers」ページがあり、各注文には、支払いからそれを実行したサーバーまでの配達タイムラインが表示されます。ショップを管理できるのはご自身だけです。`,
+      },
+      {
+        type: "p",
+        text: `Pro は成長中のサーバー向けです。ショップは最大${PRO_LIMITS.shops}つ、ショップあたりサーバー${PRO_LIMITS.serversPerShop}台と表示中の商品${PRO_LIMITS.activeProductsPerShop}個、ショップあたりチームメンバー${PRO_LIMITS.teamMembers}人、${ANALYTICS_DAYS.PRO}日間の売上グラフ、${PRO_FEE}のプラットフォーム手数料です。次の機能が加わります。`,
+      },
+      {
+        type: "list",
+        items: [
+          "バリエーションとセット商品: VIP を1つの商品の選択肢として30日、90日、365日で販売し、商品をまとめてセットにし、設定した在庫数で販売を止められます。",
+          "セールと公開の予約: セールや新商品を、選んだ日時に開始・終了できます。",
+          "高度な割引コード: 定額割引、開始日、最低購入額、特定の商品やカテゴリーだけに使えるコード、プレイヤーごとの上限。",
+          DOMAINS
+            ? "プレミアムテーマ、独自ドメイン、売上目標と最近の購入を表示するショップウィジェット、高度な外観設定。"
+            : "プレミアムテーマ、売上目標と最近の購入を表示するショップウィジェット、高度な外観設定。",
+          "高度なレポート、注文と売上の CSV エクスポート、ショップ全体のバックアップ。",
+          "ショップの「Powered by quickshop」を非表示にするなどのブランディング設定。",
+        ],
+      },
+      {
+        type: "p",
+        text: `Network は、多くのサーバーとスタッフを抱えるネットワーク向けです。プラットフォーム手数料なし(${NETWORK_FEE})、ショップ、サーバー、商品にプランの上限なし、ショップあたりチームメンバー${NETWORK_LIMITS.teamMembers}人、${ANALYTICS_DAYS.NETWORK}日間の売上グラフです。Pro のすべてに加えて、次の機能があります。`,
+      },
+      {
+        type: "list",
+        items: [
+          "チームのロール: サポートスタッフが、商品や入金に触れずに注文と配達を扱えます。",
+          "ご自身のツールやダッシュボード向けの読み取り専用 REST API。",
+          "どのテーマにも上乗せできるカスタム CSS。",
+          "すべてのショップとサーバーをまとめて見られる一覧。",
+          "優先サポート。",
         ],
       },
       {
@@ -1626,7 +1708,7 @@ export const DOCS_JA = [
       },
       {
         type: "p",
-        text: "商品、支払い、プラグイン、サーバーモード、プロモコード、バウチャー、MOTD、Look ページ、チームは、どのプランでも同じように動作します。売上グラフには、プランに応じて直近30日、90日、365日が表示されます。どのプランでも、注文が削除されることはありません。",
+        text: "チェックアウト、入金、プラグイン、サーバーモード、バウチャー、MOTD、Look ページは、どのプランでも同じように動作します。どのプランでも注文が削除されることはありません。グラフの履歴の制限は、グラフに表示される期間にだけ関わります。",
       },
       { type: "heading", text: "プランの変更" },
       {
@@ -1641,9 +1723,57 @@ export const DOCS_JA = [
       { type: "p", text: "すべての支払いに請求書が発行され、「Account」ページの「Invoices」に PDF つきで表示されます。「[請求書と領収書](#invoices)」をご覧ください。" },
       {
         type: "p",
-        text: `Free に戻ると、新しい販売には${FEE}の手数料がかかり、長い期間の売上グラフはロックされ${DOMAINS && !DOMAINS_ON_BASIC ? "、独自ドメインではショップが開かなくなり" : ""}、プレミアムテーマのショップはデフォルトの見た目に戻ります。Network から下げた場合、すべてのショップは動き続けますが、プランの上限(${SHOP_LIMIT}つ)を超えている間は、新しいショップを作れません。`,
+        text: `小さいプランに移っても、何も削除されません。新しい上限を超えるショップ、サーバー、商品、チームメンバーはそのまま動き続け、上限を超えている間は追加できなくなるだけです。Free に戻ると、新しい販売には${FEE}の手数料がかかり、長い期間の売上グラフはロックされ${DOMAINS && !DOMAINS_ON_BASIC ? "、独自ドメインではショップが開かなくなり(設定は保存されたままです)" : ""}、プレミアムテーマのショップはデフォルトの見た目に戻り、カスタム CSS は適用されなくなります。すでに設定した予約セールはそのまま実行されます。`,
       },
       { type: "note", text: "quickshop と quickpay は1つのアカウントを共有しているため、1つのプランで両方が対象になります。" },
+    ],
+  },
+  {
+    section: "アカウント",
+    slug: "api",
+    title: "REST API",
+    summary: "自分のツールから注文、商品、売上を読み取ります。",
+    blocks: [
+      { type: "p", text: "Network プランには、所有しているショップ向けの読み取り専用 REST API が含まれます。Discord ボット、スプレッドシート、自作のダッシュボードにデータを送るのに使えます。ショップの内容を変更することはありません。" },
+      { type: "heading", text: "API キー" },
+      { type: "p", text: `ダッシュボードの「Account」を開き、「Network API」を探します。「All your stores」または1つのショップを選び、「New API key」をクリックします。キーは qsa_ で始まり、全体が表示されるのは1回だけなので、すぐにコピーしてください。API キーは最大${MAX_API_KEYS}個まで持つことができ、それぞれの最終使用日時を確認し、どれでも取り消せます。` },
+      { type: "note", text: "API キーとプラグインのキーは別物です。プラグインのキーは REST API では使えず、API キーはプラグインでは使えません。API キーはパスワードと同じように扱ってください。" },
+      { type: "p", text: "ショップのキーを作成できるのは、そのショップのオーナーだけです。チームメンバーとして手伝っているだけのショップは API の対象外です。キーはリクエストのたびにプランを確認します。プランに API アクセスが含まれなくなると、Network に戻るまで、リクエストは 403 とコード plan_feature で拒否されます。キーの取り消しはどのプランでもできます。" },
+      { type: "heading", text: "リクエストの送り方" },
+      { type: "p", text: "キーは Authorization ヘッダーで Bearer トークンとして送ります。応答はすべて JSON です。" },
+      { type: "code", text: "curl -H \"Authorization: Bearer qsa_your_key\" https://quickshop.kotelek.dev/api/v1/shops" },
+      {
+        type: "table",
+        columns: ["エンドポイント", "返す内容"],
+        rows: [
+          ["GET /api/v1/shops", "キーで読み取れるショップを古い順に返します。id、name、currency、created_at です。"],
+          ["GET /api/v1/shops/{id}/orders", `注文を新しい順に返します。limit(1から${ORDER_PAGE_MAX}、既定は${ORDER_PAGE_DEFAULT})、cursor(前のページの next_cursor)、since(ISO 8601 の日付または unix 秒。その時刻以降に作成された注文)が使えます。`],
+          ["GET /api/v1/shops/{id}/products", `非表示のものも含むすべての商品を、一定の順序で返します。limit(1から${ORDER_PAGE_MAX}、既定は${ORDER_PAGE_DEFAULT})と cursor が使えます。`],
+          ["GET /api/v1/shops/{id}/sales", `今日を含む直近 days 日間について、UTC の日ごとの売上と注文数を返します。返金された注文は含みません。days は1から${PLANS.NETWORK.analyticsDays}、既定は30です。`],
+        ],
+      },
+      { type: "p", text: "注文と商品は { \"data\": [...], \"next_cursor\": \"...\" } の形でページごとに返ります。次のページを取得するには、next_cursor を cursor として送り返します。null になったら、それ以上のページはありません。ショップは { \"data\": [...] }、売上は1つの { \"data\": {...} } オブジェクトで返ります。時刻は unix 秒、売上の日付は YYYY-MM-DD 形式、金額はただの数値です。" },
+      {
+        type: "list",
+        items: [
+          "注文には id、product_id、product、items、nickname、price、discount、currency、delivered、delivered_at、refunded_at、disputed、created_at があります。購入者のメールアドレスが API に含まれることはありません。",
+          "商品には id、name、description、icon、price、compare_at_price、currency、hidden、stock、max_per_order、category_id、category、created_at、updated_at があります。",
+          "売上には currency、days、revenue、orders、series があり、series には日ごとに { day, revenue, orders } のエントリが1つずつ入ります。",
+        ],
+      },
+      { type: "heading", text: "エラーと上限" },
+      { type: "p", text: "エラーは error: true と message を含む JSON で、ほとんどのエラーには code も付きます。" },
+      {
+        type: "table",
+        columns: ["ステータス", "意味"],
+        rows: [
+          ["400", "パラメーターが無効です(コード bad_request)。たとえば cursor、since、days の値です。どれが問題かはメッセージに書かれています。"],
+          ["401", "キーがない、間違っている、取り消されている、または API キーではありません(コード unauthorized)。"],
+          ["403", "プランに API アクセスが含まれていません(コード plan_feature)。"],
+          ["404", "このキーで読める、その id のショップはありません(コード not_found)。自分のショップではないか、キーが別のショップ用です。"],
+          ["429", `リクエストが多すぎます。各キーは1分あたり${API_REQUESTS_PER_MINUTE}回までリクエストできます。Retry-After の秒数だけ待ってください。`],
+        ],
+      },
     ],
   },
   {
@@ -1718,6 +1848,7 @@ export const DOCS_JA = [
         type: "list",
         items: [
           "サーバーは動いていますか。ショップの「Settings」に「Plugin connected」と表示されていますか。そうでなければ、shopId と apiKey を確認し、/quickshop test(Velocity では /quickshopv test)を実行してください。",
+          "ショップの「Servers」ページを開いてください。プラグインが問い合わせているすべてのサーバー、それぞれが最後に接続した時刻、そのサーバーを待っている注文が一覧で表示されます。注文自体のページには、配達の履歴(送信、配達、再試行、手動でのマーク)、新しいプラグインが報告した最後のエラー、該当する場合は「Retry delivery」が表示されます。",
           "ネットワークの場合: 注文の SERVER が、いずれかのバックエンドの serverInternalIp と、大文字小文字やポートまで完全に一致していますか。バックエンドは自分のアドレス宛ての注文しか受け取らないので、不一致があると、ログに何も出ないまま、注文が「Waiting」で止まります。モードのアドレスを変更すると、待機中の注文は移りますが、serverInternalIp も新しいアドレスに設定してください。",
           "deliverToOfflinePlayers が false で、購入者がオフラインではありませんか。注文は、購入者がサーバーに入ったときに配達されます。",
           "注文が「Held」ではありませんか。異議申し立て中の支払いは、Stripe を待っています。",
@@ -1761,7 +1892,7 @@ export const DOCS_JA = [
           ],
           ["「quickshop is rate limiting this shop right now. Try again in ...」(ゲーム内)", "このショップで、1分間に20回を超えてテストしました。表示された時間だけ待ってください。"],
           ["「No plugin has connected yet」", "このショップに対して、まだどのプラグインも quickshop に接続していません。設定を確認し、reload してから、テストしてください。"],
-          [`「Your plan includes up to ${SHOP_LIMIT} shops. Network has no limit.」`, "不要なショップを削除するか、Network にアップグレードしてください。"],
+          ["「... includes up to ... stores. ... raises the limit.」", "ご利用プランのショップ上限です。ショップはそのまま動き続けます。不要なショップを削除するか、「Account」で上位プランに変更してください。"],
           ["「Today's exchange rate could not be loaded」", "新しい通貨を保存するにはレートが必要です。数分後にもう一度お試しください。"],
           ["「... have an open Stripe dispute / are not delivered yet / are still open」", "まだショップを削除できません。「[ショップ設定](#shop-settings)」をご覧ください。"],
           ["「This theme comes with the Pro and Network plans」", "プレミアムテーマには、ショップオーナーのアカウントで Pro または Network が必要です。"],

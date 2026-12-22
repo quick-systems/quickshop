@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser, ok, fail } from "@/lib/api";
-import { shopScopedWhere } from "@/lib/shop-access";
+import { ROLE_DENIED, shopCapabilityWhere, shopRole, roleCan } from "@/lib/shop-roles";
 import { disputeState, heldByDispute } from "@/lib/orders";
 import { decodeOrderCursor, encodeOrderCursor, olderThan, orderPageLimit } from "@/lib/order-cursor";
 
@@ -15,8 +15,15 @@ export async function GET(request) {
   const cursor = rawCursor ? decodeOrderCursor(rawCursor) : null;
   if (rawCursor && !cursor) return fail("Invalid cursor");
 
+  // A team member whose role does not include orders is told so for that store; without a store filter the
+  // list simply leaves such stores out.
+  if (shopId) {
+    const role = await shopRole(shopId, user.id);
+    if (role && !roleCan(role, "orders")) return fail(ROLE_DENIED, 403);
+  }
+
   const rows = await prisma.order.findMany({
-    where: { ...shopScopedWhere(user.id), ...(shopId ? { shopId } : {}), ...(cursor ? olderThan(cursor) : {}) },
+    where: { shop: shopCapabilityWhere(user.id, "orders"), ...(shopId ? { shopId } : {}), ...(cursor ? olderThan(cursor) : {}) },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
     select: {
@@ -27,6 +34,7 @@ export async function GET(request) {
       price: true,
       currency: true,
       delivered: true,
+      deliveryError: true,
       refundedAt: true,
       disputeId: true,
       disputeStatus: true,
@@ -56,6 +64,7 @@ export async function GET(request) {
       currency: order.currency,
       delivered: order.delivered ? "1" : "0",
       refunded: Boolean(order.refundedAt),
+      delivery_error: Boolean(order.deliveryError),
       dispute: disputeState(order),
       held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),

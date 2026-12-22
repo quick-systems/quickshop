@@ -4,7 +4,8 @@ import { isCurrency } from "@/lib/currencies";
 import { shopAccessWhere } from "@/lib/shop-access";
 import { legalGate, SELLER_DOCUMENTS } from "@/lib/legal";
 import { cleanShopName } from "@/lib/shop-settings";
-import { PLAN_FIELDS, shopLimitFor } from "@/lib/plans";
+import { PLAN_FIELDS } from "@/lib/plans";
+import { limitCheck, planDenied } from "@/lib/entitlements";
 import { isLocale, normaliseLocale } from "@/lib/locales";
 
 const CLOSED = Symbol("closed");
@@ -64,18 +65,17 @@ export async function POST(request) {
     });
     if (live.count === 0) return CLOSED;
     const owner = await tx.user.findUnique({ where: { id: user.id }, select: { ...PLAN_FIELDS } });
-    const limit = shopLimitFor(owner);
-    if (limit != null) {
-      const owned = await tx.shop.count({ where: { ownerId: user.id } });
-      if (owned >= limit) return { limit };
-    }
+    // Stores kept from a bigger plan stay; the limit only stops opening another one.
+    const owned = await tx.shop.count({ where: { ownerId: user.id } });
+    const denial = limitCheck(owner, "shops", owned);
+    if (denial) return { denial };
     return tx.shop.create({
       data: { ownerId: user.id, name, currency, locale, game: "MINECRAFT" },
       select: { id: true, name: true, currency: true, locale: true },
     });
   });
   if (shop === CLOSED) return fail("This account is being deleted", 409);
-  if (shop.limit != null) return fail(`Your plan includes up to ${shop.limit} shops. Network has no limit.`, 403);
+  if (shop.denial) return planDenied(shop.denial);
 
   return ok({ shop, shop_id: shop.id }, { status: 201 });
 }

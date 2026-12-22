@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare, faCrosshairs, faDesktop, faMagnifyingGlass, faMobileScreenButton, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
+import LookBranding from "@/components/dash/LookBranding";
 import { PageSkeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
@@ -622,6 +623,7 @@ export default function ShopLook() {
                 <div className="flex flex-col gap-5">{groups[group.id]}</div>
               </section>
             ))}
+            <LookBranding shopId={id} />
             {canEdit && dirty && (
               // The header buttons scroll away while editing, so unsaved changes keep a save bar at the bottom of the settings.
               <div className="qs-fade sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))_+_var(--qs-consent-h,0px))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#111014]/95 py-2.5 pl-4 pr-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md">

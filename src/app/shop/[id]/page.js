@@ -11,25 +11,29 @@ import { siteUrl } from "@/lib/custom-domain-server";
 import { storeMetadata, storeStructuredData } from "@/lib/store-metadata";
 import { isOpenStore, productPath, storeAddresses, storePath } from "@/lib/store-seo-server";
 import { jsonLd, publicServerInfo } from "@/lib/store-seo";
+import { loadStoreWidgets, storeFavicon } from "@/lib/store-widgets-server";
+import { placeWidgetSections } from "@/lib/store-widgets";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params, searchParams }) {
   const { id } = await params;
-  const shop = await storefrontHead(id);
-  return storeMetadata({ shop, headers: await headers(), searchParams: (await searchParams) ?? {} });
+  const [shop, favicon] = await Promise.all([storefrontHead(id), storeFavicon(id)]);
+  const metadata = storeMetadata({ shop, headers: await headers(), searchParams: (await searchParams) ?? {} });
+  return favicon && isOpenStore(shop) ? { ...metadata, icons: { icon: favicon, apple: favicon } } : metadata;
 }
 
 export default async function Storefront({ params, searchParams }) {
   const { id } = await params;
 
-  const data = await loadStorefront(id);
+  const [data, widgets] = await Promise.all([loadStorefront(id), loadStoreWidgets(id)]);
   if (!data || !isOpenStore(data.shop)) notFound();
   const { shop } = data;
 
   const requestHeaders = await headers();
   const address = storeAddresses(shop, requestHeaders);
-  const look = storefrontLook(applyAppearance(data.theme, shop.appearance));
+  const base = storefrontLook(applyAppearance(data.theme, shop.appearance), { customCss: widgets?.customCss });
+  const look = { ...base, sections: placeWidgetSections(base.sections, { goal: Boolean(widgets?.goal), recent: Boolean(widgets?.recent) }) };
   const paid = (await searchParams)?.paid === "1";
 
   return renderStorefront({
@@ -45,5 +49,6 @@ export default async function Storefront({ params, searchParams }) {
     home: storePath(address.serving),
     server: publicServerInfo(shop),
     structuredData: jsonLd(storeStructuredData(shop, requestHeaders)),
+    widgets,
   });
 }
