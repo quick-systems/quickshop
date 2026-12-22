@@ -324,7 +324,7 @@ test('only the owner marks an order delivered, once, and the plugin never runs i
 test('the order page offers the owner a confirmed Mark as delivered and shows parts and manual delivery', async () => {
   const page = await readFile(new URL('../src/app/app/shop/[id]/orders/[orderId]/page.js', import.meta.url), 'utf8');
   assert.match(page, /fetch\(`\/api\/orders\/\$\{orderId\}\/deliver`, \{ method: "POST" \}\)/);
-  assert.match(page, /showPopup\(\s*"Mark this order as delivered\?"/);
+  assert.match(page, /showPopup\(\s*t\("Mark this order as delivered\?"\)/);
   assert.match(page, /order\.owned && !delivered && !order\.refunded_at && !order\.held/);
   assert.match(page, /DELIVERIES/);
   assert.match(page, /Delivered by hand/);

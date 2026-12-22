@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faPen, faCheck, faXmark, faTags, faPlus } from "@fortawesome/free-solid-svg-icons";
@@ -11,16 +12,18 @@ import { RowSkeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
 import { MAX_CODE_LENGTH, parseNewCode, promoStatus, usagePercent } from "@/lib/promo-code-form";
 import { copyText } from "@/lib/clipboard";
+import { msg } from "@/lib/msg";
 
 const STATUS = {
-    active: { label: "Active", tone: "success" },
-    expired: { label: "Expired", tone: "muted" },
-    used_up: { label: "Used up", tone: "warning" },
+    active: { label: msg("Active"), tone: "success" },
+    expired: { label: msg("Expired"), tone: "muted" },
+    used_up: { label: msg("Used up"), tone: "warning" },
 };
 
 const smallInput = "h-9 rounded-lg border border-white/[0.08] bg-white/5 px-2 text-center text-sm font-bold text-white outline-none placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
 export default function Codes() {
+    const t = useT();
     const { data: session, status } = useSession();
     const { id } = useParams();
     const { toast } = useToast();
@@ -63,8 +66,8 @@ export default function Codes() {
     }, [status, session?.user?.email, load]);
 
     const copyCode = async (value) => {
-        if (await copyText(value)) toast("Copied", "Promo code copied to your clipboard.");
-        else toast("Could not copy", "Your browser blocked the clipboard.", { type: "error" });
+        if (await copyText(value)) toast(t("Copied"), t("Promo code copied to your clipboard."));
+        else toast(t("Could not copy"), t("Your browser blocked the clipboard."), { type: "error" });
     };
 
     const createCode = async (event) => {
@@ -86,7 +89,7 @@ export default function Codes() {
             });
             const data = await res.json();
             if (data.error) {
-                setError(data.message || "The code could not be created.");
+                setError(data.message || msg("The code could not be created."));
                 setAttempt((value) => value + 1);
             } else {
                 setCodes((prev) => [
@@ -104,10 +107,10 @@ export default function Codes() {
                 setCode("");
                 setDiscount("");
                 setLimit("");
-                toast("Code created", `${data.code.code} works in your store right away.`, { type: "success" });
+                toast(t("Code created"), t("{code} works in your store right away.", { code: data.code.code }), { type: "success" });
             }
         } catch {
-            setError("The code could not be created. Please try again.");
+            setError(msg("The code could not be created. Please try again."));
         }
         setBusy(false);
     };
@@ -132,14 +135,14 @@ export default function Codes() {
             });
             const data = await res.json();
             if (data.error) {
-                toast("Could not save", data.message || "Please try again.", { type: "error" });
+                toast(t("Could not save"), t.api(data.message, "Please try again."), { type: "error" });
             } else {
                 setCodes((prev) => prev.map((item) => (item.id === codeId ? { ...item, discount: data.code.discount, usage_limit: data.code.usage_limit, used_count: data.code.used_count ?? item.used_count } : item)));
                 setEditingId(null);
-                toast("Code updated", "Your changes are live.", { type: "success" });
+                toast(t("Code updated"), t("Your changes are live."), { type: "success" });
             }
         } catch {
-            toast("Could not save", "Please try again.", { type: "error" });
+            toast(t("Could not save"), t("Please try again."), { type: "error" });
         }
         setBusy(false);
     };
@@ -152,10 +155,10 @@ export default function Codes() {
             const data = await res.json().catch(() => ({ error: true }));
             if (!res.ok || data.error) throw new Error(data.message || "");
             setCodes((prev) => prev.filter((item) => item.id !== confirm.id));
-            toast("Code deleted", `${confirm.value} no longer works.`);
+            toast(t("Code deleted"), t("{code} no longer works.", { code: confirm.value }));
             setConfirm(null);
         } catch (failure) {
-            toast("Could not delete the code", failure?.message || "Please try again.", { type: "error" });
+            toast(t("Could not delete the code"), t.api(failure?.message, "Please try again."), { type: "error" });
         }
         setDeleting(false);
     };
@@ -172,14 +175,14 @@ export default function Codes() {
         <main className={pageClass}>
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
                 <PageHeader
-                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
-                    eyebrow="PROMO CODES"
-                    title="Discounts for your players"
-                    description="A code takes a percentage off the whole basket at checkout. Set a usage limit to keep it exclusive."
+                    back={{ href: `/app/shop/${id}`, label: t("Shop") }}
+                    eyebrow={t("PROMO CODES")}
+                    title={t("Discounts for your players")}
+                    description={t("A code takes a percentage off the whole basket at checkout. Set a usage limit to keep it exclusive.")}
                 />
 
                 <Panel
-                    title="New code"
+                    title={t("New code")}
                     className="qs-rise mt-4"
                     actions={
                         <span className="inline-flex items-center gap-2 rounded-lg border border-dashed border-purple-500/40 bg-purple-500/[0.06] px-3 py-1.5" aria-hidden="true">
@@ -192,7 +195,7 @@ export default function Codes() {
                 >
                     <form id={formId} onSubmit={createCode} noValidate className={`mt-5 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_7rem_10rem_auto] sm:items-end ${error ? shakeClass(attempt) : ""}`}>
                         <label className="col-span-2 sm:col-span-1">
-                            <span className="text-xs font-bold text-white/60">Code</span>
+                            <span className="text-xs font-bold text-white/60">{t("Code")}</span>
                             <input
                                 value={code}
                                 maxLength={MAX_CODE_LENGTH}
@@ -207,7 +210,7 @@ export default function Codes() {
                             />
                         </label>
                         <label>
-                            <span className="text-xs font-bold text-white/60">Discount %</span>
+                            <span className="text-xs font-bold text-white/60">{t("Discount %")}</span>
                             <input
                                 value={discount}
                                 onChange={(e) => setDiscount(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
@@ -217,46 +220,46 @@ export default function Codes() {
                             />
                         </label>
                         <label>
-                            <span className="text-xs font-bold text-white/60">Max uses</span>
+                            <span className="text-xs font-bold text-white/60">{t("Max uses")}</span>
                             <input
                                 value={limit}
                                 onChange={(e) => setLimit(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))}
-                                placeholder="No limit"
+                                placeholder={t("No limit")}
                                 inputMode="numeric"
                                 className={`mt-1.5 ${inputBase} py-2.5`}
                             />
                         </label>
                         <button type="submit" disabled={busy} className={`${primaryButton} qs-press col-span-2 py-2.5 sm:col-span-1`}>
                             {busy && !editingId ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
-                            Add code
+                            {t("Add code")}
                         </button>
                     </form>
                     {error && (
                         <p key={attempt} role="alert" className="qs-error-in mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
-                            {error}
+                            {t.api(error)}
                         </p>
                     )}
                 </Panel>
 
                 {loadState === "ready" && codes.length > 0 && (
                     <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-white/40" aria-live="polite">
-                        <span>{codes.length} code{codes.length === 1 ? "" : "s"}</span>
-                        {counts.active ? <span className="text-emerald-300/80">{counts.active} active</span> : null}
-                        {counts.used_up ? <span className="text-amber-300/80">{counts.used_up} used up</span> : null}
-                        {counts.expired ? <span>{counts.expired} expired</span> : null}
+                        <span>{t.n(codes.length, "{count} code", "{count} codes")}</span>
+                        {counts.active ? <span className="text-emerald-300/80">{t.n(counts.active, "{count} active", "{count} active")}</span> : null}
+                        {counts.used_up ? <span className="text-amber-300/80">{t.n(counts.used_up, "{count} used up", "{count} used up")}</span> : null}
+                        {counts.expired ? <span>{t.n(counts.expired, "{count} expired", "{count} expired")}</span> : null}
                     </p>
                 )}
 
                 {loadState === "loading" ? (
-                    <div className="grid gap-2" role="status" aria-label="Loading promo codes">
+                    <div className="grid gap-2" role="status" aria-label={t("Loading promo codes")}>
                         <RowSkeleton />
                         <RowSkeleton />
                         <RowSkeleton />
                     </div>
                 ) : loadState === "error" ? (
-                    <ErrorState title="Promo codes could not be loaded" text="Check your connection and try again." onRetry={() => { setLoadState("loading"); load(); }} />
+                    <ErrorState title={t("Promo codes could not be loaded")} text={t("Check your connection and try again.")} onRetry={() => { setLoadState("loading"); load(); }} />
                 ) : codes.length === 0 ? (
-                    <EmptyState icon={faTags} title="No promo codes yet" text="Create your first code above, then share it on your Discord or in game." />
+                    <EmptyState icon={faTags} title={t("No promo codes yet")} text={t("Create your first code above, then share it on your Discord or in game.")} />
                 ) : (
                     <ul className="grid gap-2">
                         {codes.map((item, index) => {
@@ -273,49 +276,53 @@ export default function Codes() {
                                         <div className="min-w-0">
                                             <p className="flex flex-wrap items-center gap-2">
                                                 <span className={`truncate font-mono text-sm font-bold ${state === "active" ? "text-white" : "text-white/50"}`}>{item.value}</span>
-                                                <Badge tone={STATUS[state].tone}>{STATUS[state].label}</Badge>
+                                                <Badge tone={STATUS[state].tone}>{t(STATUS[state].label)}</Badge>
                                             </p>
                                             <p className="mt-1 text-xs font-medium text-white/35">
-                                                {item.usage_limit ? `${item.used_count} of ${item.usage_limit} uses` : `${item.used_count} use${item.used_count === 1 ? "" : "s"}, no limit`}
-                                                {item.expires_at ? ` · ${state === "expired" ? "expired" : "expires"} ${new Date(item.expires_at).toLocaleDateString()}` : ""}
+                                                {item.usage_limit
+                                                    ? t.n(item.usage_limit, "{used} of {count} uses", "{used} of {count} uses", { used: item.used_count })
+                                                    : t.n(item.used_count, "{count} use, no limit", "{count} uses, no limit")}
+                                                {item.expires_at
+                                                    ? ` · ${state === "expired" ? t("expired {date}", { date: new Date(item.expires_at).toLocaleDateString() }) : t("expires {date}", { date: new Date(item.expires_at).toLocaleDateString() })}`
+                                                    : ""}
                                             </p>
                                         </div>
 
                                         {editing ? (
                                             <div className="flex shrink-0 items-center gap-2">
                                                 <label className="flex items-center gap-1 text-[11px] font-bold text-white/40">
-                                                    <span className="sr-only">Discount percent</span>
+                                                    <span className="sr-only">{t("Discount percent")}</span>
                                                     <input value={editDiscount} onChange={(e) => setEditDiscount(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))} inputMode="numeric" className={`${smallInput} w-14`} />
                                                     %
                                                 </label>
                                                 <label>
-                                                    <span className="sr-only">Usage limit, empty for no limit</span>
-                                                    <input value={editLimit} onChange={(e) => setEditLimit(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))} inputMode="numeric" placeholder="No limit" className={`${smallInput} w-20 text-xs`} />
+                                                    <span className="sr-only">{t("Usage limit, empty for no limit")}</span>
+                                                    <input value={editLimit} onChange={(e) => setEditLimit(e.target.value.replace(/[^0-9]/g, "").slice(0, 7))} inputMode="numeric" placeholder={t("No limit")} className={`${smallInput} w-20 text-xs`} />
                                                 </label>
-                                                <button type="button" onClick={() => saveEdit(item.id)} disabled={busy} aria-label={`Save ${item.value}`} className={`${iconButton} border-purple-500/40 text-purple-300`}>
+                                                <button type="button" onClick={() => saveEdit(item.id)} disabled={busy} aria-label={t("Save {code}", { code: item.value })} className={`${iconButton} border-purple-500/40 text-purple-300`}>
                                                     <FontAwesomeIcon icon={faCheck} />
                                                 </button>
-                                                <button type="button" onClick={() => setEditingId(null)} aria-label="Cancel editing" className={iconButton}>
+                                                <button type="button" onClick={() => setEditingId(null)} aria-label={t("Cancel editing")} className={iconButton}>
                                                     <FontAwesomeIcon icon={faXmark} />
                                                 </button>
                                             </div>
                                         ) : (
                                             <div className="flex shrink-0 items-center gap-2">
                                                 <span className="rounded-full border border-purple-500/40 px-3 py-1 text-sm font-bold tabular-nums text-purple-300">-{item.discount}%</span>
-                                                <button type="button" onClick={() => copyCode(item.value)} aria-label={`Copy ${item.value}`} title="Copy" className={iconButton}>
+                                                <button type="button" onClick={() => copyCode(item.value)} aria-label={t("Copy {code}", { code: item.value })} title={t("Copy")} className={iconButton}>
                                                     <FontAwesomeIcon icon={faCopy} />
                                                 </button>
-                                                <button type="button" onClick={() => startEdit(item)} aria-label={`Edit ${item.value}`} title="Edit" className={iconButton}>
+                                                <button type="button" onClick={() => startEdit(item)} aria-label={t("Edit {code}", { code: item.value })} title={t("Edit")} className={iconButton}>
                                                     <FontAwesomeIcon icon={faPen} />
                                                 </button>
-                                                <button type="button" onClick={() => setConfirm(item)} aria-label={`Delete ${item.value}`} title="Delete" className={iconDangerButton}>
+                                                <button type="button" onClick={() => setConfirm(item)} aria-label={t("Delete {code}", { code: item.value })} title={t("Delete")} className={iconDangerButton}>
                                                     <FontAwesomeIcon icon={faTrash} />
                                                 </button>
                                             </div>
                                         )}
                                     </div>
                                     {percent !== null && (
-                                        <div className={`qs-xp mt-3 ${percent >= 100 ? "qs-xp-full" : ""}`} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${item.value} usage`}>
+                                        <div className={`qs-xp mt-3 ${percent >= 100 ? "qs-xp-full" : ""}`} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={t("{code} usage", { code: item.value })}>
                                             <div className="transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${percent}%` }} />
                                         </div>
                                     )}
@@ -328,15 +335,17 @@ export default function Codes() {
 
             <ConfirmDialog
                 open={Boolean(confirm)}
-                title="Delete this code?"
-                confirmLabel="Delete code"
-                cancelLabel="Keep it"
+                title={t("Delete this code?")}
+                confirmLabel={t("Delete code")}
+                cancelLabel={t("Keep it")}
                 danger
                 busy={deleting}
                 onConfirm={deleteCode}
                 onCancel={() => setConfirm(null)}
             >
-                <span className="font-mono font-bold text-white">{confirm?.value}</span> stops working for your players right away. Orders that already used it keep their discount. This cannot be undone.
+                {t("{code} stops working for your players right away. Orders that already used it keep their discount. This cannot be undone.", {
+                    code: <span className="font-mono font-bold text-white">{confirm?.value}</span>,
+                })}
             </ConfirmDialog>
         </main>
     );

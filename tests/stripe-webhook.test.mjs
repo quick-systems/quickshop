@@ -141,6 +141,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
     '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
     '@/lib/email-templates': { renderReceipt: (receipt) => JSON.stringify(receipt), renderOrderAlert: (alert) => JSON.stringify(alert), renderRefund: (refund) => JSON.stringify(refund) },
     '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
+    '@/lib/msg': { msg: (text) => text },
   };
   const cache = new Map();
   async function link(specifier) {

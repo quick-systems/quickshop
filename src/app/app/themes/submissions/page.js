@@ -7,14 +7,46 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare, faCheck, faCodePullRequest, faPaperPlane, faPen, faRotate, faTriangleExclamation, faXmark } from "@fortawesome/free-solid-svg-icons";
 
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, pageClass, panelClass, primaryButton, smallButton } from "@/components/dash/ui";
+import { msg } from "@/lib/msg";
 import { PR_STATE_LABELS, STATUS_LABELS, statusHint, submissionTimeline } from "@/lib/submission-status";
+
+// Status names, timeline steps and hints from submission-status, shown through t().
+const STATUS_TEXT = new Set([
+  msg("Draft"),
+  msg("Submitted"),
+  msg("In review"),
+  msg("Approved"),
+  msg("Merging"),
+  msg("Merged"),
+  msg("Publishing"),
+  msg("Rejected"),
+  msg("Published"),
+  msg("Withdrawn"),
+  msg("Error"),
+  msg("Changes requested"),
+  msg("PR open"),
+  msg("PR closed"),
+  msg("PR merged"),
+  msg("Waiting for a reviewer to pick it up."),
+  msg("A reviewer is checking the theme."),
+  msg("Approved. It goes live once the pull request is merged and published."),
+  msg("Approved. The pull request is being merged."),
+  msg("Approved and merged. It goes live in a moment."),
+  msg("Approved and merged. It is being published."),
+  msg("Live in the theme store."),
+  msg("The reviewer asked for changes. Your draft is editable again."),
+  msg("This submission was withdrawn and will not be reviewed."),
+  msg("Something went wrong with this submission. Refresh the status or submit again."),
+]);
+const statusText = (t, text) => (text && STATUS_TEXT.has(text) ? t(text) : text);
 
 const STATUS_TONES = { submitted: "info", in_review: "warning", approved: "success", merging: "success", merged: "success", merge_failed: "warning", publishing: "success", publish_failed: "success", rejected: "danger", published: "pro", withdrawn: "muted", error: "danger" };
 
-const when = (value) => {
+const when = (t, value) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(date.getTime()) ? "" : t.date(date, { dateStyle: "medium", timeStyle: "short" });
 };
 
 const DOT = {
@@ -26,9 +58,10 @@ const DOT = {
 };
 
 function Timeline({ item }) {
+  const t = useT();
   const steps = submissionTimeline(item);
   return (
-    <ol className="mt-5 grid gap-3 sm:flex sm:items-start sm:gap-0" aria-label="Review progress">
+    <ol className="mt-5 grid gap-3 sm:flex sm:items-start sm:gap-0" aria-label={t("Review progress")}>
       {steps.map((step, index) => (
         <li key={step.key} className="relative flex items-start gap-3 sm:flex-1 sm:flex-col sm:items-center sm:gap-2 sm:text-center">
           {index > 0 && (
@@ -42,10 +75,10 @@ function Timeline({ item }) {
           </span>
           <span className="min-w-0">
             <span className={`block text-xs font-bold ${step.state === "upcoming" ? "text-white/35" : step.state === "failed" ? "text-red-300" : "text-white"}`}>
-              {step.label}
-              <span className="sr-only">{step.state === "done" ? ", done" : step.state === "current" ? ", current step" : step.state === "failed" ? ", stopped here" : ""}</span>
+              {statusText(t, step.label)}
+              <span className="sr-only">{step.state === "done" ? t(", done") : step.state === "current" ? t(", current step") : step.state === "failed" ? t(", stopped here") : ""}</span>
             </span>
-            {step.at && <span className="mt-0.5 block text-[11px] font-medium text-white/35">{when(step.at)}</span>}
+            {step.at && <span className="mt-0.5 block text-[11px] font-medium text-white/35">{when(t, step.at)}</span>}
           </span>
         </li>
       ))}
@@ -54,6 +87,7 @@ function Timeline({ item }) {
 }
 
 export default function ThemeSubmissions() {
+  const t = useT();
   const { status } = useSession();
   const { toast } = useToast();
   const [submissions, setSubmissions] = useState([]);
@@ -80,7 +114,7 @@ export default function ThemeSubmissions() {
         setEnabled(Boolean(data.enabled));
         setError(null);
       })
-      .catch(() => active && setError("Your submissions could not be loaded. Check your connection and try again."))
+      .catch(() => active && setError(msg("Your submissions could not be loaded. Check your connection and try again.")))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -94,19 +128,19 @@ export default function ThemeSubmissions() {
   }, []);
 
   const requestDeletion = async (item) => {
-    const reason = window.prompt(`Why should ${item.name} be deleted? (optional)`, "");
+    const reason = window.prompt(t("Why should {name} be deleted? (optional)", { name: item.name }), "");
     if (reason === null) return;
     setRequesting(item.id);
     try {
       const res = await fetch(`/api/theme-submissions/${encodeURIComponent(item.id)}/deletion`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: reason.trim() || null }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) toast("Could not request deletion", data.message || "Please try again.", { type: "error" });
+      if (!res.ok) toast(t("Could not request deletion"), t.api(data.message, "Please try again."), { type: "error" });
       else {
         setSubmissions((list) => list.map((row) => (row.slug === item.slug ? { ...row, deletion: data.request } : row)));
-        toast("Deletion requested", "A theme admin removes the theme from GitHub and the store.", { type: "success" });
+        toast(t("Deletion requested"), t("A theme admin removes the theme from GitHub and the store."), { type: "success" });
       }
     } catch {
-      toast("Could not request deletion", "Please try again.", { type: "error" });
+      toast(t("Could not request deletion"), t("Please try again."), { type: "error" });
     }
     setRequesting(null);
   };
@@ -118,12 +152,16 @@ export default function ThemeSubmissions() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.submission) {
         setSubmissions((list) => list.map((entry) => (entry.id === item.id ? data.submission : entry)));
-        toast("Status updated", data.submission.status === item.status ? "No change since the last check." : `Now: ${STATUS_LABELS[data.submission.status] ?? data.submission.status}.`, { type: "success" });
+        toast(
+          t("Status updated"),
+          data.submission.status === item.status ? t("No change since the last check.") : t("Now: {status}.", { status: statusText(t, STATUS_LABELS[data.submission.status] ?? data.submission.status) }),
+          { type: "success" },
+        );
       } else {
-        toast("Could not refresh", data.message || "Please try again later.", { type: "error" });
+        toast(t("Could not refresh"), t.api(data.message, "Please try again later."), { type: "error" });
       }
     } catch {
-      toast("Could not refresh", "Please try again later.", { type: "error" });
+      toast(t("Could not refresh"), t("Please try again later."), { type: "error" });
     } finally {
       setRefreshing(null);
     }
@@ -135,15 +173,15 @@ export default function ThemeSubmissions() {
     <div className={pageClass}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
         <PageHeader
-          back={{ href: "/app/themes/editor", label: "Theme drafts" }}
-          eyebrow="THEME EDITOR"
-          title="My submissions"
-          description="Themes you sent for review. Each submission is a pull request on GitHub. The quickshop team reviews it and decides about publishing."
+          back={{ href: "/app/themes/editor", label: t("Theme drafts") }}
+          eyebrow={t("THEME EDITOR")}
+          title={t("My submissions")}
+          description={t("Themes you sent for review. Each submission is a pull request on GitHub. The quickshop team reviews it and decides about publishing.")}
         />
 
         <div className="mt-4 flex flex-col gap-4">
           {error ? (
-            <ErrorState title="Submissions are not available right now" text={error} onRetry={retry} retrying={loading} />
+            <ErrorState title={t("Submissions are not available right now")} text={t(error)} onRetry={retry} retrying={loading} />
           ) : loading ? (
             Array.from({ length: 2 }).map((_, index) => (
               <div key={index} className={`${panelClass} p-5 sm:p-6`} aria-hidden="true">
@@ -156,11 +194,11 @@ export default function ThemeSubmissions() {
           ) : submissions.length === 0 ? (
             <EmptyState
               icon={faPaperPlane}
-              title="No submissions yet"
-              text="Open a draft in the theme editor and use Submit for review when it is ready."
+              title={t("No submissions yet")}
+              text={t("Open a draft in the theme editor and use Submit for review when it is ready.")}
               action={
                 <Link href="/app/themes/editor" className={`${primaryButton} qs-press`}>
-                  Go to your drafts
+                  {t("Go to your drafts")}
                 </Link>
               }
             />
@@ -175,11 +213,11 @@ export default function ThemeSubmissions() {
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={STATUS_TONES[item.status] ?? "free"}>{STATUS_LABELS[item.status] ?? item.status}</Badge>
+                    <Badge tone={STATUS_TONES[item.status] ?? "free"}>{statusText(t, STATUS_LABELS[item.status] ?? item.status)}</Badge>
                     {item.prState && (
                       <Badge tone="muted">
                         <FontAwesomeIcon icon={faCodePullRequest} className="text-[8px]" />
-                        {PR_STATE_LABELS[item.prState] ?? item.prState}
+                        {statusText(t, PR_STATE_LABELS[item.prState] ?? item.prState)}
                       </Badge>
                     )}
                   </div>
@@ -187,54 +225,56 @@ export default function ThemeSubmissions() {
 
                 <Timeline item={item} />
 
-                {statusHint(item.status) && <p className="mt-4 text-sm font-medium text-white/55">{statusHint(item.status)}</p>}
-                <p className="mt-1 text-xs font-medium text-white/30">{item.lastSyncAt ? `Last checked ${when(item.lastSyncAt)}` : "Not checked against GitHub yet"}</p>
+                {statusHint(item.status) && <p className="mt-4 text-sm font-medium text-white/55">{statusText(t, statusHint(item.status))}</p>}
+                <p className="mt-1 text-xs font-medium text-white/30">{item.lastSyncAt ? t("Last checked {when}", { when: when(t, item.lastSyncAt) }) : t("Not checked against GitHub yet")}</p>
 
                 {item.lastError && (
                   <p className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3 text-xs font-medium text-red-300">
                     <FontAwesomeIcon icon={faTriangleExclamation} className="mt-0.5" />
-                    {item.lastError}
+                    {t.api(item.lastError)}
                   </p>
                 )}
                 {item.reviewNote && (
                   <div className="mt-4 rounded-xl border border-red-500/20 bg-red-500/5 px-4 py-3">
-                    <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">REVIEWER FEEDBACK</p>
+                    <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">{t("REVIEWER FEEDBACK")}</p>
                     <p className="mt-1 whitespace-pre-line text-sm font-medium text-white/75">{item.reviewNote}</p>
-                    <p className="mt-2 text-xs font-medium text-white/40">Your draft is unlocked again. Fix it in the editor and submit a new version.</p>
+                    <p className="mt-2 text-xs font-medium text-white/40">{t("Your draft is unlocked again. Fix it in the editor and submit a new version.")}</p>
                   </div>
                 )}
                 {item.deletion && ["pending", "running", "failed"].includes(item.deletion.status) ? (
                   <p role="status" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-200">
-                    Deletion requested. {item.deletion.status === "pending" ? "Waiting for a theme admin." : item.deletion.status === "running" ? "Removing it from GitHub and the store." : "The removal stopped and a theme admin will retry it."} The theme is hidden from the store meanwhile.
+                    {t("Deletion requested.")}{" "}
+                    {item.deletion.status === "pending" ? t("Waiting for a theme admin.") : item.deletion.status === "running" ? t("Removing it from GitHub and the store.") : t("The removal stopped and a theme admin will retry it.")}{" "}
+                    {t("The theme is hidden from the store meanwhile.")}
                   </p>
                 ) : null}
-                {item.deletion?.status === "rejected" ? <p className="mt-3 text-xs font-medium text-white/50">Your deletion request was declined{item.deletion.decisionNote ? `: ${item.deletion.decisionNote}` : "."}</p> : null}
-                {item.deletion?.status === "completed" ? <p className="mt-3 text-xs font-medium text-white/50">This theme was deleted from GitHub and the store, and its slug was released.</p> : null}
-                {item.headChanged && <p className="mt-3 text-xs font-medium text-amber-300">The pull request changed after it was submitted. The reviewers check the new version again.</p>}
-                {item.warnings.length > 0 && <p className="mt-3 text-xs font-medium text-amber-300/90">Note for the reviewers: {item.warnings.join(" ")}</p>}
+                {item.deletion?.status === "rejected" ? <p className="mt-3 text-xs font-medium text-white/50">{item.deletion.decisionNote ? t("Your deletion request was declined: {note}", { note: item.deletion.decisionNote }) : t("Your deletion request was declined.")}</p> : null}
+                {item.deletion?.status === "completed" ? <p className="mt-3 text-xs font-medium text-white/50">{t("This theme was deleted from GitHub and the store, and its slug was released.")}</p> : null}
+                {item.headChanged && <p className="mt-3 text-xs font-medium text-amber-300">{t("The pull request changed after it was submitted. The reviewers check the new version again.")}</p>}
+                {item.warnings.length > 0 && <p className="mt-3 text-xs font-medium text-amber-300/90">{t("Note for the reviewers: {warnings}", { warnings: item.warnings.join(" ") })}</p>}
 
                 <div className="mt-5 flex flex-wrap gap-2 border-t border-white/5 pt-4">
                   {item.draftId && (
                     <Link href={`/app/themes/editor/${item.draftId}`} className={smallButton}>
                       <FontAwesomeIcon icon={faPen} className="text-[10px]" />
-                      {item.status === "rejected" ? "Fix the draft" : "Open draft"}
+                      {item.status === "rejected" ? t("Fix the draft") : t("Open draft")}
                     </Link>
                   )}
                   {item.prUrl && (
                     <a href={item.prUrl} target="_blank" rel="noopener noreferrer" className={smallButton}>
-                      Pull request #{item.prNumber}
+                      {t("Pull request #{number}", { number: item.prNumber })}
                       <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-[10px]" />
                     </a>
                   )}
                   {["published", "merged", "publish_failed"].includes(item.status) && !(item.deletion && ["pending", "running", "failed", "completed"].includes(item.deletion.status)) && (
                     <button type="button" onClick={() => requestDeletion(item)} disabled={requesting === item.id} className={smallButton}>
-                      {requesting === item.id ? "Requesting..." : "Request deletion"}
+                      {requesting === item.id ? t("Requesting...") : t("Request deletion")}
                     </button>
                   )}
                   {enabled && item.prNumber && (
                     <button type="button" onClick={() => refresh(item)} disabled={refreshing === item.id} className={smallButton}>
                       <FontAwesomeIcon icon={faRotate} className={`text-[10px] ${refreshing === item.id ? "animate-spin motion-reduce:animate-none" : ""}`} />
-                      {refreshing === item.id ? "Checking..." : "Refresh status"}
+                      {refreshing === item.id ? t("Checking...") : t("Refresh status")}
                     </button>
                   )}
                 </div>

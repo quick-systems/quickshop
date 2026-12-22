@@ -10,11 +10,13 @@ import { Badge, FieldError, PageHeader, Panel, RedirectingNotice, Switch, focusR
 import { ChoiceMark, StepProgress, SuccessMark } from "@/components/dash/flow";
 import { IMPORT_SOURCES, IMPORT_SOURCE_IDS, MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
 import { formatMoney } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/msg";
 
 const STEPS = [
-    { id: "source", label: "Connect" },
-    { id: "review", label: "Choose" },
-    { id: "done", label: "Finish" },
+    { id: "source", label: msg("Connect") },
+    { id: "review", label: msg("Choose") },
+    { id: "done", label: msg("Finish") },
 ];
 
 const choice = (active) =>
@@ -34,8 +36,8 @@ async function postJson(url, body) {
     }
     if (!res.ok || !data || data.error) {
         const message = res.status === 429 && data?.message?.startsWith("Too many")
-            ? "Too many imports in a short time. Wait a few minutes and try again."
-            : data?.message || "Something went wrong. Try again in a minute.";
+            ? msg("Too many imports in a short time. Wait a few minutes and try again.")
+            : data?.message || msg("Something went wrong. Try again in a minute.");
         throw new Error(message);
     }
     return data;
@@ -46,6 +48,7 @@ function defaultSelection(packages) {
 }
 
 function PackageRow({ item, checked, onToggle, disabledByLimit }) {
+    const t = useT();
     const id = useId();
     const disabled = Boolean(item.blocked) || (disabledByLimit && !checked);
     return (
@@ -62,7 +65,7 @@ function PackageRow({ item, checked, onToggle, disabledByLimit }) {
             <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <label htmlFor={id} className={`min-w-0 break-words text-sm font-bold ${disabled ? "text-white/45" : "cursor-pointer text-white"}`}>
-                        {item.name || "Unnamed package"}
+                        {item.name && item.name !== "Unnamed package" ? item.name : t("Unnamed package")}
                     </label>
                     {item.price !== null && item.price !== undefined && (
                         <span className="shrink-0 text-sm font-semibold tracking-[-0.02em] tabular-nums text-white/80">{formatMoney(item.price, item.currency || "")}</span>
@@ -70,18 +73,18 @@ function PackageRow({ item, checked, onToggle, disabledByLimit }) {
                 </span>
                 {item.description && <span className="mt-1 line-clamp-2 block whitespace-pre-line break-words text-xs font-medium leading-5 text-white/40">{item.description}</span>}
                 <span id={`${id}-meta`} className="mt-2 flex flex-wrap gap-1.5">
-                    {item.blocked && <Badge tone="danger">Not imported</Badge>}
-                    {item.exists && !item.blocked && <Badge tone="info">Already in shop</Badge>}
-                    {item.maxPerOrder === 1 && <Badge tone="muted">1 per order</Badge>}
-                    {item.issues.length > 0 && <Badge tone="warning">{item.issues.length} to check</Badge>}
+                    {item.blocked && <Badge tone="danger">{t("Not imported")}</Badge>}
+                    {item.exists && !item.blocked && <Badge tone="info">{t("Already in shop")}</Badge>}
+                    {item.maxPerOrder === 1 && <Badge tone="muted">{t("1 per order")}</Badge>}
+                    {item.issues.length > 0 && <Badge tone="warning">{t("{count} to check", { count: item.issues.length })}</Badge>}
                 </span>
-                {item.blocked && <span className="mt-2 block text-xs font-medium leading-5 text-red-300/80">{item.blocked}</span>}
+                {item.blocked && <span className="mt-2 block text-xs font-medium leading-5 text-red-300/80">{t.api(item.blocked)}</span>}
                 {!item.blocked && item.issues.length > 0 && (
                     <ul className="mt-2 flex flex-col gap-1">
                         {item.issues.map((issue) => (
                             <li key={issue} className="flex gap-2 text-xs font-medium leading-5 text-amber-200/70">
                                 <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-300/70" aria-hidden="true" />
-                                {issue}
+                                {t.api(issue)}
                             </li>
                         ))}
                     </ul>
@@ -94,6 +97,7 @@ function PackageRow({ item, checked, onToggle, disabledByLimit }) {
 export default function ImportProducts() {
     const { status } = useSession();
     const { id } = useParams();
+    const t = useT();
     const keyId = useId();
     const headingRef = useRef(null);
 
@@ -123,7 +127,7 @@ export default function ImportProducts() {
         const byCategory = new Map();
         for (const item of preview.packages) {
             const groupKey = item.categoryRef ?? "";
-            if (!byCategory.has(groupKey)) byCategory.set(groupKey, { name: item.categoryName || "No category", items: [] });
+            if (!byCategory.has(groupKey)) byCategory.set(groupKey, { name: item.categoryName || null, items: [] });
             byCategory.get(groupKey).items.push(item);
         }
         return [...byCategory.entries()];
@@ -140,7 +144,7 @@ export default function ImportProducts() {
         if (busy) return;
         const trimmed = key.trim();
         if (!trimmed) {
-            setKeyError(`Paste your ${meta.label} ${meta.keyLabel.toLowerCase()}.`);
+            setKeyError(t("Paste your {source} {key}.", { source: meta.label, key: t(meta.keyLabel).toLowerCase() }));
             setAttempt((n) => n + 1);
             return;
         }
@@ -152,7 +156,7 @@ export default function ImportProducts() {
             setSelected(defaultSelection(data.preview.packages));
             setStep(1);
         } catch (error) {
-            setKeyError(error.message);
+            setKeyError(t.api(error.message));
             setAttempt((n) => n + 1);
         } finally {
             setBusy(false);
@@ -169,7 +173,7 @@ export default function ImportProducts() {
             setKey("");
             setStep(2);
         } catch (error) {
-            setImportError(error.message);
+            setImportError(t.api(error.message));
         } finally {
             setBusy(false);
         }
@@ -201,22 +205,22 @@ export default function ImportProducts() {
         <main className={pageClass}>
             <div className="mx-auto w-full max-w-3xl">
                 <PageHeader
-                    back={{ href: `/app/shop/${id}/products`, label: "Products" }}
-                    eyebrow="IMPORT"
-                    title="Bring your packages over"
-                    description="Copy categories and packages from Tebex or CraftingStore into this shop. They arrive hidden, so nothing goes on sale until you have checked them."
+                    back={{ href: `/app/shop/${id}/products`, label: t("Products") }}
+                    eyebrow={t("IMPORT")}
+                    title={t("Bring your packages over")}
+                    description={t("Copy categories and packages from Tebex or CraftingStore into this shop. They arrive hidden, so nothing goes on sale until you have checked them.")}
                 />
 
                 <div className="mt-8">
-                    <StepProgress steps={STEPS} current={step} label="Import steps" />
-                    <p className="sr-only" aria-live="polite">{`Step ${step + 1} of ${STEPS.length}: ${STEPS[step].label}`}</p>
+                    <StepProgress steps={STEPS.map((entry) => ({ ...entry, label: t(entry.label) }))} current={step} label={t("Import steps")} />
+                    <p className="sr-only" aria-live="polite">{t("Step {number} of {total}: {label}", { number: step + 1, total: STEPS.length, label: t(STEPS[step].label) })}</p>
                 </div>
 
                 {step === 0 && (
                     <Panel className="qs-rise mt-4">
                         <form onSubmit={loadPreview} noValidate>
-                            <h2 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-white outline-none">Where are your packages now?</h2>
-                            <div className="mt-5 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Import from">
+                            <h2 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-white outline-none">{t("Where are your packages now?")}</h2>
+                            <div className="mt-5 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={t("Import from")}>
                                 {IMPORT_SOURCE_IDS.map((sourceId) => {
                                     const active = source === sourceId;
                                     return (
@@ -236,7 +240,7 @@ export default function ImportProducts() {
                                             </span>
                                             <span className="min-w-0 flex-1">
                                                 <span className="block font-bold">{IMPORT_SOURCES[sourceId].label}</span>
-                                                <span className="block text-xs font-medium text-white/45">Categories, prices, descriptions and images</span>
+                                                <span className="block text-xs font-medium text-white/45">{t("Categories, prices, descriptions and images")}</span>
                                             </span>
                                             <ChoiceMark on={active} />
                                         </button>
@@ -245,7 +249,7 @@ export default function ImportProducts() {
                             </div>
 
                             <div className="mt-8">
-                                <label htmlFor={keyId} className="text-sm font-bold text-white">{meta.keyLabel}</label>
+                                <label htmlFor={keyId} className="text-sm font-bold text-white">{t(meta.keyLabel)}</label>
                                 <input
                                     id={keyId}
                                     type="password"
@@ -253,7 +257,7 @@ export default function ImportProducts() {
                                     spellCheck={false}
                                     value={key}
                                     maxLength={200}
-                                    placeholder={meta.keyPlaceholder}
+                                    placeholder={t(meta.keyPlaceholder)}
                                     onChange={(event) => {
                                         setKey(event.target.value);
                                         if (keyError) setKeyError(null);
@@ -262,21 +266,21 @@ export default function ImportProducts() {
                                     aria-describedby={`${keyId}-help${keyError ? ` ${keyId}-error` : ""}`}
                                     className={`mt-3 ${inputBase} py-3 font-mono ${keyError ? "border-red-500/50" : ""}`}
                                 />
-                                <p id={`${keyId}-help`} className="mt-2 text-xs font-medium leading-5 text-white/35">{meta.keyHelp}</p>
+                                <p id={`${keyId}-help`} className="mt-2 text-xs font-medium leading-5 text-white/35">{t(meta.keyHelp)}</p>
                                 <FieldError key={attempt} id={`${keyId}-error`}>{keyError}</FieldError>
                             </div>
 
                             <p className="mt-6 flex gap-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-xs font-medium leading-5 text-white/50">
                                 <FontAwesomeIcon icon={faLock} className="mt-1 shrink-0 text-[10px] text-purple-400" aria-hidden="true" />
-                                quickshop uses this key only to read your catalog for this import. It is never stored or logged, and quickshop changes nothing on {meta.label}.
+                                {t("quickshop uses this key only to read your catalog for this import. It is never stored or logged, and quickshop changes nothing on {source}.", { source: meta.label })}
                             </p>
 
                             <div className="mt-8 flex flex-wrap items-center gap-3">
                                 <button type="submit" disabled={busy} className={`${primaryButton} qs-press px-5 py-2.5`}>
                                     {busy && <span className="loader-sm" aria-hidden="true" />}
-                                    {busy ? "Reading your catalog..." : "Load packages"}
+                                    {busy ? t("Reading your catalog...") : t("Load packages")}
                                 </button>
-                                <Link href="/docs#import" className={textLink}>How importing works</Link>
+                                <Link href="/docs#import" className={textLink}>{t("How importing works")}</Link>
                             </div>
                         </form>
                     </Panel>
@@ -286,17 +290,21 @@ export default function ImportProducts() {
                     <div className="qs-fade mt-4 flex flex-col gap-4">
                         <Panel>
                             <h2 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-white outline-none">
-                                {preview.packages.length} package{preview.packages.length === 1 ? "" : "s"} found{preview.store.name ? ` in ${preview.store.name}` : ""}
+                                {preview.store.name
+                                    ? t.n(preview.packages.length, "{count} package found in {store}", "{count} packages found in {store}", { store: preview.store.name })
+                                    : t.n(preview.packages.length, "{count} package found", "{count} packages found")}
                             </h2>
                             <p className="mt-1.5 text-sm font-medium text-white/45">
-                                {importable.length} can be imported{blockedCount ? `, ${blockedCount} cannot` : ""}. Up to {MAX_IMPORT_PACKAGES} at a time.
+                                {blockedCount
+                                    ? t("{count} can be imported, {blocked} cannot. Up to {max} at a time.", { count: importable.length, blocked: blockedCount, max: MAX_IMPORT_PACKAGES })
+                                    : t("{count} can be imported. Up to {max} at a time.", { count: importable.length, max: MAX_IMPORT_PACKAGES })}
                             </p>
                             {preview.notes.length > 0 && (
                                 <ul className="mt-5 flex flex-col gap-2">
                                     {preview.notes.map((note) => (
                                         <li key={note} className="flex gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-3 text-xs font-medium leading-5 text-amber-100/80">
                                             <FontAwesomeIcon icon={faTriangleExclamation} className="mt-1 shrink-0 text-[10px] text-amber-300" aria-hidden="true" />
-                                            {note}
+                                            {t.api(note)}
                                         </li>
                                     ))}
                                 </ul>
@@ -304,9 +312,9 @@ export default function ImportProducts() {
                             {preview.categories.length > 0 && (
                                 <div className="mt-6 flex items-start justify-between gap-4 border-t border-white/5 pt-6">
                                     <div className="min-w-0">
-                                        <p id="categories-label" className="text-sm font-bold text-white">Create server modes from categories</p>
+                                        <p id="categories-label" className="text-sm font-bold text-white">{t("Create server modes from categories")}</p>
                                         <p className="mt-1 text-xs font-medium leading-5 text-white/40">
-                                            Groups the products on your store like on {IMPORT_SOURCES[preview.source].label}. The modes get no internal address, so any server delivers them. Modes with the same name are reused.
+                                            {t("Groups the products on your store like on {source}. The modes get no internal address, so any server delivers them. Modes with the same name are reused.", { source: IMPORT_SOURCES[preview.source].label })}
                                         </p>
                                     </div>
                                     <Switch checked={withCategories} onChange={setWithCategories} aria-labelledby="categories-label" />
@@ -316,19 +324,19 @@ export default function ImportProducts() {
 
                         <Panel>
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                                <p className={labelClass}>PACKAGES</p>
+                                <p className={labelClass}>{t("PACKAGES")}</p>
                                 <div className="flex gap-2">
-                                    <button type="button" onClick={selectAll} className={smallButton} disabled={importable.length === 0}>Select all</button>
-                                    <button type="button" onClick={selectNone} className={smallButton} disabled={selected.size === 0}>Clear</button>
+                                    <button type="button" onClick={selectAll} className={smallButton} disabled={importable.length === 0}>{t("Select all")}</button>
+                                    <button type="button" onClick={selectNone} className={smallButton} disabled={selected.size === 0}>{t("Clear")}</button>
                                 </div>
                             </div>
                             {preview.packages.length === 0 ? (
-                                <p className="mt-6 text-sm font-medium text-white/45">This catalog has no packages to import.</p>
+                                <p className="mt-6 text-sm font-medium text-white/45">{t("This catalog has no packages to import.")}</p>
                             ) : (
                                 groups.map(([groupKey, group]) => (
-                                    <section key={groupKey || "none"} className="mt-6" aria-label={group.name}>
+                                    <section key={groupKey || "none"} className="mt-6" aria-label={group.name || t("No category")}>
                                         <h3 className="flex items-center gap-2 text-sm font-bold text-white/70">
-                                            {group.name}
+                                            {group.name || t("No category")}
                                             <span className="font-mono text-[11px] font-medium text-white/30">{group.items.length}</span>
                                         </h3>
                                         <ul className="mt-3 flex flex-col gap-2">
@@ -345,16 +353,16 @@ export default function ImportProducts() {
                             {importError && <p role="alert" className="mb-3 text-xs font-bold text-red-400">{importError}</p>}
                             <div className="flex flex-wrap items-center justify-between gap-3">
                                 <p className="text-xs font-medium text-white/50" aria-live="polite">
-                                    <span className="font-bold text-white">{selected.size}</span> selected
-                                    {withCategories && newCategories > 0 ? `, ${newCategories} new server mode${newCategories === 1 ? "" : "s"}` : ""}
+                                    {t.n(selected.size, "{count} selected", "{count} selected", { count: <span className="font-bold text-white">{selected.size}</span> })}
+                                    {withCategories && newCategories > 0 ? t.n(newCategories, ", {count} new server mode", ", {count} new server modes") : ""}
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     <button type="button" onClick={() => setStep(0)} disabled={busy} className={secondaryButton}>
-                                        <FontAwesomeIcon icon={faArrowLeft} className="text-xs" aria-hidden="true" /> Back
+                                        <FontAwesomeIcon icon={faArrowLeft} className="text-xs" aria-hidden="true" /> {t("Back")}
                                     </button>
                                     <button type="button" onClick={runImport} disabled={busy || selected.size === 0} className={`${primaryButton} qs-press`}>
                                         {busy && <span className="loader-sm" aria-hidden="true" />}
-                                        {busy ? "Importing..." : selected.size ? `Import ${selected.size} as hidden` : "Import"}
+                                        {busy ? t("Importing...") : selected.size ? t.n(selected.size, "Import {count} as hidden", "Import {count} as hidden") : t("Import")}
                                     </button>
                                 </div>
                             </div>
@@ -369,31 +377,31 @@ export default function ImportProducts() {
                                 <SuccessMark className="h-12 w-12" />
                                 <div className="min-w-0">
                                     <h2 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-white outline-none">
-                                        {result.created.length} product{result.created.length === 1 ? "" : "s"} imported as hidden
+                                        {t.n(result.created.length, "{count} product imported as hidden", "{count} products imported as hidden")}
                                     </h2>
                                     <p className="mt-1.5 text-sm font-medium text-white/45">
-                                        {result.categoriesCreated ? `${result.categoriesCreated} server mode${result.categoriesCreated === 1 ? "" : "s"} created. ` : ""}
-                                        Players cannot see them yet. Finish each one below, then switch on Show in store.
+                                        {result.categoriesCreated ? `${t.n(result.categoriesCreated, "{count} server mode created.", "{count} server modes created.")} ` : ""}
+                                        {t("Players cannot see them yet. Finish each one below, then switch on Show in store.")}
                                     </p>
                                 </div>
                             </div>
                             <div className="mt-6 flex flex-wrap gap-2">
                                 <Link href={`/app/shop/${id}/products`} className={`${primaryButton} qs-press`}>
-                                    Go to products <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
+                                    {t("Go to products")} <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
                                 </Link>
-                                <button type="button" onClick={restart} className={secondaryButton}>Import more</button>
+                                <button type="button" onClick={restart} className={secondaryButton}>{t("Import more")}</button>
                             </div>
                         </Panel>
 
                         {result.created.length > 0 && (
-                            <Panel label="FINISH BY HAND" title="What each product still needs">
+                            <Panel label={t("FINISH BY HAND")} title={t("What each product still needs")}>
                                 <ul className="mt-6 flex flex-col gap-2">
                                     {result.created.map((product) => (
                                         <li key={product.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 sm:p-4">
                                             <div className="min-w-0 flex-1">
                                                 <p className="break-words text-sm font-bold text-white">{product.name}</p>
                                                 <ul className="mt-2 flex flex-col gap-1">
-                                                    {["Add the commands that deliver it.", ...product.issues].map((todo) => (
+                                                    {[t("Add the commands that deliver it."), ...product.issues.map((issue) => t.api(issue))].map((todo) => (
                                                         <li key={todo} className="flex gap-2 text-xs font-medium leading-5 text-white/50">
                                                             <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-purple-400" aria-hidden="true" />
                                                             {todo}
@@ -402,7 +410,7 @@ export default function ImportProducts() {
                                                 </ul>
                                             </div>
                                             <Link href={`/app/shop/${id}/products/${product.id}`} className={smallButton}>
-                                                <FontAwesomeIcon icon={faPen} className="text-[10px]" aria-hidden="true" /> Edit
+                                                <FontAwesomeIcon icon={faPen} className="text-[10px]" aria-hidden="true" /> {t("Edit")}
                                             </Link>
                                         </li>
                                     ))}
@@ -411,12 +419,12 @@ export default function ImportProducts() {
                         )}
 
                         {result.skipped.length > 0 && (
-                            <Panel label="NOT IMPORTED" title="Add these by hand if you still sell them">
+                            <Panel label={t("NOT IMPORTED")} title={t("Add these by hand if you still sell them")}>
                                 <ul className="mt-6 flex flex-col gap-2">
                                     {result.skipped.map((item) => (
                                         <li key={item.ref} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 sm:p-4">
-                                            <p className="break-words text-sm font-bold text-white">{item.name}</p>
-                                            <p className="mt-1 text-xs font-medium leading-5 text-white/45">{item.reason}</p>
+                                            <p className="break-words text-sm font-bold text-white">{item.name === "Unnamed package" ? t("Unnamed package") : item.name}</p>
+                                            <p className="mt-1 text-xs font-medium leading-5 text-white/45">{t.api(item.reason)}</p>
                                         </li>
                                     ))}
                                 </ul>
@@ -425,8 +433,8 @@ export default function ImportProducts() {
 
                         <p className="flex gap-2.5 px-1 text-xs font-medium leading-5 text-white/40">
                             <FontAwesomeIcon icon={faCircleInfo} className="mt-1 shrink-0 text-[10px]" aria-hidden="true" />
-                            Before you go live, read the seller guide on what Minecraft servers may sell and how to keep your Stripe account healthy.
-                            <Link href="/docs#minecraft-rules" className="shrink-0 font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">Open</Link>
+                            {t("Before you go live, read the seller guide on what Minecraft servers may sell and how to keep your Stripe account healthy.")}
+                            <Link href="/docs#minecraft-rules" className="shrink-0 font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">{t("Open")}</Link>
                         </p>
                     </div>
                 )}

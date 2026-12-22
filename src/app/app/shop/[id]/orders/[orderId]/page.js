@@ -9,6 +9,7 @@ import { faArrowRight, faCheck, faXmark, faRotateLeft, faCheckDouble } from "@fo
 import { formatMoney } from "@/lib/currencies";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton, textLink } from "@/components/dash/ui";
 
 function Row({ label, children, mono }) {
@@ -21,6 +22,7 @@ function Row({ label, children, mono }) {
 }
 
 export default function OrderDetailPage() {
+    const t = useT();
     const { id, orderId } = useParams();
     const { data: session, status } = useSession();
     const { showPopup } = usePopup();
@@ -41,25 +43,25 @@ export default function OrderDetailPage() {
                 const res = await fetch(`/api/orders/${orderId}/deliver`, { method: "POST" });
                 const data = await res.json();
                 if (data.error) {
-                    toast("Could not mark it delivered", data.message || "Please try again.", { type: "error" });
+                    toast(t("Could not mark it delivered"), t.api(data.message, "Please try again."), { type: "error" });
                 } else {
                     const at = data.delivered_at ?? Math.floor(Date.now() / 1000);
                     setOrder((o) => ({ ...o, delivered: "1", delivered_at: at, manual: { at, by_you: true } }));
-                    toast("Marked as delivered", "The plugin will not run this order.", { type: "success" });
+                    toast(t("Marked as delivered"), t("The plugin will not run this order."), { type: "success" });
                 }
             } catch {
-                toast("Could not mark it delivered", "Please try again.", { type: "error" });
+                toast(t("Could not mark it delivered"), t("Please try again."), { type: "error" });
             }
             setMarking(false);
         };
         showPopup(
-            "Mark this order as delivered?",
-            "Do this when you handed the items out yourself, or the plugin cannot deliver the order. The plugin will never run its commands, not even if it already has the order in its queue, and it stops blocking the deletion of the shop. This cannot be undone.",
+            t("Mark this order as delivered?"),
+            t("Do this when you handed the items out yourself, or the plugin cannot deliver the order. The plugin will never run its commands, not even if it already has the order in its queue, and it stops blocking the deletion of the shop. This cannot be undone."),
             null,
             null,
             run,
-            "Mark as delivered",
-            "Cancel",
+            t("Mark as delivered"),
+            t("Cancel"),
             true
         );
     };
@@ -79,25 +81,25 @@ export default function OrderDetailPage() {
                 const data = await res.json();
                 if (data.error) {
                     if (data.retry !== "same") refundAttempt.current = null;
-                    toast("Refund failed", data.message || "Please try again.", { type: "error" });
+                    toast(t("Refund failed"), t.api(data.message, "Please try again."), { type: "error" });
                 } else {
                     refundAttempt.current = null;
                     setOrder((o) => ({ ...o, refunded_at: Math.floor(Date.now() / 1000) }));
-                    toast("Order refunded", "The buyer has been refunded through Stripe.", { type: "success" });
+                    toast(t("Order refunded"), t("The buyer has been refunded through Stripe."), { type: "success" });
                 }
             } catch {
-                toast("Refund failed", "Please try again.", { type: "error" });
+                toast(t("Refund failed"), t("Please try again."), { type: "error" });
             }
             setRefunding(false);
         };
         showPopup(
-            "Refund this order?",
-            "The full amount is returned to the buyer through Stripe, including the platform fee. This cannot be undone. Items already delivered in-game are not removed.",
+            t("Refund this order?"),
+            t("The full amount is returned to the buyer through Stripe, including the platform fee. This cannot be undone. Items already delivered in-game are not removed."),
             null,
             null,
             run,
-            "Refund order",
-            "Keep it",
+            t("Refund order"),
+            t("Keep it"),
             true
         );
     };
@@ -138,7 +140,7 @@ export default function OrderDetailPage() {
     const formatUnixTimestamp = (timestamp) => {
         const date = new Date(Number(timestamp) * 1000);
         const pad = (n) => n.toString().padStart(2, '0');
-        return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} at ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        return t("{date} at {time}", { date: `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`, time: `${pad(date.getHours())}:${pad(date.getMinutes())}` });
     };
 
     if (status !== "authenticated" || loading) return <RedirectingNotice status={status === "unauthenticated" ? status : "loading"} />;
@@ -147,8 +149,8 @@ export default function OrderDetailPage() {
         return (
             <main className={pageClass}>
                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-                    <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title="Order" />
-                    <ErrorState title="The order could not be loaded" text="Check your connection and try again." onRetry={retry} />
+                    <PageHeader back={{ href: `/app/shop/${id}/orders`, label: t("Orders") }} eyebrow={t("ORDER")} title={t("Order")} />
+                    <ErrorState title={t("The order could not be loaded")} text={t("Check your connection and try again.")} onRetry={retry} />
                 </div>
             </main>
         );
@@ -158,12 +160,12 @@ export default function OrderDetailPage() {
         return (
             <main className={pageClass}>
                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-                    <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title="Order not found" />
+                    <PageHeader back={{ href: `/app/shop/${id}/orders`, label: t("Orders") }} eyebrow={t("ORDER")} title={t("Order not found")} />
                     <EmptyState
-                        title="This order does not exist, or it belongs to another account."
+                        title={t("This order does not exist, or it belongs to another account.")}
                         action={
                             <Link href={`/app/shop/${id}/orders`} className={secondaryButton}>
-                                Back to orders
+                                {t("Back to orders")}
                             </Link>
                         }
                     />
@@ -179,38 +181,38 @@ export default function OrderDetailPage() {
     return (
         <main className={pageClass}>
             <div className="mx-auto w-full max-w-3xl">
-                <PageHeader back={{ href: `/app/shop/${id}/orders`, label: "Orders" }} eyebrow="ORDER" title={<span className="font-mono">#{displayOrderId}</span>} />
+                <PageHeader back={{ href: `/app/shop/${id}/orders`, label: t("Orders") }} eyebrow={t("ORDER")} title={<span className="font-mono">#{displayOrderId}</span>} />
 
                 <div className="mt-8 flex flex-col gap-4">
                     <div className="qs-rise flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                         <div>
-                            <p className={labelClass}>PAID</p>
+                            <p className={labelClass}>{t("PAID")}</p>
                             <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white sm:text-[28px]">{formatMoney(order.price, order.currency)}</p>
                         </div>
                         <Badge tone={delivered ? "success" : order.held ? "danger" : "warning"}>
                             <FontAwesomeIcon icon={delivered ? faCheck : faXmark} aria-hidden="true" />
-                            {delivered ? (order.manual ? "Delivered by hand" : "Delivered") : order.held ? "Held: disputed" : "Not delivered"}
+                            {delivered ? (order.manual ? t("Delivered by hand") : t("Delivered")) : order.held ? t("Held: disputed") : t("Not delivered")}
                         </Badge>
                     </div>
 
                     {order.dispute && (
                         <div className={`rounded-2xl border qs-surface p-5 sm:p-8 ${order.dispute === "open" ? "border-amber-400/30" : "border-white/[0.08]"}`}>
-                            <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">DISPUTE</p>
+                            <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">{t("DISPUTE")}</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
                                 {order.dispute === "open"
-                                    ? `The buyer disputed this payment${order.disputed_at ? ` on ${formatUnixTimestamp(order.disputed_at)}` : ""}.${order.held ? " The plugin will not deliver the order until Stripe closes the dispute." : ""} Respond to it in your Stripe Dashboard.`
+                                    ? `${order.disputed_at ? t("The buyer disputed this payment on {date}.", { date: formatUnixTimestamp(order.disputed_at) }) : t("The buyer disputed this payment.")}${order.held ? ` ${t("The plugin will not deliver the order until Stripe closes the dispute.")}` : ""} ${t("Respond to it in your Stripe Dashboard.")}`
                                     : order.dispute === "won"
-                                    ? `Stripe closed the dispute in your favour${order.dispute_closed_at ? ` on ${formatUnixTimestamp(order.dispute_closed_at)}` : ""}.`
+                                    ? order.dispute_closed_at ? t("Stripe closed the dispute in your favour on {date}.", { date: formatUnixTimestamp(order.dispute_closed_at) }) : t("Stripe closed the dispute in your favour.")
                                     : order.dispute === "lost"
-                                    ? `Stripe closed the dispute in the buyer's favour${order.dispute_closed_at ? ` on ${formatUnixTimestamp(order.dispute_closed_at)}` : ""}, so the order counts as refunded.`
-                                    : `Stripe closed the dispute${order.dispute_closed_at ? ` on ${formatUnixTimestamp(order.dispute_closed_at)}` : ""}.`}
+                                    ? order.dispute_closed_at ? t("Stripe closed the dispute in the buyer's favour on {date}, so the order counts as refunded.", { date: formatUnixTimestamp(order.dispute_closed_at) }) : t("Stripe closed the dispute in the buyer's favour, so the order counts as refunded.")
+                                    : order.dispute_closed_at ? t("Stripe closed the dispute on {date}.", { date: formatUnixTimestamp(order.dispute_closed_at) }) : t("Stripe closed the dispute.")}
                             </p>
                             {order.dispute_status && (
-                                <p className="mt-2 font-mono text-xs text-white/30">Stripe status: {order.dispute_status}</p>
+                                <p className="mt-2 font-mono text-xs text-white/30">{t("Stripe status: {status}", { status: order.dispute_status })}</p>
                             )}
                             {order.dispute === "open" && (
                                 <Link href="/docs#disputes" className={`${textLink} mt-5`}>
-                                    How to answer a dispute
+                                    {t("How to answer a dispute")}
                                     <FontAwesomeIcon icon={faArrowRight} className="text-[10px]" aria-hidden="true" />
                                 </Link>
                             )}
@@ -219,7 +221,7 @@ export default function OrderDetailPage() {
 
                     <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                         <p className={labelClass}>
-                            ITEMS{items.length > 0 ? ` (${items.reduce((n, i) => n + (i.qty || 1), 0)})` : ""}
+                            {t("ITEMS")}{items.length > 0 ? ` (${items.reduce((n, i) => n + (i.qty || 1), 0)})` : ""}
                         </p>
                         <div className="mt-4 flex flex-col gap-2">
                             {items.length > 0 ? (
@@ -256,41 +258,41 @@ export default function OrderDetailPage() {
 
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
-                            <p className={labelClass}>CUSTOMER</p>
+                            <p className={labelClass}>{t("CUSTOMER")}</p>
                             <div className="mt-4">
-                                <Row label="IN-GAME NAME">{order.nickname || "-"}</Row>
-                                <Row label="EMAIL">{order.customer || "-"}</Row>
-                                <Row label="TOTAL">{formatMoney(order.price, order.currency)}</Row>
+                                <Row label={t("IN-GAME NAME")}>{order.nickname || "-"}</Row>
+                                <Row label={t("EMAIL")}>{order.customer || "-"}</Row>
+                                <Row label={t("TOTAL")}>{formatMoney(order.price, order.currency)}</Row>
                             </div>
                         </div>
 
                         <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
-                            <p className={labelClass}>DETAILS</p>
+                            <p className={labelClass}>{t("DETAILS")}</p>
                             <div className="mt-4">
-                                <Row label="ORDERED" mono>{formatUnixTimestamp(order.date)}</Row>
-                                <Row label="DELIVERED" mono>{order.delivered_at ? formatUnixTimestamp(order.delivered_at) : "-"}</Row>
+                                <Row label={t("ORDERED")} mono>{formatUnixTimestamp(order.date)}</Row>
+                                <Row label={t("DELIVERED")} mono>{order.delivered_at ? formatUnixTimestamp(order.delivered_at) : "-"}</Row>
                                 {(order.server_mode || order.server_ip) && (
-                                    <Row label="SERVER" mono>
+                                    <Row label={t("SERVER")} mono>
                                         {order.server_mode
                                             ? `${order.server_mode} (${order.server_ip})`
                                             : order.server_ip}
                                     </Row>
                                 )}
-                                <Row label="ORDER ID" mono>{order.id}</Row>
+                                <Row label={t("ORDER ID")} mono>{order.id}</Row>
                             </div>
                         </div>
                     </div>
 
                     {Array.isArray(order.parts) && order.parts.length > 0 && (
                         <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
-                            <p className={labelClass}>DELIVERIES</p>
+                            <p className={labelClass}>{t("DELIVERIES")}</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
-                                A server mode changed while the buyer was paying, so this order&apos;s products belong to different servers. Each server delivers its own part.
+                                {t("A server mode changed while the buyer was paying, so this order's products belong to different servers. Each server delivers its own part.")}
                             </p>
                             <div className="mt-4">
                                 {order.parts.map((part, index) => (
-                                    <Row key={index} label={part.server_mode ? part.server_mode.toUpperCase() : part.server_ip ? "SERVER" : "ANY SERVER"} mono>
-                                        {part.server_ip || "no address"} · {part.commands} command{part.commands === 1 ? "" : "s"} · {part.delivered ? "delivered" : "waiting"}
+                                    <Row key={index} label={part.server_mode ? part.server_mode.toUpperCase() : part.server_ip ? t("SERVER") : t("ANY SERVER")} mono>
+                                        {part.server_ip || t("no address")} · {t.n(part.commands, "{count} command", "{count} commands")} · {part.delivered ? t("delivered") : t("waiting")}
                                     </Row>
                                 ))}
                             </div>
@@ -299,9 +301,9 @@ export default function OrderDetailPage() {
 
                     {order.unroutable && !delivered && !order.refunded_at && (
                         <div className="rounded-2xl border border-amber-400/30 qs-surface p-5 sm:p-8">
-                            <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">DELIVER BY HAND</p>
+                            <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">{t("DELIVER BY HAND")}</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
-                                This order spans the servers {order.server_ip} and was recorded before quickshop split such orders, so no plugin delivers it. Run its commands yourself on the right servers, then mark it as delivered below.
+                                {t("This order spans the servers {servers} and was recorded before quickshop split such orders, so no plugin delivers it. Run its commands yourself on the right servers, then mark it as delivered below.", { servers: order.server_ip })}
                             </p>
                         </div>
                     )}
@@ -322,10 +324,10 @@ export default function OrderDetailPage() {
                         return (
                             <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                                 <div className="flex items-center justify-between gap-4">
-                                    <p className={labelClass}>DELIVERY COMMANDS</p>
+                                    <p className={labelClass}>{t("DELIVERY COMMANDS")}</p>
                                     {commands.length > 0 && (
                                         <span className="font-mono text-[10px] text-white/30">
-                                            {commands.length} command{commands.length === 1 ? "" : "s"}
+                                            {t.n(commands.length, "{count} command", "{count} commands")}
                                         </span>
                                     )}
                                 </div>
@@ -352,25 +354,30 @@ export default function OrderDetailPage() {
 
                     {order.manual ? (
                         <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
-                            <p className={labelClass}>DELIVERY</p>
+                            <p className={labelClass}>{t("DELIVERY")}</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
-                                Marked as delivered by hand{order.manual.by_you ? " by you" : " by the shop owner"}
-                                {order.manual.at ? ` on ${formatUnixTimestamp(order.manual.at)}` : ""}. The plugin does not run it.
+                                {order.manual.by_you
+                                    ? order.manual.at
+                                        ? t("Marked as delivered by hand by you on {date}. The plugin does not run it.", { date: formatUnixTimestamp(order.manual.at) })
+                                        : t("Marked as delivered by hand by you. The plugin does not run it.")
+                                    : order.manual.at
+                                    ? t("Marked as delivered by hand by the shop owner on {date}. The plugin does not run it.", { date: formatUnixTimestamp(order.manual.at) })
+                                    : t("Marked as delivered by hand by the shop owner. The plugin does not run it.")}
                             </p>
                         </div>
                     ) : (
                         order.owned && !delivered && !order.refunded_at && !order.held && (
                             <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
-                                <p className={labelClass}>DELIVERY</p>
+                                <p className={labelClass}>{t("DELIVERY")}</p>
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                                     <p className="max-w-md text-sm font-medium text-white/40">
-                                        Handed the items out yourself, or the plugin cannot deliver this order? Mark it as delivered and the plugin never runs it.
+                                        {t("Handed the items out yourself, or the plugin cannot deliver this order? Mark it as delivered and the plugin never runs it.")}
                                     </p>
                                     <button type="button" onClick={markDelivered} disabled={marking} className={`${secondaryButton} shrink-0`}>
                                         {marking ? (
-                                            <><span className="loader-sm" aria-hidden="true" /> Saving</>
+                                            <><span className="loader-sm" aria-hidden="true" /> {t("Saving")}</>
                                         ) : (
-                                            <><FontAwesomeIcon icon={faCheckDouble} className="text-xs" aria-hidden="true" /> Mark as delivered</>
+                                            <><FontAwesomeIcon icon={faCheckDouble} className="text-xs" aria-hidden="true" /> {t("Mark as delivered")}</>
                                         )}
                                     </button>
                                 </div>
@@ -380,22 +387,28 @@ export default function OrderDetailPage() {
 
                     {order.price > 0 && (
                         <div className="rounded-2xl border border-red-500/20 qs-surface p-5 sm:p-8">
-                            <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">REFUND</p>
+                            <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">{t("REFUND")}</p>
                             {order.refunded_at ? (
                                 <p className="mt-4 text-sm font-medium text-white/50">
-                                    Refunded on {formatUnixTimestamp(order.refunded_at)}. {formatMoney(order.price, order.currency)} returned to the buyer.
+                                    {t("Refunded on {date}. {amount} returned to the buyer.", { date: formatUnixTimestamp(order.refunded_at), amount: formatMoney(order.price, order.currency) })}
                                 </p>
                             ) : (
                                 <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                                     <p className="text-sm font-medium text-white/40">
-                                        Return {formatMoney(order.price, order.currency)} to the buyer through Stripe.{" "}
-                                        <Link href="/docs#minors-and-refunds" className="font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">When to refund</Link>
+                                        {t("Return {amount} to the buyer through Stripe. {link}", {
+                                            amount: formatMoney(order.price, order.currency),
+                                            link: (
+                                                <Link key="link" href="/docs#minors-and-refunds" className="font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">
+                                                    {t("When to refund")}
+                                                </Link>
+                                            ),
+                                        })}
                                     </p>
                                     <button type="button" onClick={doRefund} disabled={refunding} className={`${dangerButton} shrink-0`}>
                                         {refunding ? (
-                                            <><span className="loader-sm" aria-hidden="true" /> Refunding</>
+                                            <><span className="loader-sm" aria-hidden="true" /> {t("Refunding")}</>
                                         ) : (
-                                            <><FontAwesomeIcon icon={faRotateLeft} className="text-xs" aria-hidden="true" /> Refund order</>
+                                            <><FontAwesomeIcon icon={faRotateLeft} className="text-xs" aria-hidden="true" /> {t("Refund order")}</>
                                         )}
                                     </button>
                                 </div>

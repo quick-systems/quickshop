@@ -11,15 +11,17 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import ScrollRail from "@/components/dash/ScrollRail";
 import { PreviewImage } from "@/components/PreviewGallery";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, fieldLabel, iconDangerButton, inputBase, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { STATUS_LABELS } from "@/lib/submission-status";
+import { msg } from "@/lib/msg";
 import { coverPreview } from "@/lib/theme-catalog";
 
 const STATUS_TONES = { draft: "free", submitted: "info", in_review: "warning", approved: "success", merging: "success", merged: "success", merge_failed: "warning", publishing: "success", publish_failed: "success", rejected: "danger", published: "pro", withdrawn: "muted" };
 
-const updated = (value) => {
+const updated = (t, value) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(date.getTime()) ? "" : t.date(date, { dateStyle: "medium", timeStyle: "short" });
 };
 
 function BaseOption({ id, name, theme, checked, disabled, onChange, hint }) {
@@ -58,6 +60,7 @@ export default function ThemeDrafts() {
   const router = useRouter();
   const { status } = useSession();
   const { toast } = useToast();
+  const t = useT();
 
   const [drafts, setDrafts] = useState([]);
   const [limit, setLimit] = useState(20);
@@ -91,7 +94,7 @@ export default function ThemeDrafts() {
         setBases(Array.isArray(themesData.themes) ? themesData.themes.filter((theme) => !theme.retired && !theme.proOnly) : []);
         setError(null);
       })
-      .catch(() => active && setError("Your drafts could not be loaded. Check your connection and try again."))
+      .catch(() => active && setError(msg("Your drafts could not be loaded. Check your connection and try again.")))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -119,13 +122,13 @@ export default function ThemeDrafts() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.draft) {
-        toast("Could not create the draft", data.message || "Please try again.", { type: "error" });
+        toast(t("Could not create the draft"), t.api(data.message, "Please try again."), { type: "error" });
         setCreating(false);
         return;
       }
       router.push(`/app/themes/editor/${data.draft.id}`);
     } catch {
-      toast("Could not create the draft", "Please try again.", { type: "error" });
+      toast(t("Could not create the draft"), t("Please try again."), { type: "error" });
       setCreating(false);
     }
   };
@@ -142,16 +145,16 @@ export default function ThemeDrafts() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast("Could not delete the theme", data.message || "Please try again.", { type: "error" });
+        toast(t("Could not delete the theme"), t.api(data.message, "Please try again."), { type: "error" });
       } else if (data.outcome === "requested") {
         setDrafts((list) => list.map((item) => (item.id === draft.id ? { ...item, deletion: data.request } : item)));
-        toast("Deletion requested", `${draft.name} is on GitHub or in the store, so a theme admin removes it everywhere. You will see the status here.`, { type: "success" });
+        toast(t("Deletion requested"), t("{name} is on GitHub or in the store, so a theme admin removes it everywhere. You will see the status here.", { name: draft.name }), { type: "success" });
       } else {
         setDrafts((list) => list.filter((item) => item.id !== draft.id));
-        toast("Theme deleted", data.closedPulls?.length ? `${draft.name} was deleted and its pull request closed.` : `${draft.name} was deleted.`, { type: "success" });
+        toast(t("Theme deleted"), data.closedPulls?.length ? t("{name} was deleted and its pull request closed.", { name: draft.name }) : t("{name} was deleted.", { name: draft.name }), { type: "success" });
       }
     } catch {
-      toast("Could not delete the draft", "Please try again.", { type: "error" });
+      toast(t("Could not delete the draft"), t("Please try again."), { type: "error" });
     }
     setDeleting(false);
     setRemoving(null);
@@ -168,14 +171,14 @@ export default function ThemeDrafts() {
     <div className={pageClass}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <PageHeader
-          back={{ href: "/app/themes", label: "Theme store" }}
-          eyebrow="THEME EDITOR"
-          title="Your theme drafts"
-          description="Design a storefront theme with a live preview. Drafts are private to you and never change a live shop."
+          back={{ href: "/app/themes", label: t("Theme store") }}
+          eyebrow={t("THEME EDITOR")}
+          title={t("Your theme drafts")}
+          description={t("Design a storefront theme with a live preview. Drafts are private to you and never change a live shop.")}
           actions={
             <Link href="/app/themes/submissions" className={secondaryButton}>
               <FontAwesomeIcon icon={faPaperPlane} className="text-xs" />
-              My submissions
+              {t("My submissions")}
             </Link>
           }
         />
@@ -184,28 +187,28 @@ export default function ThemeDrafts() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="qs-new-draft" className="text-lg font-bold text-white">
-                Start a new draft
+                {t("Start a new draft")}
               </h2>
-              <p className="mt-1.5 text-sm font-medium text-white/45">Pick a starting point. You can change every setting later.</p>
+              <p className="mt-1.5 text-sm font-medium text-white/45">{t("Pick a starting point. You can change every setting later.")}</p>
             </div>
             <div className="w-full sm:w-40 sm:text-right">
               <p className="text-[11px] font-bold text-white/50">
-                {drafts.length} of {limit} drafts
+                {t("{count} of {limit} drafts", { count: drafts.length, limit })}
               </p>
-              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/5" role="progressbar" aria-label="Drafts used" aria-valuemin={0} aria-valuemax={limit} aria-valuenow={drafts.length}>
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/5" role="progressbar" aria-label={t("Drafts used")} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={drafts.length}>
                 <div className={`qs-fill h-full w-full origin-left rounded-full ${full ? "bg-amber-400" : "bg-purple-500"}`} style={{ transform: `scaleX(${usage / 100})` }} />
               </div>
             </div>
           </div>
 
           <fieldset className="mt-5 min-w-0">
-            <legend className={`mb-2 ${fieldLabel}`}>Start from</legend>
-            <ScrollRail label="Starting themes">
+            <legend className={`mb-2 ${fieldLabel}`}>{t("Start from")}</legend>
+            <ScrollRail label={t("Starting themes")}>
               {loading ? (
                 Array.from({ length: 6 }).map((_, index) => <div key={index} className="skeleton aspect-[16/12] w-40 shrink-0 rounded-xl sm:w-44" />)
               ) : (
                 <>
-                  <BaseOption id="" name="Blank" theme={null} checked={base === ""} onChange={setBase} hint={<span className="text-[10px] font-medium text-white/35">Defaults</span>} />
+                  <BaseOption id="" name={t("Blank")} theme={null} checked={base === ""} onChange={setBase} hint={<span className="text-[10px] font-medium text-white/35">{t("Defaults")}</span>} />
                   {orderedBases.map((theme) => (
                     <BaseOption
                       key={theme.id}
@@ -220,33 +223,33 @@ export default function ThemeDrafts() {
               )}
             </ScrollRail>
             <p className="mt-1 flex items-center gap-1.5 text-[11px] font-medium text-white/35">
-              <FontAwesomeIcon icon={faLock} className="text-[9px]" /> Premium themes can&apos;t be used as a starting point, on any plan.
+              <FontAwesomeIcon icon={faLock} className="text-[9px]" /> {t("Premium themes can't be used as a starting point, on any plan.")}
             </p>
           </fieldset>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1">
               <label htmlFor="qs-draft-name" className={`mb-1.5 block ${fieldLabel}`}>
-                Name
+                {t("Name")}
               </label>
-              <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? `${selected.name} copy` : "My theme"} onChange={(event) => setName(event.target.value)} className={inputBase} />
+              <input id="qs-draft-name" value={name} maxLength={100} placeholder={selected ? t("{name} copy", { name: selected.name }) : t("My theme")} onChange={(event) => setName(event.target.value)} className={inputBase} />
             </div>
             <button type="submit" disabled={creating || full || loading} className={`${primaryButton} qs-press h-[38px] px-5`}>
               {creating ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" />}
-              {creating ? "Creating..." : "Create draft"}
+              {creating ? t("Creating...") : t("Create draft")}
             </button>
           </div>
-          {full && <p className="mt-3 text-xs font-medium text-amber-300/80">You have used all {limit} drafts. Delete one to start another.</p>}
+          {full && <p className="mt-3 text-xs font-medium text-amber-300/80">{t("You have used all {limit} drafts. Delete one to start another.", { limit })}</p>}
         </form>
 
         <div className="mt-4 flex items-end justify-between gap-3">
-          <h2 className="text-lg font-bold text-white">Drafts</h2>
-          {!loading && !error && drafts.length > 0 && <p className="text-xs font-medium text-white/35">Newest changes first</p>}
+          <h2 className="text-lg font-bold text-white">{t("Drafts")}</h2>
+          {!loading && !error && drafts.length > 0 && <p className="text-xs font-medium text-white/35">{t("Newest changes first")}</p>}
         </div>
 
         <div>
           {error ? (
-            <ErrorState title="Drafts are not available right now" text={error} onRetry={retry} retrying={loading} />
+            <ErrorState title={t("Drafts are not available right now")} text={t(error)} onRetry={retry} retrying={loading} />
           ) : loading ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
               {Array.from({ length: 3 }).map((_, index) => (
@@ -261,7 +264,7 @@ export default function ThemeDrafts() {
               ))}
             </div>
           ) : drafts.length === 0 ? (
-            <EmptyState icon={faPaintbrush} title="No drafts yet" text="Pick a starting point above and create your first draft. Nothing goes live until it is reviewed." />
+            <EmptyState icon={faPaintbrush} title={t("No drafts yet")} text={t("Pick a starting point above and create your first draft. Nothing goes live until it is reviewed.")} />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[...drafts]
@@ -275,7 +278,7 @@ export default function ThemeDrafts() {
                           <PreviewImage item={coverPreview(baseTheme)} alt="" sizes="(min-width: 1024px) 30vw, 100vw" frameClassName="border-b border-white/[0.08]" />
                         ) : (
                           <span className="flex aspect-[16/10] w-full items-center justify-center border-b border-white/[0.08] bg-white/[0.03] text-xs font-bold text-white/40">
-                            {draft.baseThemeId ? "Base theme not available" : "Blank start"}
+                            {draft.baseThemeId ? t("Base theme not available") : t("Blank start")}
                           </span>
                         )}
                       </Link>
@@ -283,27 +286,28 @@ export default function ThemeDrafts() {
                         <div className="flex items-start justify-between gap-2">
                           <p className="min-w-0 truncate font-bold text-white">{draft.name}</p>
                           {draft.deletion ? (
-                            <Badge tone={draft.deletion.status === "failed" ? "danger" : "warning"}>{draft.deletion.status === "running" ? "Deleting" : "Deletion requested"}</Badge>
+                            <Badge tone={draft.deletion.status === "failed" ? "danger" : "warning"}>{draft.deletion.status === "running" ? t("Deleting") : t("Deletion requested")}</Badge>
                           ) : (
-                            <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ?? draft.status}</Badge>
+                            <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ? t(STATUS_LABELS[draft.status]) : draft.status}</Badge>
                           )}
                         </div>
                         <p className="mt-1 truncate font-mono text-xs text-white/30">{draft.slug}</p>
                         <p className="mt-3 text-xs font-medium text-white/40">
-                          Updated {updated(draft.updatedAt)}
-                          {baseTheme ? ` from ${baseTheme.name}` : ""}
+                          {baseTheme
+                            ? t("Updated {date} from {theme}", { date: updated(t, draft.updatedAt), theme: baseTheme.name })
+                            : t("Updated {date}", { date: updated(t, draft.updatedAt) })}
                         </p>
                         <div className="mt-auto flex gap-2 pt-5">
                           <Link href={`/app/themes/editor/${draft.id}`} className={`${draft.editable ? primaryButton : secondaryButton} flex-1`}>
                             <FontAwesomeIcon icon={draft.editable ? faPen : faEye} className="text-xs" />
-                            {draft.editable ? "Edit" : "View"}
+                            {draft.editable ? t("Edit") : t("View")}
                           </Link>
                           {!draft.deletion && (
                             <button
                               type="button"
                               onClick={() => setRemoving(draft)}
-                              aria-label={`Delete ${draft.name}`}
-                              title="Delete draft"
+                              aria-label={t("Delete {name}", { name: draft.name })}
+                              title={t("Delete draft")}
                               className={iconDangerButton}
                             >
                               <FontAwesomeIcon icon={faTrash} className="text-xs" />
@@ -319,12 +323,14 @@ export default function ThemeDrafts() {
         </div>
       </div>
 
-      <ConfirmDialog open={Boolean(removing)} title="Delete this theme?" confirmLabel="Delete" danger busy={deleting} onConfirm={remove} onCancel={() => !deleting && setRemoving(null)}>
+      <ConfirmDialog open={Boolean(removing)} title={t("Delete this theme?")} confirmLabel={t("Delete")} danger busy={deleting} onConfirm={remove} onCancel={() => !deleting && setRemoving(null)}>
         <p>
-          <span className="font-bold text-white">{removing?.name}</span> will be deleted for good. If it was never sent for review it goes right away and its slug is freed. If it is on GitHub or in the store, a theme admin removes it everywhere and you see the status here.
+          {t("{name} will be deleted for good. If it was never sent for review it goes right away and its slug is freed. If it is on GitHub or in the store, a theme admin removes it everywhere and you see the status here.", {
+            name: <span className="font-bold text-white">{removing?.name}</span>,
+          })}
         </p>
         <label className="mt-3 block">
-          <span className={`mb-1.5 block ${fieldLabel}`}>Reason (optional, shown to the theme admin)</span>
+          <span className={`mb-1.5 block ${fieldLabel}`}>{t("Reason (optional, shown to the theme admin)")}</span>
           <textarea value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} maxLength={500} rows={2} className={`${inputBase} resize-y`} />
         </label>
       </ConfirmDialog>

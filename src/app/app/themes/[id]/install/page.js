@@ -9,12 +9,30 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowUpRightFromSquare, faCheck, faCircleInfo, faCrown, faLock, faStore, faTableColumns } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
-import PreviewGallery, { PreviewImage } from "@/components/PreviewGallery";
+import PreviewGallery, { PreviewImage, sceneLabel } from "@/components/PreviewGallery";
+import { badgeLabel } from "@/components/ThemeCard";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, EmptyState, ErrorState, RedirectingNotice, chipClass, focusRing, labelClass, pageClass, panelClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { galleryPalettes, knownPalette, livePreviewPath, paletteCover, sceneUnion } from "@/lib/gallery";
 import { legalFetch } from "@/lib/legal-client";
+import { msg } from "@/lib/msg";
 import { galleryScenes, inUseCounts, installState, sceneFor, sortShopsForInstall, themeBadges, themeTags } from "@/lib/theme-catalog";
+
+// Install states and hints from theme-catalog, shown through t().
+const CATALOG_TEXT = new Set([
+  msg("Unavailable"),
+  msg("Installed"),
+  msg("Owner only"),
+  msg("Retired"),
+  msg("Needs Pro"),
+  msg("Install"),
+  msg("This shop already uses this theme."),
+  msg("Only the shop owner can change the theme."),
+  msg("Retired themes cannot be installed on another shop."),
+  msg("Premium themes come with the Pro and Network plans on the shop owner account."),
+]);
+const catalogText = (t, text) => (CATALOG_TEXT.has(text) ? t(text) : text);
 
 const selectClass =
   "cursor-pointer rounded-xl border border-white/[0.08] bg-white/5 py-2 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
@@ -56,6 +74,7 @@ function DetailSkeleton() {
 }
 
 function ShopRow({ shop, theme, currentName, onInstall, busy, palette, paletteName, onApplyPalette }) {
+  const t = useT();
   const state = installState(shop, theme);
   const shopPalette = shop.themePalette ?? "default";
   const canApply = state.action === "installed" && shop.owned !== false && !theme.locked && galleryPalettes(theme).length > 1 && knownPalette(theme, shopPalette) !== palette;
@@ -74,40 +93,42 @@ function ShopRow({ shop, theme, currentName, onInstall, busy, palette, paletteNa
         <p className="truncate font-bold text-white">{shop.name}</p>
         <p className="truncate text-xs font-medium text-white/40">
           {state.action === "installed"
-            ? `Uses this theme now${galleryPalettes(theme).length > 1 ? `, ${galleryPalettes(theme).find((item) => item.id === knownPalette(theme, shopPalette))?.name ?? "default"} palette` : ""}`
+            ? galleryPalettes(theme).length > 1
+              ? t("Uses this theme now, {palette} palette", { palette: galleryPalettes(theme).find((item) => item.id === knownPalette(theme, shopPalette))?.name ?? t("palette::default") })
+              : t("Uses this theme now")
             : currentName
-              ? `Current theme: ${currentName}`
-              : "Default quickshop look"}
+              ? t("Current theme: {name}", { name: currentName })
+              : t("Default quickshop look")}
         </p>
-        {state.hint && (state.action === "owner-only" || state.action === "unavailable") && <p className="mt-1 text-[11px] font-medium text-white/35">{state.hint}</p>}
+        {state.hint && (state.action === "owner-only" || state.action === "unavailable") && <p className="mt-1 text-[11px] font-medium text-white/35">{catalogText(t, state.hint)}</p>}
       </div>
       {state.action === "install" ? (
-        <button type="button" onClick={() => onInstall(shop)} disabled={busy} className={`${primaryButton} qs-press shrink-0`} aria-label={`Install ${theme.name} on ${shop.name}`}>
+        <button type="button" onClick={() => onInstall(shop)} disabled={busy} className={`${primaryButton} qs-press shrink-0`} aria-label={t("Install {theme} on {shop}", { theme: theme.name, shop: shop.name })}>
           {busy === shop.id ? (
             <>
-              <span className="loader-sm" aria-hidden="true" /> Installing
+              <span className="loader-sm" aria-hidden="true" /> {t("Installing")}
             </>
           ) : (
-            "Install"
+            t("Install")
           )}
         </button>
       ) : canApply ? (
-        <button type="button" onClick={() => onApplyPalette(shop)} disabled={Boolean(busy)} className={`${secondaryButton} min-h-11 shrink-0`} aria-label={`Use the ${paletteName} palette on ${shop.name}`}>
+        <button type="button" onClick={() => onApplyPalette(shop)} disabled={Boolean(busy)} className={`${secondaryButton} min-h-11 shrink-0`} aria-label={t("Use the {palette} palette on {shop}", { palette: paletteName, shop: shop.name })}>
           {busy === shop.id ? (
             <>
-              <span className="loader-sm" aria-hidden="true" /> Saving
+              <span className="loader-sm" aria-hidden="true" /> {t("Saving")}
             </>
           ) : (
-            `Use ${paletteName}`
+            t("Use {palette}", { palette: paletteName })
           )}
         </button>
       ) : state.action === "installed" ? (
         <Badge tone="success">
-          <FontAwesomeIcon icon={faCheck} className="text-[8px]" /> Installed
+          <FontAwesomeIcon icon={faCheck} className="text-[8px]" /> {t("Installed")}
         </Badge>
       ) : (
         <Badge tone="muted" className="ml-auto">
-          <FontAwesomeIcon icon={faLock} className="text-[8px]" /> {state.label}
+          <FontAwesomeIcon icon={faLock} className="text-[8px]" /> {catalogText(t, state.label)}
         </Badge>
       )}
     </li>
@@ -115,6 +136,7 @@ function ShopRow({ shop, theme, currentName, onInstall, busy, palette, paletteNa
 }
 
 function Compare({ theme, others }) {
+  const t = useT();
   const [otherId, setOtherId] = useState("");
   const [scene, setScene] = useState(null);
   const other = others.find((item) => item.id === otherId) ?? null;
@@ -122,19 +144,20 @@ function Compare({ theme, others }) {
   const active = scenes.find((item) => item.scene === scene)?.scene ?? scenes[0]?.scene ?? null;
   const left = active ? sceneFor(theme, active) : null;
   const right = active && other ? sceneFor(other, active) : null;
-  const sceneLabel = scenes.find((item) => item.scene === active)?.label ?? "";
+  const activeScene = scenes.find((item) => item.scene === active);
+  const activeLabel = activeScene ? sceneLabel(t, activeScene) : "";
 
   return (
     <section aria-labelledby="qs-compare-title" className={`${panelClass} mt-4 p-5 sm:p-6`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="qs-compare-title" className="flex items-center gap-2 text-sm font-bold text-white">
           <FontAwesomeIcon icon={faTableColumns} className="text-xs text-purple-400" />
-          Compare side by side
+          {t("Compare side by side")}
         </h2>
         <label>
-          <span className="sr-only">Compare with</span>
+          <span className="sr-only">{t("Compare with")}</span>
           <select value={otherId} onChange={(event) => setOtherId(event.target.value)} className={selectClass}>
-            <option value="">Choose a theme</option>
+            <option value="">{t("Choose a theme")}</option>
             {others.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -145,10 +168,10 @@ function Compare({ theme, others }) {
         </label>
       </div>
       {!other ? (
-        <p className="mt-3 text-xs font-medium text-white/35">Every theme is captured in the same scenes, so you can compare them one to one.</p>
+        <p className="mt-3 text-xs font-medium text-white/35">{t("Every theme is captured in the same scenes, so you can compare them one to one.")}</p>
       ) : (
         <div className="qs-fade mt-4">
-          <div role="group" aria-label="Scene" className="flex flex-wrap gap-1.5">
+          <div role="group" aria-label={t("Scene")} className="flex flex-wrap gap-1.5">
             {scenes.map((item) => (
               <button
                 key={item.scene}
@@ -157,7 +180,7 @@ function Compare({ theme, others }) {
                 onClick={() => setScene(item.scene)}
                 className={chipClass(item.scene === active)}
               >
-                {item.label}
+                {sceneLabel(t, item)}
               </button>
             ))}
           </div>
@@ -168,11 +191,11 @@ function Compare({ theme, others }) {
             ].map(([item, shot]) => (
               <figure key={item.id} className="m-0">
                 <div className="overflow-hidden rounded-xl border border-white/[0.08]">
-                  <PreviewImage item={shot} alt={shot ? `${item.name}: ${shot.label}` : ""} sizes="(min-width: 1024px) 30vw, 100vw" />
+                  <PreviewImage item={shot} alt={shot ? `${item.name}: ${sceneLabel(t, shot)}` : ""} sizes="(min-width: 1024px) 30vw, 100vw" />
                 </div>
                 <figcaption className="mt-2 flex items-center justify-between gap-2 text-xs font-bold text-white/70">
                   <span className="truncate">{item.name}</span>
-                  {!shot && <span className="text-white/30">No {sceneLabel.toLowerCase()} preview</span>}
+                  {!shot && <span className="text-white/30">{t("No {scene} preview", { scene: activeLabel.toLowerCase() })}</span>}
                 </figcaption>
               </figure>
             ))}
@@ -184,6 +207,7 @@ function Compare({ theme, others }) {
 }
 
 export default function ThemeInstallPage() {
+  const t = useT();
   const { id } = useParams();
   const router = useRouter();
   const { status } = useSession();
@@ -242,7 +266,7 @@ export default function ThemeInstallPage() {
   const ownsShop = shops.some((shop) => shop.owned !== false);
   const palettes = useMemo(() => galleryPalettes(theme), [theme]);
   const activePalette = theme ? knownPalette(theme, palette) : "default";
-  const activeName = palettes.find((item) => item.id === activePalette)?.name ?? "Default";
+  const activeName = palettes.find((item) => item.id === activePalette)?.name ?? t("palette::Default");
   const cover = useMemo(() => (theme ? paletteCover(theme, activePalette) : null), [theme, activePalette]);
   const liveHref = theme?.listed ? livePreviewPath(theme.id, activePalette) : null;
   const paletteBody = palettes.length > 1 ? { themePalette: activePalette === "default" ? null : activePalette } : {};
@@ -259,12 +283,12 @@ export default function ThemeInstallPage() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && !data.error) {
         setShops((list) => list.map((item) => (item.id === shop.id ? { ...item, themePalette: data.shop?.themePalette ?? null } : item)));
-        toast("Palette updated", `${shop.name} now uses the ${activeName} palette.`, { type: "success" });
+        toast(t("Palette updated"), t("{shop} now uses the {palette} palette.", { shop: shop.name, palette: activeName }), { type: "success" });
       } else {
-        toast("Could not change the palette", data.message || "Please try again.", { type: "error" });
+        toast(t("Could not change the palette"), t.api(data.message, "Please try again."), { type: "error" });
       }
     } catch {
-      toast("Could not change the palette", "Please try again.", { type: "error" });
+      toast(t("Could not change the palette"), t("Please try again."), { type: "error" });
     }
     setInstalling(null);
   };
@@ -283,13 +307,13 @@ export default function ThemeInstallPage() {
       if (res.ok && !data.error) {
         setTarget(null);
         setShops((list) => list.map((item) => (item.id === shop.id ? { ...item, theme: theme.id, themePalette: data.shop?.themePalette ?? null } : item)));
-        toast("Theme installed", `${theme.name} is now the theme for ${shop.name}.`, { type: "success" });
+        toast(t("Theme installed"), t("{theme} is now the theme for {shop}.", { theme: theme.name, shop: shop.name }), { type: "success" });
         router.push(`/app/shop/${shop.id}`);
         return;
       }
-      toast("Could not install the theme", data.message || "Please try again.", { type: "error" });
+      toast(t("Could not install the theme"), t.api(data.message, "Please try again."), { type: "error" });
     } catch {
-      toast("Could not install the theme", "Please try again.", { type: "error" });
+      toast(t("Could not install the theme"), t("Please try again."), { type: "error" });
     }
     setTarget(null);
     setInstalling(null);
@@ -297,7 +321,7 @@ export default function ThemeInstallPage() {
 
   if (status !== "authenticated") return <RedirectingNotice status={status} />;
 
-  const back = { href: "/app/themes", label: "Theme store" };
+  const back = { href: "/app/themes", label: t("Theme store") };
 
   if (state === "missing" || state === "error") {
     return (
@@ -305,9 +329,9 @@ export default function ThemeInstallPage() {
         <div className="qs-rise mx-auto w-full max-w-3xl">
           <BackLink href={back.href} label={back.label} />
           {state === "missing" ? (
-            <EmptyState icon={faStore} title="Theme not found" text="This theme does not exist or is no longer offered." action={<Link href="/app/themes" className={primaryButton}>Browse themes</Link>} />
+            <EmptyState icon={faStore} title={t("Theme not found")} text={t("This theme does not exist or is no longer offered.")} action={<Link href="/app/themes" className={primaryButton}>{t("Browse themes")}</Link>} />
           ) : (
-            <ErrorState title="This theme could not be loaded" text="Check your connection and try again." onRetry={retry} />
+            <ErrorState title={t("This theme could not be loaded")} text={t("Check your connection and try again.")} onRetry={retry} />
           )}
         </div>
       </div>
@@ -323,14 +347,14 @@ export default function ThemeInstallPage() {
       <div className="mx-auto w-full max-w-6xl">
         <div className="qs-rise">
           <BackLink href={back.href} label={back.label} />
-          <p className="font-mono text-xs tracking-[0.14em] text-purple-500">THEME</p>
+          <p className="font-mono text-xs tracking-[0.14em] text-purple-500">{t("THEME")}</p>
           {theme ? (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <h1 className="break-words text-2xl font-semibold tracking-[-0.02em] text-white sm:text-[28px]">{theme.name}</h1>
               <div className="flex flex-wrap gap-1.5">
                 {badges.map((badge) => (
                   <Badge key={badge.key} tone={badge.tone}>
-                    {badge.label}
+                    {badgeLabel(t, badge, inUse.get(theme.id) ?? 0)}
                   </Badge>
                 ))}
               </div>
@@ -362,17 +386,17 @@ export default function ThemeInstallPage() {
             <div className="flex min-w-0 flex-col gap-4 lg:col-span-2 lg:sticky lg:top-6 lg:self-start">
               <section className={`qs-rise ${panelClass} p-5 sm:p-6`} style={{ "--i": 2 }} aria-labelledby="qs-about-title">
                 <h2 id="qs-about-title" className={labelClass}>
-                  ABOUT
+                  {t("ABOUT")}
                 </h2>
-                <p className="mt-3 text-sm font-medium text-white/60">{theme.data?.description || "No description yet."}</p>
+                <p className="mt-3 text-sm font-medium text-white/60">{theme.data?.description || t("No description yet.")}</p>
                 <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <dt className={labelClass}>AUTHOR</dt>
-                    <dd className="mt-1 truncate font-bold text-white">{theme.data?.author || theme.author || "Unknown"}</dd>
+                    <dt className={labelClass}>{t("AUTHOR")}</dt>
+                    <dd className="mt-1 truncate font-bold text-white">{theme.data?.author || theme.author || t("Unknown")}</dd>
                   </div>
                   <div>
-                    <dt className={labelClass}>VERSION</dt>
-                    <dd className="mt-1 font-mono font-bold text-white">{theme.data?.version || "N/A"}</dd>
+                    <dt className={labelClass}>{t("VERSION")}</dt>
+                    <dd className="mt-1 font-mono font-bold text-white">{theme.data?.version || t("N/A")}</dd>
                   </div>
                 </dl>
                 {themeTags(theme).length > 0 && (
@@ -391,37 +415,37 @@ export default function ThemeInstallPage() {
                     rel="noopener noreferrer"
                     className={`${secondaryButton} mt-5 w-full`}
                   >
-                    <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" /> View source on GitHub
+                    <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" /> {t("View source on GitHub")}
                   </a>
                 )}
               </section>
 
               <section className={`qs-rise ${panelClass} p-5 sm:p-6`} style={{ "--i": 3 }} aria-labelledby="qs-install-title">
                 <h2 id="qs-install-title" className={labelClass}>
-                  INSTALL ON A SHOP
+                  {t("INSTALL ON A SHOP")}
                 </h2>
                 <p className="mt-3 flex items-start gap-2 text-xs font-medium text-white/45">
                   <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 text-[10px] text-purple-400" />
-                  The storefront switches right after you confirm. Only the shop owner can change its theme; team members can preview but not install.
+                  {t("The storefront switches right after you confirm. Only the shop owner can change its theme; team members can preview but not install.")}
                 </p>
                 {theme.locked && (
                   <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
                     <p className="flex items-center gap-2 text-sm font-bold text-amber-200">
-                      <FontAwesomeIcon icon={faCrown} className="text-xs" /> Premium theme
+                      <FontAwesomeIcon icon={faCrown} className="text-xs" /> {t("Premium theme")}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-white/55">Premium themes come with the Pro and Network plans. Upgrade your account to install this theme on your shops.</p>
+                    <p className="mt-1 text-xs font-medium text-white/55">{t("Premium themes come with the Pro and Network plans. Upgrade your account to install this theme on your shops.")}</p>
                     <Link href="/app/account/change-plan" className={`${primaryButton} mt-3`}>
-                      See plans
+                      {t("See plans")}
                     </Link>
                   </div>
                 )}
                 {state === "shops-error" ? (
                   <div className="mt-4">
-                    <ErrorState title="Your shops could not be loaded" onRetry={retry} />
+                    <ErrorState title={t("Your shops could not be loaded")} onRetry={retry} />
                   </div>
                 ) : shops.length === 0 ? (
                   <div className="mt-4">
-                    <EmptyState icon={faStore} title="No shops yet" text="Create a shop first, then come back to install this theme." action={<Link href="/app/new" className={primaryButton}>Create a shop</Link>} />
+                    <EmptyState icon={faStore} title={t("No shops yet")} text={t("Create a shop first, then come back to install this theme.")} action={<Link href="/app/new" className={primaryButton}>{t("Create a shop")}</Link>} />
                   </div>
                 ) : (
                   <>
@@ -440,7 +464,7 @@ export default function ThemeInstallPage() {
                         />
                       ))}
                     </ul>
-                    {!ownsShop && <p className="mt-3 text-xs font-medium text-white/40">You are a team member on these shops. Ask the owner to install the theme.</p>}
+                    {!ownsShop && <p className="mt-3 text-xs font-medium text-white/40">{t("You are a team member on these shops. Ask the owner to install the theme.")}</p>}
                   </>
                 )}
               </section>
@@ -451,17 +475,23 @@ export default function ThemeInstallPage() {
 
       <ConfirmDialog
         open={Boolean(target)}
-        title={target ? `Install ${theme?.name} on ${target.name}?` : ""}
-        confirmLabel="Install theme"
+        title={target ? t("Install {theme} on {shop}?", { theme: theme?.name, shop: target.name }) : ""}
+        confirmLabel={t("Install theme")}
         busy={Boolean(installing)}
         onConfirm={install}
         onCancel={() => !installing && setTarget(null)}
       >
         <p>
-          Your storefront switches to {theme?.name}
-          {palettes.length > 1 ? ` with the ${activeName} palette` : ""} as soon as you confirm. Products, orders and settings stay the same.
+          {palettes.length > 1
+            ? t("Your storefront switches to {theme} with the {palette} palette as soon as you confirm. Products, orders and settings stay the same.", { theme: theme?.name, palette: activeName })
+            : t("Your storefront switches to {theme} as soon as you confirm. Products, orders and settings stay the same.", { theme: theme?.name })}
         </p>
-        {currentTarget && <p className="mt-2">Current theme: <span className="font-bold text-white">{currentTarget}</span>.{targetRetired ? " It is retired, so you cannot switch back to it later." : " You can switch back at any time."}</p>}
+        {currentTarget && (
+          <p className="mt-2">
+            {t("Current theme: {name}.", { name: <span className="font-bold text-white">{currentTarget}</span> })}{" "}
+            {targetRetired ? t("It is retired, so you cannot switch back to it later.") : t("You can switch back at any time.")}
+          </p>
+        )}
       </ConfirmDialog>
     </div>
   );

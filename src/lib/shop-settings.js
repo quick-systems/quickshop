@@ -1,13 +1,14 @@
 import { minorUnitFactor } from "@/lib/currencies";
+import { msg } from "@/lib/msg";
 
 export const MAX_SHOPS_BASIC = 10;
 export const MAX_SHOP_NAME = 64;
 export const MAX_NETWORK_ADDRESS = 100;
 
 export function cleanShopName(value) {
-  if (typeof value !== "string") return { error: "Give the shop a name" };
+  if (typeof value !== "string") return { error: msg("Give the shop a name") };
   const name = value.trim().replace(/\s+/g, " ");
-  if (!name) return { error: "Give the shop a name" };
+  if (!name) return { error: msg("Give the shop a name") };
   if (name.length > MAX_SHOP_NAME) return { error: `Shop names can be up to ${MAX_SHOP_NAME} characters` };
   return { name };
 }

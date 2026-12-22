@@ -23,6 +23,7 @@ import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotic
 import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, changedSettings, settingsSnapshot, validateSettings } from "@/lib/shop-settings";
 import { copyText } from "@/lib/clipboard";
 import { createdCredential, usableForShop } from "@/lib/credential-view";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const STATUS_STYLE = {
     connected: { box: "border-emerald-500/30 bg-emerald-500/5", dot: "bg-emerald-400", text: "text-emerald-300" },
@@ -30,6 +31,48 @@ const STATUS_STYLE = {
     never: { box: "border-white/[0.08] bg-white/5", dot: "bg-white/25", text: "text-white/70" },
     "no-key": { box: "border-white/[0.08] bg-white/5", dot: "bg-white/25", text: "text-white/70" },
 };
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+// The plugin's last contact as plugin-status words it ("5 minutes ago"), in the dashboard's language.
+function pluginAgo(t, at) {
+    const diff = Date.now() - at;
+    if (diff < MINUTE) return t("just now");
+    if (diff < HOUR) return t.n(Math.floor(diff / MINUTE), "{count} minute ago", "{count} minutes ago");
+    if (diff < DAY) return t.n(Math.floor(diff / HOUR), "{count} hour ago", "{count} hours ago");
+    return t.n(Math.floor(diff / DAY), "{count} day ago", "{count} days ago");
+}
+
+// shopPluginConnection's title and detail, by state, so they can be translated.
+function connectionCopy(t, connection) {
+    const ago = connection.lastPluginAt ? pluginAgo(t, connection.lastPluginAt) : "";
+    if (connection.state === "no-key") {
+        return {
+            title: t("No API key yet"),
+            detail: t("Create a key for this shop above, or one on your account page, then paste it into the plugin config."),
+        };
+    }
+    if (connection.state === "stale") {
+        return {
+            title: t("Last contact {ago}", { ago }),
+            detail: t("The plugin polls constantly, so a gap this long usually means the server is offline or the plugin is stopped."),
+        };
+    }
+    if (connection.state === "connected") {
+        return {
+            title: t("Plugin connected, last seen {ago}", { ago }),
+            detail: t("Your server is reaching quickshop and will pick up paid orders for this shop."),
+        };
+    }
+    return {
+        title: t("No plugin has connected yet"),
+        detail: connection.detail
+            ? t("Nothing has polled quickshop for this shop. Check shopId and apiKey in plugins/quickshop/config.yml, run /quickshop reload, then /quickshop test on your server.")
+            : "",
+    };
+}
 
 function SettingsSkeleton() {
     return (
@@ -48,6 +91,7 @@ function SettingsSkeleton() {
 }
 
 export default function SetupShopPage() {
+    const t = useT();
     const { data: session, status } = useSession();
     const { id } = useParams();
     const router = useRouter();
@@ -138,13 +182,13 @@ export default function SetupShopPage() {
             const data = await res.json().catch(() => ({}));
             if (!res.ok || data.error) throw new Error(data.message || "palette");
             setShop((current) => ({ ...current, themePalette: data.shop?.themePalette ?? null }));
-            toast("Palette updated", "Your storefront uses the new colors now.", { type: "success" });
+            toast(t("Palette updated"), t("Your storefront uses the new colors now."), { type: "success" });
         } catch (error) {
             setShop((current) => ({ ...current, themePalette: previous }));
-            toast("Could not change the palette", error?.message && error.message !== "palette" ? error.message : "Please try again.", { type: "error" });
+            toast(t("Could not change the palette"), error?.message && error.message !== "palette" ? t.api(error.message) : t("Please try again."), { type: "error" });
         }
         setPaletteSaving(false);
-    }, [shop, paletteSaving, toast]);
+    }, [shop, paletteSaving, toast, t]);
 
     const update = (key) => (value) => {
         setDraft((prev) => ({ ...prev, [key]: value }));
@@ -165,22 +209,22 @@ export default function SetupShopPage() {
             });
             const data = await res.json();
             if (data.error) {
-                toast("Could not save", data.message || "Please try again.", { type: "error" });
+                toast(t("Could not save"), t.api(data.message, "Please try again."), { type: "error" });
             } else {
                 const next = { ...shop, ...data.shop, logo: data.shop?.logo ?? null, networkIp: data.shop?.networkIp ?? null };
                 setShop(next);
                 setDraft(settingsSnapshot(next));
                 const msg = data.converted > 0
-                    ? `Prices converted to ${next.currency} for ${data.converted} product${data.converted === 1 ? "" : "s"}.`
-                    : "Your shop details are updated.";
-                toast("Settings saved", msg, { type: "success" });
+                    ? t.n(data.converted, "Prices converted to {currency} for {count} product.", "Prices converted to {currency} for {count} products.", { currency: next.currency })
+                    : t("Your shop details are updated.");
+                toast(t("Settings saved"), msg, { type: "success" });
             }
         } catch {
-            toast("Could not save", "Please try again.", { type: "error" });
+            toast(t("Could not save"), t("Please try again."), { type: "error" });
         }
         setSaving(false);
         setConfirm(null);
-    }, [shop, saving, draft, toast]);
+    }, [shop, saving, draft, toast, t]);
 
     const requestSave = useCallback(() => {
         if (!dirty || saving) return;
@@ -210,21 +254,21 @@ export default function SetupShopPage() {
             const res = await fetch(`/api/shops/${shop.id}`, { method: "DELETE" });
             const data = await res.json();
             if (!data.error) {
-                toast("Shop deleted", `${shop.name} and all its data are gone.`);
+                toast(t("Shop deleted"), t("{name} and all its data are gone.", { name: shop.name }));
                 router.push("/app");
                 return;
             }
-            toast("Could not delete the shop", data.message || "Please try again.", { type: "error" });
+            toast(t("Could not delete the shop"), t.api(data.message, "Please try again."), { type: "error" });
         } catch {
-            toast("Could not delete the shop", "Please try again.", { type: "error" });
+            toast(t("Could not delete the shop"), t("Please try again."), { type: "error" });
         }
         setDeleting(false);
         setConfirm(null);
     };
 
     const copyShopId = async () => {
-        if (await copyText(shop.id)) toast("Copied", "Shop ID copied to your clipboard.");
-        else toast("Could not copy", "Select the ID and copy it by hand.", { type: "error" });
+        if (await copyText(shop.id)) toast(t("Copied"), t("Shop ID copied to your clipboard."));
+        else toast(t("Could not copy"), t("Select the ID and copy it by hand."), { type: "error" });
     };
 
     const createShopKey = async () => {
@@ -238,7 +282,7 @@ export default function SetupShopPage() {
             });
             const data = await res.json();
             if (data.error && typeof data.message === "string") {
-                toast("Could not create a key", data.message, { type: "error" });
+                toast(t("Could not create a key"), t.api(data.message), { type: "error" });
                 return;
             }
             const credential = createdCredential(data);
@@ -246,17 +290,17 @@ export default function SetupShopPage() {
             setShopKey(credential);
             setCredentials((prev) => [...(prev ?? []), credential]);
             const copied = await copyText(credential.value);
-            toast("Key created", copied ? "It is on your clipboard and works only for this shop. It is shown only once." : "Copy it now, it is shown only once.", { type: "success" });
+            toast(t("Key created"), copied ? t("It is on your clipboard and works only for this shop. It is shown only once.") : t("Copy it now, it is shown only once."), { type: "success" });
         } catch {
-            toast("Could not create a key", "Please try again.", { type: "error" });
+            toast(t("Could not create a key"), t("Please try again."), { type: "error" });
         } finally {
             setCreatingKey(false);
         }
     };
 
     const copyShopKey = async () => {
-        if (shopKey && (await copyText(shopKey.value))) toast("Copied", "Key copied to your clipboard.");
-        else toast("Could not copy", "Select the key and copy it by hand.", { type: "error" });
+        if (shopKey && (await copyText(shopKey.value))) toast(t("Copied"), t("Key copied to your clipboard."));
+        else toast(t("Could not copy"), t("Select the key and copy it by hand."), { type: "error" });
     };
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
@@ -265,13 +309,13 @@ export default function SetupShopPage() {
         return (
             <main className={pageClass}>
                 <div className="mx-auto w-full max-w-3xl">
-                    <PageHeader back={{ href: "/app", label: "Shops" }} eyebrow="SETTINGS" title="Shop not found" />
+                    <PageHeader back={{ href: "/app", label: t("Shops") }} eyebrow={t("SETTINGS")} title={t("Shop not found")} />
                     <div className="mt-8">
                         <EmptyState
                             icon={faStore}
-                            title="This shop is not available"
-                            text="It may have been deleted, or you are no longer on its team."
-                            action={<Link href="/app" className={primaryButton}>Back to your shops</Link>}
+                            title={t("This shop is not available")}
+                            text={t("It may have been deleted, or you are no longer on its team.")}
+                            action={<Link href="/app" className={primaryButton}>{t("Back to your shops")}</Link>}
                         />
                     </div>
                 </div>
@@ -282,16 +326,17 @@ export default function SetupShopPage() {
     const nameId = `${formId}-name`;
     const ipId = `${formId}-ip`;
     const style = STATUS_STYLE[connection?.state] ?? STATUS_STYLE.never;
+    const connectionText = connection ? connectionCopy(t, connection) : null;
     const productCount = shop?._count?.products ?? 0;
 
     return (
         <main className={`${pageClass} ${dirty ? "pb-32" : ""}`}>
             <div className="mx-auto w-full max-w-3xl">
                 <PageHeader
-                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
-                    eyebrow="SETTINGS"
-                    title={shop?.name || (loadState === "loading" ? "Shop settings" : "Settings")}
-                    description="Name, logo, currency, language, domain and the server connection for this shop."
+                    back={{ href: `/app/shop/${id}`, label: t("Shop") }}
+                    eyebrow={t("SETTINGS")}
+                    title={shop?.name || (loadState === "loading" ? t("Shop settings") : t("Settings"))}
+                    description={t("Name, logo, currency, language, domain and the server connection for this shop.")}
                 />
 
                 {loadState === "loading" ? (
@@ -299,8 +344,8 @@ export default function SetupShopPage() {
                 ) : loadState === "error" ? (
                     <div className="mt-8">
                         <ErrorState
-                            title="Settings could not be loaded"
-                            text="Check your connection and try again."
+                            title={t("Settings could not be loaded")}
+                            text={t("Check your connection and try again.")}
                             retrying={retrying}
                             onRetry={() => {
                                 setRetrying(true);
@@ -310,7 +355,7 @@ export default function SetupShopPage() {
                     </div>
                 ) : (
                     <div className="mt-8 flex flex-col gap-4">
-                        <Panel label="GENERAL" className="qs-rise">
+                        <Panel label={t("GENERAL")} className="qs-rise">
                             <form
                                 id={formId}
                                 noValidate
@@ -322,7 +367,7 @@ export default function SetupShopPage() {
                             >
                                 <div>
                                     <div className="flex items-baseline justify-between gap-3">
-                                        <label htmlFor={nameId} className="text-sm font-bold text-white">Shop name</label>
+                                        <label htmlFor={nameId} className="text-sm font-bold text-white">{t("Shop name")}</label>
                                         <span className={`font-mono text-[11px] tabular-nums ${draft.name.length > MAX_SHOP_NAME - 8 ? "text-amber-300/80" : "text-white/25"}`} aria-hidden="true">
                                             {draft.name.length}/{MAX_SHOP_NAME}
                                         </span>
@@ -332,52 +377,52 @@ export default function SetupShopPage() {
                                         value={draft.name}
                                         maxLength={MAX_SHOP_NAME}
                                         onChange={(event) => update("name")(event.target.value)}
-                                        placeholder="Shop name"
+                                        placeholder={t("Shop name")}
                                         aria-invalid={Boolean(errors.name)}
                                         aria-describedby={errors.name ? `${nameId}-error` : undefined}
                                         className={`mt-3 ${inputBase} py-3 ${errors.name ? "border-red-500/50" : ""}`}
                                     />
-                                    <FieldError id={`${nameId}-error`}>{errors.name}</FieldError>
+                                    <FieldError id={`${nameId}-error`}>{errors.name && t.api(errors.name)}</FieldError>
                                 </div>
 
                                 <div>
-                                    <p className="text-sm font-bold text-white">Logo</p>
-                                    <p className="mt-1 text-xs font-medium text-white/35">Shown in your store header and on link previews.</p>
+                                    <p className="text-sm font-bold text-white">{t("Logo")}</p>
+                                    <p className="mt-1 text-xs font-medium text-white/35">{t("Shown in your store header and on link previews.")}</p>
                                     <div className="mt-3">
                                         <LogoUpload
                                             value={draft.logo}
                                             onChange={update("logo")}
                                             kind="logos"
                                             shopId={id}
-                                            onError={(msg) => toast("Upload failed", msg, { type: "error" })}
+                                            onError={(msg) => toast(t("Upload failed"), msg, { type: "error" })}
                                         />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <p className="text-sm font-bold text-white">Currency</p>
+                                    <p className="text-sm font-bold text-white">{t("Currency")}</p>
                                     <div className="mt-3">
                                         <CurrencySelect value={draft.currency} onChange={update("currency")} />
                                     </div>
                                     <p className={`mt-2 text-xs font-medium ${changed.includes("currency") ? "text-amber-300/90" : "text-white/35"}`}>
                                         {changed.includes("currency")
-                                            ? `Saving converts ${productCount} product price${productCount === 1 ? "" : "s"} from ${shop.currency} to ${draft.currency} at today's exchange rate.`
-                                            : "Changing this converts all product prices at today's exchange rate."}
+                                            ? t.n(productCount, "Saving converts {count} product price from {from} to {to} at today's exchange rate.", "Saving converts {count} product prices from {from} to {to} at today's exchange rate.", { from: shop.currency, to: draft.currency })
+                                            : t("Changing this converts all product prices at today's exchange rate.")}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <p className="text-sm font-bold text-white">Store language</p>
+                                    <p className="text-sm font-bold text-white">{t("Store language")}</p>
                                     <div className="mt-3">
                                         <LanguageSelect value={draft.locale} onChange={update("locale")} />
                                     </div>
                                     <p className="mt-2 text-xs font-medium text-white/35">
-                                        Players see the store, cart and Stripe checkout in this language. Product names and descriptions stay as you write them.
+                                        {t("Players see the store, cart and Stripe checkout in this language. Product names and descriptions stay as you write them.")}
                                     </p>
                                 </div>
 
                                 <div>
-                                    <label htmlFor={ipId} className="text-sm font-bold text-white">Network address</label>
+                                    <label htmlFor={ipId} className="text-sm font-bold text-white">{t("Network address")}</label>
                                     <input
                                         id={ipId}
                                         value={draft.networkIp}
@@ -390,22 +435,22 @@ export default function SetupShopPage() {
                                         aria-describedby={`${ipId}-help`}
                                         className={`mt-3 ${inputBase} py-3 font-mono`}
                                     />
-                                    <FieldError id={`${ipId}-error`}>{errors.networkIp}</FieldError>
+                                    <FieldError id={`${ipId}-error`}>{errors.networkIp && t.api(errors.networkIp)}</FieldError>
                                     <p id={`${ipId}-help`} className="mt-2 text-xs font-medium text-white/35">
-                                        Public address of your whole network, the proxy players join. We ping it to show a live player count on your store. Leave blank to hide it.
+                                        {t("Public address of your whole network, the proxy players join. We ping it to show a live player count on your store. Leave blank to hide it.")}
                                     </p>
                                 </div>
                             </form>
                         </Panel>
 
-                        <Panel label="THEME" className="qs-rise" style={{ "--i": 1 }}>
+                        <Panel label={t("THEME")} className="qs-rise" style={{ "--i": 1 }}>
                             {shop.theme ? (
                                 <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
                                     <div className="w-full shrink-0 overflow-hidden rounded-xl border border-white/[0.08] sm:w-44">
                                         {themeMeta ? (
                                             <PreviewImage
                                                 item={paletteCover(themeMeta, knownPalette(themeMeta, shop.themePalette)) ?? themeMeta.previews?.[0] ?? (themeMeta.image ? { url: themeMeta.image, width: 1440, height: 900 } : null)}
-                                                alt={`${themeMeta.name} preview`}
+                                                alt={t("{name} preview", { name: themeMeta.name })}
                                                 sizes="176px"
                                             />
                                         ) : (
@@ -414,7 +459,7 @@ export default function SetupShopPage() {
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-base font-bold text-white">{themeMeta?.name || shop.theme}</p>
-                                        {themeMeta?.author && <p className="mt-1 truncate text-sm font-medium text-white/40">by {themeMeta.author}</p>}
+                                        {themeMeta?.author && <p className="mt-1 truncate text-sm font-medium text-white/40">{t("by {author}", { author: themeMeta.author })}</p>}
                                         <p className="mt-1 font-mono text-xs text-white/25">{shop.theme}</p>
                                         {themeMeta && galleryPalettes(themeMeta).length > 1 && shop.owned !== false && !themeMeta.locked && (
                                             <PaletteSwatches
@@ -428,11 +473,11 @@ export default function SetupShopPage() {
                                     <div className="flex flex-wrap gap-2 self-start sm:self-center">
                                         <Link href={`/app/shop/${id}/look`} className={secondaryButton}>
                                             <FontAwesomeIcon icon={faSliders} className="text-xs" aria-hidden="true" />
-                                            Customize look
+                                            {t("Customize look")}
                                         </Link>
                                         <Link href="/app/themes" className={secondaryButton}>
                                             <FontAwesomeIcon icon={faPalette} className="text-xs" aria-hidden="true" />
-                                            Change theme
+                                            {t("Change theme")}
                                         </Link>
                                     </div>
                                 </div>
@@ -440,11 +485,11 @@ export default function SetupShopPage() {
                                 <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
                                     <p className="text-sm font-medium text-white/55">
                                         {shop.onboarding_completed
-                                            ? "Your store is live with the default look. Pick a theme from the store to change it."
-                                            : "Pick a theme from the store before your shop goes live."}
+                                            ? t("Your store is live with the default look. Pick a theme from the store to change it.")
+                                            : t("Pick a theme from the store before your shop goes live.")}
                                     </p>
                                     <Link href="/app/themes" className={primaryButton}>
-                                        Open theme store
+                                        {t("Open theme store")}
                                         <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
                                     </Link>
                                 </div>
@@ -453,55 +498,59 @@ export default function SetupShopPage() {
 
                         <CustomDomainPanel shopId={shop.id} index={2} />
 
-                        <Panel label="CONNECTING YOUR SERVER" className="qs-rise" style={{ "--i": 3 }}>
+                        <Panel label={t("CONNECTING YOUR SERVER")} className="qs-rise" style={{ "--i": 3 }}>
                             <ol className="mt-6 flex flex-col gap-4">
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">01</span>
                                     <div className="min-w-0 text-sm font-medium text-white/55">
-                                        Create a key that works only for this shop, or use a key from{" "}
-                                        <Link href="/app/account" className="font-bold text-purple-400 underline-offset-4 transition-colors duration-200 hover:text-white hover:underline">
-                                            your account
-                                        </Link>
-                                        .
+                                        {t("Create a key that works only for this shop, or use a key from {account}.", {
+                                            account: (
+                                                <Link href="/app/account" className="font-bold text-purple-400 underline-offset-4 transition-colors duration-200 hover:text-white hover:underline">
+                                                    {t("your account")}
+                                                </Link>
+                                            ),
+                                        })}
                                         <div className="mt-2 flex flex-wrap items-center gap-2">
                                             {shopKey ? (
                                                 <>
                                                     <code className="break-all rounded-lg border border-white/[0.08] bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shopKey.value}</code>
                                                     <button type="button" onClick={copyShopKey} className={smallButton}>
                                                         <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
-                                                        Copy
+                                                        {t("Copy")}
                                                     </button>
                                                 </>
                                             ) : (
                                                 <button type="button" onClick={createShopKey} disabled={creatingKey} className={smallButton}>
-                                                    {creatingKey ? "Creating..." : "Create a key for this shop"}
+                                                    {creatingKey ? t("Creating...") : t("Create a key for this shop")}
                                                 </button>
                                             )}
                                         </div>
-                                        {shopKey && <p className="mt-2 text-xs text-amber-300/80">Copy it now. The full key is shown only once.</p>}
+                                        {shopKey && <p className="mt-2 text-xs text-amber-300/80">{t("Copy it now. The full key is shown only once.")}</p>}
                                     </div>
                                 </li>
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">02</span>
                                     <div className="min-w-0 text-sm font-medium text-white/55">
-                                        Copy this shop ID:
+                                        {t("Copy this shop ID:")}
                                         <div className="mt-2 flex flex-wrap items-center gap-2">
                                             <code className="break-all rounded-lg border border-white/[0.08] bg-white/5 px-2.5 py-1.5 font-mono text-xs text-white">{shop.id}</code>
                                             <button type="button" onClick={copyShopId} className={smallButton}>
                                                 <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
-                                                Copy ID
+                                                {t("Copy ID")}
                                             </button>
                                         </div>
                                     </div>
                                 </li>
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">03</span>
-                                    <p className="text-sm font-medium text-white/55">Paste both into the plugin config file on your Minecraft server, then restart it.</p>
+                                    <p className="text-sm font-medium text-white/55">{t("Paste both into the plugin config file on your Minecraft server, then restart it.")}</p>
                                 </li>
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">04</span>
                                     <p className="text-sm font-medium text-white/55">
-                                        Run <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-300">/quickshop test</code> in game to check the connection. The status below updates once the plugin reaches us.
+                                        {t("Run {command} in game to check the connection. The status below updates once the plugin reaches us.", {
+                                            command: <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-300">/quickshop test</code>,
+                                        })}
                                     </p>
                                 </li>
                             </ol>
@@ -510,8 +559,8 @@ export default function SetupShopPage() {
                                 <div className={`qs-fade mt-6 flex items-start gap-3 rounded-xl border p-4 ${style.box}`} role="status">
                                     <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
                                     <span className="min-w-0">
-                                        <span className={`block text-sm font-bold ${style.text}`}>{connection.title}</span>
-                                        {connection.detail && <span className="mt-1 block text-sm font-medium text-white/40">{connection.detail}</span>}
+                                        <span className={`block text-sm font-bold ${style.text}`}>{connectionText.title}</span>
+                                        {connectionText.detail && <span className="mt-1 block text-sm font-medium text-white/40">{connectionText.detail}</span>}
                                     </span>
                                 </div>
                             ) : (
@@ -520,17 +569,17 @@ export default function SetupShopPage() {
                         </Panel>
 
                         {shop.owned !== false && (
-                            <Panel tone="danger" label="DANGER ZONE" className="qs-rise" style={{ "--i": 4 }}>
+                            <Panel tone="danger" label={t("DANGER ZONE")} className="qs-rise" style={{ "--i": 4 }}>
                                 <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="min-w-0">
-                                        <h2 className="text-lg font-bold text-white">Delete shop</h2>
+                                        <h2 className="text-lg font-bold text-white">{t("Delete shop")}</h2>
                                         <p className="mt-2 text-sm font-medium text-white/45">
-                                            Permanently removes this shop and every product, promo code, order and uploaded image. Orders with an open dispute, and paid orders that are not delivered or refunded, must be settled first.
+                                            {t("Permanently removes this shop and every product, promo code, order and uploaded image. Orders with an open dispute, and paid orders that are not delivered or refunded, must be settled first.")}
                                         </p>
                                     </div>
                                     <button type="button" onClick={() => setConfirm({ kind: "delete" })} className={`${dangerButton} self-start sm:self-center`}>
                                         <FontAwesomeIcon icon={faTrash} className="text-xs" aria-hidden="true" />
-                                        Delete shop
+                                        {t("Delete shop")}
                                     </button>
                                 </div>
                             </Panel>
@@ -548,7 +597,7 @@ export default function SetupShopPage() {
                 >
                     <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#141416]/95 p-3 pl-5 shadow-2xl backdrop-blur">
                         <p className="text-sm font-bold text-white" role="status">
-                            {dirty ? `Unsaved changes (${changed.length})` : "All changes saved"}
+                            {dirty ? t("Unsaved changes ({count})", { count: changed.length }) : t("All changes saved")}
                             <span className="ml-2 hidden font-mono text-[11px] font-medium text-white/40 sm:inline">Ctrl+S</span>
                         </p>
                         <div className="flex gap-2">
@@ -562,11 +611,11 @@ export default function SetupShopPage() {
                                 disabled={saving}
                                 className={secondaryButton}
                             >
-                                Discard
+                                {t("Discard")}
                             </button>
                             <button type="submit" form={formId} tabIndex={dirty ? 0 : -1} disabled={saving} className={primaryButton}>
                                 {saving && <span className="loader-sm" aria-hidden="true" />}
-                                {saving ? "Saving" : "Save changes"}
+                                {saving ? t("Saving") : t("Save changes")}
                             </button>
                         </div>
                     </div>
@@ -575,45 +624,50 @@ export default function SetupShopPage() {
 
             <ConfirmDialog
                 open={confirm?.kind === "currency"}
-                title={`Switch to ${draft.currency}?`}
-                confirmLabel="Convert and save"
-                cancelLabel="Cancel"
+                title={t("Switch to {currency}?", { currency: draft.currency })}
+                confirmLabel={t("Convert and save")}
+                cancelLabel={t("Cancel")}
                 busy={saving}
                 onConfirm={save}
                 onCancel={() => setConfirm(null)}
             >
                 {productCount > 0 ? (
-                    <>
-                        All <b className="text-white">{productCount}</b> product price{productCount === 1 ? "" : "s"}, and any original prices, are converted from {shop?.currency} to {draft.currency} at today&apos;s exchange rate and rounded to {draft.currency === "JPY" ? "whole yen" : "cents"}. Players see the new prices right away. Past orders keep their original currency.
-                    </>
+                    t.n(
+                        productCount,
+                        "All {count} product price, and any original prices, are converted from {from} to {to} at today's exchange rate and rounded to {unit}. Players see the new prices right away. Past orders keep their original currency.",
+                        "All {count} product prices, and any original prices, are converted from {from} to {to} at today's exchange rate and rounded to {unit}. Players see the new prices right away. Past orders keep their original currency.",
+                        { count: <b className="text-white">{productCount}</b>, from: shop?.currency, to: draft.currency, unit: draft.currency === "JPY" ? t("whole yen") : t("cents") }
+                    )
                 ) : (
-                    <>New products will be priced in {draft.currency}. Past orders keep their original currency.</>
+                    t("New products will be priced in {currency}. Past orders keep their original currency.", { currency: draft.currency })
                 )}
             </ConfirmDialog>
 
             <ConfirmDialog
                 open={confirm?.kind === "delete"}
-                title="Delete this shop?"
-                confirmLabel="Delete shop"
-                cancelLabel="Keep it"
+                title={t("Delete this shop?")}
+                confirmLabel={t("Delete shop")}
+                cancelLabel={t("Keep it")}
                 danger
                 busy={deleting}
                 onConfirm={deleteShop}
                 onCancel={() => setConfirm(null)}
             >
-                <b className="text-white">{shop?.name}</b>, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.
+                {t("{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.", {
+                    name: <b className="text-white">{shop?.name}</b>,
+                })}
             </ConfirmDialog>
 
             <ConfirmDialog
                 open={Boolean(guard.leaving)}
-                title="Leave without saving?"
-                confirmLabel="Leave"
-                cancelLabel="Stay"
+                title={t("Leave without saving?")}
+                confirmLabel={t("Leave")}
+                cancelLabel={t("Stay")}
                 danger
                 onConfirm={guard.leave}
                 onCancel={guard.stay}
             >
-                Your changes to this shop are not saved yet.
+                {t("Your changes to this shop are not saved yet.")}
             </ConfirmDialog>
         </main>
     );

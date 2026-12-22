@@ -13,25 +13,28 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAnglesLeft, faAnglesRight, faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faPalette, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { focusRing, labelClass } from "@/components/dash/ui";
+import LanguageToggle from "@/components/home/LanguageToggle";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/msg";
 
 const MAIN_LINKS = [
-  { key: "shops", href: "/app", icon: faShop, label: "Shops" },
-  { key: "wallet", href: "/app/wallet", icon: faWallet, label: "Wallet" },
-  { key: "themes", href: "/app/themes", icon: faPenRuler, label: "Themes" },
-  { key: "account", href: "/app/account", icon: faUser, label: "Account" },
+  { key: "shops", href: "/app", icon: faShop, label: msg("Shops") },
+  { key: "wallet", href: "/app/wallet", icon: faWallet, label: msg("Wallet") },
+  { key: "themes", href: "/app/themes", icon: faPenRuler, label: msg("Themes") },
+  { key: "account", href: "/app/account", icon: faUser, label: msg("Account") },
 ];
 
 const SHOP_LINKS = [
-  { key: "homepage", suffix: "", icon: faHome, label: "Homepage" },
-  { key: "orders", suffix: "/orders", icon: faBagShopping, label: "Orders" },
-  { key: "products", suffix: "/products", icon: faBox, label: "Products" },
-  { key: "categories", suffix: "/categories", icon: faLayerGroup, label: "Server modes" },
-  { key: "look", suffix: "/look", icon: faPalette, label: "Look" },
-  { key: "setup", suffix: "/setup", icon: faGear, label: "Settings" },
-  { key: "vouchers", suffix: "/vouchers", icon: faTicket, label: "Vouchers" },
-  { key: "codes", suffix: "/codes", icon: faTag, label: "Promo codes" },
-  { key: "motd", suffix: "/motd", icon: faBullhorn, label: "MOTD" },
-  { key: "team", suffix: "/team", icon: faUsers, label: "Team" },
+  { key: "homepage", suffix: "", icon: faHome, label: msg("Homepage") },
+  { key: "orders", suffix: "/orders", icon: faBagShopping, label: msg("Orders") },
+  { key: "products", suffix: "/products", icon: faBox, label: msg("Products") },
+  { key: "categories", suffix: "/categories", icon: faLayerGroup, label: msg("Server modes") },
+  { key: "look", suffix: "/look", icon: faPalette, label: msg("Look") },
+  { key: "setup", suffix: "/setup", icon: faGear, label: msg("Settings") },
+  { key: "vouchers", suffix: "/vouchers", icon: faTicket, label: msg("Vouchers") },
+  { key: "codes", suffix: "/codes", icon: faTag, label: msg("Promo codes") },
+  { key: "motd", suffix: "/motd", icon: faBullhorn, label: msg("MOTD") },
+  { key: "team", suffix: "/team", icon: faUsers, label: msg("Team") },
 ];
 
 // The sidebar can be collapsed to an icon rail on desktop. The choice is kept per browser and
@@ -59,6 +62,7 @@ function setSideCollapsed(collapsed) {
 }
 
 export default function HeaderWrapper() {
+  const t = useT();
   const router = useRouter();
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -131,7 +135,7 @@ export default function HeaderWrapper() {
     <Link onClick={closeAll} href={href} aria-current={active ? "page" : undefined} className={linkClass(active)}>
       {active && <span className="absolute left-0 top-1/2 h-3.5 w-[3px] -translate-y-1/2 rounded-r-[1px] bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.6)]" aria-hidden="true" />}
       <FontAwesomeIcon icon={icon} fixedWidth className={`shrink-0 text-[13px] ${active ? "text-purple-400" : "text-white/35"}`} />
-      <span className="qs-side-label truncate">{label}</span>
+      <span className="qs-side-label truncate">{t(label)}</span>
     </Link>
   );
 
@@ -139,11 +143,11 @@ export default function HeaderWrapper() {
     <>
       <div className="fixed inset-x-0 top-0 z-[997] flex h-14 items-center justify-between border-b border-white/[0.06] bg-black/80 px-4 backdrop-blur-md md:hidden">
         <Link href="/app" className={`rounded-lg [@media(pointer:coarse)]:-m-1 [@media(pointer:coarse)]:p-1 ${focusRing}`}>
-          <Image src="/logo.png" width={40} height={40} alt="quickshop dashboard" className="h-8 w-auto" />
+          <Image src="/logo.png" width={40} height={40} alt={t("quickshop dashboard")} className="h-8 w-auto" />
         </Link>
         <button
           onClick={() => setMenuOpen(true)}
-          aria-label="Open menu"
+          aria-label={t("Open menu")}
           aria-expanded={menuOpen}
           className={`flex h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 active:scale-95 ${focusRing}`}
         >
@@ -159,7 +163,7 @@ export default function HeaderWrapper() {
       />
 
       <aside
-        aria-label="Dashboard"
+        aria-label={t("Dashboard")}
         data-peek={peeking ? "true" : undefined}
         onMouseEnter={openPeek}
         onMouseLeave={closePeek}
@@ -173,20 +177,20 @@ export default function HeaderWrapper() {
       >
         <div className="relative mb-7 flex items-center justify-between gap-2">
           <Link onClick={closeAll} href="/" className={`shrink-0 rounded-lg ${focusRing}`}>
-            <Image src="/logo.png" width={40} height={40} alt="quickshop home" />
+            <Image src="/logo.png" width={40} height={40} alt={t("quickshop home")} />
           </Link>
           <button
             type="button"
             onClick={toggleSide}
-            aria-label={collapsed ? "Keep the sidebar open" : "Collapse the sidebar"}
-            title={collapsed ? "Keep the sidebar open" : "Collapse the sidebar"}
+            aria-label={collapsed ? t("Keep the sidebar open") : t("Collapse the sidebar")}
+            title={collapsed ? t("Keep the sidebar open") : t("Collapse the sidebar")}
             className={`qs-side-wide hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-xs text-white/40 transition-colors duration-200 hover:bg-white/[0.05] hover:text-white md:flex ${focusRing}`}
           >
             <FontAwesomeIcon icon={collapsed ? faAnglesRight : faAnglesLeft} />
           </button>
           <button
             onClick={closeAll}
-            aria-label="Close menu"
+            aria-label={t("Close menu")}
             className={`flex h-9 w-9 [@media(pointer:coarse)]:h-10 [@media(pointer:coarse)]:w-10 cursor-pointer items-center justify-center rounded-lg border border-white/[0.1] bg-white/[0.04] text-sm text-white transition-colors duration-200 hover:border-white/20 md:hidden ${focusRing}`}
           >
             <FontAwesomeIcon icon={faXmark} />
@@ -195,16 +199,16 @@ export default function HeaderWrapper() {
 
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden">
           {shopId && (
-            <nav aria-label="Shop" className="flex w-full flex-col gap-0.5">
-              <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>Shop</p>
+            <nav aria-label={t("Shop")} className="flex w-full flex-col gap-0.5">
+              <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>{t("Shop")}</p>
               {SHOP_LINKS.map((link) => (
                 <NavItem key={link.key} href={`/app/shop/${shopId}${link.suffix}`} icon={link.icon} label={link.label} active={activeShopMenu === link.key} />
               ))}
             </nav>
           )}
 
-          <nav aria-label="Main" className="flex w-full flex-col gap-0.5">
-            <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>Menu</p>
+          <nav aria-label={t("Main")} className="flex w-full flex-col gap-0.5">
+            <p className={`qs-side-label whitespace-nowrap px-3 pb-2 ${labelClass}`}>{t("Menu")}</p>
             {MAIN_LINKS.map((link) => (
               <NavItem key={link.key} href={link.href} icon={link.icon} label={link.label} active={activeMenu === link.key} />
             ))}
@@ -212,6 +216,12 @@ export default function HeaderWrapper() {
         </div>
 
         <div className="mt-4 w-full border-t border-white/5 pt-4">
+          <div className={`qs-side-wide mb-3 flex items-center justify-between gap-3 pl-3 ${collapsed && !peeking ? "md:hidden" : ""}`}>
+            <span className={`truncate whitespace-nowrap ${labelClass}`} aria-hidden="true">
+              {t("Language")}
+            </span>
+            <LanguageToggle value={t.lang} label={t("Dashboard language")} className="shrink-0 [@media(pointer:coarse)]:[&>button]:h-10" />
+          </div>
           <button
             onClick={handleLoginBtn}
             aria-expanded={session ? profileMenuToggle : undefined}
@@ -234,7 +244,7 @@ export default function HeaderWrapper() {
               </>
             ) : (
               <>
-                <FontAwesomeIcon icon={faDiscord} className="shrink-0" /> <span className="qs-side-label">Login</span>
+                <FontAwesomeIcon icon={faDiscord} className="shrink-0" /> <span className="qs-side-label">{t("Login")}</span>
               </>
             )}
           </button>
@@ -250,7 +260,7 @@ export default function HeaderWrapper() {
                 tabIndex={profileMenuToggle && session ? 0 : -1}
                 className={`mt-2 w-full cursor-pointer rounded-lg border border-white/[0.08] px-4 py-2.5 text-sm font-bold text-white/70 transition-colors duration-200 hover:border-red-500/40 hover:text-red-400 ${focusRing}`}
               >
-                Log out
+                {t("Log out")}
               </button>
             </div>
           </div>

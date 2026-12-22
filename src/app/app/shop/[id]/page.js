@@ -19,6 +19,7 @@ import { rangeOptions, salesSummary } from "@/lib/analytics-view";
 import { Badge, ErrorState, Panel, RedirectingNotice, StatCard, TrendPill, focusRing, labelClass, pageClass, primaryButton, secondaryButton, segmentClass, segmentGroup, textLink } from "@/components/dash/ui";
 import { SetupChecklist } from "@/components/dash/flow";
 import { Skeleton } from "@/components/Skeleton";
+import { useT } from "@/components/i18n/I18nProvider";
 
 function Money({ amount, currency }) {
   const meta = CURRENCIES.find((c) => c.code === currency) ?? { symbol: currency || "", symbolBefore: false };
@@ -37,6 +38,7 @@ export default function ShopPage() {
     const { id } = useParams();
     const router = useRouter();
     const { toast } = useToast();
+    const t = useT();
 
     const [shop, setShop] = useState(null);
     const [sales, setSales] = useState(null);
@@ -150,13 +152,13 @@ export default function ShopPage() {
             });
             const data = await res.json().catch(() => null);
             if (!res.ok || !data || data.error) {
-                toast("Could not update the logo", data?.message || "Please try again.", { type: "error" });
+                toast(t("Could not update the logo"), t.api(data?.message, "Please try again."), { type: "error" });
             } else {
                 setLogoPopupShown(false);
                 fetchShop();
             }
         } catch {
-            toast("Could not update the logo", "Please try again.", { type: "error" });
+            toast(t("Could not update the logo"), t("Please try again."), { type: "error" });
         }
         setSavingLogo(false);
     };
@@ -164,36 +166,37 @@ export default function ShopPage() {
     if (status !== "authenticated" || !session?.user?.email) return <RedirectingNotice status={status} />;
 
     const productCount = shop?._count?.products;
+    const trend = (change) => (change && (change.percent === null || change.percent === 0) ? { ...change, label: t(change.label) } : change);
 
     const earnings = shop
         ? [
-              { label: "LAST 24 HOURS", icon: faClock, amount: shop.earned_today },
-              { label: "LAST 7 DAYS", icon: faCalendarDays, amount: shop.earned_7d },
-              { label: "LAST 30 DAYS", icon: faCalendarDays, amount: shop.earned_30d },
+              { label: t("LAST 24 HOURS"), icon: faClock, amount: shop.earned_today },
+              { label: t("LAST 7 DAYS"), icon: faCalendarDays, amount: shop.earned_7d },
+              { label: t("LAST 30 DAYS"), icon: faCalendarDays, amount: shop.earned_30d },
           ]
         : [];
 
     return (
         <>
             <Dialog open={logoPopupShown} onClose={() => setLogoPopupShown(false)} labelledBy="shop-logo-title" className="max-w-sm">
-                <h2 id="shop-logo-title" className="text-lg font-bold text-white">Shop logo</h2>
-                <p className="mt-2 text-sm font-medium text-white/60">Upload an image to use as your shop logo.</p>
+                <h2 id="shop-logo-title" className="text-lg font-bold text-white">{t("Shop logo")}</h2>
+                <p className="mt-2 text-sm font-medium text-white/60">{t("Upload an image to use as your shop logo.")}</p>
                 <div className="mt-5">
                     <LogoUpload
                         value={shopLogo}
                         onChange={(url) => { setShopLogo(url); setLogoError(false); }}
                         kind="logos"
                         shopId={id}
-                        onError={(msg) => toast("Upload failed", msg, { type: "error" })}
+                        onError={(msg) => toast(t("Upload failed"), msg, { type: "error" })}
                     />
                 </div>
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <button type="button" onClick={() => setLogoPopupShown(false)} className={secondaryButton}>
-                        Cancel
+                        {t("Cancel")}
                     </button>
                     <button type="button" onClick={submitLogoUpdate} disabled={savingLogo} className={`${primaryButton} qs-press`}>
                         {savingLogo && <span className="loader-sm" aria-hidden="true" />}
-                        {savingLogo ? "Updating..." : "Update"}
+                        {savingLogo ? t("Updating...") : t("Update")}
                     </button>
                 </div>
             </Dialog>
@@ -202,7 +205,7 @@ export default function ShopPage() {
                 {loading && <ShopHomeSkeleton />}
                 {!loading && loadFailed && !shop && (
                     <div className="mx-auto w-full max-w-5xl">
-                        <ErrorState title="This shop could not be loaded" text="Check your connection and try again." onRetry={retryShop} />
+                        <ErrorState title={t("This shop could not be loaded")} text={t("Check your connection and try again.")} onRetry={retryShop} />
                     </div>
                 )}
                 {!loading && shop && (
@@ -213,8 +216,8 @@ export default function ShopPage() {
                                     <button
                                         type="button"
                                         onClick={() => setLogoPopupShown(true)}
-                                        title="Change logo"
-                                        aria-label="Change shop logo"
+                                        title={t("Change logo")}
+                                        aria-label={t("Change shop logo")}
                                         className={`qs-slot h-16 w-16 cursor-pointer rounded-xl transition-[filter] duration-200 hover:brightness-125 ${focusRing}`}
                                     >
                                         {!logoError && shopLogo ? (
@@ -222,14 +225,14 @@ export default function ShopPage() {
                                                 width={64}
                                                 height={64}
                                                 src={`/api/image?url=${shopLogo}`}
-                                                alt="shop logo"
+                                                alt={t("shop logo")}
                                                 className="h-16 w-16 object-cover"
                                                 onError={() => setLogoError(true)}
                                             />
                                         ) : (
                                             <span className="flex h-16 w-16 flex-col items-center justify-center gap-1 text-[10px] font-semibold text-white/40">
                                                 <FontAwesomeIcon icon={faTriangleExclamation} />
-                                                Not set
+                                                {t("Not set")}
                                             </span>
                                         )}
                                     </button>
@@ -237,30 +240,30 @@ export default function ShopPage() {
                                         <h1 className="break-words text-2xl font-semibold tracking-[-0.02em] text-white sm:text-[28px]">{shop.name}</h1>
                                         <p className="mt-1 truncate font-mono text-xs text-white/35">{shop.id}</p>
                                         {shop.owned === false && (
-                                            <Badge tone="muted" className="mt-2">Shared with you</Badge>
+                                            <Badge tone="muted" className="mt-2">{t("Shared with you")}</Badge>
                                         )}
                                     </div>
                                 </div>
 
                                 <div className="flex flex-wrap gap-2">
                                     <Link href={`/app/shop/${shop.id}/setup`} className={secondaryButton}>
-                                        <FontAwesomeIcon icon={faGear} className="text-xs" aria-hidden="true" /> Edit
+                                        <FontAwesomeIcon icon={faGear} className="text-xs" aria-hidden="true" /> {t("Edit")}
                                     </Link>
                                     <Link href={`/shop/${shop.id}`} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-                                        <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> View
+                                        <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> {t("View")}
                                     </Link>
                                 </div>
                             </div>
 
                             <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-white/[0.06] pt-6 sm:mt-7">
                                 <div>
-                                    <p className={labelClass}>TOTAL EARNED</p>
+                                    <p className={labelClass}>{t("TOTAL EARNED")}</p>
                                     <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] tabular-nums text-white sm:text-[28px]">
                                         <Money amount={shop.total_earned} currency={shop.currency} />
                                     </p>
                                 </div>
                                 <Link href={`/app/shop/${shop.id}/orders`} className={`${textLink} group`}>
-                                    See orders
+                                    {t("See orders")}
                                     <FontAwesomeIcon icon={faArrowRight} className="text-xs transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                                 </Link>
                             </div>
@@ -269,48 +272,48 @@ export default function ShopPage() {
                         {(!onboardingCompleted || productCount === 0) && (
                             <SetupChecklist
                                 id="shop-setup-title"
-                                eyebrow="SETUP"
-                                title="Get your shop ready"
+                                eyebrow={t("SETUP")}
+                                title={t("Get your shop ready")}
                                 description={
                                     onboardingCompleted
-                                        ? "Your store is live. A few more steps and players can buy from it."
-                                        : "Your store is not live until you pick a theme."
+                                        ? t("Your store is live. A few more steps and players can buy from it.")
+                                        : t("Your store is not live until you pick a theme.")
                                 }
                                 items={[
-                                    { key: "created", title: "Create your shop", done: true },
+                                    { key: "created", title: t("Create your shop"), done: true },
                                     {
                                         key: "theme",
-                                        title: "Pick a theme",
-                                        text: "Your store goes live once it has a look. You can change it any time.",
+                                        title: t("Pick a theme"),
+                                        text: t("Your store goes live once it has a look. You can change it any time."),
                                         done: onboardingCompleted,
                                         href: "/app/themes",
-                                        cta: "Browse themes",
+                                        cta: t("Browse themes"),
                                     },
                                     {
                                         key: "product",
-                                        title: "Add your first product",
-                                        text: "Set a price and the console commands that deliver it.",
+                                        title: t("Add your first product"),
+                                        text: t("Set a price and the console commands that deliver it."),
                                         done: productCount > 0,
                                         href: `/app/shop/${shop.id}/products/new`,
-                                        cta: "Add product",
+                                        cta: t("Add product"),
                                     },
                                     {
                                         key: "server",
-                                        title: "Connect your server",
-                                        text: "Put the shop ID and an API key in the plugin config, then run /quickshop test.",
+                                        title: t("Connect your server"),
+                                        text: t("Put the shop ID and an API key in the plugin config, then run {command}.", { command: "/quickshop test" }),
                                         done: Boolean(shop.last_plugin_at),
                                         href: `/app/shop/${shop.id}/setup`,
-                                        cta: "Open settings",
+                                        cta: t("Open settings"),
                                     },
                                 ]}
                                 action={
                                     <>
                                         {productCount === 0 && (
                                             <Link href={`/app/shop/${shop.id}/products/import`} className={textLink}>
-                                                Moving from Tebex or CraftingStore? Import your packages
+                                                {t("Moving from Tebex or CraftingStore? Import your packages")}
                                             </Link>
                                         )}
-                                        <Link href="/docs#healthy-stripe-account" className={textLink}>Read the seller guide</Link>
+                                        <Link href="/docs#healthy-stripe-account" className={textLink}>{t("Read the seller guide")}</Link>
                                     </>
                                 }
                             />
@@ -320,7 +323,7 @@ export default function ShopPage() {
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div className="min-w-0">
                                     <h2 id="sales-title" className={labelClass}>
-                                        SALES, LAST {salesDays} DAYS
+                                        {t("SALES, LAST {days} DAYS", { days: salesDays })}
                                     </h2>
                                     {sales && salesState !== "error" ? (
                                         (() => {
@@ -331,17 +334,17 @@ export default function ShopPage() {
                                                         <span>
                                                             <Money amount={summary.revenue} currency={shop.currency} />
                                                         </span>
-                                                        <TrendPill change={summary.revenueChange} context={`revenue compared with the ${sales.days} days before`} />
+                                                        <TrendPill change={trend(summary.revenueChange)} context={t("revenue compared with the {days} days before", { days: sales.days })} />
                                                     </p>
                                                     <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-white/40">
                                                         <span className="inline-flex items-center gap-1.5">
-                                                            {summary.orders} paid order{summary.orders === 1 ? "" : "s"}
-                                                            <TrendPill change={summary.ordersChange} context={`orders compared with the ${sales.days} days before`} />
+                                                            {t.n(summary.orders, "{count} paid order", "{count} paid orders")}
+                                                            <TrendPill change={trend(summary.ordersChange)} context={t("orders compared with the {days} days before", { days: sales.days })} />
                                                         </span>
                                                         {summary.revenueChange || summary.ordersChange ? (
-                                                            <span className="text-white/25">vs the {sales.days} days before</span>
+                                                            <span className="text-white/25">{t("vs the {days} days before", { days: sales.days })}</span>
                                                         ) : sales.previousRevenue === null ? (
-                                                            <span className="text-white/25">No earlier period inside your {sales.maxDays} day history</span>
+                                                            <span className="text-white/25">{t("No earlier period inside your {days} day history", { days: sales.maxDays })}</span>
                                                         ) : null}
                                                     </p>
                                                 </div>
@@ -355,18 +358,18 @@ export default function ShopPage() {
                                     ) : null}
                                 </div>
 
-                                <div role="group" aria-label="Sales range" className={segmentGroup}>
+                                <div role="group" aria-label={t("Sales range")} className={segmentGroup}>
                                     {rangeOptions(ANALYTICS_RANGES, sales?.maxDays ?? ANALYTICS_DAYS.BASIC).map(({ days: range, locked }) =>
                                         locked ? (
                                             <Link
                                                 key={range}
                                                 href="/app/account/change-plan"
-                                                title={`${range <= ANALYTICS_DAYS.PRO ? "Pro" : "Network"} shows up to ${range <= ANALYTICS_DAYS.PRO ? ANALYTICS_DAYS.PRO : ANALYTICS_DAYS.NETWORK} days`}
-                                                aria-label={`${range} days, available on ${range <= ANALYTICS_DAYS.PRO ? "Pro and Network" : "Network"}`}
+                                                title={t("{plan} shows up to {days} days", { plan: range <= ANALYTICS_DAYS.PRO ? "Pro" : "Network", days: range <= ANALYTICS_DAYS.PRO ? ANALYTICS_DAYS.PRO : ANALYTICS_DAYS.NETWORK })}
+                                                aria-label={t("{days} days, available on {plans}", { days: range, plans: range <= ANALYTICS_DAYS.PRO ? t("Pro and Network") : "Network" })}
                                                 className={segmentClass(false)}
                                             >
                                                 <FontAwesomeIcon icon={faLock} className="text-[9px]" aria-hidden="true" />
-                                                {range}d
+                                                {t("{days}d", { days: range })}
                                             </Link>
                                         ) : (
                                             <button
@@ -376,7 +379,7 @@ export default function ShopPage() {
                                                 aria-pressed={salesDays === range}
                                                 className={segmentClass(salesDays === range)}
                                             >
-                                                {range}d
+                                                {t("{days}d", { days: range })}
                                             </button>
                                         )
                                     )}
@@ -385,7 +388,7 @@ export default function ShopPage() {
 
                             {salesState === "error" ? (
                                 <div className="mt-6">
-                                    <ErrorState title="Sales could not be loaded" text="Your orders are safe. Check your connection and try again." onRetry={retrySales} />
+                                    <ErrorState title={t("Sales could not be loaded")} text={t("Your orders are safe. Check your connection and try again.")} onRetry={retrySales} />
                                 </div>
                             ) : sales ? (
                                 <div className={`mt-6 transition-opacity duration-200 motion-reduce:transition-none ${salesState === "loading" ? "opacity-50" : "opacity-100"}`}>
@@ -410,10 +413,10 @@ export default function ShopPage() {
                                 >
                                     <span className="text-sm font-medium text-white/60">
                                         {sales.plan === "PRO"
-                                            ? `Network charts ${ANALYTICS_DAYS.NETWORK} days of sales, not ${ANALYTICS_DAYS.PRO}. Orders are never removed by a plan.`
-                                            : `Pro charts ${ANALYTICS_DAYS.PRO} days of sales and Network ${ANALYTICS_DAYS.NETWORK}, not ${ANALYTICS_DAYS.BASIC}. Orders are never removed by a plan.`}
+                                            ? t("Network charts {network} days of sales, not {pro}. Orders are never removed by a plan.", { network: ANALYTICS_DAYS.NETWORK, pro: ANALYTICS_DAYS.PRO })
+                                            : t("Pro charts {pro} days of sales and Network {network}, not {basic}. Orders are never removed by a plan.", { pro: ANALYTICS_DAYS.PRO, network: ANALYTICS_DAYS.NETWORK, basic: ANALYTICS_DAYS.BASIC })}
                                     </span>
-                                    <span className="whitespace-nowrap text-sm font-bold text-purple-300">Upgrade</span>
+                                    <span className="whitespace-nowrap text-sm font-bold text-purple-300">{t("Upgrade")}</span>
                                 </Link>
                             )}
                         </section>
@@ -424,17 +427,17 @@ export default function ShopPage() {
                             ))}
                         </div>
 
-                        <Panel label="MANAGE" className="qs-rise" style={{ "--i": 5 }}>
+                        <Panel label={t("MANAGE")} className="qs-rise" style={{ "--i": 5 }}>
                             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                                 {[
-                                    { href: `/app/shop/${shop.id}/products`, label: "Products", icon: faBoxOpen },
-                                    { href: `/app/shop/${shop.id}/categories`, label: "Server modes", icon: faLayerGroup },
-                                    { href: `/app/shop/${shop.id}/codes`, label: "Promo codes", icon: faTags },
-                                    { href: `/app/shop/${shop.id}/vouchers`, label: "Vouchers", icon: faTicket },
-                                    { href: `/app/shop/${shop.id}/orders`, label: "Orders", icon: faCalendarDays },
-                                    { href: `/app/shop/${shop.id}/team`, label: "Team", icon: faUsers },
+                                    { href: `/app/shop/${shop.id}/products`, label: t("Products"), icon: faBoxOpen },
+                                    { href: `/app/shop/${shop.id}/categories`, label: t("Server modes"), icon: faLayerGroup },
+                                    { href: `/app/shop/${shop.id}/codes`, label: t("Promo codes"), icon: faTags },
+                                    { href: `/app/shop/${shop.id}/vouchers`, label: t("Vouchers"), icon: faTicket },
+                                    { href: `/app/shop/${shop.id}/orders`, label: t("Orders"), icon: faCalendarDays },
+                                    { href: `/app/shop/${shop.id}/team`, label: t("Team"), icon: faUsers },
                                     { href: `/app/shop/${shop.id}/motd`, label: "MOTD", icon: faBullhorn },
-                                    { href: `/app/shop/${shop.id}/setup`, label: "Settings", icon: faGear },
+                                    { href: `/app/shop/${shop.id}/setup`, label: t("Settings"), icon: faGear },
                                 ].map((l) => (
                                     <Link
                                         key={l.href}
@@ -451,11 +454,11 @@ export default function ShopPage() {
                         <Panel
                             className="qs-rise"
                             style={{ "--i": 6 }}
-                            title="Minecraft plugin"
-                            description="Install it on your server so purchased items get delivered automatically."
+                            title={t("Minecraft plugin")}
+                            description={t("Install it on your server so purchased items get delivered automatically.")}
                             actions={
                                 <Link href="https://github.com/quick-systems/minecraft-plugin/releases/latest" target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-                                    <FontAwesomeIcon icon={faDownload} className="text-xs" aria-hidden="true" /> Download
+                                    <FontAwesomeIcon icon={faDownload} className="text-xs" aria-hidden="true" /> {t("Download")}
                                 </Link>
                             }
                         />

@@ -10,6 +10,7 @@ import { faArrowUpRightFromSquare, faCrosshairs, faDesktop, faMagnifyingGlass, f
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { PageSkeleton } from "@/components/Skeleton";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import ColorPicker from "@/components/ui/ColorPicker";
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { ErrorState, PageHeader, chipClass, fieldLabel, focusRing, pageClass, primaryButton, secondaryButton, segmentClass, segmentGroup } from "@/components/dash/ui";
@@ -17,21 +18,56 @@ import { Segmented, Select, Toggle } from "@/components/theme-editor/Controls";
 import SectionOrder from "@/components/theme-editor/SectionOrder";
 import { ENUMS, FONT_STACKS } from "@/lib/theme-contract";
 import { FONT_LABELS } from "@/lib/theme-editor";
+import { msg } from "@/lib/msg";
 
 const PREVIEW = "qs-theme-preview";
 const READY = "qs-theme-preview-ready";
 const STATUS = "qs-theme-preview-status";
 
-const labels = (values, names = {}) => values.map((value) => ({ value, label: names[value] ?? String(value).charAt(0).toUpperCase() + String(value).slice(1) }));
+// Option names for the theme contract's values; "look::" keeps them apart from the same English words elsewhere.
+const OPTION_LABELS = {
+  classic: msg("look::Classic"),
+  centered: msg("look::Centered"),
+  minimal: msg("look::Minimal"),
+  bar: msg("look::Bar"),
+  gradient: msg("look::Gradient"),
+  banner: msg("look::Banner"),
+  split: msg("look::Split"),
+  poster: msg("look::Poster"),
+  none: msg("look::None"),
+  grid: msg("look::Grid"),
+  list: msg("look::List"),
+  solid: msg("look::Solid"),
+  glass: msg("look::Glass"),
+  outline: msg("look::Outline"),
+  flat: msg("look::Flat"),
+  compact: msg("look::Compact"),
+  cards: msg("look::Cards"),
+  tabs: msg("look::Tabs"),
+  pills: msg("look::Pills"),
+  sidebar: msg("look::Sidebar"),
+  ghost: msg("look::Ghost"),
+  rounded: msg("look::Rounded"),
+  pill: msg("look::Pill"),
+  square: msg("look::Square"),
+  simple: msg("look::Simple"),
+  columns: msg("look::Columns"),
+};
+
+const labels = (t, values, names = {}) =>
+  values.map((value) => {
+    const name = names[value] ?? OPTION_LABELS[value];
+    return { value, label: name ? t(name) : String(value).charAt(0).toUpperCase() + String(value).slice(1) };
+  });
 
 const GROUPS = [
-  { id: "colors", title: "Colors" },
-  { id: "type", title: "Typography" },
-  { id: "header", title: "Header" },
-  { id: "products", title: "Products" },
-  { id: "controls", title: "Navigation and buttons" },
-  { id: "sections", title: "Sections" },
-  { id: "footer", title: "Footer and motion" },
+  { id: "colors", title: msg("Colors") },
+  { id: "type", title: msg("Typography") },
+  { id: "header", title: msg("Header") },
+  { id: "products", title: msg("Products") },
+  { id: "controls", title: msg("Navigation and buttons") },
+  { id: "sections", title: msg("Sections") },
+  { id: "footer", title: msg("Footer and motion") },
 ];
 
 // Clicking a part of the preview opens the setting that changes it; the first match walking up from the click wins.
@@ -87,6 +123,7 @@ function same(a, b) {
 
 /** One setting with a "Reset" link while it differs from the theme. */
 function Setting({ field, changed, onReset, disabled, children }) {
+  const t = useT();
   return (
     <div className="relative rounded-lg" data-look-setting="" data-look-field={field}>
       {changed && !disabled && (
@@ -95,7 +132,7 @@ function Setting({ field, changed, onReset, disabled, children }) {
           onClick={onReset}
           className={`absolute right-0 top-0 z-[1] inline-flex cursor-pointer items-center gap-1 rounded text-[11px] font-semibold text-purple-300 transition-colors duration-200 hover:text-white [@media(pointer:coarse)]:-mr-2 [@media(pointer:coarse)]:-mt-2.5 [@media(pointer:coarse)]:p-2.5 ${focusRing}`}
         >
-          <FontAwesomeIcon icon={faRotateLeft} className="text-[9px]" aria-hidden="true" /> Theme default
+          <FontAwesomeIcon icon={faRotateLeft} className="text-[9px]" aria-hidden="true" /> {t("Theme default")}
         </button>
       )}
       {children}
@@ -104,6 +141,7 @@ function Setting({ field, changed, onReset, disabled, children }) {
 }
 
 export default function ShopLook() {
+  const t = useT();
   const { status } = useSession();
   const { id } = useParams();
   const { toast } = useToast();
@@ -236,7 +274,7 @@ export default function ShopLook() {
     const onMessage = (event) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
       if (event.data?.type === READY) setReady(true);
-      if (event.data?.type === STATUS) setPreviewError(event.data.ok ? null : event.data.message || "Preview failed");
+      if (event.data?.type === STATUS) setPreviewError(event.data.ok ? null : event.data.message || msg("Preview failed"));
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
@@ -298,16 +336,16 @@ export default function ShopLook() {
         body: JSON.stringify({ appearance: draft.appearance, palette: draft.palette }),
       });
       const data = await res.json().catch(() => ({ error: true }));
-      if (!res.ok || data.error) throw new Error(data.message || "Could not save the look.");
+      if (!res.ok || data.error) throw new Error(data.message || msg("Could not save the look."));
       const next = { appearance: data.appearance ?? {}, palette: data.palette ?? "default" };
       setDraft(next);
       setSaved(next);
-      toast("Look saved", "It is live on your store.", { type: "success" });
+      toast(t("Look saved"), t("It is live on your store."), { type: "success" });
     } catch (error) {
-      toast("Couldn't save", error?.message || "Please try again.", { type: "error" });
+      toast(t("Couldn't save"), t.api(error?.message, "Please try again."), { type: "error" });
     }
     setBusy(false);
-  }, [dirty, busy, canEdit, id, draft, toast]);
+  }, [dirty, busy, canEdit, id, draft, toast, t]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -323,32 +361,34 @@ export default function ShopLook() {
 
   const header = (
     <PageHeader
-      back={{ href: `/app/shop/${id}`, label: "Shop" }}
-      eyebrow="LOOK"
-      title="Make the store yours"
+      back={{ href: `/app/shop/${id}`, label: t("Shop") }}
+      eyebrow={t("LOOK")}
+      title={t("Make the store yours")}
       description={
         info?.theme
-          ? `Your settings sit on top of ${info.theme.name}. The theme itself stays as it is, so its updates still reach your store.`
-          : "Your settings sit on top of the default look. They stay when you install a theme later."
+          ? t("Your settings sit on top of {theme}. The theme itself stays as it is, so its updates still reach your store.", { theme: info.theme.name })
+          : t("Your settings sit on top of the default look. They stay when you install a theme later.")
       }
       actions={
         <>
           <Link href={`/shop/${id}`} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> View store
+            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> {t("View store")}
           </Link>
           {canEdit && (
             <button type="button" className={secondaryButton} disabled={busy || !Object.keys(draft.appearance).length} onClick={() => setConfirmReset(true)}>
-              <FontAwesomeIcon icon={faRotateLeft} className="text-xs" aria-hidden="true" /> Reset all
+              <FontAwesomeIcon icon={faRotateLeft} className="text-xs" aria-hidden="true" /> {t("Reset all")}
             </button>
           )}
           {canEdit && (
-            <button type="button" className={primaryButton} disabled={!dirty || busy} onClick={save} title="Save (Ctrl+S)">
-              {/* Sized for its longest label, so the row does not reflow under the color picker when the first change lands. */}
+            <button type="button" className={primaryButton} disabled={!dirty || busy} onClick={save} title={t("Save (Ctrl+S)")}>
+              {/* Sized for its longest label in either language, so the row does not reflow under the color picker when the first change lands. */}
               <span className="grid justify-items-center">
-                <span className="invisible col-start-1 row-start-1" aria-hidden="true">
-                  Save changes
-                </span>
-                <span className="col-start-1 row-start-1">{busy ? "Saving..." : dirty ? "Save changes" : "Saved"}</span>
+                {[t("Save changes"), t("Saving..."), t("Saved")].map((label) => (
+                  <span key={label} className="invisible col-start-1 row-start-1" aria-hidden="true">
+                    {label}
+                  </span>
+                ))}
+                <span className="col-start-1 row-start-1">{busy ? t("Saving...") : dirty ? t("Save changes") : t("Saved")}</span>
               </span>
             </button>
           )}
@@ -363,7 +403,7 @@ export default function ShopLook() {
         <div className="mx-auto w-full max-w-6xl">
           {header}
           <div className="mt-8">
-            <ErrorState title="The look could not be loaded" text={info?.message || "Please try again."} onRetry={() => setAttempt((count) => count + 1)} />
+            <ErrorState title={t("The look could not be loaded")} text={t.api(info?.message, "Please try again.")} onRetry={() => setAttempt((count) => count + 1)} />
           </div>
         </div>
       </main>
@@ -378,9 +418,9 @@ export default function ShopLook() {
     colors: (
       <>
         {palettes.length > 1 && (
-          <div data-field="Palette" data-look-setting="" data-look-field="palette" className="rounded-lg">
-            <p className={`mb-1.5 ${fieldLabel}`}>Palette</p>
-            <div role="group" aria-label="Palette" className="flex flex-wrap gap-1.5">
+          <div data-field={t("Palette")} data-look-setting="" data-look-field="palette" className="rounded-lg">
+            <p className={`mb-1.5 ${fieldLabel}`}>{t("Palette")}</p>
+            <div role="group" aria-label={t("Palette")} className="flex flex-wrap gap-1.5">
               {palettes.map((entry) => (
                 <button
                   key={entry.id}
@@ -402,8 +442,8 @@ export default function ShopLook() {
           </div>
         )}
         {[
-          { key: "accent", label: "Accent", hint: "Buttons, prices and links. Text on buttons adjusts so it stays readable." },
-          { key: "accent2", label: "Highlight", hint: "Glows, focus rings and second accents." },
+          { key: "accent", label: t("Accent"), hint: t("Buttons, prices and links. Text on buttons adjusts so it stays readable.") },
+          { key: "accent2", label: t("Highlight"), hint: t("Glows, focus rings and second accents.") },
         ].map((field) => (
           <Setting key={field.key} field={field.key} changed={changed(field.key)} onReset={() => clear(field.key)} disabled={disabled}>
             <div data-field={field.label}>
@@ -415,7 +455,7 @@ export default function ShopLook() {
                 disabled={disabled}
                 hexOnly
                 contrastWith={field.key === "accent" ? palette?.swatch?.bg : undefined}
-                contrastLabel="Contrast with the page"
+                contrastLabel={t("Contrast with the page")}
                 contrastMin={3}
                 recentKey="shop-look"
               />
@@ -427,9 +467,9 @@ export default function ShopLook() {
     type: (
       <>
         <Setting field="font" changed={changed("font")} onReset={() => clear("font")} disabled={disabled}>
-          <div data-field="Font">
-            <p className={`mb-1.5 ${fieldLabel}`}>Font</p>
-            <div role="group" aria-label="Font" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+          <div data-field={t("Font")}>
+            <p className={`mb-1.5 ${fieldLabel}`}>{t("Font")}</p>
+            <div role="group" aria-label={t("Font")} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
               {fonts.map((family) => (
                 <button
                   key={family}
@@ -442,7 +482,7 @@ export default function ShopLook() {
                     value("font") === family ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/[0.08] bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                   }`}
                 >
-                  {FONT_LABELS[family] ?? family}
+                  {FONT_LABELS[family] ? t(FONT_LABELS[family]) : family}
                 </button>
               ))}
             </div>
@@ -450,9 +490,9 @@ export default function ShopLook() {
         </Setting>
         <Setting field="headingFont" changed={changed("headingFont")} onReset={() => clear("headingFont")} disabled={disabled}>
           <Select
-            label="Heading font"
+            label={t("Heading font")}
             value={value("headingFont") ?? ""}
-            options={[{ value: "", label: "Same as the body font" }, ...fonts.map((family) => ({ value: family, label: FONT_LABELS[family] ?? family }))]}
+            options={[{ value: "", label: t("Same as the body font") }, ...fonts.map((family) => ({ value: family, label: FONT_LABELS[family] ? t(FONT_LABELS[family]) : family }))]}
             disabled={disabled}
             onChange={(next) => (next ? set("headingFont", next) : clear("headingFont"))}
           />
@@ -462,13 +502,13 @@ export default function ShopLook() {
     header: (
       <>
         <Setting field="header" changed={changed("header")} onReset={() => clear("header")} disabled={disabled}>
-          <Segmented label="Header" value={value("header")} options={labels(ENUMS.headerStyle)} disabled={disabled} onChange={(next) => set("header", next)} />
+          <Segmented label={t("Header")} value={value("header")} options={labels(t, ENUMS.headerStyle)} disabled={disabled} onChange={(next) => set("header", next)} />
         </Setting>
         <Setting field="stickyHeader" changed={changed("stickyHeader")} onReset={() => clear("stickyHeader")} disabled={disabled}>
-          <Toggle label="Sticky header" hint="Keeps the header visible while scrolling" checked={Boolean(value("stickyHeader"))} disabled={disabled} onChange={(next) => set("stickyHeader", next)} />
+          <Toggle label={t("Sticky header")} hint={t("Keeps the header visible while scrolling")} checked={Boolean(value("stickyHeader"))} disabled={disabled} onChange={(next) => set("stickyHeader", next)} />
         </Setting>
         <Setting field="hero" changed={changed("hero")} onReset={() => clear("hero")} disabled={disabled}>
-          <Segmented label="Hero" value={value("hero")} options={labels(ENUMS.heroStyle)} disabled={disabled} onChange={(next) => set("hero", next)} />
+          <Segmented label={t("Hero")} value={value("hero")} options={labels(t, ENUMS.heroStyle)} disabled={disabled} onChange={(next) => set("hero", next)} />
         </Setting>
       </>
     ),
@@ -476,33 +516,33 @@ export default function ShopLook() {
       <>
         <Setting field="productLayout" changed={changed("productLayout")} onReset={() => clear("productLayout")} disabled={disabled}>
           <Segmented
-            label="Product layout"
+            label={t("Product layout")}
             value={value("productLayout")}
-            options={labels(ENUMS.productsLayout, { feature: "Featured first" })}
+            options={labels(t, ENUMS.productsLayout, { feature: msg("Featured first") })}
             disabled={disabled}
             onChange={(next) => set("productLayout", next)}
           />
         </Setting>
         <Setting field="columns" changed={changed("columns")} onReset={() => clear("columns")} disabled={disabled}>
           <Segmented
-            label="Columns"
+            label={t("Columns")}
             value={value("columns")}
-            options={labels([2, 3, 4])}
+            options={labels(t, [2, 3, 4])}
             disabled={disabled || value("productLayout") === "list"}
-            hint={value("productLayout") === "list" ? "A list shows one product per row, so columns apply to the grid and feature layouts." : undefined}
+            hint={value("productLayout") === "list" ? t("A list shows one product per row, so columns apply to the grid and feature layouts.") : undefined}
             onChange={(next) => set("columns", next)}
           />
         </Setting>
         <Setting field="cardStyle" changed={changed("cardStyle")} onReset={() => clear("cardStyle")} disabled={disabled}>
-          <Segmented label="Card style" value={value("cardStyle")} options={labels(ENUMS.cardStyle)} disabled={disabled} onChange={(next) => set("cardStyle", next)} />
+          <Segmented label={t("Card style")} value={value("cardStyle")} options={labels(t, ENUMS.cardStyle)} disabled={disabled} onChange={(next) => set("cardStyle", next)} />
         </Setting>
         <Setting field="productCard" changed={changed("productCard")} onReset={() => clear("productCard")} disabled={disabled}>
-          <Segmented label="Product card" value={value("productCard")} options={labels(ENUMS.productCardVariant)} disabled={disabled} onChange={(next) => set("productCard", next)} />
+          <Segmented label={t("Product card")} value={value("productCard")} options={labels(t, ENUMS.productCardVariant)} disabled={disabled} onChange={(next) => set("productCard", next)} />
         </Setting>
         <Setting field="priceBadge" changed={changed("priceBadge")} onReset={() => clear("priceBadge")} disabled={disabled}>
           <Toggle
-            label="Price badge on cards"
-            hint="Shows the price as a badge on the product image"
+            label={t("Price badge on cards")}
+            hint={t("Shows the price as a badge on the product image")}
             checked={Boolean(value("priceBadge"))}
             disabled={disabled}
             onChange={(next) => set("priceBadge", next)}
@@ -513,13 +553,13 @@ export default function ShopLook() {
     controls: (
       <>
         <Setting field="navigation" changed={changed("navigation")} onReset={() => clear("navigation")} disabled={disabled}>
-          <Segmented label="Category navigation" value={value("navigation")} options={labels(ENUMS.navigation)} disabled={disabled} onChange={(next) => set("navigation", next)} />
+          <Segmented label={t("Category navigation")} value={value("navigation")} options={labels(t, ENUMS.navigation)} disabled={disabled} onChange={(next) => set("navigation", next)} />
         </Setting>
         <Setting field="buttonVariant" changed={changed("buttonVariant")} onReset={() => clear("buttonVariant")} disabled={disabled}>
-          <Segmented label="Button" value={value("buttonVariant")} options={labels(ENUMS.buttonVariant)} disabled={disabled} onChange={(next) => set("buttonVariant", next)} />
+          <Segmented label={t("Button")} value={value("buttonVariant")} options={labels(t, ENUMS.buttonVariant)} disabled={disabled} onChange={(next) => set("buttonVariant", next)} />
         </Setting>
         <Setting field="buttonShape" changed={changed("buttonShape")} onReset={() => clear("buttonShape")} disabled={disabled}>
-          <Segmented label="Button shape" value={value("buttonShape")} options={labels(ENUMS.buttonShape)} disabled={disabled} onChange={(next) => set("buttonShape", next)} />
+          <Segmented label={t("Button shape")} value={value("buttonShape")} options={labels(t, ENUMS.buttonShape)} disabled={disabled} onChange={(next) => set("buttonShape", next)} />
         </Setting>
       </>
     ),
@@ -531,10 +571,10 @@ export default function ShopLook() {
     footer: (
       <>
         <Setting field="footer" changed={changed("footer")} onReset={() => clear("footer")} disabled={disabled}>
-          <Segmented label="Footer" value={value("footer")} options={labels(ENUMS.footerStyle)} disabled={disabled} onChange={(next) => set("footer", next)} />
+          <Segmented label={t("Footer")} value={value("footer")} options={labels(t, ENUMS.footerStyle)} disabled={disabled} onChange={(next) => set("footer", next)} />
         </Setting>
         <Setting field="entrance" changed={changed("entrance")} onReset={() => clear("entrance")} disabled={disabled}>
-          <Toggle label="Entrance animation" hint="Products fade in as the store loads" checked={value("entrance") !== false} disabled={disabled} onChange={(next) => set("entrance", next)} />
+          <Toggle label={t("Entrance animation")} hint={t("Products fade in as the store loads")} checked={value("entrance") !== false} disabled={disabled} onChange={(next) => set("entrance", next)} />
         </Setting>
       </>
     ),
@@ -547,19 +587,19 @@ export default function ShopLook() {
 
         {!canEdit && (
           <p className="mt-6 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm font-medium text-white/60">
-            Only the shop owner can change the look. You can see the current settings here.
+            {t("Only the shop owner can change the look. You can see the current settings here.")}
           </p>
         )}
         {info?.theme && !info.theme.applied && (
           <p className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200">
-            Your premium theme is paused because the plan no longer includes it, so the store shows the default look. These settings apply to that look until the theme is back.
+            {t("Your premium theme is paused because the plan no longer includes it, so the store shows the default look. These settings apply to that look until the theme is back.")}
           </p>
         )}
 
         <div className="mt-8 flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:items-start">
           <div ref={settingsRef} data-look-settings="" className="flex flex-col gap-4 lg:order-1">
             <label className="relative block">
-              <span className="sr-only">Search settings</span>
+              <span className="sr-only">{t("Search settings")}</span>
               <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-white/35" aria-hidden="true" />
               <input
                 type="search"
@@ -568,16 +608,16 @@ export default function ShopLook() {
                 onKeyDown={(event) => {
                   if (event.key === "Escape") setQuery("");
                 }}
-                placeholder="Search settings"
+                placeholder={t("Search settings")}
                 className={`h-10 w-full rounded-xl border border-white/[0.08] bg-white/[0.04] pl-9 pr-3 text-sm font-medium text-white placeholder:text-white/35 outline-none transition-colors duration-200 hover:border-white/20 focus:border-purple-500/60 ${focusRing}`}
               />
             </label>
             {query.trim() && <style>{searchCss(query)}</style>}
-            <p className="qs-no-results hidden rounded-2xl border border-white/[0.08] px-5 py-6 text-center text-xs font-medium text-white/40">No setting matches &ldquo;{query.trim()}&rdquo;.</p>
+            <p className="qs-no-results hidden rounded-2xl border border-white/[0.08] px-5 py-6 text-center text-xs font-medium text-white/40">{t("No setting matches “{query}”.", { query: query.trim() })}</p>
             {GROUPS.map((group) => (
-              <section key={group.id} data-look-group="" data-title={group.title} aria-labelledby={`look-${group.id}`} className="rounded-2xl border border-white/[0.08] qs-surface p-5">
+              <section key={group.id} data-look-group="" data-title={t(group.title)} aria-labelledby={`look-${group.id}`} className="rounded-2xl border border-white/[0.08] qs-surface p-5">
                 <h2 id={`look-${group.id}`} className="mb-4 text-sm font-semibold text-white">
-                  {group.title}
+                  {t(group.title)}
                 </h2>
                 <div className="flex flex-col gap-5">{groups[group.id]}</div>
               </section>
@@ -585,13 +625,13 @@ export default function ShopLook() {
             {canEdit && dirty && (
               // The header buttons scroll away while editing, so unsaved changes keep a save bar at the bottom of the settings.
               <div className="qs-fade sticky bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))_+_var(--qs-consent-h,0px))] z-20 flex items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-[#111014]/95 py-2.5 pl-4 pr-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md">
-                <p className="text-sm font-semibold text-white/80">Unsaved changes</p>
+                <p className="text-sm font-semibold text-white/80">{t("Unsaved changes")}</p>
                 <div className="flex shrink-0 gap-2">
                   <button type="button" className={secondaryButton} disabled={busy} onClick={() => setDraft(saved)}>
-                    Discard
+                    {t("Discard")}
                   </button>
                   <button type="button" className={primaryButton} disabled={busy} onClick={save}>
-                    {busy ? "Saving..." : "Save"}
+                    {busy ? t("Saving...") : t("Save")}
                   </button>
                 </div>
               </div>
@@ -602,7 +642,7 @@ export default function ShopLook() {
             <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0b0b0d] shadow-[0_12px_32px_rgba(0,0,0,0.5)] lg:shadow-none">
               <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-3 py-2">
                 <p className="truncate text-xs font-semibold text-white/50" role="status">
-                  {previewError ? <span className="text-red-300">{previewError}</span> : dirty ? "Preview of unsaved changes" : "Your store as it is live"}
+                  {previewError ? <span className="text-red-300">{t.api(previewError)}</span> : dirty ? t("Preview of unsaved changes") : t("Your store as it is live")}
                 </p>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
@@ -610,20 +650,20 @@ export default function ShopLook() {
                     onClick={() => setPicking((value) => !value)}
                     disabled={!ready}
                     aria-pressed={picking}
-                    title="Click a part of the store to open its setting (Esc to stop)"
+                    title={t("Click a part of the store to open its setting (Esc to stop)")}
                     className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${picking ? "border-purple-500/60 bg-purple-500/20 text-white" : "border-white/[0.08] bg-white/[0.04] text-white/70 hover:text-white"} ${focusRing}`}
                   >
                     <FontAwesomeIcon icon={faCrosshairs} className="text-[11px]" aria-hidden="true" />
-                    <span className="hidden sm:inline">{picking ? "Click the preview" : "Pick in preview"}</span>
+                    <span className="hidden sm:inline">{picking ? t("Click the preview") : t("Pick in preview")}</span>
                   </button>
-                  <div role="group" aria-label="Preview size" className={segmentGroup}>
-                    <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={segmentClass(device === "desktop")} title="Desktop">
+                  <div role="group" aria-label={t("Preview size")} className={segmentGroup}>
+                    <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={segmentClass(device === "desktop")} title={t("Desktop")}>
                       <FontAwesomeIcon icon={faDesktop} className="text-xs" aria-hidden="true" />
-                      <span className="sr-only">Desktop</span>
+                      <span className="sr-only">{t("Desktop")}</span>
                     </button>
-                    <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")} className={segmentClass(device === "phone")} title="Phone">
+                    <button type="button" aria-pressed={device === "phone"} onClick={() => setDevice("phone")} className={segmentClass(device === "phone")} title={t("Phone")}>
                       <FontAwesomeIcon icon={faMobileScreenButton} className="text-xs" aria-hidden="true" />
-                      <span className="sr-only">Phone</span>
+                      <span className="sr-only">{t("Phone")}</span>
                     </button>
                   </div>
                 </div>
@@ -631,7 +671,7 @@ export default function ShopLook() {
               <div ref={stage} className="relative flex h-[38svh] justify-center overflow-hidden bg-black/30 lg:h-[calc(100svh-9rem)]">
                 <iframe
                   ref={frame}
-                  title="Store preview"
+                  title={t("Store preview")}
                   src={`/shop/theme-preview/store/${encodeURIComponent(id)}`}
                   className={`border-0 bg-transparent ${scale < 1 ? "absolute left-0 top-0" : "h-full transition-[width] duration-300 motion-reduce:transition-none"}`}
                   style={scale < 1 ? { width: `${frameWidth}px`, height: `${stageBox.height / scale}px`, transform: `scale(${scale})`, transformOrigin: "top left" } : { width: device === "phone" ? `${frameWidth}px` : "100%", maxWidth: "100%" }}
@@ -644,9 +684,9 @@ export default function ShopLook() {
 
       <ConfirmDialog
         open={confirmReset}
-        title="Reset every look setting?"
-        confirmLabel="Reset to the theme"
-        cancelLabel="Keep them"
+        title={t("Reset every look setting?")}
+        confirmLabel={t("Reset to the theme")}
+        cancelLabel={t("Keep them")}
         danger
         onConfirm={() => {
           setConfirmReset(false);
@@ -654,10 +694,10 @@ export default function ShopLook() {
         }}
         onCancel={() => setConfirmReset(false)}
       >
-        <p>The store goes back to how the theme looks. Nothing changes until you save.</p>
+        <p>{t("The store goes back to how the theme looks. Nothing changes until you save.")}</p>
       </ConfirmDialog>
-      <ConfirmDialog open={Boolean(guard.leaving)} title="Leave without saving?" confirmLabel="Leave without saving" cancelLabel="Stay here" danger onConfirm={guard.leave} onCancel={guard.stay}>
-        <p>Your look changes are not saved yet. If you leave now they are lost.</p>
+      <ConfirmDialog open={Boolean(guard.leaving)} title={t("Leave without saving?")} confirmLabel={t("Leave without saving")} cancelLabel={t("Stay here")} danger onConfirm={guard.leave} onCancel={guard.stay}>
+        <p>{t("Your look changes are not saved yet. If you leave now they are lost.")}</p>
       </ConfirmDialog>
     </main>
   );

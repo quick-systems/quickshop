@@ -1,12 +1,14 @@
+import { msg } from "@/lib/msg";
+
 export function periodChange(current, previous) {
   if (previous === null || previous === undefined) return null;
   const now = Number(current);
   const before = Number(previous);
   if (!Number.isFinite(now) || !Number.isFinite(before)) return null;
-  if (before === 0 && now === 0) return { direction: "flat", percent: 0, label: "No change" };
-  if (before === 0) return { direction: "up", percent: null, label: "New sales" };
+  if (before === 0 && now === 0) return { direction: "flat", percent: 0, label: msg("No change") };
+  if (before === 0) return { direction: "up", percent: null, label: msg("New sales") };
   const percent = Math.round(((now - before) / before) * 100);
-  if (percent === 0) return { direction: "flat", percent: 0, label: "No change" };
+  if (percent === 0) return { direction: "flat", percent: 0, label: msg("No change") };
   return { direction: percent > 0 ? "up" : "down", percent, label: `${percent > 0 ? "+" : ""}${percent}%` };
 }
 

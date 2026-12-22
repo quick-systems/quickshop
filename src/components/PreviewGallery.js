@@ -4,13 +4,32 @@ import Image from "next/image";
 import { useEffect, useId, useRef, useState } from "react";
 
 import PaletteSwatches from "@/components/PaletteSwatches";
+import { useT } from "@/components/i18n/I18nProvider";
 import { focusRing, secondaryButton } from "@/components/dash/ui";
 import { isPortrait, nextIndex } from "@/lib/gallery";
+import { msg } from "@/lib/msg";
 
 const LIVE_WIDTH = 1440;
 const LIVE_HEIGHT = 900;
 
+// Preview scene names (stored in English with each theme's previews), shown through t().
+const SCENE_LABELS = {
+  hero: msg("Header and hero"),
+  catalog: msg("Product grid with a hovered card"),
+  motd: msg("Message of the day and categories"),
+  checkout: msg("Checkout with one item in the cart"),
+  mobile: msg("Mobile home"),
+  cover: msg("Preview"),
+};
+
+/** A preview scene's name in the dashboard's language. */
+export function sceneLabel(t, item) {
+  if (!item) return "";
+  return SCENE_LABELS[item.scene] ? t(SCENE_LABELS[item.scene]) : item.label;
+}
+
 function Shot({ item, alt, eager, sizes, className = "" }) {
+  const t = useT();
   const [state, setState] = useState("loading");
   if (!item) return null;
   const portrait = isPortrait(item);
@@ -18,7 +37,7 @@ function Shot({ item, alt, eager, sizes, className = "" }) {
     <>
       {state === "loading" && <span aria-hidden="true" className="skeleton absolute inset-0 rounded-none" />}
       {state === "error" ? (
-        <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs font-medium text-white/30">Preview could not be loaded</span>
+        <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-xs font-medium text-white/30">{t("Preview could not be loaded")}</span>
       ) : (
         <Image
           unoptimized
@@ -40,12 +59,13 @@ function Shot({ item, alt, eager, sizes, className = "" }) {
 }
 
 export function PreviewImage({ item, alt, eager = false, sizes = "(min-width: 1024px) 40vw, 100vw", className = "", frameClassName = "" }) {
+  const t = useT();
   return (
     <div className={`relative aspect-[16/10] w-full overflow-hidden bg-white/[0.03] ${frameClassName}`}>
       {item ? (
         <Shot key={item.url} item={item} alt={alt} eager={eager} sizes={sizes} className={className} />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-white/25">No preview</span>
+        <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-white/25">{t("No preview")}</span>
       )}
     </div>
   );
@@ -96,6 +116,7 @@ export default function PreviewGallery({
   paletteCover = null,
   liveHref = null,
 }) {
+  const t = useT();
   const [own, setOwn] = useState(0);
   const list = Array.isArray(scenes) ? scenes : [];
   const raw = Number.isInteger(controlled) ? controlled : own;
@@ -136,9 +157,9 @@ export default function PreviewGallery({
       rel="noopener noreferrer"
       className={`${secondaryButton} min-h-11`}
     >
-      Live preview{paletteName && palette !== "default" ? ` (${paletteName})` : ""}
+      {paletteName && palette !== "default" ? t("Live preview ({palette})", { palette: paletteName }) : t("Live preview")}
       <span aria-hidden="true">&#8599;</span>
-      <span className="sr-only">(opens in a new tab)</span>
+      <span className="sr-only">{t("(opens in a new tab)")}</span>
     </a>
   ) : null;
 
@@ -146,7 +167,7 @@ export default function PreviewGallery({
     return (
       <div className={className}>
         <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.03]">
-          <span className="text-xs font-medium text-white/25">No preview images yet</span>
+          <span className="text-xs font-medium text-white/25">{t("No preview images yet")}</span>
         </div>
         {(switcher || live) && (
           <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
@@ -158,24 +179,24 @@ export default function PreviewGallery({
     );
   }
 
-  const label = showPalette ? `${paletteName} palette${paletteCover ? "" : ", live"}` : current?.label;
+  const label = showPalette ? (paletteCover ? t("{palette} palette", { palette: paletteName }) : t("{palette} palette, live", { palette: paletteName })) : sceneLabel(t, current);
 
   return (
     <div role="group" aria-roledescription="carousel" aria-labelledby={labelId} onKeyDown={onKeyDown} className={`min-w-0 ${className}`}>
       <p id={labelId} className="sr-only">
-        {name} previews, use the arrow keys to switch scenes
+        {t("{name} previews, use the arrow keys to switch scenes", { name })}
       </p>
       <div className="group relative overflow-hidden rounded-xl border border-white/10">
         {showLive ? (
-          <LiveFrame key={liveHref} src={liveHref} title={`${name} live preview, ${paletteName} palette`} />
+          <LiveFrame key={liveHref} src={liveHref} title={t("{name} live preview, {palette} palette", { name, palette: paletteName })} />
         ) : (
-          <PreviewImage item={current} alt={`${name}: ${label ?? "preview"}`} eager={eager} />
+          <PreviewImage item={current} alt={`${name}: ${label || t("preview")}`} eager={eager} />
         )}
         {list.length > 1 && (
           <>
             <button
               type="button"
-              aria-label="Previous scene"
+              aria-label={t("Previous scene")}
               onClick={() => select(nextIndex(index, list.length, "ArrowLeft"))}
               className={`absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-sm font-bold text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100 ${focusRing}`}
             >
@@ -183,7 +204,7 @@ export default function PreviewGallery({
             </button>
             <button
               type="button"
-              aria-label="Next scene"
+              aria-label={t("Next scene")}
               onClick={() => select(nextIndex(index, list.length, "ArrowRight"))}
               className={`absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-black/60 text-sm font-bold text-white opacity-0 backdrop-blur transition-opacity duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100 ${focusRing}`}
             >
@@ -210,8 +231,8 @@ export default function PreviewGallery({
               }}
               type="button"
               aria-pressed={position === index}
-              aria-label={`Show ${item.label}`}
-              title={item.label}
+              aria-label={t("Show {scene}", { scene: sceneLabel(t, item) })}
+              title={sceneLabel(t, item)}
               tabIndex={position === index ? 0 : -1}
               onClick={() => select(position)}
               className={`relative w-28 shrink-0 cursor-pointer snap-start overflow-hidden rounded-lg border transition-[border-color,opacity] duration-200 motion-reduce:transition-none sm:w-auto ${focusRing} ${

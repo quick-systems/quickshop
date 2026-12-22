@@ -6,10 +6,17 @@ import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { secondaryButton } from "@/components/dash/ui";
 import { faUpload, faImage } from "@fortawesome/free-solid-svg-icons";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/msg";
 
-const NOUN = { logos: "logo", products: "image", modes: "icon" };
+const LABELS = {
+  logos: { upload: msg("Upload logo"), replace: msg("Replace logo") },
+  products: { upload: msg("Upload image"), replace: msg("Replace image") },
+  modes: { upload: msg("Upload icon"), replace: msg("Replace icon") },
+};
 
 export default function LogoUpload({ value, onChange, kind = "logos", shopId, onError }) {
+  const t = useT();
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [broken, setBroken] = useState(false);
@@ -30,13 +37,13 @@ export default function LogoUpload({ value, onChange, kind = "logos", shopId, on
       const data = await res.json();
 
       if (!res.ok || data.error) {
-        onError?.(data.message || "Upload failed");
+        onError?.(t.api(data.message, "Upload failed"));
       } else {
         setBroken(false);
         onChange(data.url);
       }
     } catch {
-      onError?.("Upload failed");
+      onError?.(t("Upload failed"));
     } finally {
       setUploading(false);
     }
@@ -69,9 +76,9 @@ export default function LogoUpload({ value, onChange, kind = "logos", shopId, on
           ) : (
             <FontAwesomeIcon icon={faUpload} className="text-xs" aria-hidden="true" />
           )}
-          {uploading ? "Uploading..." : `${value ? "Replace" : "Upload"} ${NOUN[kind] ?? "image"}`}
+          {uploading ? t("Uploading...") : t(value ? (LABELS[kind] ?? LABELS.products).replace : (LABELS[kind] ?? LABELS.products).upload)}
         </button>
-        <p className="mt-2 text-xs font-medium text-white/30">PNG, JPG, WEBP or GIF, up to 2 MB.</p>
+        <p className="mt-2 text-xs font-medium text-white/30">{t("PNG, JPG, WEBP or GIF, up to 2 MB.")}</p>
       </div>
 
       <input

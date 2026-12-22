@@ -9,10 +9,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCheck, faStore } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
+import { useT } from "@/components/i18n/I18nProvider";
 import { useToast } from "@/components/ToastContext";
 import { RedirectingNotice, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { msg } from "@/lib/msg";
 
 export default function InvitePage() {
+  const t = useT();
   const { token } = useParams();
   const { status } = useSession();
   const router = useRouter();
@@ -27,12 +30,12 @@ export default function InvitePage() {
     fetch(`/api/invites/${token}`)
       .then((r) => r.json())
       .then((d) => {
-        if (d.error) setProblem(d.message || "This invitation is no longer valid");
+        if (d.error) setProblem(d.message || msg("This invitation is no longer valid"));
         else setInvite(d.invite);
         setLoading(false);
       })
       .catch(() => {
-        setProblem("This invitation could not be loaded");
+        setProblem(msg("This invitation could not be loaded"));
         setLoading(false);
       });
   }, [token]);
@@ -46,15 +49,15 @@ export default function InvitePage() {
       const data = await res.json();
 
       if (data.error) {
-        toast("Couldn't accept the invitation", data.message || "Please try again.", { type: "error" });
+        toast(t("Couldn't accept the invitation"), t.api(data.message, "Please try again."), { type: "error" });
         setAccepting(false);
         return;
       }
 
-      toast("You're in", `You now manage ${data.shopName}.`, { type: "success" });
+      toast(t("You're in"), t("You now manage {shop}.", { shop: data.shopName }), { type: "success" });
       router.push(`/app/shop/${data.shopId}`);
     } catch {
-      toast("Couldn't accept the invitation", "Please try again.", { type: "error" });
+      toast(t("Couldn't accept the invitation"), t("Please try again."), { type: "error" });
       setAccepting(false);
     }
   };
@@ -67,15 +70,14 @@ export default function InvitePage() {
         <section className="qs-rise w-full rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
           {problem ? (
             <>
-              <p className="font-mono text-xs tracking-[0.14em] text-purple-500">INVITATION</p>
-              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white">Invitation unavailable</h1>
-              <p className="mt-2 text-sm font-medium text-white/45">{problem}</p>
+              <p className="font-mono text-xs tracking-[0.14em] text-purple-500">{t("INVITATION")}</p>
+              <h1 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white">{t("Invitation unavailable")}</h1>
+              <p className="mt-2 text-sm font-medium text-white/45">{t.api(problem)}</p>
               <p className="mt-2 text-sm font-medium text-white/45">
-                Invitations expire after a week, and each one can only be used once. Ask the shop
-                owner to send a new one.
+                {t("Invitations expire after a week, and each one can only be used once. Ask the shop owner to send a new one.")}
               </p>
               <Link href="/app" className={`${secondaryButton} mt-6 py-2.5`}>
-                Go to your dashboard
+                {t("Go to your dashboard")}
               </Link>
             </>
           ) : (
@@ -96,34 +98,35 @@ export default function InvitePage() {
                   </span>
                 )}
                 <div className="min-w-0">
-                  <p className="font-mono text-xs tracking-[0.14em] text-purple-500">INVITATION</p>
+                  <p className="font-mono text-xs tracking-[0.14em] text-purple-500">{t("INVITATION")}</p>
                   <h1 className="mt-1 break-words text-2xl font-semibold tracking-[-0.02em] text-white">{invite.shopName}</h1>
                 </div>
               </div>
 
               <p className="mt-6 text-sm font-medium text-white/60">
-                {invite.invitedBy ? <b className="text-white">{invite.invitedBy}</b> : "A shop owner"}{" "}
-                invited <b className="text-white">{invite.invitedWho}</b> to help manage this shop.
+                {t("{inviter} invited {invitee} to help manage this shop.", {
+                  inviter: invite.invitedBy ? <b className="text-white">{invite.invitedBy}</b> : t("A shop owner"),
+                  invitee: <b className="text-white">{invite.invitedWho}</b>,
+                })}
               </p>
               <p className="mt-3 text-sm font-medium text-white/45">
-                You will be able to edit its products, server modes, promo codes, vouchers and orders.
-                Your own account and your own shops stay yours alone.
+                {t("You will be able to edit its products, server modes, promo codes, vouchers and orders. Your own account and your own shops stay yours alone.")}
               </p>
 
               {status === "authenticated" ? (
                 <button type="button" onClick={accept} disabled={accepting} className={`${primaryButton} qs-press mt-7 w-full py-3`}>
                   {accepting ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faCheck} className="text-xs" aria-hidden="true" />}
-                  {accepting ? "Joining..." : "Accept invitation"}
+                  {accepting ? t("Joining...") : t("Accept invitation")}
                 </button>
               ) : (
                 <button type="button" onClick={() => signIn("discord", { callbackUrl: window.location.href })} className={`${primaryButton} qs-press mt-7 w-full py-3`}>
                   <FontAwesomeIcon icon={faDiscord} aria-hidden="true" />
-                  Sign in to accept
+                  {t("Sign in to accept")}
                 </button>
               )}
 
               <p className="mt-4 text-center text-xs font-medium text-white/40">
-                Expires {new Date(invite.expiresAt).toLocaleDateString()}
+                {t("Expires {date}", { date: new Date(invite.expiresAt).toLocaleDateString() })}
               </p>
             </>
           )}

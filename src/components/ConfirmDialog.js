@@ -3,9 +3,11 @@
 import { useId, useRef } from "react";
 
 import Dialog from "@/components/Dialog";
+import { useT } from "@/components/i18n/I18nProvider";
 import { dangerSolidButton, primaryButton, secondaryButton } from "@/components/dash/ui";
 
-export default function ConfirmDialog({ open, title, children, confirmLabel = "Confirm", cancelLabel = "Cancel", danger = false, busy = false, onConfirm, onCancel }) {
+export default function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel, danger = false, busy = false, onConfirm, onCancel }) {
+  const t = useT();
   const titleId = useId();
   const bodyId = useId();
   const confirmRef = useRef(null);
@@ -20,11 +22,11 @@ export default function ConfirmDialog({ open, title, children, confirmLabel = "C
       </div>
       <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" onClick={onCancel} disabled={busy} className={secondaryButton}>
-          {cancelLabel}
+          {cancelLabel ?? t("Cancel")}
         </button>
         <button ref={confirmRef} type="button" onClick={onConfirm} disabled={busy} className={`${danger ? dangerSolidButton : primaryButton} qs-press`}>
           {busy && <span className="loader-sm" aria-hidden="true" />}
-          {busy ? "Working..." : confirmLabel}
+          {busy ? t("Working...") : confirmLabel ?? t("Confirm")}
         </button>
       </div>
     </Dialog>

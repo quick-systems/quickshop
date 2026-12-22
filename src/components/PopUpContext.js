@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useId, useMemo, useState } from "react";
 
 import Dialog from "@/components/Dialog";
+import { useT } from "@/components/i18n/I18nProvider";
 import { dangerSolidButton, primaryButton, secondaryButton } from "@/components/dash/ui";
 
 const PopupContext = createContext();
 
 export function PopupProvider({ children }) {
+    const t = useT();
     const titleId = useId();
     const bodyId = useId();
     const [isShown, setIsShown] = useState(false);
@@ -16,7 +18,7 @@ export function PopupProvider({ children }) {
     const [url, setUrl] = useState(null);
     const [urlText, setUrlText] = useState("");
     const [callback, setCallback] = useState(() => {});
-    const [confirmText, setConfirmText] = useState("Okay");
+    const [confirmText, setConfirmText] = useState(null);
     const [cancelText, setCancelText] = useState(null);
     const [destructive, setDestructive] = useState(false);
 
@@ -26,7 +28,7 @@ export function PopupProvider({ children }) {
         popupUrl = null,
         popupUrlText = null,
         cb = null,
-        popupConfirmText = 'Okay',
+        popupConfirmText = null,
         popupCancelText = null,
         popupDestructive = false
     ) => {
@@ -77,7 +79,7 @@ export function PopupProvider({ children }) {
                         </button>
                     )}
                     <button type="button" onClick={handleConfirm} className={`${destructive ? dangerSolidButton : primaryButton} qs-press`}>
-                        {confirmText}
+                        {confirmText ?? t("Okay")}
                     </button>
                 </div>
             </Dialog>

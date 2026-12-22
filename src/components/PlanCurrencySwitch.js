@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { DEFAULT_PLAN_CURRENCY, PLAN_CURRENCIES, currencyForLocale } from "@/lib/plans";
 import { segmentClass, segmentGroup } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const subscribe = () => () => {};
 const browserCurrency = () => currencyForLocale(navigator.language);
@@ -15,8 +16,9 @@ export function usePlanCurrency() {
 }
 
 export default function PlanCurrencySwitch({ value, onChange, disabled = false, className = "" }) {
+  const t = useT();
   return (
-    <div role="group" aria-label="Currency" className={`${segmentGroup} ${className}`}>
+    <div role="group" aria-label={t("Currency")} className={`${segmentGroup} ${className}`}>
       {PLAN_CURRENCIES.map((code) => (
         <button
           key={code}

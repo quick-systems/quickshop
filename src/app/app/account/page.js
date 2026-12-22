@@ -14,10 +14,11 @@ import BillingPanel from "@/components/dash/BillingPanel";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, dangerButton, iconButton, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { pluginConnection, timeAgo } from "@/lib/plugin-status";
-import { createdCredential, keyScope, maskSecret, maskedKey } from "@/lib/credential-view";
+import { createdCredential, maskSecret, maskedKey } from "@/lib/credential-view";
 import { copyText } from "@/lib/clipboard";
 import GrantNotice from "@/components/dash/GrantNotice";
-import { feePercentForUser, formatPercent, formatPlanDate, isPaidPlan, planFromKey, planLabel, planName, redundantSubscription } from "@/lib/plans";
+import { feePercentForUser, formatPercent, isPaidPlan, planFromKey, planName, redundantSubscription } from "@/lib/plans";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const DOT = {
     connected: "bg-emerald-400",
@@ -26,7 +27,42 @@ const DOT = {
     "no-key": "bg-white/25",
 };
 
+const planDate = (t, value) => t.date(value, { dateStyle: "long", timeZone: "UTC" });
+
+// "1 day ago" in English as before, the dashboard's own relative time in Polish.
+const ago = (t, value) => (t.lang === "en" ? timeAgo(value) : t.relative(value));
+
+/** planLabel() in the dashboard's language. */
+function planLabelText(t, { plan, granted, grant }) {
+    const name = planName(plan);
+    if (!granted) return name;
+    if (!grant) return t("{plan}, granted", { plan: name });
+    return grant.until ? t("{plan}, granted until {date}", { plan: name, date: planDate(t, grant.until) }) : t("{plan}, granted, no end date", { plan: name });
+}
+
+/** pluginConnection() in the dashboard's language. */
+function connectionText(t, connection) {
+    if (connection.state === "no-key") return { title: t("No API key yet"), detail: t("Create one on your account page, then paste it into the plugin config.") };
+    if (connection.state === "never") {
+        return {
+            title: t("No plugin has connected yet"),
+            detail: t("Nothing has used your API key. Check shopId and apiKey in plugins/quickshop/config.yml, run /quickshop reload, then /quickshop test on your server."),
+        };
+    }
+    if (connection.state === "stale") {
+        return {
+            title: t("Last contact {ago}", { ago: ago(t, connection.lastUsedAt) }),
+            detail: t("The plugin polls constantly, so a gap this long usually means the server is offline or the plugin is stopped."),
+        };
+    }
+    return {
+        title: t("Plugin connected, last seen {ago}", { ago: ago(t, connection.lastUsedAt) }),
+        detail: t("Your server is reaching quickshop and will pick up paid orders."),
+    };
+}
+
 function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
+    const t = useT();
     const [shown, setShown] = useState(fresh);
     const secret = typeof credential.value === "string" && credential.value ? credential.value : null;
     return (
@@ -35,33 +71,33 @@ function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
             className={`${fresh ? "qs-pop border-purple-500/50" : "qs-rise border-white/[0.08]"} flex flex-col gap-3 rounded-xl border bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between`}
         >
             <div className="min-w-0 flex-1">
-                <p className={`${secret && shown ? "break-all" : "truncate"} font-mono text-sm text-white`} aria-label={secret && shown ? undefined : "Hidden credential value"}>
+                <p className={`${secret && shown ? "break-all" : "truncate"} font-mono text-sm text-white`} aria-label={secret && shown ? undefined : t("Hidden credential value")}>
                     {secret ? (shown ? secret : maskSecret(secret)) : maskedKey(credential.prefix)}
                 </p>
                 <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium">
                     <span className="font-mono text-white/30">{credential.id}</span>
-                    <span className="text-white/45">{keyScope(credential)}</span>
+                    <span className="text-white/45">{credential?.shopId ? t("Only {shop}", { shop: credential.shopName || credential.shopId }) : t("All your shops")}</span>
                     {credential.lastUsedAt ? (
-                        <span className="text-white/45">Last used {timeAgo(credential.lastUsedAt)}</span>
+                        <span className="text-white/45">{t("Last used {ago}", { ago: ago(t, credential.lastUsedAt) })}</span>
                     ) : (
-                        <span className="text-amber-300/80">Never used</span>
+                        <span className="text-amber-300/80">{t("Never used")}</span>
                     )}
-                    {fresh && <Badge tone="pro">New</Badge>}
+                    {fresh && <Badge tone="pro">{t("New")}</Badge>}
                 </p>
-                {secret && <p className="mt-1.5 text-xs font-medium text-amber-300/80">Copy it now. The full key is shown only once.</p>}
+                {secret && <p className="mt-1.5 text-xs font-medium text-amber-300/80">{t("Copy it now. The full key is shown only once.")}</p>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 {secret && (
                     <>
-                        <button type="button" onClick={() => setShown((value) => !value)} aria-pressed={shown} aria-label={shown ? "Hide the value" : "Show the value"} title={shown ? "Hide" : "Show"} className={iconButton}>
+                        <button type="button" onClick={() => setShown((value) => !value)} aria-pressed={shown} aria-label={shown ? t("Hide the value") : t("Show the value")} title={shown ? t("Hide") : t("Show")} className={iconButton}>
                             <FontAwesomeIcon icon={shown ? faEyeSlash : faEye} />
                         </button>
-                        <button type="button" onClick={() => onCopy(credential)} aria-label={`Copy credential ${credential.id}`} title="Copy" className={iconButton}>
+                        <button type="button" onClick={() => onCopy(credential)} aria-label={t("Copy credential {id}", { id: credential.id })} title={t("Copy")} className={iconButton}>
                             <FontAwesomeIcon icon={faCopy} />
                         </button>
                     </>
                 )}
-                <button type="button" onClick={() => onDelete(credential)} aria-label={`Delete credential ${credential.id}`} title="Delete" className={iconDangerButton}>
+                <button type="button" onClick={() => onDelete(credential)} aria-label={t("Delete credential {id}", { id: credential.id })} title={t("Delete")} className={iconDangerButton}>
                     <FontAwesomeIcon icon={faTrash} />
                 </button>
             </div>
@@ -70,6 +106,7 @@ function CredentialRow({ credential, fresh, onCopy, onDelete, index }) {
 }
 
 export default function Account() {
+    const t = useT();
     const router = useRouter();
     const { data: session, status } = useSession();
     const { toast } = useToast();
@@ -140,14 +177,14 @@ export default function Account() {
         const switched = planFromKey(url.searchParams.get("switched"));
         const canceled = url.searchParams.get("canceled") === "1";
         if (!checkout && !switched && !canceled) return;
-        if (checkout) toast("Checkout complete", `Your ${planName(checkout)} plan will activate after payment is confirmed.`, { type: "success" });
-        else if (switched) toast("Plan switched", `Your account moves to ${planName(switched)} as soon as Stripe confirms the change.`, { type: "success" });
-        else toast("Subscription canceled", "It ends with the period you already paid for and is not billed again.", { type: "success" });
+        if (checkout) toast(t("Checkout complete"), t("Your {plan} plan will activate after payment is confirmed.", { plan: planName(checkout) }), { type: "success" });
+        else if (switched) toast(t("Plan switched"), t("Your account moves to {plan} as soon as Stripe confirms the change.", { plan: planName(switched) }), { type: "success" });
+        else toast(t("Subscription canceled"), t("It ends with the period you already paid for and is not billed again."), { type: "success" });
         url.searchParams.delete("checkout");
         url.searchParams.delete("switched");
         url.searchParams.delete("canceled");
         window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-    }, [toast]);
+    }, [toast, t]);
 
     const addCredential = async () => {
         if (adding) return;
@@ -157,7 +194,7 @@ export default function Account() {
             const data = await res.json();
             const credential = createdCredential(data);
             if (data.error && typeof data.message === "string") {
-                toast("Could not add a credential", data.message, { type: "error" });
+                toast(t("Could not add a credential"), t.api(data.message), { type: "error" });
                 setAdding(false);
                 return;
             }
@@ -165,17 +202,17 @@ export default function Account() {
             setCredentials((prev) => [...prev, credential]);
             setFreshId(credential.id);
             const copied = await copyText(credential.value);
-            toast("Credential added", copied ? "The new key is on your clipboard. Paste it into the plugin config, it is shown only once." : "Copy the new key from the list now, it is shown only once.", { type: "success" });
+            toast(t("Credential added"), copied ? t("The new key is on your clipboard. Paste it into the plugin config, it is shown only once.") : t("Copy the new key from the list now, it is shown only once."), { type: "success" });
         } catch {
-            toast("Could not add a credential", "Please try again.", { type: "error" });
+            toast(t("Could not add a credential"), t("Please try again."), { type: "error" });
         }
         setAdding(false);
     };
 
     const copyCredential = async (credential) => {
         const copied = await copyText(credential.value);
-        if (copied) toast("Copied", "Credential copied to your clipboard.");
-        else toast("Could not copy", "Show the value and copy it by hand.", { type: "error" });
+        if (copied) toast(t("Copied"), t("Credential copied to your clipboard."));
+        else toast(t("Could not copy"), t("Show the value and copy it by hand."), { type: "error" });
     };
 
     const runConfirm = async () => {
@@ -192,10 +229,10 @@ export default function Account() {
             const data = await res.json();
             if (data.error) throw new Error("delete");
             setCredentials((prev) => prev.filter((item) => item.id !== credential.id));
-            toast("Credential deleted", "That key can no longer be used.");
+            toast(t("Credential deleted"), t("That key can no longer be used."));
             setConfirm(null);
         } catch {
-            toast("Could not delete the credential", "Please try again.", { type: "error" });
+            toast(t("Could not delete the credential"), t("Please try again."), { type: "error" });
         }
         setConfirmBusy(false);
     };
@@ -207,12 +244,12 @@ export default function Account() {
             const res = await fetch("/api/account/export", { method: "POST" });
             const data = await res.json();
             if (data.error) {
-                toast("Could not send the export", data.message || "Please try again.", { type: "error" });
+                toast(t("Could not send the export"), t.api(data.message, "Please try again."), { type: "error" });
             } else {
-                toast("Check your inbox", "Your data export is on its way.", { type: "success" });
+                toast(t("Check your inbox"), t("Your data export is on its way."), { type: "success" });
             }
         } catch {
-            toast("Could not send the export", "Please try again.", { type: "error" });
+            toast(t("Could not send the export"), t("Please try again."), { type: "error" });
         }
         setRequesting(false);
     };
@@ -222,19 +259,20 @@ export default function Account() {
     const isPro = profile ? isPaidPlan(profile.plan) : false;
     const planView = profile ? { plan: profile.plan, subscribed: profile.subscribed, grant: profile.grant, granted: profile.granted } : null;
     const endingNotice = planView && cancelAt && isPaidPlan(planView.subscribed) && !redundantSubscription(planView);
-    const feeText = profile?.feePercent == null ? null : profile.feePercent === 0 ? "No platform fee" : `${formatPercent(profile.feePercent)} per sale`;
+    const feeText = profile?.feePercent == null ? null : profile.feePercent === 0 ? t("No platform fee") : t("{percent} per sale", { percent: formatPercent(profile.feePercent) });
     const connection = pluginConnection(credentials);
+    const connectionCopy = connectionText(t, connection);
 
     return (
         <main className={pageClass}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
                 <div className="flex items-start justify-between gap-4">
                     <PageHeader
-                        eyebrow="ACCOUNT"
-                        title={session?.user?.name || "Your account"}
+                        eyebrow={t("ACCOUNT")}
+                        title={session?.user?.name || t("Your account")}
                         description={
                             profile ? (
-                                <span className="font-mono text-xs text-white/35">Ref. {profile.userId}</span>
+                                <span className="font-mono text-xs text-white/35">{t("Ref. {id}", { id: profile.userId })}</span>
                             ) : profileFailed ? null : (
                                 <Skeleton className="h-3 w-40" />
                             )
@@ -246,15 +284,15 @@ export default function Account() {
                 </div>
 
                 {profileFailed ? (
-                    <ErrorState title="Your plan could not be loaded" text="Check your connection and try again." onRetry={loadProfile} />
+                    <ErrorState title={t("Your plan could not be loaded")} text={t("Check your connection and try again.")} onRetry={loadProfile} />
                 ) : (
                     <Panel
-                        label="PLAN"
+                        label={t("PLAN")}
                         className="qs-rise mt-4"
                         actions={
                             profile && (
                                 <Link href="/app/account/change-plan" className={isPro ? secondaryButton : primaryButton}>
-                                    {isPro ? "Manage plan" : "See plans"}
+                                    {isPro ? t("Manage plan") : t("See plans")}
                                     <FontAwesomeIcon icon={faArrowRight} className="text-xs" aria-hidden="true" />
                                 </Link>
                             )
@@ -264,7 +302,7 @@ export default function Account() {
                             <div className="mt-3 flex flex-wrap items-center gap-3">
                                 <span className="flex items-center gap-2 text-xl font-bold text-white">
                                     <FontAwesomeIcon icon={faGem} className={`text-sm ${isPro ? "text-purple-400" : "text-white/30"}`} aria-hidden="true" />
-                                    {planLabel(planView)}
+                                    {planLabelText(t, planView)}
                                 </span>
                                 {feeText && <Badge tone={isPro ? "pro" : "free"}>{feeText}</Badge>}
                             </div>
@@ -274,7 +312,9 @@ export default function Account() {
                         <GrantNotice status={planView} cancelAt={cancelAt} className="mt-4" />
                         {endingNotice && (
                             <p className="qs-fade mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-200" role="status">
-                                Your {planName(planView.subscribed)} {planView.granted ? "subscription" : "plan"} is set to cancel. It stays active until {formatPlanDate(cancelAt)}.
+                                {planView.granted
+                                    ? t("Your {plan} subscription is set to cancel. It stays active until {date}.", { plan: planName(planView.subscribed), date: planDate(t, cancelAt) })
+                                    : t("Your {plan} plan is set to cancel. It stays active until {date}.", { plan: planName(planView.subscribed), date: planDate(t, cancelAt) })}
                             </p>
                         )}
                     </Panel>
@@ -283,15 +323,15 @@ export default function Account() {
                 <BillingPanel index={1} />
 
                 <Panel
-                    label="PLUGIN"
-                    title="Credentials"
-                    description="API keys that connect your Minecraft server to quickshop. Treat them like passwords. A key is shown in full only once, when it is created."
+                    label={t("PLUGIN")}
+                    title={t("Credentials")}
+                    description={t("API keys that connect your Minecraft server to quickshop. Treat them like passwords. A key is shown in full only once, when it is created.")}
                     className="qs-rise"
                     style={{ "--i": 1 }}
                     actions={
                         <button type="button" onClick={addCredential} disabled={adding || credentialsState !== "ready"} className={primaryButton}>
                             {adding ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
-                            {adding ? "Creating..." : "New credential"}
+                            {adding ? t("Creating...") : t("New credential")}
                         </button>
                     }
                 >
@@ -299,9 +339,9 @@ export default function Account() {
                         <p className="mt-5 flex flex-wrap items-center gap-2 text-sm font-medium" aria-live="polite">
                             <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[connection.state] ?? DOT.never}`} aria-hidden="true" />
                             <span className={connection.state === "connected" ? "text-emerald-300" : connection.state === "stale" ? "text-amber-300" : "text-white/60"}>
-                                {connection.title}
+                                {connectionCopy.title}
                             </span>
-                            {connection.detail && <span className="text-white/35">{connection.detail}</span>}
+                            {connectionCopy.detail && <span className="text-white/35">{connectionCopy.detail}</span>}
                         </p>
                     )}
 
@@ -312,12 +352,12 @@ export default function Account() {
                                 <Skeleton className="h-[74px] w-full rounded-xl" />
                             </div>
                         ) : credentialsState === "error" ? (
-                            <ErrorState title="Credentials could not be loaded" text="Check your connection and try again." onRetry={loadCredentials} />
+                            <ErrorState title={t("Credentials could not be loaded")} text={t("Check your connection and try again.")} onRetry={loadCredentials} />
                         ) : credentials.length === 0 ? (
                             <EmptyState
                                 icon={faKey}
-                                title="No credentials yet"
-                                text="Create one and paste it into the plugin config on your server, together with your shop ID."
+                                title={t("No credentials yet")}
+                                text={t("Create one and paste it into the plugin config on your server, together with your shop ID.")}
                             />
                         ) : (
                             <ul className="grid gap-2">
@@ -342,32 +382,32 @@ export default function Account() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                     <Panel
-                        label="PRIVACY"
-                        title="Request your data"
-                        description="We email you a file with everything stored about your account on quickshop and quickpay: shops, products, orders, servers, websites, sales and purchases."
+                        label={t("PRIVACY")}
+                        title={t("Request your data")}
+                        description={t("We email you a file with everything stored about your account on quickshop and quickpay: shops, products, orders, servers, websites, sales and purchases.")}
                         className="qs-rise flex flex-col"
                         style={{ "--i": 3 }}
                     >
                         <div className="mt-auto pt-6">
                             <button type="button" onClick={requestData} disabled={requesting} className={`${secondaryButton} w-full`}>
                                 {requesting ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faFileExport} className="text-xs" aria-hidden="true" />}
-                                {requesting ? "Sending..." : "Email me my data"}
+                                {requesting ? t("Sending...") : t("Email me my data")}
                             </button>
                         </div>
                     </Panel>
 
                     <Panel
                         tone="danger"
-                        label="DANGER ZONE"
-                        title="Delete account"
-                        description="Closes your quickpay and quickshop accounts for good. Your shops must be deleted first."
+                        label={t("DANGER ZONE")}
+                        title={t("Delete account")}
+                        description={t("Closes your quickpay and quickshop accounts for good. Your shops must be deleted first.")}
                         className="qs-rise flex flex-col"
                         style={{ "--i": 4 }}
                     >
                         <div className="mt-auto pt-6">
                             <button type="button" onClick={() => setConfirm({ kind: "delete-account" })} className={`${dangerButton} w-full`}>
                                 <FontAwesomeIcon icon={faTrash} className="text-xs" aria-hidden="true" />
-                                Delete account
+                                {t("Delete account")}
                             </button>
                         </div>
                     </Panel>
@@ -376,27 +416,32 @@ export default function Account() {
 
             <ConfirmDialog
                 open={confirm?.kind === "delete-credential"}
-                title="Delete this credential?"
-                confirmLabel="Delete credential"
-                cancelLabel="Keep it"
+                title={t("Delete this credential?")}
+                confirmLabel={t("Delete credential")}
+                cancelLabel={t("Keep it")}
                 danger
                 busy={confirmBusy}
                 onConfirm={runConfirm}
                 onCancel={() => setConfirm(null)}
             >
-                <span className="font-mono text-white">{confirm?.credential?.id}</span> stops working right away. Any server still using it can no longer deliver orders. This cannot be undone.
+                {t("{id} stops working right away. Any server still using it can no longer deliver orders. This cannot be undone.", {
+                    id: <span className="font-mono text-white">{confirm?.credential?.id}</span>,
+                })}
             </ConfirmDialog>
 
             <ConfirmDialog
                 open={confirm?.kind === "delete-account"}
-                title="Delete your account?"
-                confirmLabel="Continue"
-                cancelLabel="Keep my account"
+                title={t("Delete your account?")}
+                confirmLabel={t("Continue")}
+                cancelLabel={t("Keep my account")}
                 danger
                 onConfirm={runConfirm}
                 onCancel={() => setConfirm(null)}
             >
-                This closes both your <b className="text-white">quickpay</b> and <b className="text-white">quickshop</b> accounts. Your shops must be deleted first, and order and sales records are kept without your name or email. The next page lists what is removed and asks you to confirm once more.
+                {t("This closes both your {quickpay} and {quickshop} accounts. Your shops must be deleted first, and order and sales records are kept without your name or email. The next page lists what is removed and asks you to confirm once more.", {
+                    quickpay: <b className="text-white">quickpay</b>,
+                    quickshop: <b className="text-white">quickshop</b>,
+                })}
             </ConfirmDialog>
         </main>
     );

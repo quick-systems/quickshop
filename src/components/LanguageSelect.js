@@ -4,8 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { LOCALES, localeInfo } from "@/lib/locales";
+import { useT } from "@/components/i18n/I18nProvider";
 
-export default function LanguageSelect({ value, onChange, label = "Store language" }) {
+export default function LanguageSelect({ value, onChange, label: labelProp }) {
+  const t = useT();
+  const label = labelProp ?? t("Store language");
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const selected = localeInfo(value);

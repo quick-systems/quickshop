@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const DRAG_START = 6;
 const FADE = 56;
@@ -14,11 +15,12 @@ function reducedMotion() {
 
 function ArrowButton({ side, visible, onClick, controls }) {
   const left = side === "left";
+  const t = useT();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={left ? "Scroll left" : "Scroll right"}
+      aria-label={left ? t("Scroll left") : t("Scroll right")}
       aria-controls={controls}
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}

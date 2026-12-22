@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useR
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowDown, faArrowUp, faChevronDown, faListUl, faPlus, faTerminal, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { focusRing, iconButton, iconDangerButton, smallButton } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 import { COMMAND_PRESETS, COMMAND_VARIABLES, commandIssues, commandRows, commandTokens, joinCommands, previewParts } from "@/lib/product-commands";
 import { PRODUCT_LIMITS } from "@/lib/product-input";
 
@@ -71,11 +72,12 @@ function Highlighted({ text }) {
 }
 
 function Preview({ text, examples }) {
+    const t = useT();
     const parts = previewParts(text, examples);
     return (
         <p className="mt-1.5 flex min-w-0 items-start gap-2 pl-1 font-mono text-[11px] leading-5 text-white/40">
             <span className="shrink-0 select-none text-purple-400/60" aria-hidden="true">&rarr;</span>
-            <span className="sr-only">Runs as: </span>
+            <span className="sr-only">{`${t("Runs as:")} `}</span>
             <span className="min-w-0 [overflow-wrap:anywhere]">
                 {parts.map((part, index) =>
                     part.variable ? (
@@ -174,11 +176,12 @@ function MenuButton({ label, icon, open, onOpenChange, children, menuLabel, wide
 }
 
 function VariableOption({ variable, example, active = false }) {
+    const t = useT();
     return (
         <div className="flex w-full items-start justify-between gap-3">
             <span className="min-w-0">
                 <span className={`font-mono text-xs font-bold ${active ? "text-purple-200" : "text-purple-300"}`}>{`{${variable.name}}`}</span>
-                <span className="mt-0.5 block text-xs font-medium text-white/50">{variable.description}</span>
+                <span className="mt-0.5 block text-xs font-medium text-white/50">{t(variable.description)}</span>
             </span>
             <span className="max-w-[45%] shrink-0 truncate pt-px font-mono text-[11px] text-white/35">{example}</span>
         </div>
@@ -186,6 +189,7 @@ function VariableOption({ variable, example, active = false }) {
 }
 
 export default function CommandEditor({ rows, onChange, examples, error, describedBy }) {
+    const t = useT();
     const baseId = useId();
     const inputs = useRef(new Map());
     const pending = useRef(null);
@@ -422,22 +426,22 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
         <div>
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p id={`${baseId}-label`} className="text-sm font-bold text-white">Commands</p>
+                    <p id={`${baseId}-label`} className="text-sm font-bold text-white">{t("Commands")}</p>
                     <p className="mt-1 font-mono text-[10px] tracking-[0.14em] text-white/35">
-                        {count} OF {PRODUCT_LIMITS.commands}
+                        {t("{count} OF {max}", { count, max: PRODUCT_LIMITS.commands })}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <MenuButton
-                        label="Variables"
+                        label={t("Variables")}
                         icon={faTerminal}
-                        menuLabel="Insert a variable"
+                        menuLabel={t("Insert a variable")}
                         open={menu === "variables"}
                         onOpenChange={(open) => setMenu(open ? "variables" : null)}
                         wide
                     >
                         <p className="px-2.5 pb-2 pt-1.5 font-mono text-[10px] tracking-[0.14em] text-white/35">
-                            INSERT INTO COMMAND {String(targetIndex + 1).padStart(2, "0")}
+                            {t("INSERT INTO COMMAND {number}", { number: String(targetIndex + 1).padStart(2, "0") })}
                         </p>
                         {COMMAND_VARIABLES.map((variable) => (
                             <button
@@ -454,20 +458,20 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                             </button>
                         ))}
                         <p className="px-2.5 pb-1 pt-2 text-[11px] font-medium text-white/35">
-                            Tip: type <span className="font-mono text-purple-300">{"{"}</span> in a command to pick one without leaving the keyboard.
+                            {t("Tip: type {brace} in a command to pick one without leaving the keyboard.", { brace: <span className="font-mono text-purple-300">{"{"}</span> })}
                         </p>
                     </MenuButton>
                     <MenuButton
-                        label="Presets"
+                        label={t("Presets")}
                         icon={faListUl}
-                        menuLabel="Insert a preset command"
+                        menuLabel={t("Insert a preset command")}
                         open={menu === "presets"}
                         onOpenChange={(open) => setMenu(open ? "presets" : null)}
                         wide
                     >
                         {PRESET_GROUPS.map((group) => (
-                            <div key={group.name} role="group" aria-label={group.name} className="pb-1">
-                                <p className="px-2.5 pb-1.5 pt-2 font-mono text-[10px] tracking-[0.14em] text-white/35">{group.name.toUpperCase()}</p>
+                            <div key={group.name} role="group" aria-label={t(group.name)} className="pb-1">
+                                <p className="px-2.5 pb-1.5 pt-2 font-mono text-[10px] tracking-[0.14em] text-white/35">{t(group.name).toUpperCase()}</p>
                                 {group.presets.map((preset) => (
                                     <button
                                         key={preset.id}
@@ -478,7 +482,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                         className={`w-full cursor-pointer rounded-xl px-2.5 py-2 text-left transition-colors duration-150 hover:bg-white/5 focus:bg-purple/15 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
                                     >
                                         <span className="flex items-center justify-between gap-3">
-                                            <span className="text-xs font-bold text-white">{preset.label}</span>
+                                            <span className="text-xs font-bold text-white">{t(preset.label)}</span>
                                             <span className="shrink-0 rounded-full border border-white/[0.08] px-2 py-px text-[10px] font-bold text-white/45">{preset.plugin}</span>
                                         </span>
                                         <span className="mt-1 block truncate font-mono text-[11px] text-white/45">
@@ -521,12 +525,12 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                             rows={1}
                                             value={row.text}
                                             maxLength={PRODUCT_LIMITS.action}
-                                            placeholder={index === 0 ? "lp user {player} parent add vip" : "Another command"}
+                                            placeholder={index === 0 ? "lp user {player} parent add vip" : t("Another command")}
                                             spellCheck={false}
                                             autoCapitalize="off"
                                             autoComplete="off"
                                             autoCorrect="off"
-                                            aria-label={`Command ${index + 1} of ${rows.length}`}
+                                            aria-label={t("Command {number} of {total}", { number: index + 1, total: rows.length })}
                                             aria-invalid={Boolean(issue.error)}
                                             aria-describedby={[issue.error || issue.warning ? issueId : null, describedBy].filter(Boolean).join(" ") || undefined}
                                             aria-autocomplete="list"
@@ -553,7 +557,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                             ref={suggestList}
                                             id={listId}
                                             role="listbox"
-                                            aria-label="Variables"
+                                            aria-label={t("Variables")}
                                             className="qs-pop absolute left-0 right-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-white/[0.08] qs-surface p-1 shadow-2xl shadow-black/60 sm:right-auto sm:w-80"
                                         >
                                             {suggest.options.map((variable, optionIndex) => (
@@ -573,7 +577,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                                 </li>
                                             ))}
                                             <li role="presentation" className="px-2.5 pb-1 pt-1.5 text-[10px] font-medium text-white/30">
-                                                <span className="font-mono">Enter</span> to insert, <span className="font-mono">Esc</span> to close
+                                                {t("{enter} to insert, {esc} to close", { enter: <span className="font-mono">Enter</span>, esc: <span className="font-mono">Esc</span> })}
                                             </li>
                                         </ul>
                                     )}
@@ -581,28 +585,28 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                     {row.text.trim() && !issue.error && <Preview text={row.text} examples={examples} />}
                                     {issue.error && (
                                         <p id={issueId} className="qs-fade mt-1.5 flex flex-wrap items-center gap-2 pl-1 text-xs font-medium text-red-400">
-                                            {issue.error}.
+                                            {t(issue.error)}.
                                             {issue.fix !== undefined && (
                                                 <button
                                                     type="button"
                                                     onClick={() => setText(row.key, issue.fix, issue.fix.length)}
                                                     className={`cursor-pointer rounded-md border border-red-500/30 px-1.5 py-px text-[11px] font-bold text-red-300 transition-colors duration-150 hover:border-red-400/60 hover:text-red-200 ${focusRing}`}
                                                 >
-                                                    Remove the /
+                                                    {t("Remove the /")}
                                                 </button>
                                             )}
                                         </p>
                                     )}
                                     {!issue.error && issue.warning && (
-                                        <p id={issueId} className="qs-fade mt-1 pl-1 text-xs font-medium text-amber-300/80">{issue.warning}.</p>
+                                        <p id={issueId} className="qs-fade mt-1 pl-1 text-xs font-medium text-amber-300/80">{t.api(issue.warning)}.</p>
                                     )}
                                 </div>
                                 <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
                                     <div className="hidden gap-1 sm:flex">
-                                        <button type="button" onClick={() => moveRow(row.key, -1)} disabled={index === 0} aria-label={`Move command ${index + 1} up`} title="Move up (Alt+Up)" className={iconButton}>
+                                        <button type="button" onClick={() => moveRow(row.key, -1)} disabled={index === 0} aria-label={t("Move command {number} up", { number: index + 1 })} title={t("Move up (Alt+Up)")} className={iconButton}>
                                             <FontAwesomeIcon icon={faArrowUp} className="text-[11px]" />
                                         </button>
-                                        <button type="button" onClick={() => moveRow(row.key, 1)} disabled={index === rows.length - 1} aria-label={`Move command ${index + 1} down`} title="Move down (Alt+Down)" className={iconButton}>
+                                        <button type="button" onClick={() => moveRow(row.key, 1)} disabled={index === rows.length - 1} aria-label={t("Move command {number} down", { number: index + 1 })} title={t("Move down (Alt+Down)")} className={iconButton}>
                                             <FontAwesomeIcon icon={faArrowDown} className="text-[11px]" />
                                         </button>
                                     </div>
@@ -610,8 +614,8 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                                         type="button"
                                         onClick={() => removeRow(row.key)}
                                         disabled={rows.length === 1 && !row.text}
-                                        aria-label={`Remove command ${index + 1}`}
-                                        title="Remove command"
+                                        aria-label={t("Remove command {number}", { number: index + 1 })}
+                                        title={t("Remove command")}
                                         className={iconDangerButton}
                                     >
                                         <FontAwesomeIcon icon={faTrash} className="text-[11px]" />
@@ -620,10 +624,10 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                             </div>
                             {rows.length > 1 && (
                                 <div className="mt-1 flex gap-1 pl-8 sm:hidden">
-                                    <button type="button" onClick={() => moveRow(row.key, -1)} disabled={index === 0} aria-label={`Move command ${index + 1} up`} className={`${iconButton} h-7 w-7`}>
+                                    <button type="button" onClick={() => moveRow(row.key, -1)} disabled={index === 0} aria-label={t("Move command {number} up", { number: index + 1 })} className={`${iconButton} h-7 w-7`}>
                                         <FontAwesomeIcon icon={faArrowUp} className="text-[10px]" />
                                     </button>
-                                    <button type="button" onClick={() => moveRow(row.key, 1)} disabled={index === rows.length - 1} aria-label={`Move command ${index + 1} down`} className={`${iconButton} h-7 w-7`}>
+                                    <button type="button" onClick={() => moveRow(row.key, 1)} disabled={index === rows.length - 1} aria-label={t("Move command {number} down", { number: index + 1 })} className={`${iconButton} h-7 w-7`}>
                                         <FontAwesomeIcon icon={faArrowDown} className="text-[10px]" />
                                     </button>
                                 </div>
@@ -636,7 +640,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 pl-8">
                 <button type="button" onClick={() => addRow(rows[rows.length - 1]?.key ?? null)} disabled={full} className={smallButton}>
                     <FontAwesomeIcon icon={faPlus} className="text-[10px] text-purple-400" />
-                    Add command
+                    {t("Add command")}
                 </button>
                 <span className={`font-mono text-[11px] tabular-nums ${over ? "text-red-400" : "text-white/35"}`} aria-live="polite">
                     {total} / {PRODUCT_LIMITS.action}

@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/Skeleton";
 import { Badge, FieldError, Panel, focusRing, inputBase, labelClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
 import { MAX_DOMAIN_LENGTH, normalizeDomain } from "@/lib/custom-domain";
 import { copyText } from "@/lib/clipboard";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/msg";
 
 const CHECK_STYLE = {
   ok: { dot: "bg-emerald-400", text: "text-emerald-300" },
@@ -19,39 +21,40 @@ const CHECK_STYLE = {
 };
 
 const ROUTING_TITLES = {
-  ok: "Points to quickshop",
-  proxied: "Proxied by Cloudflare",
-  wrong_target: "Points somewhere else",
-  extra: "Another record is in the way",
-  aaaa: "Another record is in the way",
-  missing: "Not pointing to quickshop yet",
-  lookup_failed: "DNS lookup failed",
+  ok: msg("Points to quickshop"),
+  proxied: msg("Proxied by Cloudflare"),
+  wrong_target: msg("Points somewhere else"),
+  extra: msg("Another record is in the way"),
+  aaaa: msg("Another record is in the way"),
+  missing: msg("Not pointing to quickshop yet"),
+  lookup_failed: msg("DNS lookup failed"),
 };
 
 const OWNERSHIP_TITLES = {
-  ok: "Ownership confirmed",
-  mismatch: "Ownership TXT has another value",
-  missing: "Ownership TXT not found yet",
-  lookup_failed: "TXT lookup failed",
+  ok: msg("Ownership confirmed"),
+  mismatch: msg("Ownership TXT has another value"),
+  missing: msg("Ownership TXT not found yet"),
+  lookup_failed: msg("TXT lookup failed"),
 };
 
 const RETURN_PARAMS = ["domain_connect", "error", "error_description", "state"];
 const FOLLOW_UPS = 3;
 const FOLLOW_UP_MS = 10_000;
-const COLUMNS = ["Type", "Name", "Value", "TTL", "Proxy"];
+const COLUMNS = [msg("dns::Type"), msg("dns::Name"), msg("dns::Value"), msg("dns::TTL"), msg("dns::Proxy")];
 
 const copyButton = `inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-white/5 text-[11px] text-white/60 transition-colors duration-200 hover:border-purple-500/40 hover:text-white ${focusRing}`;
 
 function status(domain, allowed) {
-  if (domain.live) return { tone: "success", label: "Live" };
-  if (domain.verified && !allowed) return { tone: "locked", label: "Paused" };
-  return { tone: "warning", label: "Waiting for DNS" };
+  if (domain.live) return { tone: "success", label: msg("domain::Live") };
+  if (domain.verified && !allowed) return { tone: "locked", label: msg("domain::Paused") };
+  return { tone: "warning", label: msg("Waiting for DNS") };
 }
 
 const stillPropagating = (check) =>
   [check.routing, check.ownership].some((result) => !result.ok && (result.code === "missing" || result.code === "lookup_failed"));
 
 function CopyButton({ value, label }) {
+  const t = useT();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
 
@@ -64,14 +67,14 @@ function CopyButton({ value, label }) {
   const copy = async () => {
     if (await copyText(value)) {
       setCopied(true);
-      toast("Copied", `${label} copied to your clipboard.`);
+      toast(t("Copied"), t("{label} copied to your clipboard.", { label }));
     } else {
-      toast("Could not copy", "Select the value and copy it by hand.", { type: "error" });
+      toast(t("Could not copy"), t("Select the value and copy it by hand."), { type: "error" });
     }
   };
 
   return (
-    <button type="button" onClick={copy} className={copyButton} aria-label={`Copy ${label}`}>
+    <button type="button" onClick={copy} className={copyButton} aria-label={t("Copy {label}", { label })}>
       <FontAwesomeIcon key={copied ? "done" : "copy"} icon={copied ? faCheck : faCopy} className={copied ? "qs-mark text-emerald-300" : ""} aria-hidden="true" />
     </button>
   );
@@ -101,19 +104,21 @@ function CopyCell({ value, label, full }) {
 }
 
 function ProxyStatus({ record, cloudflare, labelled = false }) {
+  const t = useT();
   if (cloudflare && record.proxiable) {
     return (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs font-bold text-white">
         <FontAwesomeIcon icon={faCloud} className="text-[11px] text-zinc-400" aria-hidden="true" />
-        DNS only
+        {t("DNS only")}
       </span>
     );
   }
-  return <span className="whitespace-nowrap text-xs font-medium text-white/35">{cloudflare ? "DNS only" : labelled ? "Proxy off" : "Off"}</span>;
+  return <span className="whitespace-nowrap text-xs font-medium text-white/35">{cloudflare ? t("DNS only") : labelled ? t("Proxy off") : t("proxy::Off")}</span>;
 }
 
 function RecordTable({ records, cloudflare }) {
-  const ttl = cloudflare ? "Auto" : "Default";
+  const t = useT();
+  const ttl = cloudflare ? t("ttl::Auto") : t("ttl::Default");
   const key = (record) => `${record.type}-${record.host}-${record.value}`;
   return (
     <>
@@ -130,7 +135,7 @@ function RecordTable({ records, cloudflare }) {
             <tr className="border-b border-white/[0.08] bg-white/[0.03]">
               {COLUMNS.map((column) => (
                 <th key={column} scope="col" className="px-3 py-2.5 font-mono first:pl-4 text-[10px] font-medium tracking-[0.14em] text-white/40">
-                  {column.toUpperCase()}
+                  {t(column).toUpperCase()}
                 </th>
               ))}
             </tr>
@@ -139,8 +144,8 @@ function RecordTable({ records, cloudflare }) {
             {records.map((record, index) => (
               <tr key={key(record)} style={{ "--i": index }} className="qs-rise border-b border-white/5 align-top last:border-0">
                 <td className="py-3.5 pl-4 pr-3"><Badge tone="info">{record.type}</Badge></td>
-                <td className="px-3 py-3"><CopyCell value={record.name} full={record.host} label={`${record.type} name`} /></td>
-                <td className="px-3 py-3"><CopyCell value={record.value} label={`${record.type} value`} /></td>
+                <td className="px-3 py-3"><CopyCell value={record.name} full={record.host} label={t("{type} name", { type: record.type })} /></td>
+                <td className="px-3 py-3"><CopyCell value={record.value} label={t("{type} value", { type: record.type })} /></td>
                 <td className="px-3 py-3.5 text-sm font-medium text-white/60">{ttl}</td>
                 <td className="px-3 py-3"><ProxyStatus record={record} cloudflare={cloudflare} /></td>
               </tr>
@@ -158,12 +163,12 @@ function RecordTable({ records, cloudflare }) {
             </div>
             <dl className="mt-3 flex flex-col gap-3">
               <div>
-                <dt className={labelClass}>NAME</dt>
-                <dd className="mt-1"><CopyCell value={record.name} full={record.host} label={`${record.type} name`} /></dd>
+                <dt className={labelClass}>{t("NAME")}</dt>
+                <dd className="mt-1"><CopyCell value={record.name} full={record.host} label={t("{type} name", { type: record.type })} /></dd>
               </div>
               <div>
-                <dt className={labelClass}>VALUE</dt>
-                <dd className="mt-1"><CopyCell value={record.value} label={`${record.type} value`} /></dd>
+                <dt className={labelClass}>{t("VALUE")}</dt>
+                <dd className="mt-1"><CopyCell value={record.value} label={t("{type} value", { type: record.type })} /></dd>
               </div>
               <div className="flex items-baseline gap-3">
                 <dt className={labelClass}>TTL</dt>
@@ -178,6 +183,7 @@ function RecordTable({ records, cloudflare }) {
 }
 
 function DnsHost({ dns }) {
+  const t = useT();
   if (!dns) return null;
   const cloudflare = dns.provider.id === "cloudflare";
   const server = dns.nameservers[0];
@@ -188,11 +194,19 @@ function DnsHost({ dns }) {
       </span>
       <p className="min-w-0 break-words text-sm font-medium text-white/50">
         {dns.provider.name ? (
-          <>DNS for <span className="font-mono text-white/80">{dns.zone}</span> is managed at <span className="font-bold text-white">{dns.provider.name}</span>.</>
+          t("DNS for {zone} is managed at {provider}.", {
+            zone: <span className="font-mono text-white/80">{dns.zone}</span>,
+            provider: <span className="font-bold text-white">{dns.provider.name}</span>,
+          })
         ) : server ? (
-          <>DNS for <span className="font-mono text-white/80">{dns.zone}</span> is managed at <span className="break-all font-mono text-white/80">{server}</span>.</>
+          t("DNS for {zone} is managed at {provider}.", {
+            zone: <span className="font-mono text-white/80">{dns.zone}</span>,
+            provider: <span className="break-all font-mono text-white/80">{server}</span>,
+          })
         ) : (
-          <>We could not look up who manages DNS for <span className="font-mono text-white/80">{dns.zone}</span>. Add the records wherever you edit its DNS.</>
+          t("We could not look up who manages DNS for {zone}. Add the records wherever you edit its DNS.", {
+            zone: <span className="font-mono text-white/80">{dns.zone}</span>,
+          })
         )}
       </p>
     </div>
@@ -200,19 +214,21 @@ function DnsHost({ dns }) {
 }
 
 function CheckRow({ title, result }) {
+  const t = useT();
   const style = result.ok ? CHECK_STYLE.ok : CHECK_STYLE.fail;
   return (
     <li className="flex items-start gap-3">
       <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${style.dot}`} aria-hidden="true" />
       <span className="min-w-0">
         <span className={`block text-sm font-bold ${style.text}`}>{title}</span>
-        <span className="mt-0.5 block break-words text-sm font-medium text-white/45">{result.message}</span>
+        <span className="mt-0.5 block break-words text-sm font-medium text-white/45">{t.api(result.message)}</span>
       </span>
     </li>
   );
 }
 
 export default function CustomDomainPanel({ shopId, index = 0 }) {
+  const t = useT();
   const { toast } = useToast();
   const inputId = useId();
   const [state, setState] = useState({ phase: "loading" });
@@ -275,23 +291,23 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
     try {
       const { res, data } = await call("POST");
       if (!res.ok || data.error) {
-        toast("Could not check DNS", data.message || "Please try again.", { type: "error" });
+        toast(t("Could not check DNS"), t.api(data.message, "Please try again."), { type: "error" });
         return null;
       }
       const wasVerified = Boolean(latest.current?.domain?.verified);
       setState({ phase: "ready", data });
       setCheck(data.check);
       if (data.check && !data.check.ok) setManual(true);
-      if (data.check?.ok && !wasVerified) toast("Domain verified", `${data.domain.name} now opens your store.`, { type: "success" });
+      if (data.check?.ok && !wasVerified) toast(t("Domain verified"), t("{domain} now opens your store.", { domain: data.domain.name }), { type: "success" });
       return data.check;
     } catch {
-      toast("Could not check DNS", "Please try again.", { type: "error" });
+      toast(t("Could not check DNS"), t("Please try again."), { type: "error" });
       return null;
     } finally {
       checking.current = false;
       setBusy(null);
     }
-  }, [call, toast]);
+  }, [call, toast, t]);
 
   const followConnect = useCallback(async () => {
     for (let attempt = 0; attempt <= FOLLOW_UPS; attempt += 1) {
@@ -320,13 +336,13 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
         setNotice({
           tone: "warn",
           text: failed === "access_denied"
-            ? "Nothing was changed at your DNS provider. Connect again, or add the records by hand."
-            : "Your DNS provider could not add the records. Connect again, or add them by hand.",
+            ? msg("Nothing was changed at your DNS provider. Connect again, or add the records by hand.")
+            : msg("Your DNS provider could not add the records. Connect again, or add them by hand."),
         });
         setManual(true);
         return;
       }
-      setNotice({ tone: "info", text: "Records added. Checking that they are live; new records can take a minute to show up." });
+      setNotice({ tone: "info", text: msg("Records added. Checking that they are live; new records can take a minute to show up.") });
       followConnect();
     }, 0);
     return () => clearTimeout(timer);
@@ -346,7 +362,7 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
     try {
       const { res, data } = await call("PUT", { domain: local.domain });
       if (!res.ok || data.error) {
-        setError(data.message || "Could not add the domain. Please try again.");
+        setError(data.message || msg("Could not add the domain. Please try again."));
         if (data.record) setConflict(data.record);
       } else {
         setState({ phase: "ready", data });
@@ -355,10 +371,10 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
         setManual(false);
         setNotice(null);
         const offered = data.domain?.dns?.connect?.provider;
-        toast("Domain added", offered ? `Connect with ${offered}, or create the records by hand.` : "Create the DNS records below, then press Check DNS.", { type: "success" });
+        toast(t("Domain added"), offered ? t("Connect with {provider}, or create the records by hand.", { provider: offered }) : t("Create the DNS records below, then press Check DNS."), { type: "success" });
       }
     } catch {
-      setError("Could not add the domain. Please try again.");
+      setError(msg("Could not add the domain. Please try again."));
     }
     setBusy(null);
   };
@@ -377,7 +393,7 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
       if (!res.ok || data.error || !data.url) throw new Error(data.message);
       window.location.assign(data.url);
     } catch (err) {
-      toast("Could not start the connection", err?.message || "Please try again, or add the records by hand.", { type: "error" });
+      toast(t("Could not start the connection"), t.api(err?.message, "Please try again, or add the records by hand."), { type: "error" });
       setBusy(null);
     }
   };
@@ -388,16 +404,16 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
     try {
       const { res, data } = await call("DELETE");
       if (!res.ok || data.error) {
-        toast("Could not remove the domain", data.message || "Please try again.", { type: "error" });
+        toast(t("Could not remove the domain"), t.api(data.message, "Please try again."), { type: "error" });
       } else {
         setState({ phase: "ready", data });
         setCheck(null);
         setNotice(null);
         setManual(false);
-        toast("Domain removed", "Your store no longer loads on that domain.");
+        toast(t("Domain removed"), t("Your store no longer loads on that domain."));
       }
     } catch {
-      toast("Could not remove the domain", "Please try again.", { type: "error" });
+      toast(t("Could not remove the domain"), t("Please try again."), { type: "error" });
     }
     setBusy(null);
     setConfirming(false);
@@ -414,40 +430,39 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
   const showRecords = !offer || manual;
   const providerName = dns?.provider.name;
   const count = domain?.records.length ?? 0;
-  const these = count === 1 ? "this record" : "these records";
 
   return (
     <Panel
       id="custom-domain"
-      label="CUSTOM DOMAIN"
+      label={t("CUSTOM DOMAIN")}
       className="qs-rise scroll-mt-24"
       style={{ "--i": index }}
-      actions={<Badge tone="pro">Pro and Network</Badge>}
-      description="Open this store on your own domain, like shop.example.com, instead of a quickshop link."
+      actions={<Badge tone="pro">{t("Pro and Network")}</Badge>}
+      description={t("Open this store on your own domain, like shop.example.com, instead of a quickshop link.")}
     >
       {state.phase === "loading" && <Skeleton className="mt-6 h-24 w-full rounded-xl" />}
 
       {state.phase === "error" && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.04] p-4">
-          <p className="text-sm font-medium text-white/55">The custom domain settings could not be loaded.</p>
-          <button type="button" onClick={load} className={smallButton}>Try again</button>
+          <p className="text-sm font-medium text-white/55">{t("The custom domain settings could not be loaded.")}</p>
+          <button type="button" onClick={load} className={smallButton}>{t("Try again")}</button>
         </div>
       )}
 
       {state.phase === "ready" && !domain && !data.allowed && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-purple-500/30 bg-purple-500/5 p-4">
-          <p className="text-sm font-medium text-white/60">Custom domains come with the Pro and Network plans.</p>
-          <Link href="/app/account/change-plan" className={primaryButton}>See plans</Link>
+          <p className="text-sm font-medium text-white/60">{t("Custom domains come with the Pro and Network plans.")}</p>
+          <Link href="/app/account/change-plan" className={primaryButton}>{t("See plans")}</Link>
         </div>
       )}
 
       {state.phase === "ready" && !domain && data.allowed && !data.owned && (
-        <p className="mt-6 text-sm font-medium text-white/45">Only the shop owner can add a custom domain.</p>
+        <p className="mt-6 text-sm font-medium text-white/45">{t("Only the shop owner can add a custom domain.")}</p>
       )}
 
       {state.phase === "ready" && !domain && data.allowed && data.owned && (
         <form onSubmit={add} noValidate className="mt-6">
-          <label htmlFor={inputId} className="text-sm font-bold text-white">Domain</label>
+          <label htmlFor={inputId} className="text-sm font-bold text-white">{t("Domain")}</label>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <input
               id={inputId}
@@ -468,27 +483,27 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
             />
             <button type="submit" disabled={busy === "add" || !draft.trim()} className={`${primaryButton} qs-press sm:py-3`}>
               {busy === "add" && <span className="loader-sm" aria-hidden="true" />}
-              {busy === "add" ? "Adding" : "Add domain"}
+              {busy === "add" ? t("Adding") : t("Add domain")}
             </button>
           </div>
-          <FieldError id={`${inputId}-error`}>{error}</FieldError>
+          <FieldError id={`${inputId}-error`}>{error && t.api(error)}</FieldError>
           {conflict && (
             <div className="qs-fade mt-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">TXT RECORD</p>
+              <p className="font-mono text-[10px] tracking-[0.14em] text-amber-300/80">{t("TXT RECORD")}</p>
               <dl className="mt-3 flex flex-col gap-3">
                 <div>
-                  <dt className={labelClass}>NAME</dt>
-                  <dd className="mt-1"><CopyCell value={conflict.name ?? conflict.host} full={conflict.host} label="TXT name" /></dd>
+                  <dt className={labelClass}>{t("NAME")}</dt>
+                  <dd className="mt-1"><CopyCell value={conflict.name ?? conflict.host} full={conflict.host} label={t("{type} name", { type: "TXT" })} /></dd>
                 </div>
                 <div>
-                  <dt className={labelClass}>VALUE</dt>
-                  <dd className="mt-1"><CopyCell value={conflict.value} label="TXT value" /></dd>
+                  <dt className={labelClass}>{t("VALUE")}</dt>
+                  <dd className="mt-1"><CopyCell value={conflict.value} label={t("{type} value", { type: "TXT" })} /></dd>
                 </div>
               </dl>
             </div>
           )}
           <p id={`${inputId}-help`} className="mt-2 text-xs font-medium text-white/35">
-            A subdomain like shop.example.com is easiest. A root domain like example.com works too, with an A record.
+            {t("A subdomain like shop.example.com is easiest. A root domain like example.com works too, with an A record.")}
           </p>
         </form>
       )}
@@ -498,19 +513,19 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <span className="truncate font-mono text-base font-bold text-white">{domain.name}</span>
-              <Badge tone={badge.tone}>{badge.label}</Badge>
+              <Badge tone={badge.tone}>{t(badge.label)}</Badge>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {domain.live && (
                 <a href={`https://${domain.name}`} target="_blank" rel="noopener noreferrer" className={smallButton}>
                   <FontAwesomeIcon icon={faArrowUpRightFromSquare} aria-hidden="true" />
-                  Visit
+                  {t("Visit")}
                 </a>
               )}
               {data.owned && (
                 <button type="button" onClick={() => setConfirming(true)} disabled={Boolean(busy)} className={smallButton}>
                   <FontAwesomeIcon icon={faTrash} aria-hidden="true" />
-                  Remove
+                  {t("Remove")}
                 </button>
               )}
             </div>
@@ -518,8 +533,9 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
 
           {domain.verified && !data.allowed && (
             <p className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm font-medium text-amber-200/90">
-              This store is on the Free plan, so the domain is not served right now. It stays saved and comes back when you{" "}
-              <Link href="/app/account/change-plan" className="font-bold text-white underline-offset-4 hover:underline">upgrade to Pro or Network</Link>.
+              {t("This store is on the Free plan, so the domain is not served right now. It stays saved and comes back when you {upgrade}.", {
+                upgrade: <Link href="/app/account/change-plan" className="font-bold text-white underline-offset-4 hover:underline">{t("upgrade to Pro or Network")}</Link>,
+              })}
             </p>
           )}
 
@@ -530,23 +546,35 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
               role="status"
               className={`qs-fade mt-4 rounded-xl border p-4 text-sm font-medium ${notice.tone === "warn" ? "border-amber-500/30 bg-amber-500/5 text-amber-200/90" : "border-purple-500/30 bg-purple-500/5 text-white/70"}`}
             >
-              {notice.text}
+              {t(notice.text)}
             </p>
           )}
 
           {offer && (
             <div className="qs-fade mt-4 rounded-xl border border-purple-500/30 bg-purple-500/5 p-4 sm:p-5">
-              <p className="text-sm font-bold text-white">Set it up in one click</p>
+              <p className="text-sm font-bold text-white">{t("Set it up in one click")}</p>
               <p className="mt-1 text-sm font-medium text-white/50">
-                {offer.provider} adds {count === 1 ? "the record" : `the ${count} records`} for you{cloudflare ? ", set to DNS only" : ""}. You approve the change in your {offer.provider} account and come straight back here, where we check DNS for you.
+                {cloudflare
+                  ? t.n(
+                      count,
+                      "{provider} adds the record for you, set to DNS only. You approve the change in your {provider} account and come straight back here, where we check DNS for you.",
+                      "{provider} adds the {count} records for you, set to DNS only. You approve the change in your {provider} account and come straight back here, where we check DNS for you.",
+                      { provider: offer.provider }
+                    )
+                  : t.n(
+                      count,
+                      "{provider} adds the record for you. You approve the change in your {provider} account and come straight back here, where we check DNS for you.",
+                      "{provider} adds the {count} records for you. You approve the change in your {provider} account and come straight back here, where we check DNS for you.",
+                      { provider: offer.provider }
+                    )}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button type="button" onClick={connect} disabled={Boolean(busy)} className={`${primaryButton} qs-press`}>
                   {busy === "connect" ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={offer.provider === "Cloudflare" ? faCloudflare : faServer} aria-hidden="true" />}
-                  {busy === "connect" ? `Opening ${offer.provider}` : `Connect with ${offer.provider}`}
+                  {busy === "connect" ? t("Opening {provider}", { provider: offer.provider }) : t("Connect with {provider}", { provider: offer.provider })}
                 </button>
                 <button type="button" onClick={() => setManual((open) => !open)} aria-expanded={manual} aria-controls={`${inputId}-records`} className={secondaryButton}>
-                  {manual ? "Hide the records" : "Add records by hand"}
+                  {manual ? t("Hide the records") : t("Add records by hand")}
                 </button>
               </div>
             </div>
@@ -554,26 +582,32 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
 
           {showRecords && (
             <div id={`${inputId}-records`} className={offer ? "qs-fade" : undefined}>
-              <p className="mt-6 text-sm font-bold text-white">DNS records</p>
+              <p className="mt-6 text-sm font-bold text-white">{t("DNS records")}</p>
               <p className="mt-1 text-xs font-medium text-white/35">
                 {domain.verified
-                  ? `Keep ${these}${providerName ? ` at ${providerName}` : ""}. Removing them takes the store offline on this domain.`
-                  : `Create ${these}${providerName ? ` at ${providerName}` : " where you manage DNS for your domain"}. Type each name exactly as shown; if your provider asks for the full name, use the grey one under it.`}
+                  ? providerName
+                    ? t.n(count, "Keep this record at {provider}. Removing them takes the store offline on this domain.", "Keep these records at {provider}. Removing them takes the store offline on this domain.", { provider: providerName })
+                    : t.n(count, "Keep this record. Removing them takes the store offline on this domain.", "Keep these records. Removing them takes the store offline on this domain.")
+                  : providerName
+                    ? t.n(count, "Create this record at {provider}. Type each name exactly as shown; if your provider asks for the full name, use the grey one under it.", "Create these records at {provider}. Type each name exactly as shown; if your provider asks for the full name, use the grey one under it.", { provider: providerName })
+                    : t.n(count, "Create this record where you manage DNS for your domain. Type each name exactly as shown; if your provider asks for the full name, use the grey one under it.", "Create these records where you manage DNS for your domain. Type each name exactly as shown; if your provider asks for the full name, use the grey one under it.")}
               </p>
               {domain.apex && !domain.records.some((record) => record.type !== "TXT") && (
-                <p className="mt-4 text-sm font-medium text-amber-300/90">Root domains are not available yet. Remove this one and use a subdomain, like shop.{domain.name}.</p>
+                <p className="mt-4 text-sm font-medium text-amber-300/90">{t("Root domains are not available yet. Remove this one and use a subdomain, like shop.{domain}.", { domain: domain.name })}</p>
               )}
               <RecordTable records={domain.records} cloudflare={cloudflare} />
               {cloudflare ? (
                 <p className="mt-3 flex items-start gap-2 text-xs font-medium text-white/45">
                   <FontAwesomeIcon icon={faCloud} className="mt-0.5 shrink-0 text-zinc-400" aria-hidden="true" />
                   <span>
-                    <span className="font-bold text-white/80">Proxy status must be DNS only (grey cloud).</span> The orange cloud hides quickshop&apos;s address, so the check fails and your domain cannot get its HTTPS certificate.
+                    {t("{rule} The orange cloud hides quickshop's address, so the check fails and your domain cannot get its HTTPS certificate.", {
+                      rule: <span className="font-bold text-white/80">{t("Proxy status must be DNS only (grey cloud).")}</span>,
+                    })}
                   </span>
                 </p>
               ) : (
                 dns?.provider.id === "other" && (
-                  <p className="mt-3 text-xs font-medium text-white/35">If your DNS provider offers a proxy or CDN for these records, keep it off.</p>
+                  <p className="mt-3 text-xs font-medium text-white/35">{t("If your DNS provider offers a proxy or CDN for these records, keep it off.")}</p>
                 )
               )}
             </div>
@@ -581,8 +615,8 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
 
           {check && (
             <ul key={`${check.routing.code}-${check.ownership.code}`} className="qs-fade mt-6 flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4" role="status">
-              <CheckRow title={ROUTING_TITLES[check.routing.code] ?? (check.routing.ok ? ROUTING_TITLES.ok : ROUTING_TITLES.missing)} result={check.routing} />
-              <CheckRow title={OWNERSHIP_TITLES[check.ownership.code] ?? (check.ownership.ok ? OWNERSHIP_TITLES.ok : OWNERSHIP_TITLES.missing)} result={check.ownership} />
+              <CheckRow title={t(ROUTING_TITLES[check.routing.code] ?? (check.routing.ok ? ROUTING_TITLES.ok : ROUTING_TITLES.missing))} result={check.routing} />
+              <CheckRow title={t(OWNERSHIP_TITLES[check.ownership.code] ?? (check.ownership.ok ? OWNERSHIP_TITLES.ok : OWNERSHIP_TITLES.missing))} result={check.ownership} />
             </ul>
           )}
 
@@ -590,10 +624,10 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
             <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
               <button type="button" onClick={verify} disabled={Boolean(busy)} className={`${domain.verified || offer ? secondaryButton : primaryButton} qs-press`}>
                 {busy === "check" && <span className="loader-sm" aria-hidden="true" />}
-                {busy === "check" ? "Checking" : domain.verified ? "Check again" : "Check DNS"}
+                {busy === "check" ? t("Checking") : domain.verified ? t("Check again") : t("Check DNS")}
               </button>
               <p className="text-xs font-medium text-white/35">
-                New records usually show up within minutes, sometimes up to 48 hours. The first visit can take a few seconds while the certificate is issued.
+                {t("New records usually show up within minutes, sometimes up to 48 hours. The first visit can take a few seconds while the certificate is issued.")}
               </p>
             </div>
           )}
@@ -602,15 +636,15 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
 
       <ConfirmDialog
         open={confirming}
-        title={`Remove ${domain?.name ?? "this domain"}?`}
-        confirmLabel="Remove domain"
-        cancelLabel="Keep it"
+        title={t("Remove {domain}?", { domain: domain?.name ?? t("this domain") })}
+        confirmLabel={t("Remove domain")}
+        cancelLabel={t("Keep it")}
         danger
         busy={busy === "remove"}
         onConfirm={remove}
         onCancel={() => setConfirming(false)}
       >
-        Your store stops loading on this domain right away. Its quickshop link keeps working, and you can delete the DNS records afterwards.
+        {t("Your store stops loading on this domain right away. Its quickshop link keeps working, and you can delete the DNS records afterwards.")}
       </ConfirmDialog>
     </Panel>
   );

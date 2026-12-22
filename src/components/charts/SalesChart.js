@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useT } from "@/components/i18n/I18nProvider";
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 
 const WIDE = 720;
@@ -21,6 +22,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
   const svgRef = useRef(null);
   const [hover, setHover] = useState(null);
   const [width, setWidth] = useState(WIDE);
+  const t = useT();
 
   const geometry = useMemo(() => frame(width), [width]);
   const { W, H, PAD, PLOT_H } = geometry;
@@ -45,7 +47,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
   const unit = (value) =>
     mode === "orders"
-      ? `${Math.round(value)} order${Math.round(value) === 1 ? "" : "s"}`
+      ? t.n(Math.round(value), "{count} order", "{count} orders")
       : formatMoney(value, currency);
   const axisLabel = (value) => (mode === "orders" ? String(value) : axisMoney(value, money));
 
@@ -71,21 +73,21 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Legend
           swatch={<span className="h-3 w-[7px] rounded-[2px] bg-gradient-to-b from-purple-400 to-purple-700" />}
-          label={mode === "orders" ? "Orders" : "Revenue"}
+          label={mode === "orders" ? t("Orders") : t("Revenue")}
         />
         {hasSales && (
           <Legend
             swatch={
               <span className="h-px w-4 border-t border-dashed border-purple-300/70" aria-hidden />
             }
-            label="Average day"
+            label={t("Average day")}
             value={unit(average)}
           />
         )}
         {trend && (
           <Legend
             swatch={<span className="h-0.5 w-4 rounded bg-purple-200/60" />}
-            label={`${window} day trend`}
+            label={t("{days} day trend", { days: window })}
           />
         )}
       </div>
@@ -217,17 +219,17 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
               {formatMoney(active.total, currency)}
             </p>
             <p className="mt-2 text-xs font-medium text-white/45">
-              {active.count} order{active.count === 1 ? "" : "s"}
+              {t.n(active.count, "{count} order", "{count} orders")}
               {active.count > 0 && active.total > 0 && (
                 <span className="text-white/25">
                   {" · "}
-                  {formatMoney(active.total / active.count, currency)} each
+                  {t("{price} each", { price: formatMoney(active.total / active.count, currency) })}
                 </span>
               )}
             </p>
             {active.value > 0 && average > 0 && (
               <p className="mt-1 font-mono text-[10px] text-purple-300/70">
-                {compareToAverage(active.value, average)}
+                {compareToAverage(active.value, average, t)}
               </p>
             )}
           </div>
@@ -235,7 +237,7 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 
         {!hasSales && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <p className="text-sm font-medium text-white/25">No sales in this period yet.</p>
+            <p className="text-sm font-medium text-white/25">{t("No sales in this period yet.")}</p>
           </div>
         )}
       </div>
@@ -244,33 +246,33 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
         <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.08] bg-white/5 sm:grid-cols-4">
           {mode === "orders" ? (
             <Stat
-              label="BUSIEST DAY"
-              value={`${totals.busiest.count} order${totals.busiest.count === 1 ? "" : "s"}`}
+              label={t("BUSIEST DAY")}
+              value={t.n(totals.busiest.count, "{count} order", "{count} orders")}
               hint={formatDay(totals.busiest.day)}
             />
           ) : (
             <Stat
-              label="BEST DAY"
+              label={t("BEST DAY")}
               value={formatMoney(totals.best.total, currency)}
               hint={formatDay(totals.best.day)}
             />
           )}
           <Stat
-            label="SELLING DAYS"
-            value={`${totals.selling} of ${points.length}`}
+            label={t("SELLING DAYS")}
+            value={t("{count} of {total}", { count: totals.selling, total: points.length })}
             hint={
               points.length - totals.selling > 0
-                ? `${points.length - totals.selling} quiet`
-                : "every day"
+                ? t("{count} quiet", { count: points.length - totals.selling })
+                : t("every day")
             }
           />
           <Stat
-            label="ORDERS"
+            label={t("ORDERS")}
             value={String(totals.orders)}
-            hint={`${(totals.orders / points.length).toFixed(1)} a day`}
+            hint={t("{count} a day", { count: (totals.orders / points.length).toFixed(1) })}
           />
           <Stat
-            label="AVG ORDER"
+            label={t("AVG ORDER")}
             value={totals.orders ? formatMoney(totals.revenue / totals.orders, currency) : "-"}
           />
         </div>
@@ -435,12 +437,12 @@ function axisMoney(value, money) {
   return money.symbolBefore ? `${money.symbol}${number}` : `${number} ${money.symbol}`;
 }
 
-function compareToAverage(value, average) {
+function compareToAverage(value, average, t) {
   const ratio = value / average;
-  if (ratio >= 1.5) return `${ratio.toFixed(1)}× an average day`;
-  if (ratio >= 1.05) return `${Math.round((ratio - 1) * 100)}% above average`;
-  if (ratio > 0.95) return "about average";
-  return `${Math.round((1 - ratio) * 100)}% below average`;
+  if (ratio >= 1.5) return t("{ratio}× an average day", { ratio: ratio.toFixed(1) });
+  if (ratio >= 1.05) return t("{percent}% above average", { percent: Math.round((ratio - 1) * 100) });
+  if (ratio > 0.95) return t("about average");
+  return t("{percent}% below average", { percent: Math.round((1 - ratio) * 100) });
 }
 
 function formatDay(day) {

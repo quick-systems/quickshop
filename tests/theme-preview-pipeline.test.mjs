@@ -260,10 +260,10 @@ test('a workflow report opens a previews-only pull request, refuses anything els
 
 test('a preview pull request merges only after validate, catches up with main, and then publishes waiting submissions', async () => {
   const lib = await pipelineLib({});
-  const run = { id: 'run1', prNumber: 77, branch: 'previews/run-12-1', slugs: ['dusk'] };
-  const setup = (options) => {
+  const run = { id: 'run1', prNumber: 77, branch: 'previews/run-12-1', slugs: ['dusk'], headSha: HEAD, sourceHashes: { dusk: 'f'.repeat(64) } };
+  const setup = (options, head = HEAD) => {
     const writer = previewWriter(options);
-    writer.pulls.set(77, { number: 77, head: { ref: run.branch, sha: HEAD }, state: 'open', merged: false, mergeable: true });
+    writer.pulls.set(77, { number: 77, head: { ref: run.branch, sha: head }, state: 'open', merged: false, mergeable: true });
     const db = memoryPrisma();
     db.tables.themePreviewRun.push({ ...run, status: 'pr_open' });
     return { writer, db };
@@ -282,6 +282,25 @@ test('a preview pull request merges only after validate, catches up with main, a
   assert.equal(done.merged, true);
   assert.deepEqual(published, ['dusk']);
   assert.equal(t.db.tables.themePreviewRun[0].status, 'merged');
+  assert.deepEqual(t.writer.calls.map(([name]) => name), ['merge', 'deleteBranch']);
+
+  // A head that moved after the report (update-branch, or a push to the preview branch) is checked again
+  // before the squash lands: only this run's previews and the catalog may change.
+  const MOVED = 'd'.repeat(40);
+  for (const files of [
+    [{ filename: 'themes/dusk/previews/cover.png', status: 'modified' }, { filename: 'themes/aurora/theme.json', status: 'modified' }],
+    [{ filename: 'themes/aurora/previews/01.png', status: 'modified' }],
+    [{ filename: 'scripts/validate.mjs', status: 'modified' }],
+  ]) {
+    t = setup({ files }, MOVED);
+    const refused = await lib.advancePreviewRun({ prisma: t.db.prisma, run, writer: t.writer });
+    assert.equal(refused.status, 409);
+    assert.match(refused.message, /outside the previews/);
+    assert.deepEqual(t.writer.calls, []);
+    assert.equal(t.db.tables.themePreviewRun[0].status, 'failed');
+  }
+  t = setup({ files: [{ filename: 'themes/dusk/previews/cover.png', status: 'modified' }, { filename: 'THEMES.md', status: 'modified' }] }, MOVED);
+  assert.equal((await lib.advancePreviewRun({ prisma: t.db.prisma, run, writer: t.writer })).merged, true);
   assert.deepEqual(t.writer.calls.map(([name]) => name), ['merge', 'deleteBranch']);
 });
 
@@ -319,7 +338,7 @@ test('the preview workflow renders in isolation, cannot loop, reports to quicksh
     assert.equal(await readFile(new URL(`.github/scripts/vendor/${name}.mjs`, repo), 'utf8'), source, name);
   }
   const editor = await readFile(new URL('../src/app/app/themes/editor/[id]/page.js', import.meta.url), 'utf8');
-  for (const pattern of [/aria-label="Preview palette"/, /Preview matches your draft/, /Official store screenshots are rendered after the theme is merged and published/, />\s*Refresh\s*</]) assert.match(editor, pattern);
+  for (const pattern of [/aria-label=\{t\("Preview palette"\)\}/, /Preview matches your draft/, /Official store screenshots are rendered after the theme is merged and published/, />\s*\{t\("Refresh"\)\}\s*</]) assert.match(editor, pattern);
 });
 
 test('a branch may also refresh README.md and THEMES.md, and may carry only the catalog after a theme is removed', async () => {

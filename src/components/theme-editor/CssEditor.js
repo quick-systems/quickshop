@@ -5,12 +5,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 
 import { fieldLabel, focusRing } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 import { DOM_CONTRACT } from "@/lib/theme-contract";
 
 const MAX_CSS = 64 * 1024;
 const LINE_HEIGHT = 20;
 
 export default function CssEditor({ value, onChange, errors = [], checking = false, disabled = false }) {
+  const t = useT();
   const area = useRef(null);
   const gutter = useRef(null);
   const [filter, setFilter] = useState("");
@@ -65,11 +67,11 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
   };
 
   return (
-    <div className="flex flex-col gap-4" data-field="Custom CSS">
+    <div className="flex flex-col gap-4" data-field={t("Custom CSS")}>
       <div>
         <div className="mb-1.5 flex items-center justify-between">
           <label htmlFor="qs-custom-css" className={fieldLabel}>
-            Custom CSS
+            {t("Custom CSS")}
           </label>
           <span className="font-mono text-[11px] text-white/30">
             {text.length.toLocaleString("en-US")} / {MAX_CSS.toLocaleString("en-US")}
@@ -111,13 +113,13 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
           />
         </div>
         <p id="qs-custom-css-help" className="mt-1.5 text-[11px] font-medium text-white/30">
-          Every selector starts with .qs-store and uses classes from the list below. Tab indents, Esc leaves the editor.
+          {t("Every selector starts with .qs-store and uses classes from the list below. Tab indents, Esc leaves the editor.")}
         </p>
       </div>
 
       <div id="qs-custom-css-errors" aria-live="polite">
         {checking ? (
-          <p className="text-xs font-medium text-white/40">Checking CSS...</p>
+          <p className="text-xs font-medium text-white/40">{t("Checking CSS...")}</p>
         ) : errors.length ? (
           <ul className="flex flex-col gap-1.5">
             {errors.map((error, index) => (
@@ -139,23 +141,23 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
         ) : (
           <p className="flex items-center gap-2 text-xs font-medium text-emerald-400/80">
             <FontAwesomeIcon icon={faCircleCheck} className="text-[10px]" />
-            {text.trim() ? "CSS passes the checker." : "No custom CSS."}
+            {text.trim() ? t("CSS passes the checker.") : t("No custom CSS.")}
           </p>
         )}
       </div>
 
       <details className="rounded-xl border border-white/10 bg-white/[0.02]">
-        <summary className={`cursor-pointer rounded-xl px-4 py-3 text-xs font-bold text-white/70 transition-colors duration-200 hover:text-white ${focusRing}`}>DOM contract reference</summary>
+        <summary className={`cursor-pointer rounded-xl px-4 py-3 text-xs font-bold text-white/70 transition-colors duration-200 hover:text-white ${focusRing}`}>{t("DOM contract reference")}</summary>
         <div className="flex flex-col gap-4 px-4 pb-4">
           <div>
             <label htmlFor="qs-class-filter" className="mb-1.5 block text-[11px] font-bold text-white/50">
-              Classes (click to insert a rule)
+              {t("Classes (click to insert a rule)")}
             </label>
             <input
               id="qs-class-filter"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filter classes"
+              placeholder={t("Filter classes")}
               className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-white outline-none transition-[color,background-color,border-color,box-shadow] duration-200 placeholder:text-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30"
             />
             <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
@@ -173,7 +175,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
             </div>
           </div>
           <div>
-            <p className="mb-1.5 text-[11px] font-bold text-white/50">Data attributes on .qs-store</p>
+            <p className="mb-1.5 text-[11px] font-bold text-white/50">{t("Data attributes on .qs-store")}</p>
             <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto font-mono text-[11px] text-white/50">
               {attributes.map(([name, values]) => (
                 <li key={name}>
@@ -182,13 +184,13 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
               ))}
               {Object.keys(DOM_CONTRACT.dataAttributePatterns).map((name) => (
                 <li key={name}>
-                  <span className="text-purple-400">[{name}]</span> a palette id of this theme, or default
+                  <span className="text-purple-400">[{name}]</span> {t("a palette id of this theme, or default")}
                 </li>
               ))}
             </ul>
           </div>
           <p className="text-[11px] font-medium text-white/30">
-            Not allowed: url(), @import, @font-face, !important, ids, *, position fixed or sticky, quoted content. Read the full rules in SPEC.md of the quickshop-themes repo.
+            {t("Not allowed: url(), @import, @font-face, !important, ids, *, position fixed or sticky, quoted content. Read the full rules in SPEC.md of the quickshop-themes repo.")}
           </p>
         </div>
       </details>

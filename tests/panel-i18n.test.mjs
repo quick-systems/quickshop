@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 import { PL_AREAS, PL_MESSAGES } from '../src/content/i18n/pl/index.js';
-import { load } from './helpers/load.mjs';
+import { jsxRuntime, load } from './helpers/load.mjs';
 
 const SRC = new URL('../src/', import.meta.url);
 
@@ -92,4 +92,45 @@ test('t() is English text as written, Polish from the dictionary with an English
   assert.equal(en.api('Sold out'), 'Sold out');
   assert.equal(createT('de', messages)('Sold out'), 'Sold out');
   assert.equal(pl.percent(2.5), '2,5%');
+  // A short pattern would half-translate an unrelated message, so only specific ones match.
+  const short = createT('pl', { '{date} at {time}': '{date} o {time}', 'Delete {code}': 'Usuń {code}' });
+  assert.equal(short.api('Payout failed at the bank'), 'Payout failed at the bank');
+  assert.equal(short.api('Delete everything'), 'Delete everything');
+  // Specific ones still translate what the API sends.
+  const specific = createT('pl', { 'Up to {count} shops': 'Do {count} sklepów', 'must be one of {values}': 'musi być jednym z: {values}' });
+  assert.equal(specific.api('Up to 3 shops'), 'Do 3 sklepów');
+  assert.equal(specific.api('must be one of dark, light'), 'musi być jednym z: dark, light');
+});
+
+test('the dashboard menu switches the language in place: it saves qs_lang for a year and re-renders without signing out', async () => {
+  const header = await readFile(new URL('../src/components/HeaderDash.js', import.meta.url), 'utf8');
+  assert.match(header, /<LanguageToggle value=\{t\.lang\} label=\{t\("Dashboard language"\)\}/);
+
+  const refreshed = [];
+  const picked = [];
+  const globals = { document: { cookie: '' }, window: { location: { protocol: 'https:' } } };
+  const { default: LanguageToggle } = await load('components/home/LanguageToggle.js', {
+    jsx: true,
+    globals,
+    mocks: {
+      'react/jsx-runtime': jsxRuntime(),
+      react: { useState: (initial) => [initial, (value) => picked.push(value)], useTransition: () => [false, (fn) => fn()] },
+      'next/navigation': { useRouter: () => ({ refresh: () => refreshed.push(true) }) },
+      '@/components/dash/ui': { focusRing: '' },
+    },
+  });
+  const tree = LanguageToggle({ value: 'en', label: 'Dashboard language' });
+  const buttons = [];
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'button') buttons.push(node);
+    walk(node.props?.children);
+  };
+  walk(tree);
+  const pl = buttons.find((button) => button.props['aria-checked'] === false);
+  pl.props.onClick();
+  assert.match(globals.document.cookie, /^qs_lang=pl; Path=\/; Max-Age=31536000; SameSite=Lax; Secure$/);
+  assert.deepEqual(picked, ['pl']);
+  assert.equal(refreshed.length, 1, 'a refresh re-renders the server components in the new language, the session stays');
 });

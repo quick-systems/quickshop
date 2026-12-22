@@ -13,17 +13,19 @@ import { earnedByCurrency, readStripeStatus, stripeChecklist, stripeState, strip
 import { periodChange } from "@/lib/analytics-view";
 import { formatMoney } from "@/lib/currencies";
 import { feePercentForUser, formatPercent, planName } from "@/lib/plans";
+import { msg } from "@/lib/msg";
+import { useT } from "@/components/i18n/I18nProvider";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUpRightFromSquare, faCircleCheck, faCircle, faRotate, faBagShopping, faPercent, faCoins } from "@fortawesome/free-solid-svg-icons";
 import { faStripe } from "@fortawesome/free-brands-svg-icons";
 
 const STATE_TEXT = {
-    unconfigured: "Payments are not switched on for this quickshop instance yet. Nothing for you to do here.",
-    disconnected: "Connect a Stripe account to start selling. You keep your own account and your own money, and quickshop never sees your card details or API keys.",
-    incomplete: "Stripe still needs a few details before it can accept payments or pay you out.",
-    review: "Your details are in and Stripe is reviewing them. This usually clears within a day, with nothing more for you to do. Test mode accounts can stay here until switched to live.",
-    ready: "Payments from your shops go straight to your own Stripe account, and Stripe pays out to your bank on its normal schedule.",
+    unconfigured: msg("Payments are not switched on for this quickshop instance yet. Nothing for you to do here."),
+    disconnected: msg("Connect a Stripe account to start selling. You keep your own account and your own money, and quickshop never sees your card details or API keys."),
+    incomplete: msg("Stripe still needs a few details before it can accept payments or pay you out."),
+    review: msg("Your details are in and Stripe is reviewing them. This usually clears within a day, with nothing more for you to do. Test mode accounts can stay here until switched to live."),
+    ready: msg("Payments from your shops go straight to your own Stripe account, and Stripe pays out to your bank on its normal schedule."),
 };
 
 function StripeSkeleton() {
@@ -42,6 +44,7 @@ function StripeSkeleton() {
 export default function Wallet() {
     const { data: session, status } = useSession();
     const { toast } = useToast();
+    const t = useT();
 
     const [stats, setStats] = useState(null);
     const [statsFailed, setStatsFailed] = useState(false);
@@ -50,7 +53,7 @@ export default function Wallet() {
     const [checking, setChecking] = useState(false);
     const [polling, setPolling] = useState(false);
     const { busy, open: openStripeUrl } = useStripeRedirect((result, endpoint) =>
-        toast(endpoint === "/api/stripe/dashboard" ? "Could not open your dashboard" : "Could not open Stripe", stripeFailure(result, "Something went wrong. Please try again."), { type: "error" })
+        toast(endpoint === "/api/stripe/dashboard" ? t("Could not open your dashboard") : t("Could not open Stripe"), t.api(stripeFailure(result, ""), "Something went wrong. Please try again."), { type: "error" })
     );
     const inFlight = useRef(false);
 
@@ -153,9 +156,9 @@ export default function Wallet() {
         <main className={pageClass}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
                 <PageHeader
-                    eyebrow="WALLET"
-                    title="Get paid"
-                    description="Your earnings and the Stripe account that receives them."
+                    eyebrow={t("WALLET")}
+                    title={t("Get paid")}
+                    description={t("Your earnings and the Stripe account that receives them.")}
                 />
 
                 <Panel
@@ -165,20 +168,20 @@ export default function Wallet() {
                 >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                         <div className="min-w-0">
-                            <p className={labelClass}>STRIPE ACCOUNT</p>
+                            <p className={labelClass}>{t("STRIPE ACCOUNT")}</p>
                             <h2 id="stripe-title" className="mt-3 flex items-center gap-3 text-xl font-bold text-white">
                                 <FontAwesomeIcon icon={faStripe} className="text-3xl" aria-hidden="true" />
-                                {view.title}
+                                {t(view.title)}
                             </h2>
                         </div>
                         <div className="flex items-center gap-2">
                             {(checking || polling) && stripeStatus && (
                                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/35" aria-live="polite">
                                     <FontAwesomeIcon icon={faRotate} className="animate-spin text-[10px] motion-reduce:animate-none" aria-hidden="true" />
-                                    Updating
+                                    {t("Updating")}
                                 </span>
                             )}
-                            {view.badge && state !== "loading" && <Badge tone={view.tone}>{view.badge}</Badge>}
+                            {view.badge && state !== "loading" && <Badge tone={view.tone}>{t(view.badge)}</Badge>}
                         </div>
                     </div>
 
@@ -187,8 +190,8 @@ export default function Wallet() {
                     ) : state === "error" ? (
                         <div className="mt-6">
                             <ErrorState
-                                title="Stripe status could not be checked"
-                                text="Your account, payments and payouts are not affected. We could not reach Stripe just now."
+                                title={t("Stripe status could not be checked")}
+                                text={t("Your account, payments and payouts are not affected. We could not reach Stripe just now.")}
                                 onRetry={loadStripeStatus}
                                 retrying={checking}
                             />
@@ -197,16 +200,16 @@ export default function Wallet() {
                         <div className="qs-fade">
                             <p className="mt-6 max-w-2xl text-sm font-medium leading-relaxed text-white/55">
                                 {rejected && state === "incomplete"
-                                    ? "Stripe has closed this account for payments. Open your Stripe dashboard to see the reason and what you can do."
-                                    : STATE_TEXT[state]}
+                                    ? t("Stripe has closed this account for payments. Open your Stripe dashboard to see the reason and what you can do.")
+                                    : STATE_TEXT[state] && t(STATE_TEXT[state])}
                             </p>
 
                             {state === "disconnected" && (
-                                <ol className="mt-6 grid gap-2 sm:grid-cols-3" aria-label="What connecting involves">
+                                <ol className="mt-6 grid gap-2 sm:grid-cols-3" aria-label={t("What connecting involves")}>
                                     {[
-                                        "Open Stripe, then sign in or create an account.",
-                                        "Add your business and bank details on Stripe.",
-                                        "Come back here. Stripe usually finishes its review within a day.",
+                                        t("Open Stripe, then sign in or create an account."),
+                                        t("Add your business and bank details on Stripe."),
+                                        t("Come back here. Stripe usually finishes its review within a day."),
                                     ].map((text, index) => (
                                         <li key={index} style={{ "--i": index + 1 }} className="qs-rise flex gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
                                             <span className="mt-px font-mono text-xs text-purple-400" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
@@ -217,7 +220,7 @@ export default function Wallet() {
                             )}
 
                             {checklist.length > 0 && (
-                                <ul className="mt-6 grid gap-2 sm:grid-cols-3" aria-label="Stripe setup steps">
+                                <ul className="mt-6 grid gap-2 sm:grid-cols-3" aria-label={t("Stripe setup steps")}>
                                     {checklist.map((item, index) => (
                                         <li
                                             key={item.key}
@@ -227,8 +230,8 @@ export default function Wallet() {
                                             }`}
                                         >
                                             <FontAwesomeIcon icon={item.done ? faCircleCheck : faCircle} className={item.done ? "qs-mark text-emerald-400" : "text-[8px] text-white/25"} aria-hidden="true" />
-                                            {item.label}
-                                            <span className="sr-only">{item.done ? "done" : "not done yet"}</span>
+                                            {t(item.label)}
+                                            <span className="sr-only">{item.done ? t("done") : t("not done yet")}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -236,13 +239,13 @@ export default function Wallet() {
 
                             {state === "incomplete" && stripeStatus?.requirementsCount > 0 && (
                                 <p className="mt-4 text-xs font-medium text-amber-300/80">
-                                    Stripe still needs {stripeStatus.requirementsCount} item{stripeStatus.requirementsCount === 1 ? "" : "s"} from you.
+                                    {t.n(stripeStatus.requirementsCount, "Stripe still needs {count} item from you.", "Stripe still needs {count} items from you.")}
                                 </p>
                             )}
 
                             {state === "ready" && (stripeStatus?.country || stripeStatus?.defaultCurrency) && (
                                 <p className="mt-4 font-mono text-[11px] text-white/30">
-                                    {[stripeStatus.country, stripeStatus.defaultCurrency ? `payouts in ${String(stripeStatus.defaultCurrency).toUpperCase()}` : null].filter(Boolean).join(" · ")}
+                                    {[stripeStatus.country, stripeStatus.defaultCurrency ? t("payouts in {currency}", { currency: String(stripeStatus.defaultCurrency).toUpperCase() }) : null].filter(Boolean).join(" · ")}
                                 </p>
                             )}
 
@@ -256,7 +259,7 @@ export default function Wallet() {
                                             className={`${primaryButton} qs-press px-6 py-2.5`}
                                         >
                                             {busy === "/api/stripe/connect" && <span className="loader-sm" aria-hidden="true" />}
-                                            {state === "incomplete" ? "Finish Stripe setup" : "Connect Stripe"}
+                                            {state === "incomplete" ? t("Finish Stripe setup") : t("Connect Stripe")}
                                         </button>
                                     )}
                                     {stripeStatus?.connected && (
@@ -267,14 +270,14 @@ export default function Wallet() {
                                             className={`${secondaryButton} qs-press px-6 py-2.5`}
                                         >
                                             {busy === "/api/stripe/dashboard" ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" />}
-                                            Stripe dashboard
+                                            {t("Stripe dashboard")}
                                         </button>
                                     )}
                                 </div>
                             )}
                             {stripeFailed && stripeStatus && (
                                 <p className="mt-4 text-xs font-medium text-amber-300/80" role="status">
-                                    The last refresh failed, so this may be out of date.
+                                    {t("The last refresh failed, so this may be out of date.")}
                                 </p>
                             )}
                         </div>
@@ -286,12 +289,12 @@ export default function Wallet() {
                 {stripeStatus?.connected && <BuyerInvoicesPanel key={String(Boolean(stripeStatus.buyerInvoices))} enabled={stripeStatus.buyerInvoices} />}
 
                 {statsFailed ? (
-                    <ErrorState title="Earnings could not be loaded" text="Check your connection and try again." onRetry={loadStats} />
+                    <ErrorState title={t("Earnings could not be loaded")} text={t("Check your connection and try again.")} onRetry={loadStats} />
                 ) : (
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <StatCard
                             index={1}
-                            label="EARNED"
+                            label={t("EARNED")}
                             icon={faCoins}
                             value={
                                 !stats ? (
@@ -306,44 +309,52 @@ export default function Wallet() {
                                     </span>
                                 )
                             }
-                            hint={earned.length > 1 ? "All time, per currency" : "All time, across your shops"}
+                            hint={earned.length > 1 ? t("All time, per currency") : t("All time, across your shops")}
                         />
                         <StatCard
                             index={2}
-                            label="LAST 30 DAYS"
+                            label={t("LAST 30 DAYS")}
                             icon={faBagShopping}
                             value={!stats ? <Skeleton className="h-7 w-24" /> : formatMoney(last30?.revenue ?? 0, last30?.currency || "PLN")}
-                            hint={stats ? `${last30?.orders ?? 0} paid order${last30?.orders === 1 ? "" : "s"}${last30?.otherCurrencies?.length ? `, plus sales in ${last30.otherCurrencies.map((c) => c.currency).join(", ")}` : ""}` : null}
+                            hint={
+                                stats
+                                    ? last30?.otherCurrencies?.length
+                                        ? t.n(last30?.orders ?? 0, "{count} paid order, plus sales in {currencies}", "{count} paid orders, plus sales in {currencies}", { currencies: last30.otherCurrencies.map((c) => c.currency).join(", ") })
+                                        : t.n(last30?.orders ?? 0, "{count} paid order", "{count} paid orders")
+                                    : null
+                            }
                         >
                             {last30Change && (
                                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                                    <TrendPill change={last30Change} context="compared with the 30 days before" />
-                                    <span className="text-[11px] font-medium text-white/30" aria-hidden="true">vs the 30 days before</span>
+                                    <TrendPill change={last30Change.percent === null || last30Change.percent === 0 ? { ...last30Change, label: t(last30Change.label) } : last30Change} context={t("compared with the 30 days before")} />
+                                    <span className="text-[11px] font-medium text-white/30" aria-hidden="true">{t("vs the {days} days before", { days: 30 })}</span>
                                 </div>
                             )}
                         </StatCard>
                         <StatCard
                             index={3}
-                            label="PLATFORM FEE"
+                            label={t("PLATFORM FEE")}
                             icon={faPercent}
                             value={feePercent == null ? <Skeleton className="h-7 w-14" /> : formatPercent(feePercent)}
                             hint={
                                 plan && feePercent != null && Number(feePercent) !== feePercentForUser(plan)
-                                    ? "A custom rate for your account, plus Stripe's fees"
+                                    ? t("A custom rate for your account, plus Stripe's fees")
                                     : Number(feePercent) === 0
-                                      ? `${plan ? `${planName(plan)} plan, only` : "Only"} Stripe's fees apply`
-                                      : `Per sale on ${plan ? planName(plan) : "your plan"}, plus Stripe's fees`
+                                      ? plan ? t("{plan} plan, only Stripe's fees apply", { plan: planName(plan) }) : t("Only Stripe's fees apply")
+                                      : plan ? t("Per sale on {plan}, plus Stripe's fees", { plan: planName(plan) }) : t("Per sale on your plan, plus Stripe's fees")
                             }
                         />
                     </div>
                 )}
 
-                <Panel title="How your money moves" className="qs-rise" style={{ "--i": 4 }}>
+                <Panel title={t("How your money moves")} className="qs-rise" style={{ "--i": 4 }}>
                     <ol className="mt-6 flex flex-col gap-4">
                         {[
-                            "A player pays in your shop. The payment is created directly on your Stripe account.",
-                            `Stripe takes its processing fee${feePercent ? ` and quickshop takes ${formatPercent(feePercent)}` : ""}. The rest stays in your balance.`,
-                            "Stripe pays your balance out to your bank account automatically. No payout requests, no waiting on us.",
+                            t("A player pays in your shop. The payment is created directly on your Stripe account."),
+                            feePercent
+                                ? t("Stripe takes its processing fee and quickshop takes {fee}. The rest stays in your balance.", { fee: formatPercent(feePercent) })
+                                : t("Stripe takes its processing fee. The rest stays in your balance."),
+                            t("Stripe pays your balance out to your bank account automatically. No payout requests, no waiting on us."),
                         ].map((text, index) => (
                             <li key={index} className="flex gap-4">
                                 <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>

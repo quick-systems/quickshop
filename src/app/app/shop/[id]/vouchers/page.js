@@ -5,22 +5,25 @@ import { useParams } from "next/navigation";
 import { useSession, signIn } from "next-auth/react";
 import Link from "next/link";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { RowSkeleton } from "@/components/Skeleton";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, chipClass, focusRing, iconButton, iconDangerButton, inputBase, pageClass, primaryButton, shakeClass } from "@/components/dash/ui";
 import { copyText } from "@/lib/clipboard";
+import { msg } from "@/lib/msg";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faTicket, faBox, faPlus } from "@fortawesome/free-solid-svg-icons";
 
 const MAX_VOUCHERS = 50;
 
 const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "open", label: "Not redeemed" },
-  { key: "redeemed", label: "Redeemed" },
+  { key: "all", label: msg("All") },
+  { key: "open", label: msg("Not redeemed") },
+  { key: "redeemed", label: msg("Redeemed") },
 ];
 
 export default function Vouchers() {
+  const t = useT();
   const { data: session, status } = useSession();
   const { id } = useParams();
   const { toast } = useToast();
@@ -68,12 +71,12 @@ export default function Vouchers() {
     if (busy) return;
     const count = Number(quantity);
     if (!productId) {
-      setError("Pick a product first.");
+      setError(t("Pick a product first."));
       setAttempt((value) => value + 1);
       return;
     }
     if (!Number.isInteger(count) || count < 1 || count > MAX_VOUCHERS) {
-      setError(`Generate between 1 and ${MAX_VOUCHERS} vouchers at a time.`);
+      setError(t("Generate between 1 and {max} vouchers at a time.", { max: MAX_VOUCHERS }));
       setAttempt((value) => value + 1);
       return;
     }
@@ -87,24 +90,24 @@ export default function Vouchers() {
       });
       const data = await res.json();
       if (data.error) {
-        setError(data.message || "Vouchers could not be generated.");
+        setError(t.api(data.message, "Vouchers could not be generated."));
         setAttempt((value) => value + 1);
       } else {
         setFreshCodes(Array.isArray(data.codes) ? data.codes : []);
         const v = await fetch(`/api/shops/${id}/vouchers`, { cache: "no-store" }).then((r) => r.json()).catch(() => ({ error: true }));
         if (!v.error && Array.isArray(v.vouchers)) setVouchers(v.vouchers);
         setFilter("all");
-        toast("Vouchers generated", `${data.created} new voucher${data.created === 1 ? "" : "s"} ready.`, { type: "success" });
+        toast(t("Vouchers generated"), t.n(data.created, "{count} new voucher ready.", "{count} new vouchers ready."), { type: "success" });
       }
     } catch {
-      setError("Vouchers could not be generated. Please try again.");
+      setError(t("Vouchers could not be generated. Please try again."));
     }
     setBusy(false);
   };
 
-  const copy = async (value, label = "Voucher code") => {
-    if (await copyText(value)) toast("Copied", `${label} copied to your clipboard.`);
-    else toast("Could not copy", "Your browser blocked the clipboard.", { type: "error" });
+  const copy = async (value, note = t("Voucher code copied to your clipboard.")) => {
+    if (await copyText(value)) toast(t("Copied"), note);
+    else toast(t("Could not copy"), t("Your browser blocked the clipboard."), { type: "error" });
   };
 
   const remove = async () => {
@@ -115,10 +118,10 @@ export default function Vouchers() {
       const data = await res.json().catch(() => ({ error: true }));
       if (!res.ok || data.error) throw new Error(data.message || "");
       setVouchers((prev) => prev.filter((item) => item.id !== confirm.id));
-      toast("Voucher deleted", `${confirm.code} can no longer be redeemed.`);
+      toast(t("Voucher deleted"), t("{code} can no longer be redeemed.", { code: confirm.code }));
       setConfirm(null);
     } catch (failure) {
-      toast("Could not delete the voucher", failure?.message || "Please try again.", { type: "error" });
+      toast(t("Could not delete the voucher"), t.api(failure?.message, "Please try again."), { type: "error" });
     }
     setDeleting(false);
   };
@@ -133,37 +136,37 @@ export default function Vouchers() {
     <main className={pageClass}>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <PageHeader
-          back={{ href: `/app/shop/${id}`, label: "Shop" }}
-          eyebrow="VOUCHERS"
-          title="One time product codes"
-          description="Each voucher is a single code that grants one product, free, when a player redeems it on your store page. Good for giveaways and rewards."
+          back={{ href: `/app/shop/${id}`, label: t("Shop") }}
+          eyebrow={t("VOUCHERS")}
+          title={t("One time product codes")}
+          description={t("Each voucher is a single code that grants one product, free, when a player redeems it on your store page. Good for giveaways and rewards.")}
         />
 
         {loadState === "loading" ? (
-          <div className="mt-4 grid gap-2" role="status" aria-label="Loading vouchers">
+          <div className="mt-4 grid gap-2" role="status" aria-label={t("Loading vouchers")}>
             <RowSkeleton />
             <RowSkeleton />
             <RowSkeleton />
           </div>
         ) : loadState === "error" ? (
           <div className="mt-4">
-            <ErrorState title="Vouchers could not be loaded" text="Check your connection and try again." onRetry={() => { setLoadState("loading"); load(); }} />
+            <ErrorState title={t("Vouchers could not be loaded")} text={t("Check your connection and try again.")} onRetry={() => { setLoadState("loading"); load(); }} />
           </div>
         ) : products.length === 0 ? (
           <div className="mt-4">
             <EmptyState
               icon={faBox}
-              title="Add a product first"
-              text="Vouchers grant a product, so your shop needs at least one."
-              action={<Link href={`/app/shop/${id}/products/new`} className={primaryButton}>Add a product</Link>}
+              title={t("Add a product first")}
+              text={t("Vouchers grant a product, so your shop needs at least one.")}
+              action={<Link href={`/app/shop/${id}/products/new`} className={primaryButton}>{t("Add a product")}</Link>}
             />
           </div>
         ) : (
           <>
-            <Panel title="Generate vouchers" className="qs-rise mt-4">
+            <Panel title={t("Generate vouchers")} className="qs-rise mt-4">
               <form onSubmit={create} noValidate className={`mt-5 grid grid-cols-[1fr_6rem] items-end gap-3 sm:grid-cols-[1fr_7rem_auto] ${error ? shakeClass(attempt) : ""}`}>
                 <label className="col-span-2 sm:col-span-1">
-                  <span className="text-xs font-bold text-white/60">Product</span>
+                  <span className="text-xs font-bold text-white/60">{t("Product")}</span>
                   <select value={productId} onChange={(e) => setProductId(e.target.value)} className={`mt-1.5 ${inputBase} py-2.5`}>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
@@ -171,7 +174,7 @@ export default function Vouchers() {
                   </select>
                 </label>
                 <label>
-                  <span className="text-xs font-bold text-white/60">How many</span>
+                  <span className="text-xs font-bold text-white/60">{t("How many")}</span>
                   <input
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
@@ -182,29 +185,29 @@ export default function Vouchers() {
                 </label>
                 <button type="submit" disabled={busy} className={`${primaryButton} qs-press py-2.5`}>
                   {busy ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" />}
-                  Generate
+                  {t("Generate")}
                 </button>
               </form>
-              <p id="voucher-max" className="mt-2 text-xs font-medium text-white/30">Up to {MAX_VOUCHERS} at a time.</p>
+              <p id="voucher-max" className="mt-2 text-xs font-medium text-white/30">{t("Up to {max} at a time.", { max: MAX_VOUCHERS })}</p>
               {error && (
                 <p key={attempt} role="alert" className="qs-error-in mt-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
                   {error}
                 </p>
               )}
               {freshCodes.length > 1 && (
-                <button key={freshCodes[0]} type="button" onClick={() => copy(freshCodes.join("\n"), `${freshCodes.length} new codes`)} className={`qs-swap mt-4 inline-flex items-center gap-2 rounded text-xs font-bold text-purple-300 hover:text-white ${focusRing}`}>
+                <button key={freshCodes[0]} type="button" onClick={() => copy(freshCodes.join("\n"), t.n(freshCodes.length, "{count} new codes copied to your clipboard.", "{count} new codes copied to your clipboard."))} className={`qs-swap mt-4 inline-flex items-center gap-2 rounded text-xs font-bold text-purple-300 hover:text-white ${focusRing}`}>
                   <FontAwesomeIcon icon={faCopy} aria-hidden="true" />
-                  Copy all {freshCodes.length} new codes
+                  {t("Copy all {count} new codes", { count: freshCodes.length })}
                 </button>
               )}
             </Panel>
 
             {vouchers.length === 0 ? (
-              <EmptyState icon={faTicket} title="No vouchers yet" text="Generate a batch above. Each code works once." />
+              <EmptyState icon={faTicket} title={t("No vouchers yet")} text={t("Generate a batch above. Each code works once.")} />
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div role="group" aria-label="Filter vouchers" className="flex flex-wrap gap-1.5">
+                  <div role="group" aria-label={t("Filter vouchers")} className="flex flex-wrap gap-1.5">
                     {FILTERS.map((option) => {
                       const count = option.key === "all" ? vouchers.length : option.key === "redeemed" ? redeemedCount : vouchers.length - redeemedCount;
                       return (
@@ -215,7 +218,7 @@ export default function Vouchers() {
                           onClick={() => setFilter(option.key)}
                           className={chipClass(filter === option.key)}
                         >
-                          {option.label} <span className="tabular-nums text-white/40">{count}</span>
+                          {t(option.label)} <span className="tabular-nums text-white/40">{count}</span>
                         </button>
                       );
                     })}
@@ -223,7 +226,7 @@ export default function Vouchers() {
                 </div>
 
                 {visible.length === 0 ? (
-                  <EmptyState icon={faTicket} title="Nothing in this filter" text="Try another filter." />
+                  <EmptyState icon={faTicket} title={t("Nothing in this filter")} text={t("Try another filter.")} />
                 ) : (
                   <ul className="grid gap-2">
                     {visible.map((v, index) => (
@@ -235,21 +238,21 @@ export default function Vouchers() {
                         <div className="min-w-0">
                           <p className="flex flex-wrap items-center gap-2">
                             <span className={`truncate font-mono text-sm font-bold ${v.redeemed ? "text-white/45 line-through decoration-white/20" : "text-white"}`}>{v.code}</span>
-                            {v.redeemed ? <Badge tone="muted">Redeemed</Badge> : <Badge tone="success">Ready</Badge>}
-                            {fresh.has(v.code) && <Badge tone="pro">New</Badge>}
+                            {v.redeemed ? <Badge tone="muted">{t("Redeemed")}</Badge> : <Badge tone="success">{t("Ready")}</Badge>}
+                            {fresh.has(v.code) && <Badge tone="pro">{t("New")}</Badge>}
                           </p>
                           <p className="mt-1 truncate text-xs font-medium text-white/35">
                             {v.product}
-                            {v.redeemed && v.redeemed_by ? ` · by ${v.redeemed_by}` : ""}
+                            {v.redeemed && v.redeemed_by ? ` · ${t("by {player}", { player: v.redeemed_by })}` : ""}
                           </p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           {!v.redeemed && (
-                            <button type="button" onClick={() => copy(v.code)} aria-label={`Copy ${v.code}`} title="Copy" className={iconButton}>
+                            <button type="button" onClick={() => copy(v.code)} aria-label={t("Copy {code}", { code: v.code })} title={t("Copy")} className={iconButton}>
                               <FontAwesomeIcon icon={faCopy} />
                             </button>
                           )}
-                          <button type="button" onClick={() => setConfirm(v)} aria-label={`Delete ${v.code}`} title="Delete" className={iconDangerButton}>
+                          <button type="button" onClick={() => setConfirm(v)} aria-label={t("Delete {code}", { code: v.code })} title={t("Delete")} className={iconDangerButton}>
                             <FontAwesomeIcon icon={faTrash} />
                           </button>
                         </div>
@@ -265,15 +268,17 @@ export default function Vouchers() {
 
       <ConfirmDialog
         open={Boolean(confirm)}
-        title="Delete this voucher?"
-        confirmLabel="Delete voucher"
-        cancelLabel="Keep it"
+        title={t("Delete this voucher?")}
+        confirmLabel={t("Delete voucher")}
+        cancelLabel={t("Keep it")}
         danger
         busy={deleting}
         onConfirm={remove}
         onCancel={() => setConfirm(null)}
       >
-        <span className="font-mono font-bold text-white">{confirm?.code}</span> {confirm?.redeemed ? "is removed from this list. The player keeps what they redeemed." : "can no longer be redeemed. This cannot be undone."}
+        {confirm?.redeemed
+          ? t("{code} is removed from this list. The player keeps what they redeemed.", { code: <span className="font-mono font-bold text-white">{confirm?.code}</span> })
+          : t("{code} can no longer be redeemed. This cannot be undone.", { code: <span className="font-mono font-bold text-white">{confirm?.code}</span> })}
       </ConfirmDialog>
     </main>
   );

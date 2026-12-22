@@ -24,15 +24,17 @@ import { ErrorState, PageHeader, Switch, dangerButton, focusRing, iconButton, ic
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { MOTD_LIMITS, MOTD_TONES, hasMotdContent } from "@/lib/motd";
+import { useT } from "@/components/i18n/I18nProvider";
+import { msg } from "@/lib/msg";
 
 const FRAME_DOC =
     '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"></body></html>';
 
 const TONES = {
-    info: { label: "Info", active: "border-purple-500/60 bg-purple-500/15 text-purple-300" },
-    success: { label: "Success", active: "border-emerald-500/60 bg-emerald-500/15 text-emerald-300" },
-    warning: { label: "Warning", active: "border-amber-500/60 bg-amber-500/15 text-amber-300" },
-    danger: { label: "Danger", active: "border-red-500/60 bg-red-500/15 text-red-300" },
+    info: { label: msg("tone::Info"), active: "border-purple-500/60 bg-purple-500/15 text-purple-300" },
+    success: { label: msg("tone::Success"), active: "border-emerald-500/60 bg-emerald-500/15 text-emerald-300" },
+    warning: { label: msg("tone::Warning"), active: "border-amber-500/60 bg-amber-500/15 text-amber-300" },
+    danger: { label: msg("tone::Danger"), active: "border-red-500/60 bg-red-500/15 text-red-300" },
 };
 
 let nextLinkKey = 0;
@@ -84,6 +86,7 @@ function rootAttributes(root) {
 }
 
 function PreviewFrame({ preview, motd, mobile }) {
+    const t = useT();
     const [frameBody, setFrameBody] = useState(null);
     const className = typeof preview?.root?.className === "string" ? preview.root.className : "qs-store";
 
@@ -91,7 +94,7 @@ function PreviewFrame({ preview, motd, mobile }) {
         <div className="relative">
             {!frameBody && <div aria-hidden="true" className="skeleton absolute inset-0 rounded-xl" />}
             <iframe
-                title="MOTD preview"
+                title={t("MOTD preview")}
                 srcDoc={FRAME_DOC}
                 sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
                 onLoad={(event) => setFrameBody(event.currentTarget.contentDocument?.body ?? null)}
@@ -126,6 +129,7 @@ function Counter({ value, limit }) {
 }
 
 export default function MotdEditor() {
+    const t = useT();
     const { data: session, status } = useSession();
     const { id } = useParams();
     const { showPopup } = usePopup();
@@ -160,7 +164,7 @@ export default function MotdEditor() {
                 .then((data) => {
                     if (!active) return;
                     if (data.error) {
-                        setLoadError(data.message || "Could not load the MOTD.");
+                        setLoadError(data.message || msg("Could not load the MOTD."));
                     } else {
                         const loaded = fromServer(data.motd);
                         setDraft(loaded);
@@ -173,7 +177,7 @@ export default function MotdEditor() {
                 })
                 .catch(() => {
                     if (!active) return;
-                    setLoadError("Could not load the MOTD.");
+                    setLoadError(msg("Could not load the MOTD."));
                     setLoadedId(id);
                 });
             return () => {
@@ -215,7 +219,7 @@ export default function MotdEditor() {
         const selected = value.slice(start, end) || placeholder;
         const next = `${value.slice(0, start)}${before}${selected}${after}${value.slice(end)}`;
         if (next.length > MOTD_LIMITS[field]) {
-            toast("Too long", `This field can hold at most ${MOTD_LIMITS[field]} characters.`, { type: "error" });
+            toast(t("Too long"), t("This field can hold at most {count} characters.", { count: MOTD_LIMITS[field] }), { type: "error" });
             return;
         }
         update(field, next);
@@ -236,24 +240,24 @@ export default function MotdEditor() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(payload),
             });
-            const data = await res.json().catch(() => ({ error: true, message: "Could not save the MOTD." }));
+            const data = await res.json().catch(() => ({ error: true, message: msg("Could not save the MOTD.") }));
             if (data.error) {
                 setError(data.message);
-                toast("Couldn't save", data.message, { type: "error" });
+                toast(t("Couldn't save"), t.api(data.message), { type: "error" });
             } else {
                 const next = fromServer(data.motd);
                 setDraft(next);
                 setSaved(next);
                 setUpdatedAt(data.motd?.updatedAt ?? null);
                 toast(
-                    "MOTD saved",
-                    next.enabled && hasMotdContent(toPayload(next)) ? "It is live on your store." : "Saved. It stays hidden until you turn it on.",
+                    t("MOTD saved"),
+                    next.enabled && hasMotdContent(toPayload(next)) ? t("It is live on your store.") : t("Saved. It stays hidden until you turn it on."),
                     { type: "success" }
                 );
             }
         } catch {
-            setError("Could not save the MOTD.");
-            toast("Couldn't save", "Please try again.", { type: "error" });
+            setError(msg("Could not save the MOTD."));
+            toast(t("Couldn't save"), t("Please try again."), { type: "error" });
         }
         setBusy(false);
     };
@@ -264,13 +268,13 @@ export default function MotdEditor() {
 
     const clearAll = () => {
         showPopup(
-            "Clear the MOTD?",
-            "This empties every field in the editor. Nothing changes on your store until you save.",
+            t("Clear the MOTD?"),
+            t("This empties every field in the editor. Nothing changes on your store until you save."),
             null,
             null,
             () => setDraft(emptyDraft()),
-            "Clear fields",
-            "Keep it",
+            t("Clear fields"),
+            t("Keep it"),
             true
         );
     };
@@ -284,13 +288,13 @@ export default function MotdEditor() {
         <main className={pageClass}>
             <div className="mx-auto w-full max-w-6xl">
                 <PageHeader
-                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
-                    eyebrow="MESSAGE OF THE DAY"
-                    title="Talk to your players"
-                    description="Shown on your store in the MOTD section of your theme."
+                    back={{ href: `/app/shop/${id}`, label: t("Shop") }}
+                    eyebrow={t("MESSAGE OF THE DAY")}
+                    title={t("Talk to your players")}
+                    description={t("Shown on your store in the MOTD section of your theme.")}
                     actions={
                         <Link href={`/shop/${id}`} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> View store
+                            <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="text-xs" aria-hidden="true" /> {t("View store")}
                         </Link>
                     }
                 />
@@ -298,8 +302,8 @@ export default function MotdEditor() {
                 {loadError ? (
                     <div className="mt-8">
                         <ErrorState
-                            title="The MOTD could not be loaded"
-                            text={loadError}
+                            title={t("The MOTD could not be loaded")}
+                            text={t.api(loadError)}
                             onRetry={() => {
                                 setLoadedId(null);
                                 setLoadError(null);
@@ -312,20 +316,20 @@ export default function MotdEditor() {
                         <div className="flex flex-col gap-4">
                             <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div>
-                                    <h2 className="text-sm font-bold text-white">Show on my store</h2>
+                                    <h2 className="text-sm font-bold text-white">{t("Show on my store")}</h2>
                                     <p className="mt-1 text-xs font-medium text-white/40">
                                         {updatedAt
-                                            ? `Last saved ${new Date(updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}`
-                                            : "Not saved yet"}
+                                            ? t("Last saved {date}", { date: t.date(updatedAt, { dateStyle: "medium", timeStyle: "short" }) })
+                                            : t("Not saved yet")}
                                     </p>
                                 </div>
-                                <Switch checked={draft.enabled} onChange={(value) => update("enabled", value)} aria-label="Show the MOTD on my store" />
+                                <Switch checked={draft.enabled} onChange={(value) => update("enabled", value)} aria-label={t("Show the MOTD on my store")} />
                             </div>
 
                             <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div>
                                     <div className="flex items-center justify-between">
-                                        <label htmlFor="motd-highlight" className={labelClass}>HIGHLIGHT</label>
+                                        <label htmlFor="motd-highlight" className={labelClass}>{t("HIGHLIGHT")}</label>
                                         <Counter value={draft.highlight.text} limit={MOTD_LIMITS.highlight} />
                                     </div>
                                     <input
@@ -333,7 +337,7 @@ export default function MotdEditor() {
                                         value={draft.highlight.text}
                                         onChange={(e) => updateHighlight({ text: e.target.value })}
                                         maxLength={MOTD_LIMITS.highlight}
-                                        placeholder="Summer sale: 20% off all ranks"
+                                        placeholder={t("Summer sale: 20% off all ranks")}
                                         className={`${inputClass} mt-2`}
                                     />
                                     <div className="mt-2 flex flex-wrap gap-2">
@@ -347,7 +351,7 @@ export default function MotdEditor() {
                                                     draft.highlight.tone === tone ? TONES[tone].active : "border-white/[0.08] bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                                                 }`}
                                             >
-                                                {TONES[tone].label}
+                                                {t(TONES[tone].label)}
                                             </button>
                                         ))}
                                     </div>
@@ -355,7 +359,7 @@ export default function MotdEditor() {
 
                                 <div>
                                     <div className="flex items-center justify-between">
-                                        <label htmlFor="motd-title" className={labelClass}>TITLE</label>
+                                        <label htmlFor="motd-title" className={labelClass}>{t("TITLE")}</label>
                                         <Counter value={draft.title} limit={MOTD_LIMITS.title} />
                                     </div>
                                     <input
@@ -363,22 +367,22 @@ export default function MotdEditor() {
                                         value={draft.title}
                                         onChange={(e) => update("title", e.target.value)}
                                         maxLength={MOTD_LIMITS.title}
-                                        placeholder="Welcome to the server"
+                                        placeholder={t("Welcome to the server")}
                                         className={`${inputClass} mt-2`}
                                     />
                                 </div>
 
                                 <div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <label htmlFor="motd-body" className={labelClass}>MESSAGE</label>
+                                        <label htmlFor="motd-body" className={labelClass}>{t("MESSAGE")}</label>
                                         <div className="flex items-center gap-1">
-                                            <button type="button" aria-label="Bold" onClick={() => wrapSelection(bodyRef, "body", "**", "**", "bold text")} className={toolClass}>
+                                            <button type="button" aria-label={t("Bold")} onClick={() => wrapSelection(bodyRef, "body", "**", "**", t("bold text"))} className={toolClass}>
                                                 <FontAwesomeIcon icon={faBold} />
                                             </button>
-                                            <button type="button" aria-label="Italic" onClick={() => wrapSelection(bodyRef, "body", "*", "*", "italic text")} className={toolClass}>
+                                            <button type="button" aria-label={t("Italic")} onClick={() => wrapSelection(bodyRef, "body", "*", "*", t("italic text"))} className={toolClass}>
                                                 <FontAwesomeIcon icon={faItalic} />
                                             </button>
-                                            <button type="button" aria-label="Link" onClick={() => wrapSelection(bodyRef, "body", "[", "](https://)", "label")} className={toolClass}>
+                                            <button type="button" aria-label={t("Link")} onClick={() => wrapSelection(bodyRef, "body", "[", "](https://)", t("label"))} className={toolClass}>
                                                 <FontAwesomeIcon icon={faLink} />
                                             </button>
                                             <span className="ml-2">
@@ -393,22 +397,22 @@ export default function MotdEditor() {
                                         onChange={(e) => update("body", e.target.value)}
                                         maxLength={MOTD_LIMITS.body}
                                         rows={6}
-                                        placeholder="Tell players what is new on the server."
+                                        placeholder={t("Tell players what is new on the server.")}
                                         className={`${inputClass} mt-2 resize-y`}
                                     />
                                     <p className="mt-2 text-xs font-medium text-white/40">
-                                        **bold**, *italic*, [label](https://example.com) and line breaks. Everything else shows as plain text.
+                                        {t("**bold**, *italic*, [label](https://example.com) and line breaks. Everything else shows as plain text.")}
                                     </p>
                                 </div>
 
                                 <div>
                                     <div className="flex items-center justify-between gap-2">
-                                        <label htmlFor="motd-notice" className={labelClass}>NOTICE</label>
+                                        <label htmlFor="motd-notice" className={labelClass}>{t("NOTICE")}</label>
                                         <div className="flex items-center gap-1">
-                                            <button type="button" aria-label="Bold notice" onClick={() => wrapSelection(noticeRef, "notice", "**", "**", "bold text")} className={toolClass}>
+                                            <button type="button" aria-label={t("Bold notice")} onClick={() => wrapSelection(noticeRef, "notice", "**", "**", t("bold text"))} className={toolClass}>
                                                 <FontAwesomeIcon icon={faBold} />
                                             </button>
-                                            <button type="button" aria-label="Italic notice" onClick={() => wrapSelection(noticeRef, "notice", "*", "*", "italic text")} className={toolClass}>
+                                            <button type="button" aria-label={t("Italic notice")} onClick={() => wrapSelection(noticeRef, "notice", "*", "*", t("italic text"))} className={toolClass}>
                                                 <FontAwesomeIcon icon={faItalic} />
                                             </button>
                                             <span className="ml-2">
@@ -423,7 +427,7 @@ export default function MotdEditor() {
                                         onChange={(e) => update("notice", e.target.value)}
                                         maxLength={MOTD_LIMITS.notice}
                                         rows={2}
-                                        placeholder="Maintenance on Sunday at 10:00."
+                                        placeholder={t("Maintenance on Sunday at 10:00.")}
                                         className={`${inputClass} mt-2 resize-y`}
                                     />
                                 </div>
@@ -431,7 +435,7 @@ export default function MotdEditor() {
 
                             <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div className="flex items-center justify-between">
-                                    <p className={labelClass}>LINKS</p>
+                                    <p className={labelClass}>{t("LINKS")}</p>
                                     <span className="font-mono text-[10px] text-white/30">
                                         {draft.links.length}/{MOTD_LIMITS.links}
                                     </span>
@@ -439,7 +443,7 @@ export default function MotdEditor() {
                                 <div className="mt-3 flex flex-col gap-2">
                                     {draft.links.length === 0 && (
                                         <p className="rounded-xl border border-dashed border-white/[0.08] px-4 py-6 text-center text-xs font-medium text-white/30">
-                                            Add buttons for your Discord, rules or website.
+                                            {t("Add buttons for your Discord, rules or website.")}
                                         </p>
                                     )}
                                     {draft.links.map((link, index) => (
@@ -449,7 +453,7 @@ export default function MotdEditor() {
                                                 onChange={(e) => updateLink(link.key, { label: e.target.value })}
                                                 maxLength={MOTD_LIMITS.linkLabel}
                                                 placeholder="Discord"
-                                                aria-label={`Link ${index + 1} label`}
+                                                aria-label={t("Link {number} label", { number: index + 1 })}
                                                 className={`${inputClass} sm:w-40`}
                                             />
                                             <input
@@ -458,13 +462,13 @@ export default function MotdEditor() {
                                                 maxLength={MOTD_LIMITS.url}
                                                 placeholder="https://discord.gg/..."
                                                 inputMode="url"
-                                                aria-label={`Link ${index + 1} URL`}
+                                                aria-label={t("Link {number} URL", { number: index + 1 })}
                                                 className={`${inputClass} font-mono sm:flex-1`}
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => removeLink(link.key)}
-                                                aria-label={`Remove link ${index + 1}`}
+                                                aria-label={t("Remove link {number}", { number: index + 1 })}
                                                 className={`${iconDangerButton} self-end sm:self-center`}
                                             >
                                                 <FontAwesomeIcon icon={faTrash} />
@@ -478,14 +482,14 @@ export default function MotdEditor() {
                                     disabled={draft.links.length >= MOTD_LIMITS.links}
                                     className={`${secondaryButton} mt-3`}
                                 >
-                                    <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> Add link
+                                    <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> {t("Add link")}
                                 </button>
-                                <p className="mt-2 text-xs font-medium text-white/40">Only https links are accepted.</p>
+                                <p className="mt-2 text-xs font-medium text-white/40">{t("Only https links are accepted.")}</p>
                             </div>
 
                             {error && (
                                 <p role="alert" className="qs-error-in rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-300">
-                                    {error}
+                                    {t.api(error)}
                                 </p>
                             )}
 
@@ -494,17 +498,17 @@ export default function MotdEditor() {
                                     aria-live="polite"
                                     className={`order-last w-full text-xs font-bold lg:order-none lg:w-auto ${dirty ? "text-amber-300" : "text-white/30"}`}
                                 >
-                                    {busy ? "Saving..." : dirty ? "Unsaved changes" : "All changes saved"}
+                                    {busy ? t("Saving...") : dirty ? t("Unsaved changes") : t("All changes saved")}
                                 </span>
                                 <button
                                     type="button"
-                                    title="Save (Ctrl or Cmd + S)"
+                                    title={t("Save (Ctrl or Cmd + S)")}
                                     onClick={save}
                                     disabled={busy || !dirty}
                                     className={`${primaryButton} qs-press px-5 py-2.5`}
                                 >
                                     {busy && <span className="loader-sm" aria-hidden="true" />}
-                                    {busy ? "Saving..." : "Save"}
+                                    {busy ? t("Saving...") : t("Save")}
                                 </button>
                                 <button
                                     type="button"
@@ -512,7 +516,7 @@ export default function MotdEditor() {
                                     disabled={busy || !dirty}
                                     className={`${secondaryButton} py-2.5`}
                                 >
-                                    Discard changes
+                                    {t("Discard changes")}
                                 </button>
                                 <button
                                     type="button"
@@ -520,7 +524,7 @@ export default function MotdEditor() {
                                     disabled={busy}
                                     className={`${dangerButton} ml-auto py-2.5`}
                                 >
-                                    Clear
+                                    {t("Clear")}
                                 </button>
                             </div>
                         </div>
@@ -528,11 +532,11 @@ export default function MotdEditor() {
                         <div className="lg:sticky lg:top-10 lg:self-start">
                             <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-6">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <p className={labelClass}>PREVIEW</p>
-                                    <div role="group" aria-label="Preview width" className={segmentGroup}>
+                                    <p className={labelClass}>{t("PREVIEW")}</p>
+                                    <div role="group" aria-label={t("Preview width")} className={segmentGroup}>
                                         {[
-                                            { value: false, label: "Desktop", icon: faDesktop },
-                                            { value: true, label: "Mobile", icon: faMobileScreen },
+                                            { value: false, label: t("Desktop"), icon: faDesktop },
+                                            { value: true, label: t("Mobile"), icon: faMobileScreen },
                                         ].map((option) => (
                                             <button
                                                 key={option.label}
@@ -549,19 +553,19 @@ export default function MotdEditor() {
                                 </div>
                                 {!draft.enabled && (
                                     <p className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs font-medium text-amber-300">
-                                        The MOTD is turned off, so your store does not show it.
+                                        {t("The MOTD is turned off, so your store does not show it.")}
                                     </p>
                                 )}
                                 {previewEmpty && (
                                     <p className="mt-3 rounded-xl border border-dashed border-white/[0.08] px-4 py-2 text-xs font-medium text-white/40">
-                                        Fill in a field to see the preview.
+                                        {t("Fill in a field to see the preview.")}
                                     </p>
                                 )}
                                 <div className="mt-4">
                                     <PreviewFrame preview={preview} motd={previewMotd} mobile={mobile} />
                                 </div>
                                 <p className="mt-3 text-xs font-medium text-white/40">
-                                    Rendered with your store&apos;s current theme.
+                                    {t("Rendered with your store's current theme.")}
                                 </p>
                             </div>
                         </div>
@@ -570,14 +574,14 @@ export default function MotdEditor() {
             </div>
             <ConfirmDialog
                 open={Boolean(guard.leaving)}
-                title="Leave without saving?"
-                confirmLabel="Leave without saving"
-                cancelLabel="Stay here"
+                title={t("Leave without saving?")}
+                confirmLabel={t("Leave without saving")}
+                cancelLabel={t("Stay here")}
                 danger
                 onConfirm={guard.leave}
                 onCancel={guard.stay}
             >
-                <p>Your MOTD changes are not saved yet. If you leave now they are lost.</p>
+                <p>{t("Your MOTD changes are not saved yet. If you leave now they are lost.")}</p>
             </ConfirmDialog>
         </main>
     );

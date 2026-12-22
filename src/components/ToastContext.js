@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 
 import { focusRing } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const ToastContext = createContext(null);
 
@@ -47,6 +48,7 @@ export function ToastProvider({ children }) {
 }
 
 function Toast({ toast, onClose }) {
+  const t = useT();
   const accent =
     toast.type === "error" ? "#f87171" : toast.type === "success" ? "#a855f7" : "#a855f7";
 
@@ -66,7 +68,7 @@ function Toast({ toast, onClose }) {
         </div>
         <button
           onClick={onClose}
-          aria-label="Dismiss"
+          aria-label={t("Dismiss")}
           className={`-m-1 shrink-0 cursor-pointer rounded p-1 text-white/30 transition-colors duration-200 hover:text-white ${focusRing}`}
         >
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className="h-3.5 w-3.5">

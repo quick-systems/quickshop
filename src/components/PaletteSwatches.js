@@ -3,6 +3,7 @@
 import { memo, useId, useRef } from "react";
 
 import { fieldLabel, focusRing } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 import { nextIndex } from "@/lib/gallery";
 
 const KEYS = ["bg", "card", "accent", "accent2"];
@@ -17,7 +18,8 @@ function Chip({ palette, size }) {
   );
 }
 
-function PaletteSwatches({ palettes, value = "default", onChange, label = "Color palette", className = "" }) {
+function PaletteSwatches({ palettes, value = "default", onChange, label, className = "" }) {
+  const t = useT();
   const labelId = useId();
   const buttons = useRef([]);
   const list = Array.isArray(palettes) ? palettes : [];
@@ -25,7 +27,7 @@ function PaletteSwatches({ palettes, value = "default", onChange, label = "Color
 
   if (!onChange) {
     return (
-      <span className={`inline-flex items-center gap-1 ${className}`} role="img" aria-label={`${list.length} palettes: ${list.map((palette) => palette.name).join(", ")}`}>
+      <span className={`inline-flex items-center gap-1 ${className}`} role="img" aria-label={t.n(list.length, "{count} palette: {names}", "{count} palettes: {names}", { names: list.map((palette) => palette.name).join(", ") })}>
         {list.map((palette) => (
           <Chip key={palette.id} palette={palette} size="h-3.5 w-3.5" />
         ))}
@@ -44,7 +46,7 @@ function PaletteSwatches({ palettes, value = "default", onChange, label = "Color
   return (
     <div className={className}>
       <p id={labelId} className={`mb-1.5 ${fieldLabel}`}>
-        {label}: <span className="text-white">{list[index]?.name}</span>
+        {label ?? t("Color palette")}: <span className="text-white">{list[index]?.name}</span>
       </p>
       <div
         role="radiogroup"
@@ -68,7 +70,7 @@ function PaletteSwatches({ palettes, value = "default", onChange, label = "Color
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={`${palette.name}${palette.scheme ? `, ${palette.scheme}` : ""}`}
+              aria-label={`${palette.name}${palette.scheme ? `, ${palette.scheme === "dark" ? t("scheme::dark") : palette.scheme === "light" ? t("scheme::light") : palette.scheme}` : ""}`}
               title={palette.name}
               tabIndex={active ? 0 : -1}
               onClick={() => select(position)}

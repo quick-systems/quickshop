@@ -1,4 +1,5 @@
 import { priceRange } from "@/lib/currencies";
+import { msg } from "@/lib/msg";
 import { normaliseCommand } from "@/lib/product-commands";
 
 export const PRODUCT_LIMITS = { name: 80, action: 1000, commands: 20, icon: 2048, priceMin: 0.01, priceMax: 100000, description: 500, maxPerOrder: 64 };
@@ -7,17 +8,17 @@ const CONTROL = /[\u0000-\u001f\u007f]/;
 const CONTROL_EXCEPT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
 
 export const PRODUCT_MESSAGES = {
-  name: "Give the product a name",
+  name: msg("Give the product a name"),
   nameLength: `Keep the product name to ${PRODUCT_LIMITS.name} characters`,
   action: `Keep the commands to ${PRODUCT_LIMITS.action} characters in total`,
   actionCount: `Use at most ${PRODUCT_LIMITS.commands} commands`,
-  actionCharacters: "Remove tabs and other special characters from the commands",
-  icon: "The image link is not valid",
+  actionCharacters: msg("Remove tabs and other special characters from the commands"),
+  icon: msg("The image link is not valid"),
   price: `Enter a price between ${PRODUCT_LIMITS.priceMin} and ${PRODUCT_LIMITS.priceMax}`,
   description: `Keep the description to ${PRODUCT_LIMITS.description} characters`,
-  compareAtPrice: "The original price has to be higher than the price",
+  compareAtPrice: msg("The original price has to be higher than the price"),
   compareAtRange: `Enter an original price up to ${PRODUCT_LIMITS.priceMax}, or leave it empty`,
-  hidden: "Visibility has to be on or off",
+  hidden: msg("Visibility has to be on or off"),
   maxPerOrder: `Enter a limit from 1 to ${PRODUCT_LIMITS.maxPerOrder}, or leave it empty`,
 };
 

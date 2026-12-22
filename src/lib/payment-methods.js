@@ -1,23 +1,25 @@
+import { msg } from "@/lib/msg";
+
 export const STRIPE_PAYMENT_METHODS_URL = "https://dashboard.stripe.com/settings/payment_methods";
 
 const LABELS = {
-  acss_debit: "Pre-authorized debit",
+  acss_debit: msg("Pre-authorized debit"),
   affirm: "Affirm",
-  afterpay_clearpay: "Afterpay and Clearpay",
+  afterpay_clearpay: msg("Afterpay and Clearpay"),
   alipay: "Alipay",
   alma: "Alma",
   amazon_pay: "Amazon Pay",
   apple_pay: "Apple Pay",
-  au_becs_debit: "BECS Direct Debit",
-  bacs_debit: "Bacs Direct Debit",
+  au_becs_debit: msg("BECS Direct Debit"),
+  bacs_debit: msg("Bacs Direct Debit"),
   bancontact: "Bancontact",
   billie: "Billie",
   blik: "BLIK",
   boleto: "Boleto",
-  card: "Cards",
+  card: msg("Cards"),
   cartes_bancaires: "Cartes Bancaires",
   cashapp: "Cash App Pay",
-  customer_balance: "Bank transfer",
+  customer_balance: msg("Bank transfer"),
   eps: "EPS",
   fpx: "FPX",
   giropay: "giropay",
@@ -28,16 +30,16 @@ const LABELS = {
   kakao_pay: "Kakao Pay",
   klarna: "Klarna",
   konbini: "Konbini",
-  kr_card: "Korean cards",
+  kr_card: msg("Korean cards"),
   link: "Link",
   mb_way: "MB WAY",
   mobilepay: "MobilePay",
   multibanco: "Multibanco",
   naver_pay: "Naver Pay",
-  nz_bank_account: "NZ bank account",
+  nz_bank_account: msg("NZ bank account"),
   oxxo: "OXXO",
   p24: "Przelewy24",
-  pay_by_bank: "Pay by Bank",
+  pay_by_bank: msg("Pay by Bank"),
   payco: "PAYCO",
   paynow: "PayNow",
   paypal: "PayPal",
@@ -47,11 +49,11 @@ const LABELS = {
   revolut_pay: "Revolut Pay",
   samsung_pay: "Samsung Pay",
   satispay: "Satispay",
-  sepa_debit: "SEPA Direct Debit",
+  sepa_debit: msg("SEPA Direct Debit"),
   sofort: "Sofort",
   swish: "Swish",
   twint: "TWINT",
-  us_bank_account: "ACH Direct Debit",
+  us_bank_account: msg("ACH Direct Debit"),
   wechat_pay: "WeChat Pay",
   zip: "Zip",
 };
@@ -63,7 +65,7 @@ const FIRST = ["card", "apple_pay", "google_pay", "link"];
 export function paymentMethodLabel(type) {
   if (Object.hasOwn(LABELS, type)) return LABELS[type];
   const words = String(type).replace(/_/g, " ").trim();
-  return words ? words[0].toUpperCase() + words.slice(1) : "Unknown";
+  return words ? words[0].toUpperCase() + words.slice(1) : msg("Unknown");
 }
 
 function rank(a, b) {

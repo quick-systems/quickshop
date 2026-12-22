@@ -4,8 +4,23 @@ import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { CURRENCIES } from "@/lib/currencies";
+import { useT } from "@/components/i18n/I18nProvider";
+
+let polishNames = null;
+
+// The currency's name in the dashboard's language: English from the list, Polish from the browser's own names.
+function currencyName(lang, currency) {
+  if (lang !== "pl") return currency.label;
+  try {
+    polishNames ??= new Intl.DisplayNames(["pl-PL"], { type: "currency" });
+    return polishNames.of(currency.code) ?? currency.label;
+  } catch {
+    return currency.label;
+  }
+}
 
 export default function CurrencySelect({ value, onChange }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const selected = CURRENCIES.find((c) => c.code === value) ?? CURRENCIES[0];
@@ -35,7 +50,7 @@ export default function CurrencySelect({ value, onChange }) {
       >
         <span className="flex items-center gap-2">
           <span className="font-mono font-bold">{selected.code}</span>
-          <span className="text-white/40">{selected.label}</span>
+          <span className="text-white/40">{currencyName(t.lang, selected)}</span>
         </span>
         <FontAwesomeIcon
           icon={faChevronDown}
@@ -61,7 +76,7 @@ export default function CurrencySelect({ value, onChange }) {
             >
               <span className="flex items-center gap-2">
                 <span className="font-mono font-bold">{c.code}</span>
-                <span className="text-white/40">{c.label}</span>
+                <span className="text-white/40">{currencyName(t.lang, c)}</span>
               </span>
               {c.code === value && <FontAwesomeIcon icon={faCheck} className="text-xs text-purple-500" />}
             </button>

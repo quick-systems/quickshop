@@ -2,6 +2,8 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowTrendDown, faCube, faArrowTrendUp, faMagnifyingGlass, faMinus, faRotate, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 
+import { useT } from "@/components/i18n/I18nProvider";
+
 export const panelClass = "rounded-2xl border border-white/[0.08] qs-surface";
 
 export const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
@@ -100,18 +102,19 @@ export function EmptyState({ title, text, action, icon }) {
   );
 }
 
-export function ErrorState({ title = "Something went wrong", text, onRetry, retrying = false }) {
+export function ErrorState({ title, text, onRetry, retrying = false }) {
+  const t = useT();
   return (
     <div role="alert" className="qs-fade flex flex-col items-center rounded-2xl border border-red-500/20 bg-red-500/[0.04] px-6 py-10 text-center">
       <span className="flex h-11 w-11 items-center justify-center rounded-full border border-red-500/30 bg-red-500/10 text-sm text-red-400">
         <FontAwesomeIcon icon={faTriangleExclamation} />
       </span>
-      <p className="mt-4 text-sm font-bold text-white">{title}</p>
+      <p className="mt-4 text-sm font-bold text-white">{title ?? t("Something went wrong")}</p>
       {text && <p className="mt-1 max-w-sm text-sm font-medium text-white/45">{text}</p>}
       {onRetry && (
         <button type="button" onClick={onRetry} disabled={retrying} className={`${secondaryButton} mt-5`}>
           <FontAwesomeIcon icon={faRotate} className={`text-xs ${retrying ? "animate-spin motion-reduce:animate-none" : ""}`} />
-          {retrying ? "Trying again..." : "Try again"}
+          {retrying ? t("Trying again...") : t("Try again")}
         </button>
       )}
     </div>
@@ -119,12 +122,13 @@ export function ErrorState({ title = "Something went wrong", text, onRetry, retr
 }
 
 export function RedirectingNotice({ status }) {
+  const t = useT();
   return (
     <div className="flex h-dvh flex-col items-center justify-center gap-3 qs-dash-pad-wide">
       {status === "unauthenticated" ? (
-        <p className="text-sm font-medium text-white/40">Redirecting to Discord login...</p>
+        <p className="text-sm font-medium text-white/40">{t("Redirecting to Discord login...")}</p>
       ) : (
-        <span className="loader" aria-label="Loading" />
+        <span className="loader" aria-label={t("Loading")} />
       )}
     </div>
   );

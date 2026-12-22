@@ -1,3 +1,5 @@
+import { msg } from "@/lib/msg";
+
 export function createdCredential(data) {
   const credential = data?.credential;
   if (!credential || typeof credential.id !== "string" || typeof credential.value !== "string" || !credential.value) return null;
@@ -23,7 +25,7 @@ export function maskedKey(prefix) {
 }
 
 export function keyScope(credential) {
-  if (!credential?.shopId) return "All your shops";
+  if (!credential?.shopId) return msg("All your shops");
   return `Only ${credential.shopName || credential.shopId}`;
 }
 

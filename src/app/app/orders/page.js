@@ -9,11 +9,13 @@ import { RowSkeleton } from "@/components/Skeleton";
 import { formatMoney } from "@/lib/currencies";
 import { ORDER_STATES, orderState } from "@/lib/order-view";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, EmptyState, ErrorState, ItemSlot, PageHeader, RedirectingNotice, pageClass, secondaryButton } from "@/components/dash/ui";
 
 const TONE = { delivered: "success", pending: "warning", held: "danger", refunded: "muted" };
 
 export default function Transactions() {
+    const t = useT();
     const { data: session, status } = useSession();
     const { toast } = useToast();
     const [orders, setOrders] = useState([]);
@@ -59,10 +61,10 @@ export default function Transactions() {
                 });
                 setNextCursor(typeof data.next_cursor === "string" ? data.next_cursor : null);
             } else {
-                toast("Could not load older orders", "Please try again.", { type: "error" });
+                toast(t("Could not load older orders"), t("Please try again."), { type: "error" });
             }
         } catch {
-            toast("Could not load older orders", "Please try again.", { type: "error" });
+            toast(t("Could not load older orders"), t("Please try again."), { type: "error" });
         }
         setLoadingOlder(false);
     };
@@ -70,7 +72,7 @@ export default function Transactions() {
     function formatUnixTimestamp(timestamp) {
         const date = new Date(Number(timestamp) * 1000);
         const pad = (n) => n.toString().padStart(2, '0');
-        return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} at ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        return t("{date} at {time}", { date: `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`, time: `${pad(date.getHours())}:${pad(date.getMinutes())}` });
     }
 
     if (status !== "authenticated") return <RedirectingNotice status={status} />;
@@ -78,15 +80,15 @@ export default function Transactions() {
     return (
         <main className={pageClass}>
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-                <PageHeader back={{ href: "/app", label: "Dashboard" }} eyebrow="ORDERS" title="All orders" description="Every order across the shops you own or help run, newest first." />
+                <PageHeader back={{ href: "/app", label: t("Dashboard") }} eyebrow={t("ORDERS")} title={t("All orders")} description={t("Every order across the shops you own or help run, newest first.")} />
 
                 <div className="mt-4 grid grid-cols-1 gap-2">
                     {loadingOrders && (<><RowSkeleton /><RowSkeleton /><RowSkeleton /></>)}
                     {!loadingOrders && failed && (
-                        <ErrorState title="Orders could not be loaded" text="Check your connection and try again." onRetry={load} />
+                        <ErrorState title={t("Orders could not be loaded")} text={t("Check your connection and try again.")} onRetry={load} />
                     )}
                     {!loadingOrders && !failed && orders.length === 0 && (
-                        <EmptyState icon={faBagShopping} title="No orders yet" text="Orders show up here as soon as a player buys something in one of your stores." />
+                        <EmptyState icon={faBagShopping} title={t("No orders yet")} text={t("Orders show up here as soon as a player buys something in one of your stores.")} />
                     )}
                     {!loadingOrders && !failed && orders.length > 0 && (
                     <div className="qs-rise divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08] qs-surface">
@@ -101,8 +103,8 @@ export default function Transactions() {
                             <ItemSlot src={order.icon} icon={faBagShopping} size="sm" />
                             <span className="min-w-0 flex-1">
                                 <span className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-white">
-                                    <span className="min-w-0 max-w-full truncate">{order.product || "Order"}</span>
-                                    <Badge tone={TONE[current]}>{ORDER_STATES[current].label}</Badge>
+                                    <span className="min-w-0 max-w-full truncate">{order.product || t("Order")}</span>
+                                    <Badge tone={TONE[current]}>{t(ORDER_STATES[current].label)}</Badge>
                                 </span>
                                 <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-xs text-white/45">
                                     {order.shop && <span className="max-w-full truncate text-white/60">{order.shop}</span>}
@@ -127,7 +129,7 @@ export default function Transactions() {
                     {!loadingOrders && !failed && nextCursor && (
                         <button type="button" onClick={loadOlder} disabled={loadingOlder} className={`${secondaryButton} mt-2 justify-self-center`}>
                             {loadingOlder && <span className="loader-sm" aria-hidden="true" />}
-                            {loadingOlder ? "Loading" : "Load older orders"}
+                            {loadingOlder ? t("Loading") : t("Load older orders")}
                         </button>
                     )}
                 </div>

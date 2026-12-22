@@ -10,6 +10,7 @@ import LogoUpload from "@/components/LogoUpload";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Skeleton } from "@/components/Skeleton";
 import CommandEditor, { commandRowsAction, createCommandRows, firstCommandProblem } from "@/components/dash/CommandEditor";
 import { EmptyState, ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, inputBase, pageClass, primaryButton, secondaryButton, shakeClass, Switch, labelClass } from "@/components/dash/ui";
@@ -54,13 +55,14 @@ function formFields(product) {
     };
 }
 
-function copyName(name) {
-    const suffix = " (copy)";
+function copyName(name, label = "(copy)") {
+    const suffix = ` ${label}`;
     const base = String(name ?? "").trim();
     return base.length + suffix.length > PRODUCT_LIMITS.name ? base.slice(0, PRODUCT_LIMITS.name - suffix.length).trimEnd() + suffix : base + suffix;
 }
 
 function ProductPreview({ form, currency, locale }) {
+    const t = useT();
     const price = Number(form.price);
     const priceText = currency && Number.isFinite(price) && price > 0 ? formatMoney(price, currency) : null;
     const compare = Number(form.compareAtPrice);
@@ -68,7 +70,7 @@ function ProductPreview({ form, currency, locale }) {
     const name = String(form.name).trim();
     const description = String(form.description).trim();
     return (
-        <div lang={localeInfo(locale).html} data-lang-ignore aria-label="Product preview">
+        <div lang={localeInfo(locale).html} data-lang-ignore aria-label={t("Product preview")}>
             <div className={`relative rounded-2xl border border-white/[0.08] bg-[#0b0a0e] p-4 transition-opacity duration-300 ${form.hidden ? "opacity-45" : "opacity-100"}`}>
                 <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-white/5 bg-white/[0.03]">
                     {form.icon ? (
@@ -78,16 +80,16 @@ function ProductPreview({ form, currency, locale }) {
                         <FontAwesomeIcon icon={faBox} className="text-2xl text-white/15" aria-hidden="true" />
                     )}
                 </div>
-                <p className={`mt-4 break-words font-bold ${name ? "text-white" : "text-white/30"}`}>{name || "Diamond rank"}</p>
+                <p className={`mt-4 break-words font-bold ${name ? "text-white" : "text-white/30"}`}>{name || t("Diamond rank")}</p>
                 {description && <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-xs font-medium leading-5 text-white/50">{description}</p>}
                 <p className="mt-3 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-                    {priceText ? <span className="text-lg font-semibold tracking-[-0.02em] text-white">{priceText}</span> : <span className="text-sm font-bold text-white/30">Set a price</span>}
+                    {priceText ? <span className="text-lg font-semibold tracking-[-0.02em] text-white">{priceText}</span> : <span className="text-sm font-bold text-white/30">{t("Set a price")}</span>}
                     {was && <s className="text-xs font-bold text-white/35">{was}</s>}
                 </p>
                 <span className="mt-4 block truncate rounded-lg bg-purple-500/80 px-3 py-2 text-center text-xs font-bold text-white">{storefrontText(locale, "addToCart")}</span>
             </div>
             <p className="mt-3 text-xs font-medium text-white/35" aria-live="polite">
-                {form.hidden ? "Hidden from your store until you switch it on." : "Updates as you type. Your theme sets the final look."}
+                {form.hidden ? t("Hidden from your store until you switch it on.") : t("Updates as you type. Your theme sets the final look.")}
             </p>
         </div>
     );
@@ -112,6 +114,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
     const { data: session, status } = useSession();
     const router = useRouter();
     const { toast } = useToast();
+    const t = useT();
 
     const [form, setForm] = useState(EMPTY);
     const [commands, setCommands] = useState(() => createCommandRows(""));
@@ -172,7 +175,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                     const fields = formFields(original);
                     setForm({
                         ...fields,
-                        name: copyName(original.name),
+                        name: copyName(original.name, t("(copy)")),
                         categoryId: fields.categoryId && categoryIds.includes(fields.categoryId) ? fields.categoryId : "",
                     });
                     setCommands(createCommandRows(original.action ?? ""));
@@ -182,7 +185,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
         } catch {
             setLoadState("error");
         }
-    }, [editing, productId, shopId, copyFrom]);
+    }, [editing, productId, shopId, copyFrom, t]);
 
     useEffect(() => {
         if (status !== "authenticated" || !session?.user?.email) return;
@@ -201,19 +204,19 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
         if (saving) return;
         const found = {};
         const name = checkProductName(form.name);
-        if (name.error) found.name = `${name.error}.`;
+        if (name.error) found.name = `${t.api(name.error)}.`;
         const problem = firstCommandProblem(commands);
         const action = checkProductAction(commandRowsAction(commands));
-        if (problem) found.action = "Fix the command marked in red first.";
-        else if (action.error) found.action = `${action.error}.`;
+        if (problem) found.action = t("Fix the command marked in red first.");
+        else if (action.error) found.action = `${t.api(action.error)}.`;
         const price = checkProductPrice(form.price, currency);
-        if (price.error) found.price = `${price.error}.`;
+        if (price.error) found.price = `${t.api(price.error)}.`;
         const description = checkProductDescription(form.description);
-        if (description.error) found.description = `${description.error}.`;
+        if (description.error) found.description = `${t.api(description.error)}.`;
         const compareAtPrice = checkCompareAtPrice(form.compareAtPrice, price.value, currency);
-        if (compareAtPrice.error) found.compareAtPrice = `${compareAtPrice.error}.`;
+        if (compareAtPrice.error) found.compareAtPrice = `${t.api(compareAtPrice.error)}.`;
         const maxPerOrder = checkMaxPerOrder(form.maxPerOrder);
-        if (maxPerOrder.error) found.maxPerOrder = `${maxPerOrder.error}.`;
+        if (maxPerOrder.error) found.maxPerOrder = `${t.api(maxPerOrder.error)}.`;
         setErrors(found);
         if (Object.keys(found).length) {
             setAttempt((value) => value + 1);
@@ -240,18 +243,18 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
             if (!data.error) {
                 setDone(true);
                 toast(
-                    editing ? "Product saved" : "Product added",
+                    editing ? t("Product saved") : t("Product added"),
                     form.hidden
-                        ? `${String(form.name).trim()} is saved and hidden from your store.`
-                        : editing ? "Your changes are live in the store." : `${String(form.name).trim()} is now in your store.`,
+                        ? t("{name} is saved and hidden from your store.", { name: String(form.name).trim() })
+                        : editing ? t("Your changes are live in the store.") : t("{name} is now in your store.", { name: String(form.name).trim() }),
                     { type: "success" }
                 );
                 router.push(back);
                 return;
             }
-            setFormError(data.message || "Something went wrong. Please try again.");
+            setFormError(data.message ? t.api(data.message) : t("Something went wrong. Please try again."));
         } catch {
-            setFormError("Something went wrong. Please try again.");
+            setFormError(t("Something went wrong. Please try again."));
         }
         setSaving(false);
     };
@@ -273,14 +276,14 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
         <main className={pageClass}>
             <div className={`mx-auto w-full ${editing ? "max-w-2xl" : "max-w-5xl"}`}>
                 <PageHeader
-                    back={{ href: back, label: "Products" }}
-                    eyebrow="PRODUCTS"
-                    title={editing ? "Edit product" : copyFrom && form.name ? "Duplicate product" : "Add a product"}
-                    description={editing ? "Changes show in your store as soon as you save." : "Players can buy it as soon as you save."}
+                    back={{ href: back, label: t("Products") }}
+                    eyebrow={t("PRODUCTS")}
+                    title={editing ? t("Edit product") : copyFrom && form.name ? t("Duplicate product") : t("Add a product")}
+                    description={editing ? t("Changes show in your store as soon as you save.") : t("Players can buy it as soon as you save.")}
                     actions={
                         editing && loadState === "ready" ? (
                             <Link href={`/app/shop/${shopId}/products/new?from=${encodeURIComponent(productId)}`} className={secondaryButton}>
-                                <FontAwesomeIcon icon={faClone} className="text-xs" /> Duplicate
+                                <FontAwesomeIcon icon={faClone} className="text-xs" /> {t("Duplicate")}
                             </Link>
                         ) : null
                     }
@@ -290,11 +293,11 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                     <FormSkeleton />
                 ) : loadState === "missing" ? (
                     <div className="mt-8">
-                        <EmptyState icon={faBox} title={editing ? "This product is not available" : "This shop is not available"} text={editing ? "It may have been deleted." : "It may have been deleted, or you are no longer on its team."} action={<Link href={back} className={primaryButton}>Back to products</Link>} />
+                        <EmptyState icon={faBox} title={editing ? t("This product is not available") : t("This shop is not available")} text={editing ? t("It may have been deleted.") : t("It may have been deleted, or you are no longer on its team.")} action={<Link href={back} className={primaryButton}>{t("Back to products")}</Link>} />
                     </div>
                 ) : loadState === "error" ? (
                     <div className="mt-8">
-                        <ErrorState title={editing ? "The product could not be loaded" : "The form could not be loaded"} text="Check your connection and try again." onRetry={() => { setLoadState("loading"); load(); }} />
+                        <ErrorState title={editing ? t("The product could not be loaded") : t("The form could not be loaded")} text={t("Check your connection and try again.")} onRetry={() => { setLoadState("loading"); load(); }} />
                     </div>
                 ) : (
                     <div className={editing ? "" : "lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8"}>
@@ -302,11 +305,11 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                             <Panel className="qs-rise">
                                 <div className="flex flex-col gap-6">
                                     <div>
-                                        <label htmlFor="name" className="text-sm font-bold text-white">Name</label>
+                                        <label htmlFor="name" className="text-sm font-bold text-white">{t("Name")}</label>
                                         <input
                                             id="name"
                                             name="name"
-                                            placeholder="Diamond rank"
+                                            placeholder={t("Diamond rank")}
                                             value={form.name}
                                             onChange={change}
                                             maxLength={PRODUCT_LIMITS.name}
@@ -320,7 +323,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                     <div>
                                         <div className="flex items-baseline justify-between gap-3">
                                             <label htmlFor="description" className="text-sm font-bold text-white">
-                                                Description <span className="font-medium text-white/35">(optional)</span>
+                                                {t("Description")} <span className="font-medium text-white/35">{t("(optional)")}</span>
                                             </label>
                                             <span className={`font-mono text-[11px] tabular-nums ${form.description.length > PRODUCT_LIMITS.description ? "text-red-400" : "text-white/35"}`}>
                                                 {form.description.length} / {PRODUCT_LIMITS.description}
@@ -330,7 +333,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                             id="description"
                                             name="description"
                                             rows={3}
-                                            placeholder="Prefix, /fly and a starter kit every week."
+                                            placeholder={t("Prefix, /fly and a starter kit every week.")}
                                             value={form.description}
                                             onChange={change}
                                             maxLength={PRODUCT_LIMITS.description}
@@ -340,34 +343,34 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                         />
                                         <FieldError id="description-error">{errors.description}</FieldError>
                                         {!errors.description && (
-                                            <p id="description-help" className="mt-2 text-xs font-medium text-white/35">Shown under the name on your store. Line breaks are kept.</p>
+                                            <p id="description-help" className="mt-2 text-xs font-medium text-white/35">{t("Shown under the name on your store. Line breaks are kept.")}</p>
                                         )}
                                     </div>
 
                                     <div>
-                                        <p className="text-sm font-bold text-white">Product image</p>
+                                        <p className="text-sm font-bold text-white">{t("Product image")}</p>
                                         <div className="mt-3">
                                             <LogoUpload
                                                 value={form.icon}
                                                 onChange={(url) => setForm((prev) => ({ ...prev, icon: url }))}
                                                 kind="products"
                                                 shopId={shopId}
-                                                onError={(msg) => toast("Upload failed", msg, { type: "error" })}
+                                                onError={(message) => toast(t("Upload failed"), t.api(message), { type: "error" })}
                                             />
                                         </div>
-                                        <p className="mt-2 text-xs font-medium text-white/35">Shown next to the product on your store page.</p>
+                                        <p className="mt-2 text-xs font-medium text-white/35">{t("Shown next to the product on your store page.")}</p>
                                     </div>
 
                                     {categories.length > 0 && (
                                         <div>
-                                            <label htmlFor="categoryId" className="text-sm font-bold text-white">Server mode</label>
+                                            <label htmlFor="categoryId" className="text-sm font-bold text-white">{t("Server mode")}</label>
                                             <select id="categoryId" name="categoryId" value={form.categoryId} onChange={change} className={`mt-3 ${inputBase} py-3`}>
-                                                <option value="">No specific mode, shows in All</option>
+                                                <option value="">{t("No specific mode, shows in All")}</option>
                                                 {categories.map((category) => (
                                                     <option key={category.id} value={category.id}>{category.name}</option>
                                                 ))}
                                             </select>
-                                            <p className="mt-2 text-xs font-medium text-white/35">Orders go to the server of this mode.</p>
+                                            <p className="mt-2 text-xs font-medium text-white/35">{t("Orders go to the server of this mode.")}</p>
                                         </div>
                                     )}
 
@@ -383,14 +386,15 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                             describedBy="action-help"
                                         />
                                         <p id="action-help" className="mt-3 pl-8 text-xs font-medium leading-5 text-white/35">
-                                            Run in your server console when the order is delivered, top to bottom, once for every unit bought. Type{" "}
-                                            <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{"}</code> for variables such as{" "}
-                                            <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{player}"}</code>. Enter adds a command, Alt+Up and Alt+Down move it.
+                                            {t("Run in your server console when the order is delivered, top to bottom, once for every unit bought. Type {brace} for variables such as {example}. Enter adds a command, Alt+Up and Alt+Down move it.", {
+                                                brace: <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{"}</code>,
+                                                example: <code className="rounded bg-white/10 px-1 font-mono text-purple-300">{"{player}"}</code>,
+                                            })}
                                         </p>
                                     </div>
 
                                     <div>
-                                        <label htmlFor="price" className="text-sm font-bold text-white">Price</label>
+                                        <label htmlFor="price" className="text-sm font-bold text-white">{t("Price")}</label>
                                         <div className="mt-3 flex items-center gap-3">
                                             <input
                                                 id="price"
@@ -412,8 +416,8 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                         <FieldError id="price-error">{errors.price}</FieldError>
                                         {!errors.price && (
                                             <p id="price-preview" className="mt-2 text-xs font-medium text-white/35" aria-live="polite">
-                                                {preview ? (salePreview ? `Players pay ${preview}, shown next to ${salePreview} crossed out.` : `Players pay ${preview}.`) : priceLimits.step >= 1 ? "Whole numbers only, for example 1500." : "Use a dot for cents, for example 9.99."}
-                                                {belowMinimum && ` Paid orders must total at least ${formatMoney(minimum, currency)}, so players buy more than one, or get it with a voucher.`}
+                                                {preview ? (salePreview ? t("Players pay {price}, shown next to {was} crossed out.", { price: preview, was: salePreview }) : t("Players pay {price}.", { price: preview })) : priceLimits.step >= 1 ? t("Whole numbers only, for example 1500.") : t("Use a dot for cents, for example 9.99.")}
+                                                {belowMinimum && ` ${t("Paid orders must total at least {amount}, so players buy more than one, or get it with a voucher.", { amount: formatMoney(minimum, currency) })}`}
                                             </p>
                                         )}
                                     </div>
@@ -421,7 +425,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                                         <div>
                                             <label htmlFor="compareAtPrice" className="text-sm font-bold text-white">
-                                                Original price <span className="font-medium text-white/35">(optional)</span>
+                                                {t("Original price")} <span className="font-medium text-white/35">{t("(optional)")}</span>
                                             </label>
                                             <div className="mt-3 flex items-center gap-3">
                                                 <input
@@ -443,12 +447,12 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                             </div>
                                             <FieldError id="compareAtPrice-error">{errors.compareAtPrice}</FieldError>
                                             {!errors.compareAtPrice && (
-                                                <p id="compareAtPrice-help" className="mt-2 text-xs font-medium text-white/35">Shown crossed out next to the price, for a sale.</p>
+                                                <p id="compareAtPrice-help" className="mt-2 text-xs font-medium text-white/35">{t("Shown crossed out next to the price, for a sale.")}</p>
                                             )}
                                         </div>
                                         <div>
                                             <label htmlFor="maxPerOrder" className="text-sm font-bold text-white">
-                                                Limit per order <span className="font-medium text-white/35">(optional)</span>
+                                                {t("Limit per order")} <span className="font-medium text-white/35">{t("(optional)")}</span>
                                             </label>
                                             <input
                                                 id="maxPerOrder"
@@ -458,7 +462,7 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                                 max={PRODUCT_LIMITS.maxPerOrder}
                                                 inputMode="numeric"
                                                 name="maxPerOrder"
-                                                placeholder="No limit"
+                                                placeholder={t("No limit")}
                                                 value={form.maxPerOrder}
                                                 onChange={change}
                                                 aria-invalid={Boolean(errors.maxPerOrder)}
@@ -467,18 +471,18 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                             />
                                             <FieldError id="maxPerOrder-error">{errors.maxPerOrder}</FieldError>
                                             {!errors.maxPerOrder && (
-                                                <p id="maxPerOrder-help" className="mt-2 text-xs font-medium text-white/35">Use 1 for ranks a player only needs once.</p>
+                                                <p id="maxPerOrder-help" className="mt-2 text-xs font-medium text-white/35">{t("Use 1 for ranks a player only needs once.")}</p>
                                             )}
                                         </div>
                                     </div>
 
                                     <div className="flex items-start justify-between gap-4 rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
                                         <div>
-                                            <p id="visible-label" className="text-sm font-bold text-white">Show in store</p>
+                                            <p id="visible-label" className="text-sm font-bold text-white">{t("Show in store")}</p>
                                             <p id="visible-help" className="mt-1 text-xs font-medium text-white/40">
                                                 {form.hidden
-                                                    ? "Hidden: players cannot see or buy it. Vouchers for it still work."
-                                                    : "Players can see and buy it."}
+                                                    ? t("Hidden: players cannot see or buy it. Vouchers for it still work.")
+                                                    : t("Players can see and buy it.")}
                                             </p>
                                         </div>
                                         <Switch
@@ -497,21 +501,21 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
                                 )}
 
                                 <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                                    <Link href={back} className={`${secondaryButton} qs-press`}>Cancel</Link>
+                                    <Link href={back} className={`${secondaryButton} qs-press`}>{t("Cancel")}</Link>
                                     <button type="submit" disabled={saving} className={`${primaryButton} qs-press py-2.5 sm:px-8`}>
                                         {done ? (
                                             <FontAwesomeIcon icon={faCheck} className="qs-mark text-xs" aria-hidden="true" />
                                         ) : (
                                             saving && <span className="loader-sm" aria-hidden="true" />
                                         )}
-                                        {done ? (editing ? "Saved" : "Added") : saving ? "Saving..." : editing ? "Save changes" : "Add product"}
+                                        {done ? (editing ? t("Saved") : t("Added")) : saving ? t("Saving...") : editing ? t("Save changes") : t("Add product")}
                                     </button>
                                 </div>
                             </Panel>
                         </form>
                         {!editing && (
                             <aside className="qs-rise mt-8 hidden lg:sticky lg:top-10 lg:block" style={{ "--i": 2 }}>
-                                <p className={`mb-3 ${labelClass}`}>STORE PREVIEW</p>
+                                <p className={`mb-3 ${labelClass}`}>{t("STORE PREVIEW")}</p>
                                 <ProductPreview form={form} currency={currency} locale={locale} />
                             </aside>
                         )}
@@ -521,14 +525,14 @@ export default function ProductForm({ shopId, productId = null, copyFrom = null 
 
             <ConfirmDialog
                 open={Boolean(guard.leaving)}
-                title="Leave without saving?"
-                confirmLabel="Leave"
-                cancelLabel="Stay"
+                title={t("Leave without saving?")}
+                confirmLabel={t("Leave")}
+                cancelLabel={t("Stay")}
                 danger
                 onConfirm={guard.leave}
                 onCancel={guard.stay}
             >
-                {editing ? "Your changes to this product are not saved yet." : "This product is not added yet."}
+                {editing ? t("Your changes to this product are not saved yet.") : t("This product is not added yet.")}
             </ConfirmDialog>
         </main>
     );

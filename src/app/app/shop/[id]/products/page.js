@@ -7,6 +7,7 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faPen, faTrash, faBox, faTerminal, faFileImport } from "@fortawesome/free-solid-svg-icons";
 import { usePopup } from "@/components/PopUpContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, ErrorState, ItemSlot, PageHeader, RedirectingNotice, SearchField, iconDangerButton, pageClass, primaryButton, secondaryButton } from "@/components/dash/ui";
@@ -14,13 +15,14 @@ import { formatMoney } from "@/lib/currencies";
 import { splitCommands } from "@/lib/product-commands";
 
 function CommandSummary({ action }) {
+    const t = useT();
     const commands = splitCommands(action);
     return (
-        <p className="mt-2 flex min-w-0 items-center gap-2 font-mono text-[11px] text-white/35" title={commands.length ? commands.join("\n") : "No command"}>
+        <p className="mt-2 flex min-w-0 items-center gap-2 font-mono text-[11px] text-white/35" title={commands.length ? commands.join("\n") : t("No command")}>
             <FontAwesomeIcon icon={faTerminal} className="shrink-0 text-[9px] text-purple-400/70" />
-            <span className="truncate">{commands[0] || "No command set"}</span>
+            <span className="truncate">{commands[0] || t("No command set")}</span>
             {commands.length > 1 && (
-                <span className="shrink-0 rounded-full border border-white/[0.08] px-1.5 py-px font-sans text-[10px] font-bold text-white/45">+{commands.length - 1}<span className="sr-only"> more commands</span></span>
+                <span className="shrink-0 rounded-full border border-white/[0.08] px-1.5 py-px font-sans text-[10px] font-bold text-white/45">+{commands.length - 1}<span className="sr-only">{` ${t("more commands")}`}</span></span>
             )}
         </p>
     );
@@ -30,6 +32,7 @@ export default function Products() {
     const { data: session, status } = useSession();
     const { id } = useParams();
     const { showPopup } = usePopup();
+    const t = useT();
 
     const [products, setProducts] = useState([]);
     const [loadedId, setLoadedId] = useState(null);
@@ -71,8 +74,8 @@ export default function Products() {
 
     const deleteProduct = (productId, productName) => {
         showPopup(
-            "Delete this product?",
-            `<b>${escapeHtml(productName)}</b> will be removed from your shop and can no longer be bought. Its vouchers are deleted with it. Orders already placed are kept. This cannot be undone.`,
+            t("Delete this product?"),
+            t("{name} will be removed from your shop and can no longer be bought. Its vouchers are deleted with it. Orders already placed are kept. This cannot be undone.", { name: `<b>${escapeHtml(productName)}</b>` }),
             null,
             null,
             async () => {
@@ -82,14 +85,14 @@ export default function Products() {
                     if (!data.error) {
                         setProducts(prev => prev.filter(p => p.id !== productId));
                     } else {
-                        showPopup("Error", "Failed to delete the product.");
+                        showPopup(t("Error"), t("Failed to delete the product."));
                     }
                 } catch {
-                    showPopup("Error", "Failed to delete the product.");
+                    showPopup(t("Error"), t("Failed to delete the product."));
                 }
             },
-            "Delete product",
-            "Keep it",
+            t("Delete product"),
+            t("Keep it"),
             true
         );
     };
@@ -109,16 +112,16 @@ export default function Products() {
         <main className={pageClass}>
             <div className="mx-auto w-full max-w-5xl">
                 <PageHeader
-                    back={{ href: `/app/shop/${id}`, label: "Shop" }}
-                    eyebrow="PRODUCTS"
-                    title="Your products"
+                    back={{ href: `/app/shop/${id}`, label: t("Shop") }}
+                    eyebrow={t("PRODUCTS")}
+                    title={t("Your products")}
                     actions={
                         <>
                             <Link href={`/app/shop/${id}/products/import`} className={secondaryButton}>
-                                <FontAwesomeIcon icon={faFileImport} className="text-xs" aria-hidden="true" /> Import
+                                <FontAwesomeIcon icon={faFileImport} className="text-xs" aria-hidden="true" /> {t("Import")}
                             </Link>
                             <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press`}>
-                                <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> Add product
+                                <FontAwesomeIcon icon={faPlus} className="text-xs" aria-hidden="true" /> {t("Add product")}
                             </Link>
                         </>
                     }
@@ -140,7 +143,7 @@ export default function Products() {
                     </div>
                 ) : loadError ? (
                     <div className="mt-8">
-                        <ErrorState title="Products could not be loaded" text="Check your connection and try again." onRetry={retry} />
+                        <ErrorState title={t("Products could not be loaded")} text={t("Check your connection and try again.")} onRetry={retry} />
                     </div>
                 ) : products.length === 0 ? (
                     <div className="qs-fade mt-8 flex flex-col items-center rounded-2xl border border-dashed border-white/[0.1] bg-white/[0.012] px-6 py-12 text-center sm:py-16">
@@ -149,24 +152,24 @@ export default function Products() {
                             <ItemSlot size="lg" accent icon={faBox} className="qs-pop" />
                             <ItemSlot size="lg" className="opacity-40" />
                         </div>
-                        <p className="mt-7 text-lg font-semibold text-white">Add your first product</p>
-                        <p className="mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-white/45">Players see it in your store right away. A product is a price and the console commands that deliver it.</p>
+                        <p className="mt-7 text-lg font-semibold text-white">{t("Add your first product")}</p>
+                        <p className="mt-1.5 max-w-sm text-sm font-medium leading-relaxed text-white/45">{t("Players see it in your store right away. A product is a price and the console commands that deliver it.")}</p>
                         <div className="mt-6 flex flex-wrap justify-center gap-2">
                             <Link href={`/app/shop/${id}/products/new`} className={`${primaryButton} qs-press px-5 py-2.5`}>
-                                <FontAwesomeIcon icon={faPlus} className="text-xs" /> Add product
+                                <FontAwesomeIcon icon={faPlus} className="text-xs" /> {t("Add product")}
                             </Link>
                             <Link href={`/app/shop/${id}/products/import`} className={`${secondaryButton} px-5 py-2.5`}>
-                                <FontAwesomeIcon icon={faFileImport} className="text-xs" aria-hidden="true" /> Import from Tebex or CraftingStore
+                                <FontAwesomeIcon icon={faFileImport} className="text-xs" aria-hidden="true" /> {t("Import from Tebex or CraftingStore")}
                             </Link>
                         </div>
                     </div>
                 ) : (
                     <>
                     {products.length > 6 && (
-                        <SearchField label="Search products" className="mt-8" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name or command" />
+                        <SearchField label={t("Search products")} className="mt-8" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search by name or command")} />
                     )}
                     <p className="mt-6 text-xs font-medium text-white/35" aria-live="polite">
-                        {needle ? `${visible.length} of ${products.length} products match` : `${products.length} product${products.length === 1 ? "" : "s"}`}
+                        {needle ? t("{visible} of {total} products match", { visible: visible.length, total: products.length }) : t.n(products.length, "{count} product", "{count} products")}
                     </p>
                     <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {visible.map((product, index) => (
@@ -182,8 +185,8 @@ export default function Products() {
                                     </div>
                                     {(product.hidden || product.maxPerOrder) && (
                                         <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                                            {product.hidden && <Badge tone="muted">Hidden</Badge>}
-                                            {product.maxPerOrder ? <Badge tone="info">Max {product.maxPerOrder}</Badge> : null}
+                                            {product.hidden && <Badge tone="muted">{t("Hidden")}</Badge>}
+                                            {product.maxPerOrder ? <Badge tone="info">{t("Max {count}", { count: product.maxPerOrder })}</Badge> : null}
                                         </div>
                                     )}
                                 </div>
@@ -197,13 +200,13 @@ export default function Products() {
 
                                 <div className="mt-auto flex items-center gap-2 pt-5">
                                     <Link href={`/app/shop/${id}/products/${product.id}`} className={`${secondaryButton} flex-1`}>
-                                        <FontAwesomeIcon icon={faPen} className="text-xs" aria-hidden="true" /> Edit
+                                        <FontAwesomeIcon icon={faPen} className="text-xs" aria-hidden="true" /> {t("Edit")}
                                     </Link>
                                     <button
                                         type="button"
                                         onClick={() => deleteProduct(product.id, product.name)}
-                                        aria-label={`Delete ${product.name}`}
-                                        title="Delete product"
+                                        aria-label={t("Delete {name}", { name: product.name })}
+                                        title={t("Delete product")}
                                         className={iconDangerButton}
                                     >
                                         <FontAwesomeIcon icon={faTrash} />

@@ -93,7 +93,7 @@ test('every value interpolated into popup HTML is escaped', async () => {
 
 test('the team page renders the member name in the remove dialog as text, never as HTML', async () => {
   const source = await readFile(new URL('app/app/shop/[id]/team/page.js', SRC), 'utf8');
-  assert.match(source, /<b className="text-white">\{confirm\?\.member\?\.name \|\| confirm\?\.member\?\.email\}<\/b> loses access/);
+  assert.match(source, /t\("\{name\} loses access to this shop straight away\.", \{ name: <b className="text-white">\{confirm\?\.member\?\.name \|\| confirm\?\.member\?\.email\}<\/b> \}\)/);
   assert.equal(source.includes('showPopup('), false);
   assert.equal(source.includes('dangerouslySetInnerHTML'), false);
 });

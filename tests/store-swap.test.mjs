@@ -37,5 +37,6 @@ test('phones get the frame curtain without a filter over the live store', async 
 
 test('the Look save button keeps one width while its label changes', async () => {
   const look = await read('app/app/shop/[id]/look/page.js');
-  assert.match(look, /<span className="invisible col-start-1 row-start-1" aria-hidden="true">\s*Save changes\s*<\/span>/);
+  // Every label is measured, so the widest one sizes the button in Polish too ("Zapisywanie...").
+  assert.match(look, /\{\[t\("Save changes"\), t\("Saving\.\.\."\), t\("Saved"\)\]\.map\(\(label\) => \(\s*<span key=\{label\} className="invisible col-start-1 row-start-1" aria-hidden="true">/);
 });

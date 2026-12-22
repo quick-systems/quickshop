@@ -33,6 +33,7 @@ import {
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
+import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, EmptyState, ErrorState, RedirectingNotice, focusRing, labelClass, secondaryButton, segmentClass, segmentGroup, smallButton } from "@/components/dash/ui";
 import { ColorField, Group, Range, Segmented, Select, TextField, Toggle } from "@/components/theme-editor/Controls";
 import CssEditor from "@/components/theme-editor/CssEditor";
@@ -40,6 +41,7 @@ import Palettes from "@/components/theme-editor/Palettes";
 import SectionOrder from "@/components/theme-editor/SectionOrder";
 import SubmitDialog from "@/components/theme-editor/SubmitDialog";
 import { contrastWarnings } from "@/lib/color-contrast";
+import { msg } from "@/lib/msg";
 import { GITHUB_RESULTS, PR_STATE_LABELS } from "@/lib/submission-status";
 import { ENUMS, FONT_STACKS } from "@/lib/theme-contract";
 import { defaultTheme, themeFromData, themePalettes } from "@/lib/theme-schema";
@@ -52,13 +54,13 @@ const SAVE_DELAY = 1500;
 const DEVICE_ICONS = { desktop: faDesktop, tablet: faTabletScreenButton, mobile: faMobileScreenButton };
 
 const STATUS_LABELS = {
-  draft: "Draft",
-  submitted: "Submitted",
-  in_review: "In review",
-  approved: "Approved",
-  rejected: "Rejected",
-  published: "Published",
-  withdrawn: "Withdrawn",
+  draft: msg("draft::Draft"),
+  submitted: msg("draft::Submitted"),
+  in_review: msg("draft::In review"),
+  approved: msg("draft::Approved"),
+  rejected: msg("draft::Rejected"),
+  published: msg("draft::Published"),
+  withdrawn: msg("draft::Withdrawn"),
 };
 
 const STATUS_TONES = { draft: "free", submitted: "info", in_review: "warning", approved: "success", rejected: "danger", published: "pro", withdrawn: "muted" };
@@ -66,10 +68,10 @@ const STATUS_TONES = { draft: "free", submitted: "info", in_review: "warning", a
 const UNSAVED = new Set(["dirty", "saving", "invalid", "error"]);
 
 const SHORTCUTS = [
-  ["Ctrl or Cmd + S", "Save now"],
-  ["Ctrl or Cmd + Z", "Undo"],
-  ["Ctrl or Cmd + Shift + Z", "Redo"],
-  ["Ctrl or Cmd + Y", "Redo"],
+  [msg("Ctrl or Cmd + S"), msg("Save now")],
+  [msg("Ctrl or Cmd + Z"), msg("Undo")],
+  [msg("Ctrl or Cmd + Shift + Z"), msg("Redo")],
+  [msg("Ctrl or Cmd + Y"), msg("Redo")],
 ];
 
 const GROUP_KEYS = ["details", "colors", "palettes", "typography", "layout", "components", "responsive", "css"];
@@ -77,17 +79,17 @@ const GROUP_KEYS = ["details", "colors", "palettes", "typography", "layout", "co
 // "Pick in preview": the store part under the pointer, mapped to the setting that styles it.
 // Checked from the clicked element outwards, so a button inside a card picks the button.
 const PICK_TARGETS = [
-  { selector: ".qs-btn, .qs-btn-ghost", group: "components", field: "Button" },
-  { selector: ".qs-input", group: "components", field: "Inputs" },
-  { selector: ".qs-card", group: "components", field: "Product card" },
-  { selector: ".qs-tabs", group: "layout", field: "Category navigation" },
-  { selector: ".qs-banner", group: "layout", field: "Banners" },
-  { selector: ".qs-title, .qs-brand, .qs-logo", group: "layout", field: "Header" },
-  { selector: ".qs-header", group: "layout", field: "Hero" },
-  { selector: ".qs-top", group: "layout", field: "Section order" },
-  { selector: ".qs-catalog, .qs-catalog-main", group: "layout", field: "Product layout" },
-  { selector: ".qs-footer", group: "layout", field: "Footer" },
-  { selector: ".qs-motd", group: "typography", field: "Font" },
+  { selector: ".qs-btn, .qs-btn-ghost", group: "components", field: msg("Button") },
+  { selector: ".qs-input", group: "components", field: msg("Inputs") },
+  { selector: ".qs-card", group: "components", field: msg("Product card") },
+  { selector: ".qs-tabs", group: "layout", field: msg("Category navigation") },
+  { selector: ".qs-banner", group: "layout", field: msg("Banners") },
+  { selector: ".qs-title, .qs-brand, .qs-logo", group: "layout", field: msg("Header") },
+  { selector: ".qs-header", group: "layout", field: msg("Hero") },
+  { selector: ".qs-top", group: "layout", field: msg("Section order") },
+  { selector: ".qs-catalog, .qs-catalog-main", group: "layout", field: msg("Product layout") },
+  { selector: ".qs-footer", group: "layout", field: msg("Footer") },
+  { selector: ".qs-motd", group: "typography", field: msg("Font") },
 ];
 
 const PICK_STYLE = "[data-qs-pick]{outline:2px solid #a855f7 !important;outline-offset:2px !important}html,html *{cursor:crosshair !important}";
@@ -106,8 +108,9 @@ function searchCss(query) {
 }
 
 function EditorSkeleton() {
+  const t = useT();
   return (
-    <div className="flex h-full min-h-0 flex-col pt-16 qs-dash-pad md:pt-0" aria-busy="true" aria-label="Loading editor">
+    <div className="flex h-full min-h-0 flex-col pt-16 qs-dash-pad md:pt-0" aria-busy="true" aria-label={t("Loading editor")}>
       <div className="flex items-center gap-3 border-b border-white/[0.08] px-5 py-3">
         <div className="skeleton h-9 w-9 rounded-xl" />
         <div className="flex-1">
@@ -131,12 +134,12 @@ function EditorSkeleton() {
 }
 
 const SAVE_LABELS = {
-  saved: { text: "All changes saved", tone: "text-emerald-400" },
-  dirty: { text: "Unsaved changes", tone: "text-white/50" },
-  saving: { text: "Saving...", tone: "text-white/50" },
-  invalid: { text: "Not saved: fix the errors", tone: "text-red-400" },
-  error: { text: "Save failed, retrying on the next change", tone: "text-red-400" },
-  locked: { text: "Read only", tone: "text-white/50" },
+  saved: { text: msg("All changes saved"), tone: "text-emerald-400" },
+  dirty: { text: msg("Unsaved changes"), tone: "text-white/50" },
+  saving: { text: msg("Saving..."), tone: "text-white/50" },
+  invalid: { text: msg("Not saved: fix the errors"), tone: "text-red-400" },
+  error: { text: msg("Save failed, retrying on the next change"), tone: "text-red-400" },
+  locked: { text: msg("Read only"), tone: "text-white/50" },
 };
 
 const toolButton = `${smallButton} h-9`;
@@ -146,7 +149,43 @@ const toolPrimary = `inline-flex h-9 cursor-pointer items-center justify-center 
 const selectClass =
   "h-[34px] cursor-pointer rounded-xl border border-white/[0.08] bg-white/5 pl-3 pr-9 text-xs font-bold text-white/75 outline-none transition-[color,background-color,border-color,box-shadow] duration-200 hover:border-white/25 focus:border-purple-500/60 focus-visible:ring-2 focus-visible:ring-purple-500/30";
 
-const options = (values, labels = {}) => values.map((value) => ({ value, label: labels[value] ?? String(value) }));
+const options = (values, labels = {}, translate = (text) => text) => values.map((value) => ({ value, label: labels[value] ? translate(labels[value]) : String(value) }));
+
+// Style names shown on the option chips (lowercase, the chips capitalize them).
+const STYLE_LABELS = {
+  classic: msg("style::classic"),
+  centered: msg("style::centered"),
+  minimal: msg("style::minimal"),
+  bar: msg("style::bar"),
+  gradient: msg("style::gradient"),
+  banner: msg("style::banner"),
+  split: msg("style::split"),
+  poster: msg("style::poster"),
+  none: msg("style::none"),
+  solid: msg("style::solid"),
+  glass: msg("style::glass"),
+  outline: msg("style::outline"),
+  flat: msg("style::flat"),
+  cards: msg("style::cards"),
+  tabs: msg("style::tabs"),
+  pills: msg("style::pills"),
+  sidebar: msg("style::sidebar"),
+  simple: msg("style::simple"),
+  columns: msg("style::columns"),
+  inline: msg("style::inline"),
+  full: msg("style::full"),
+  ghost: msg("style::ghost"),
+  rounded: msg("style::rounded"),
+  pill: msg("style::pill"),
+  square: msg("style::square"),
+  filled: msg("style::filled"),
+  underline: msg("style::underline"),
+  compact: msg("style::compact"),
+  soft: msg("style::soft"),
+  glow: msg("style::glow"),
+  normal: msg("style::normal"),
+  relaxed: msg("style::relaxed"),
+};
 
 const jsonHeaders = { "Content-Type": "application/json" };
 
@@ -158,6 +197,7 @@ export default function ThemeEditor() {
   const { status } = useSession();
   const { toast } = useToast();
   const { showPopup } = usePopup();
+  const t = useT();
 
   const [state, setState] = useState("loading");
   const [draft, setDraft] = useState(null);
@@ -246,7 +286,7 @@ export default function ThemeEditor() {
         const result = url.searchParams.get("github");
         if (result) {
           const info = GITHUB_RESULTS[result] ?? GITHUB_RESULTS.error;
-          toast(info.title, info.text, { type: info.type });
+          toast(t(info.title), t(info.text), { type: info.type });
           if (result === "connected") setSubmitOpen(true);
           url.searchParams.delete("github");
           window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
@@ -258,7 +298,7 @@ export default function ThemeEditor() {
     return () => {
       active = false;
     };
-  }, [status, id, toast]);
+  }, [status, id, toast, t]);
 
   const onSubmitted = useCallback((created) => {
     setSubmitOpen("done");
@@ -289,7 +329,7 @@ export default function ThemeEditor() {
         sendPreview(latest.current);
       }
       if (message?.type === "qs-theme-preview-status") {
-        setPreviewNote(message.ok ? null : "Preview shows the last valid version");
+        setPreviewNote(message.ok ? null : msg("Preview shows the last valid version"));
         setPreviewSync(message.ok ? "current" : "invalid");
       }
     };
@@ -305,7 +345,8 @@ export default function ThemeEditor() {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         const box = asideRef.current?.querySelector(`[data-group="${group}"]`);
-        const target = (field && box?.querySelector(`[data-field="${field.replace(/"/g, '\\"')}"]`)) || box;
+        const label = field ? t(field) : null;
+        const target = (label && box?.querySelector(`[data-field="${label.replace(/"/g, '\\"')}"]`)) || box;
         if (!target) return;
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         target.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
@@ -316,7 +357,7 @@ export default function ThemeEditor() {
         target.querySelector("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])")?.focus({ preventScroll: true });
       }),
     );
-  }, []);
+  }, [t]);
 
   // Pick mode: hovering the preview outlines a store part, clicking it opens its setting.
   useEffect(() => {
@@ -397,7 +438,7 @@ export default function ThemeEditor() {
         } else if (res.status === 409) {
           setDraft((current) => ({ ...current, editable: false }));
           setSaveState("locked");
-          toast("Draft is locked", data.message || "This draft can no longer be edited.", { type: "error" });
+          toast(t("Draft is locked"), t.api(data.message, "This draft can no longer be edited."), { type: "error" });
         } else {
           setSaveState("error");
         }
@@ -411,7 +452,7 @@ export default function ThemeEditor() {
         }
       }
     },
-    [editable, id, toast],
+    [editable, id, toast, t],
   );
 
   useEffect(() => {
@@ -440,7 +481,7 @@ export default function ThemeEditor() {
           setErrors(Array.isArray(data.errors) ? data.errors : []);
           setCssErrors(Array.isArray(data.cssErrors) ? data.cssErrors : []);
         } else if (res.status === 413) {
-          setErrors([{ path: "", message: data.message || "Theme is too large" }]);
+          setErrors([{ path: "", message: data.message || msg("Theme is too large") }]);
         }
       } catch (error) {
         if (error?.name === "AbortError") return;
@@ -493,14 +534,14 @@ export default function ThemeEditor() {
         setLeaveBusy(false);
         if (JSON.stringify(latest.current) !== savedJson.current) {
           setLeaving(null);
-          toast("Not saved yet", "Wait a moment and try again, or fix the errors in the theme first.", { type: "error" });
+          toast(t("Not saved yet"), t("Wait a moment and try again, or fix the errors in the theme first."), { type: "error" });
           return;
         }
       }
       setLeaving(null);
       router.push(target);
     },
-    [leaving, router, toast],
+    [leaving, router, toast, t],
   );
 
   const change = useCallback((path, value) => {
@@ -544,30 +585,30 @@ export default function ThemeEditor() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.theme) throw new Error("missing");
         if (data.theme.locked || data.theme.proOnly) {
-          toast("Base theme unavailable", "Premium themes can't be used as a base. Nothing was changed.", { type: "error" });
+          toast(t("Base theme unavailable"), t("Premium themes can't be used as a base. Nothing was changed."), { type: "error" });
           return;
         }
         base = themeFromData(data.theme.data);
       } catch {
-        toast("Base theme unavailable", "The base theme could not be loaded. Nothing was changed.", { type: "error" });
+        toast(t("Base theme unavailable"), t("The base theme could not be loaded. Nothing was changed."), { type: "error" });
         return;
       }
     }
     setHistory((current) => (current ? pushHistory(current, resetToBase(current.present, base)) : current));
-    toast("Theme reset", "Use Undo to bring your changes back.", { type: "success" });
-  }, [baseThemeId, toast]);
+    toast(t("Theme reset"), t("Use Undo to bring your changes back."), { type: "success" });
+  }, [baseThemeId, toast, t]);
 
   const confirmReset = () =>
     showPopup(
-      "Reset to base?",
+      t("Reset to base?"),
       baseThemeId
-        ? "Every style setting goes back to the base theme. Name, description and tags stay. You can undo this."
-        : "Every style setting goes back to the quickshop defaults. Name, description and tags stay. You can undo this.",
+        ? t("Every style setting goes back to the base theme. Name, description and tags stay. You can undo this.")
+        : t("Every style setting goes back to the quickshop defaults. Name, description and tags stay. You can undo this."),
       null,
       null,
       resetTheme,
-      "Reset",
-      "Cancel",
+      t("Reset"),
+      t("Cancel"),
       true,
     );
 
@@ -584,16 +625,16 @@ export default function ThemeEditor() {
       if (res.ok && data.draft) {
         setDraft((current) => ({ ...current, slug: data.draft.slug }));
         setSlugInput(data.draft.slug);
-        toast("Slug updated", "", { type: "success" });
+        toast(t("Slug updated"), "", { type: "success" });
       } else {
-        setSlugError(data.message || "Could not change the slug");
+        setSlugError(data.message || msg("Could not change the slug"));
       }
     } catch {
-      setSlugError("Could not change the slug");
+      setSlugError(msg("Could not change the slug"));
     }
   };
 
-  const fieldErrors = useMemo(() => errorsByPath(errors), [errors]);
+  const fieldErrors = useMemo(() => errorsByPath(errors.map((error) => ({ ...error, message: t.api(error.message) }))), [errors, t]);
   const warnings = useMemo(() => contrastWarnings(theme?.tokens?.colors), [theme?.tokens?.colors]);
   const groupErrors = useMemo(() => {
     const count = (prefix) => errors.filter((error) => String(error.path).startsWith(prefix)).length;
@@ -619,19 +660,19 @@ export default function ThemeEditor() {
         <div className="w-full max-w-lg">
           {state === "missing" ? (
             <EmptyState
-              title="Draft not found"
-              text="It may have been deleted, or it belongs to another account."
+              title={t("Draft not found")}
+              text={t("It may have been deleted, or it belongs to another account.")}
               action={
                 <Link href="/app/themes/editor" className={secondaryButton}>
                   <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
-                  Back to your drafts
+                  {t("Back to your drafts")}
                 </Link>
               }
             />
           ) : (
             <ErrorState
-              title="This draft could not be loaded"
-              text="Check your connection and try again."
+              title={t("This draft could not be loaded")}
+              text={t("Check your connection and try again.")}
               onRetry={() => {
                 setState("loading");
                 setAttempt((value) => value + 1);
@@ -654,41 +695,41 @@ export default function ThemeEditor() {
     groupErrors[key] ? (
       <Badge tone="danger">
         {groupErrors[key]}
-        <span className="sr-only"> errors</span>
+        <span className="sr-only"> {t.n(groupErrors[key], "error", "errors")}</span>
       </Badge>
     ) : null;
-  const t = theme;
   const saveLabel = SAVE_LABELS[saveState] ?? SAVE_LABELS.saved;
   const deviceWidth = DEVICES.find((entry) => entry.key === device)?.width;
   const otherErrors = errors.filter((error) => !error.path || !INLINE_PATH.test(error.path));
   let submitNote = null;
-  if (!review) submitNote = "Checking whether theme submissions are available...";
-  else if (!review.enabled) submitNote = "Submitting themes for review is turned off right now. Your draft stays saved here.";
-  else if (!review.configured) submitNote = "Theme submissions are not configured on this server yet. Your draft stays saved here.";
-  else if (!editable) submitNote = "This draft has already been submitted. It can be edited again if the review asks for changes.";
-  else if (errors.length || cssErrors.length) submitNote = "Fix the errors in the theme before submitting it.";
-  else if (saveState !== "saved") submitNote = "Wait until all changes are saved, then submit.";
+  if (!review) submitNote = t("Checking whether theme submissions are available...");
+  else if (!review.enabled) submitNote = t("Submitting themes for review is turned off right now. Your draft stays saved here.");
+  else if (!review.configured) submitNote = t("Theme submissions are not configured on this server yet. Your draft stays saved here.");
+  else if (!editable) submitNote = t("This draft has already been submitted. It can be edited again if the review asks for changes.");
+  else if (errors.length || cssErrors.length) submitNote = t("Fix the errors in the theme before submitting it.");
+  else if (saveState !== "saved") submitNote = t("Wait until all changes are saved, then submit.");
+  const styles = (values) => options(values, STYLE_LABELS, t);
 
   return (
     <div className="flex h-full min-h-0 flex-col pt-16 qs-dash-pad md:pt-0">
       <header className="flex flex-wrap items-center gap-3 border-b border-white/[0.08] bg-black/60 px-5 py-3">
-        <Link href="/app/themes/editor" className={toolButton} aria-label="Back to your drafts">
+        <Link href="/app/themes/editor" className={toolButton} aria-label={t("Back to your drafts")}>
           <FontAwesomeIcon icon={faArrowLeft} className="text-[10px]" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-white">{t.meta?.name || "Untitled theme"}</p>
+          <p className="truncate text-sm font-bold text-white">{theme.meta?.name || t("Untitled theme")}</p>
           <p className="flex items-center gap-2 text-[11px] font-medium">
-            <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ?? draft.status}</Badge>
+            <Badge tone={STATUS_TONES[draft.status] ?? "free"}>{STATUS_LABELS[draft.status] ? t(STATUS_LABELS[draft.status]) : draft.status}</Badge>
             <span className={saveLabel.tone} role="status" aria-live="polite">
-              {saveLabel.text}
+              {t(saveLabel.text)}
             </span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className={toolButton} onClick={doUndo} disabled={disabled || !history.past.length} aria-label="Undo" title="Undo (Ctrl+Z)">
+          <button type="button" className={toolButton} onClick={doUndo} disabled={disabled || !history.past.length} aria-label={t("Undo")} title={t("Undo (Ctrl+Z)")}>
             <FontAwesomeIcon icon={faRotateLeft} className="text-[11px]" />
           </button>
-          <button type="button" className={toolButton} onClick={doRedo} disabled={disabled || !history.future.length} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
+          <button type="button" className={toolButton} onClick={doRedo} disabled={disabled || !history.future.length} aria-label={t("Redo")} title={t("Redo (Ctrl+Shift+Z)")}>
             <FontAwesomeIcon icon={faRotateRight} className="text-[11px]" />
           </button>
           <span className="relative">
@@ -697,8 +738,8 @@ export default function ThemeEditor() {
               className={toolButton}
               aria-expanded={shortcutsOpen}
               aria-controls="qs-shortcuts"
-              aria-label="Keyboard shortcuts"
-              title="Keyboard shortcuts"
+              aria-label={t("Keyboard shortcuts")}
+              title={t("Keyboard shortcuts")}
               onClick={() => setShortcutsOpen((value) => !value)}
               onBlur={(event) => {
                 if (!event.currentTarget.parentElement?.contains(event.relatedTarget)) setShortcutsOpen(false);
@@ -708,30 +749,30 @@ export default function ThemeEditor() {
             </button>
             {shortcutsOpen && (
               <span id="qs-shortcuts" role="note" className="qs-pop absolute right-0 top-11 z-30 block w-64 rounded-xl border border-white/[0.08] qs-surface p-3 shadow-xl">
-                <span className={`mb-2 block ${labelClass}`}>SHORTCUTS</span>
+                <span className={`mb-2 block ${labelClass}`}>{t("SHORTCUTS")}</span>
                 {SHORTCUTS.map(([keys, action]) => (
                   <span key={keys} className="flex items-center justify-between gap-3 py-1 text-[11px]">
-                    <kbd className="rounded-md border border-white/[0.08] bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/70">{keys}</kbd>
-                    <span className="font-medium text-white/50">{action}</span>
+                    <kbd className="rounded-md border border-white/[0.08] bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/70">{t(keys)}</kbd>
+                    <span className="font-medium text-white/50">{t(action)}</span>
                   </span>
                 ))}
-                <span className="mt-2 block text-[10px] font-medium text-white/30">Undo and redo work outside text fields. Changes save on their own after a short pause.</span>
+                <span className="mt-2 block text-[10px] font-medium text-white/30">{t("Undo and redo work outside text fields. Changes save on their own after a short pause.")}</span>
               </span>
             )}
           </span>
           <button type="button" className={toolButton} onClick={confirmReset} disabled={disabled}>
             <FontAwesomeIcon icon={faArrowRotateLeft} className="text-[11px]" />
-            <span className="hidden sm:inline">Reset to base</span>
+            <span className="hidden sm:inline">{t("Reset to base")}</span>
           </button>
-          <button type="button" className={toolButton} onClick={() => save(latest.current)} disabled={disabled || saveState === "saving" || saveState === "saved"} title="Save (Ctrl+S)">
+          <button type="button" className={toolButton} onClick={() => save(latest.current)} disabled={disabled || saveState === "saving" || saveState === "saved"} title={t("Save (Ctrl+S)")}>
             <FontAwesomeIcon icon={faFloppyDisk} className="text-[11px]" />
-            Save
+            {t("Save")}
           </button>
           {submitNote ? (
             <span className="group relative inline-flex" tabIndex={0} aria-describedby="qs-submit-note">
               <button type="button" disabled className={toolPrimary}>
                 <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
-                Submit for review
+                {t("Submit for review")}
               </button>
               <span
                 id="qs-submit-note"
@@ -744,7 +785,7 @@ export default function ThemeEditor() {
           ) : (
             <button type="button" onClick={() => setSubmitOpen(true)} className={`${toolPrimary} qs-press`}>
               <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
-              Submit for review
+              {t("Submit for review")}
             </button>
           )}
         </div>
@@ -753,24 +794,24 @@ export default function ThemeEditor() {
       {!editable && (
         <div className="flex items-center gap-2 border-b border-white/[0.08] bg-purple-500/10 px-5 py-2 text-xs font-medium text-white/70">
           <FontAwesomeIcon icon={faLock} className="text-[10px] text-purple-400" />
-          This draft is {STATUS_LABELS[draft.status]?.toLowerCase() ?? draft.status} and cannot be edited.
+          {t("This draft is {status} and cannot be edited.", { status: STATUS_LABELS[draft.status] ? t(STATUS_LABELS[draft.status]).toLowerCase() : draft.status })}
           {submission?.prUrl && (
             <a href={submission.prUrl} target="_blank" rel="noopener noreferrer" className={`rounded font-bold text-purple-300 underline-offset-2 hover:underline ${focusRing}`}>
-              Pull request #{submission.prNumber}
-              {submission.prState ? ` (${PR_STATE_LABELS[submission.prState] ?? submission.prState})` : ""}
+              {t("Pull request #{number}", { number: submission.prNumber })}
+              {submission.prState ? ` (${PR_STATE_LABELS[submission.prState] ? t(PR_STATE_LABELS[submission.prState]) : submission.prState})` : ""}
             </a>
           )}
           <Link href="/app/themes/submissions" className={`rounded font-bold text-white/60 underline-offset-2 hover:text-white hover:underline ${focusRing}`}>
-            My submissions
+            {t("My submissions")}
           </Link>
         </div>
       )}
 
       {review?.enabled && review?.configured && (submitOpen === "done" || (submitOpen && editable)) && (
-        <SubmitDialog draft={draft} theme={t} github={review.github} repo={review.repo} onClose={() => setSubmitOpen(false)} onSubmitted={onSubmitted} />
+        <SubmitDialog draft={draft} theme={theme} github={review.github} repo={review.repo} onClose={() => setSubmitOpen(false)} onSubmitted={onSubmitted} />
       )}
 
-      <div className="flex border-b border-white/[0.08] md:hidden" role="tablist" aria-label="Editor view">
+      <div className="flex border-b border-white/[0.08] md:hidden" role="tablist" aria-label={t("Editor view")}>
         {["edit", "preview"].map((view) => (
           <button
             key={view}
@@ -780,7 +821,7 @@ export default function ThemeEditor() {
             onClick={() => setMobileView(view)}
             className={`flex-1 cursor-pointer border-b-2 py-2.5 text-xs font-bold capitalize outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/60 ${mobileView === view ? "border-purple-500 text-white" : "border-transparent text-white/40 hover:text-white"}`}
           >
-            {view}
+            {view === "edit" ? t("view::edit") : t("view::preview")}
           </button>
         ))}
       </div>
@@ -788,22 +829,22 @@ export default function ThemeEditor() {
       <div className="flex min-h-0 flex-1">
         <aside
           ref={asideRef}
-          aria-label="Theme settings"
+          aria-label={t("Theme settings")}
           data-searching={query.trim() ? "" : undefined}
           className={`${mobileView === "edit" ? "flex" : "hidden"} relative w-full shrink-0 flex-col overflow-y-auto border-r border-white/[0.08] qs-surface md:flex md:w-[400px]`}
         >
           <div className="sticky top-0 z-10 border-b border-white/[0.08] bg-[#0d0d0f]/95 backdrop-blur">
             <div className="flex items-center justify-between gap-3 px-5 pt-2.5">
               <p className={`text-[11px] font-bold ${errorTotal ? "text-red-400" : checking ? "text-white/40" : "text-emerald-400/80"}`} aria-live="polite">
-                {errorTotal ? `${errorTotal} problem${errorTotal === 1 ? "" : "s"} to fix` : checking ? "Checking..." : "No problems found"}
+                {errorTotal ? t.n(errorTotal, "{count} problem to fix", "{count} problems to fix") : checking ? t("Checking...") : t("No problems found")}
               </p>
               <button type="button" onClick={toggleAll} className={`cursor-pointer rounded text-[11px] font-bold text-white/45 transition-colors duration-200 hover:text-white ${focusRing}`}>
-                {allOpen ? "Collapse all" : "Expand all"}
+                {allOpen ? t("Collapse all") : t("Expand all")}
               </button>
             </div>
             <div className="px-4 pb-2.5 pt-2">
               <label className="relative block">
-                <span className="sr-only">Find a setting</span>
+                <span className="sr-only">{t("Find a setting")}</span>
                 <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-white/30" aria-hidden="true" />
                 <input
                   type="search"
@@ -812,36 +853,36 @@ export default function ThemeEditor() {
                   onKeyDown={(event) => {
                     if (event.key === "Escape") setQuery("");
                   }}
-                  placeholder="Find a setting, for example button or footer"
+                  placeholder={t("Find a setting, for example button or footer")}
                   className={`h-9 w-full rounded-lg border border-white/[0.08] bg-white/[0.04] pl-8 pr-3 text-xs font-medium text-white placeholder:text-white/30 focus:border-purple-500/60 ${focusRing}`}
                 />
               </label>
             </div>
           </div>
           {query.trim() && <style>{searchCss(query)}</style>}
-          <p className="qs-no-results hidden px-5 py-6 text-center text-xs font-medium text-white/40">No setting matches &ldquo;{query.trim()}&rdquo;.</p>
+          <p className="qs-no-results hidden px-5 py-6 text-center text-xs font-medium text-white/40">{t("No setting matches \u201c{query}\u201d.", { query: query.trim() })}</p>
 
           {otherErrors.length > 0 && (
             <div role="alert" className="m-4 rounded-xl border border-red-500/20 bg-red-500/5 p-3">
-              <p className="mb-1 text-xs font-bold text-red-400">The theme has errors</p>
+              <p className="mb-1 text-xs font-bold text-red-400">{t("The theme has errors")}</p>
               <ul className="list-inside list-disc text-[11px] font-medium text-red-300/80">
                 {otherErrors.slice(0, 8).map((error, index) => (
-                  <li key={index}>{error.path ? `${error.path}: ${error.message}` : error.message}</li>
+                  <li key={index}>{error.path ? `${error.path}: ${t.api(error.message)}` : t.api(error.message)}</li>
                 ))}
               </ul>
             </div>
           )}
 
-          <Group id="details" title="Details" icon={faTag} open={isOpen("details")} onToggle={() => toggleGroup("details")} badge={badge("details")}>
-            <TextField label="Theme name" value={t.meta?.name} maxLength={100} disabled={disabled} error={fieldErrors["meta.name"]} onChange={(value) => change(["meta", "name"], value)} />
+          <Group id="details" title={t("Details")} icon={faTag} open={isOpen("details")} onToggle={() => toggleGroup("details")} badge={badge("details")}>
+            <TextField label={t("Theme name")} value={theme.meta?.name} maxLength={100} disabled={disabled} error={fieldErrors["meta.name"]} onChange={(value) => change(["meta", "name"], value)} />
             <div>
               <TextField
-                label="Slug"
+                label={t("Slug")}
                 value={slugInput}
                 maxLength={40}
                 disabled={disabled}
-                error={slugError}
-                hint="Lowercase letters, digits and hyphens. Used for the theme folder when it is submitted."
+                error={slugError ? t.api(slugError) : null}
+                hint={t("Lowercase letters, digits and hyphens. Used for the theme folder when it is submitted.")}
                 onChange={(value) => {
                   setSlugError(null);
                   setSlugInput(value.toLowerCase());
@@ -850,7 +891,7 @@ export default function ThemeEditor() {
               {slugInput !== draft.slug && editable && (
                 <div className="mt-2 flex gap-2">
                   <button type="button" onClick={saveSlug} className={toolButton}>
-                    Save slug
+                    {t("Save slug")}
                   </button>
                   <button
                     type="button"
@@ -860,28 +901,28 @@ export default function ThemeEditor() {
                     }}
                     className={toolButton}
                   >
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               )}
             </div>
-            <TextField label="Description" multiline maxLength={500} value={t.meta?.description} disabled={disabled} error={fieldErrors["meta.description"]} onChange={(value) => change(["meta", "description"], value)} />
+            <TextField label={t("Description")} multiline maxLength={500} value={theme.meta?.description} disabled={disabled} error={fieldErrors["meta.description"]} onChange={(value) => change(["meta", "description"], value)} />
             <TextField
-              label="Version"
-              value={t.meta?.version}
+              label={t("Version")}
+              value={theme.meta?.version}
               maxLength={32}
               disabled={disabled}
               error={fieldErrors["meta.version"]}
-              hint="Semantic version, for example 1.0.0"
+              hint={t("Semantic version, for example 1.0.0")}
               onChange={(value) => change(["meta", "version"], value)}
             />
             <TextField
-              label="Tags"
-              value={tagsDraft ?? (t.meta?.tags ?? []).join(", ")}
+              label={t("Tags")}
+              value={tagsDraft ?? (theme.meta?.tags ?? []).join(", ")}
               onBlur={() => setTagsDraft(null)}
               disabled={disabled}
               error={Object.entries(fieldErrors).find(([path]) => path.startsWith("meta.tags"))?.[1]}
-              hint="Up to 8, comma separated, lowercase"
+              hint={t("Up to 8, comma separated, lowercase")}
               onChange={(value) => {
                 setTagsDraft(value);
                 change(
@@ -895,15 +936,15 @@ export default function ThemeEditor() {
             />
           </Group>
 
-          <Group id="colors" title="Colors" icon={faPalette} open={isOpen("colors")} onToggle={() => toggleGroup("colors")} badge={badge("colors")}>
+          <Group id="colors" title={t("Colors")} icon={faPalette} open={isOpen("colors")} onToggle={() => toggleGroup("colors")} badge={badge("colors")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {COLOR_FIELDS.map((field) => (
                 <ColorField
                   key={field.key}
-                  label={field.label}
-                  value={t.tokens.colors[field.key] ?? (field.optional ? "" : undefined)}
-                  placeholder={field.optional ? themePalettes(t)[0].colors[field.key] : undefined}
-                  hint={field.hint}
+                  label={t(field.label)}
+                  value={theme.tokens.colors[field.key] ?? (field.optional ? "" : undefined)}
+                  placeholder={field.optional ? themePalettes(theme)[0].colors[field.key] : undefined}
+                  hint={field.hint ? t(field.hint) : undefined}
                   disabled={disabled}
                   error={fieldErrors[`tokens.colors.${field.key}`]}
                   onChange={(value) => change(["tokens", "colors", field.key], field.optional ? value || undefined : value)}
@@ -914,12 +955,12 @@ export default function ThemeEditor() {
               <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3" role="status">
                 <p className="mb-1.5 flex items-center gap-2 text-xs font-bold text-amber-400">
                   <FontAwesomeIcon icon={faTriangleExclamation} className="text-[10px]" />
-                  Low contrast
+                  {t("Low contrast")}
                 </p>
                 <ul className="flex flex-col gap-1 text-[11px] font-medium text-amber-200/70">
                   {warnings.map((warning) => (
                     <li key={warning.label}>
-                      {warning.label}: {warning.ratio}:1 (aim for at least {warning.min}:1)
+                      {t("{label}: {ratio}:1 (aim for at least {min}:1)", { label: t(warning.label), ratio: warning.ratio, min: warning.min })}
                     </li>
                   ))}
                 </ul>
@@ -927,14 +968,14 @@ export default function ThemeEditor() {
             )}
           </Group>
 
-          <Group id="palettes" title="Palettes" icon={faSwatchbook} open={isOpen("palettes")} onToggle={() => toggleGroup("palettes")} badge={badge("palettes")}>
-            <Palettes theme={t} disabled={disabled} errors={fieldErrors} previewPalette={previewPalette} onPreview={setPreviewPalette} onChange={change} />
+          <Group id="palettes" title={t("Palettes")} icon={faSwatchbook} open={isOpen("palettes")} onToggle={() => toggleGroup("palettes")} badge={badge("palettes")}>
+            <Palettes theme={theme} disabled={disabled} errors={fieldErrors} previewPalette={previewPalette} onPreview={setPreviewPalette} onChange={change} />
           </Group>
 
-          <Group id="typography" title="Typography" icon={faFont} open={isOpen("typography")} onToggle={() => toggleGroup("typography")} badge={badge("typography")}>
+          <Group id="typography" title={t("Typography")} icon={faFont} open={isOpen("typography")} onToggle={() => toggleGroup("typography")} badge={badge("typography")}>
             <div>
               <p className="mb-1.5 text-xs font-bold text-white/60" id="qs-font-label">
-                Font
+                {t("Font")}
               </p>
               <div role="group" aria-labelledby="qs-font-label" className="grid grid-cols-2 gap-1.5">
                 {Object.keys(FONT_STACKS).map((family) => (
@@ -942,29 +983,29 @@ export default function ThemeEditor() {
                     key={family}
                     type="button"
                     disabled={disabled}
-                    aria-pressed={t.tokens.typography.family === family}
+                    aria-pressed={theme.tokens.typography.family === family}
                     onClick={() => change(["tokens", "typography", "family"], family)}
                     style={{ fontFamily: FONT_STACKS[family] }}
                     className={`cursor-pointer rounded-lg border px-3 py-2 text-left text-sm transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
-                      t.tokens.typography.family === family ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/[0.08] bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
+                      theme.tokens.typography.family === family ? "border-purple-500/60 bg-purple-500/15 text-white" : "border-white/[0.08] bg-white/5 text-white/55 hover:border-white/25 hover:text-white"
                     }`}
                   >
-                    {FONT_LABELS[family] ?? family}
+                    {FONT_LABELS[family] ? t(FONT_LABELS[family]) : family}
                   </button>
                 ))}
               </div>
             </div>
             <Select
-              label="Heading font"
-              value={t.tokens.typography.headingFamily ?? ""}
-              options={[{ value: "", label: "Same as the body font" }, ...Object.keys(FONT_STACKS).map((family) => ({ value: family, label: FONT_LABELS[family] ?? family }))]}
+              label={t("Heading font")}
+              value={theme.tokens.typography.headingFamily ?? ""}
+              options={[{ value: "", label: t("Same as the body font") }, ...Object.keys(FONT_STACKS).map((family) => ({ value: family, label: FONT_LABELS[family] ? t(FONT_LABELS[family]) : family }))]}
               disabled={disabled}
               error={fieldErrors["tokens.typography.headingFamily"]}
               onChange={(value) => change(["tokens", "typography", "headingFamily"], value || undefined)}
             />
             <Range
-              label="Base size"
-              value={t.tokens.typography.baseSize}
+              label={t("Base size")}
+              value={theme.tokens.typography.baseSize}
               min={12}
               max={20}
               unit="px"
@@ -973,15 +1014,15 @@ export default function ThemeEditor() {
               onChange={(value) => change(["tokens", "typography", "baseSize"], value)}
             />
             <Segmented
-              label="Heading weight"
-              value={t.tokens.typography.headingWeight}
+              label={t("Heading weight")}
+              value={theme.tokens.typography.headingWeight}
               options={[400, 500, 600, 700, 800, 900]}
               disabled={disabled}
               onChange={(value) => change(["tokens", "typography", "headingWeight"], value)}
             />
             <Range
-              label="Heading letter spacing"
-              value={t.tokens.typography.letterSpacing}
+              label={t("Heading letter spacing")}
+              value={theme.tokens.typography.letterSpacing}
               min={-0.05}
               max={0.1}
               step={0.005}
@@ -991,120 +1032,120 @@ export default function ThemeEditor() {
             />
           </Group>
 
-          <Group id="layout" title="Layout" icon={faTableCellsLarge} open={isOpen("layout")} onToggle={() => toggleGroup("layout")} badge={badge("layout")}>
-            <Segmented label="Header" value={t.layout.header.style} options={ENUMS.headerStyle} disabled={disabled} onChange={(value) => change(["layout", "header", "style"], value)} />
-            <Toggle label="Sticky header" hint="Keeps the header visible while scrolling" checked={t.layout.header.sticky} disabled={disabled} onChange={(value) => change(["layout", "header", "sticky"], value)} />
-            <Segmented label="Hero" value={t.layout.hero.style} options={ENUMS.heroStyle} disabled={disabled} onChange={(value) => change(["layout", "hero", "style"], value)} />
+          <Group id="layout" title={t("Layout")} icon={faTableCellsLarge} open={isOpen("layout")} onToggle={() => toggleGroup("layout")} badge={badge("layout")}>
+            <Segmented label={t("Header")} value={theme.layout.header.style} options={styles(ENUMS.headerStyle)} disabled={disabled} onChange={(value) => change(["layout", "header", "style"], value)} />
+            <Toggle label={t("Sticky header")} hint={t("Keeps the header visible while scrolling")} checked={theme.layout.header.sticky} disabled={disabled} onChange={(value) => change(["layout", "header", "sticky"], value)} />
+            <Segmented label={t("Hero")} value={theme.layout.hero.style} options={styles(ENUMS.heroStyle)} disabled={disabled} onChange={(value) => change(["layout", "hero", "style"], value)} />
             <Segmented
-              label="Product layout"
-              value={t.layout.products.layout ?? "grid"}
-              options={options(ENUMS.productsLayout, { grid: "Grid", list: "List", feature: "Featured first" })}
+              label={t("Product layout")}
+              value={theme.layout.products.layout ?? "grid"}
+              options={options(ENUMS.productsLayout, { grid: msg("Grid"), list: msg("List"), feature: msg("Featured first") }, t)}
               disabled={disabled}
-              onChange={(value) => change(["layout", "products", "layout"], value === "grid" && t.layout.products.layout === undefined ? undefined : value)}
+              onChange={(value) => change(["layout", "products", "layout"], value === "grid" && theme.layout.products.layout === undefined ? undefined : value)}
             />
             <Segmented
-              label="Product columns"
-              value={t.layout.products.columns}
+              label={t("Product columns")}
+              value={theme.layout.products.columns}
               options={[2, 3, 4]}
-              disabled={disabled || t.layout.products.layout === "list"}
-              hint={t.layout.products.layout === "list" ? "A list shows one product per row, so columns apply to the grid and feature layouts." : undefined}
+              disabled={disabled || theme.layout.products.layout === "list"}
+              hint={theme.layout.products.layout === "list" ? t("A list shows one product per row, so columns apply to the grid and feature layouts.") : undefined}
               onChange={(value) => change(["layout", "products", "columns"], value)}
             />
-            <Range label="Grid gap" value={t.layout.products.gap} min={8} max={32} unit="px" disabled={disabled} onChange={(value) => change(["layout", "products", "gap"], value)} />
-            <Segmented label="Card style" value={t.layout.products.cardStyle} options={ENUMS.cardStyle} disabled={disabled} onChange={(value) => change(["layout", "products", "cardStyle"], value)} />
-            <Segmented label="Category navigation" value={t.layout.navigation.style} options={ENUMS.navigation} disabled={disabled} onChange={(value) => change(["layout", "navigation", "style"], value)} />
-            <Segmented label="Footer" value={t.layout.footer.style} options={ENUMS.footerStyle} disabled={disabled} onChange={(value) => change(["layout", "footer", "style"], value)} />
-            <Segmented label="Banners" value={t.layout.banners.style} options={ENUMS.bannerStyle} disabled={disabled} onChange={(value) => change(["layout", "banners", "style"], value)} />
+            <Range label={t("Grid gap")} value={theme.layout.products.gap} min={8} max={32} unit="px" disabled={disabled} onChange={(value) => change(["layout", "products", "gap"], value)} />
+            <Segmented label={t("Card style")} value={theme.layout.products.cardStyle} options={styles(ENUMS.cardStyle)} disabled={disabled} onChange={(value) => change(["layout", "products", "cardStyle"], value)} />
+            <Segmented label={t("Category navigation")} value={theme.layout.navigation.style} options={styles(ENUMS.navigation)} disabled={disabled} onChange={(value) => change(["layout", "navigation", "style"], value)} />
+            <Segmented label={t("Footer")} value={theme.layout.footer.style} options={styles(ENUMS.footerStyle)} disabled={disabled} onChange={(value) => change(["layout", "footer", "style"], value)} />
+            <Segmented label={t("Banners")} value={theme.layout.banners.style} options={styles(ENUMS.bannerStyle)} disabled={disabled} onChange={(value) => change(["layout", "banners", "style"], value)} />
             <SectionOrder
-              sections={t.layout.sections}
+              sections={theme.layout.sections}
               disabled={disabled}
               error={Object.entries(fieldErrors).find(([path]) => path.startsWith("layout.sections"))?.[1]}
               onChange={(value) => change(["layout", "sections"], value)}
             />
           </Group>
 
-          <Group id="components" title="Components" icon={faCubes} open={isOpen("components")} onToggle={() => toggleGroup("components")} badge={badge("components")}>
-            <Segmented label="Button" value={t.components.button.variant} options={ENUMS.buttonVariant} disabled={disabled} onChange={(value) => change(["components", "button", "variant"], value)} />
-            <Segmented label="Button shape" value={t.components.button.shape} options={ENUMS.buttonShape} disabled={disabled} onChange={(value) => change(["components", "button", "shape"], value)} />
-            <Segmented label="Button shadow" value={t.tokens.shadow.button} options={ENUMS.buttonShadow} disabled={disabled} onChange={(value) => change(["tokens", "shadow", "button"], value)} />
-            <Segmented label="Inputs" value={t.components.input.style} options={ENUMS.inputStyle} disabled={disabled} onChange={(value) => change(["components", "input", "style"], value)} />
-            <Segmented label="Product card" value={t.components.productCard.variant} options={ENUMS.productCardVariant} disabled={disabled} onChange={(value) => change(["components", "productCard", "variant"], value)} />
-            <Toggle label="Price badge on cards" checked={t.components.productCard.showPriceBadge} disabled={disabled} onChange={(value) => change(["components", "productCard", "showPriceBadge"], value)} />
-            <Segmented label="Card shadow" value={t.tokens.shadow.card} options={ENUMS.shadow} disabled={disabled} onChange={(value) => change(["tokens", "shadow", "card"], value)} />
-            <Segmented label="Badges" value={t.components.badge.style} options={ENUMS.badgeStyle} disabled={disabled} onChange={(value) => change(["components", "badge", "style"], value)} />
-            <Segmented label="Notices" value={t.components.notice.variant} options={ENUMS.noticeVariant} disabled={disabled} onChange={(value) => change(["components", "notice", "variant"], value)} />
-            <Range label="Card corners" value={t.tokens.radius.card} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "card"], value)} />
+          <Group id="components" title={t("Components")} icon={faCubes} open={isOpen("components")} onToggle={() => toggleGroup("components")} badge={badge("components")}>
+            <Segmented label={t("Button")} value={theme.components.button.variant} options={styles(ENUMS.buttonVariant)} disabled={disabled} onChange={(value) => change(["components", "button", "variant"], value)} />
+            <Segmented label={t("Button shape")} value={theme.components.button.shape} options={styles(ENUMS.buttonShape)} disabled={disabled} onChange={(value) => change(["components", "button", "shape"], value)} />
+            <Segmented label={t("Button shadow")} value={theme.tokens.shadow.button} options={styles(ENUMS.buttonShadow)} disabled={disabled} onChange={(value) => change(["tokens", "shadow", "button"], value)} />
+            <Segmented label={t("Inputs")} value={theme.components.input.style} options={styles(ENUMS.inputStyle)} disabled={disabled} onChange={(value) => change(["components", "input", "style"], value)} />
+            <Segmented label={t("Product card")} value={theme.components.productCard.variant} options={styles(ENUMS.productCardVariant)} disabled={disabled} onChange={(value) => change(["components", "productCard", "variant"], value)} />
+            <Toggle label={t("Price badge on cards")} checked={theme.components.productCard.showPriceBadge} disabled={disabled} onChange={(value) => change(["components", "productCard", "showPriceBadge"], value)} />
+            <Segmented label={t("Card shadow")} value={theme.tokens.shadow.card} options={styles(ENUMS.shadow)} disabled={disabled} onChange={(value) => change(["tokens", "shadow", "card"], value)} />
+            <Segmented label={t("Badges")} value={theme.components.badge.style} options={styles(ENUMS.badgeStyle)} disabled={disabled} onChange={(value) => change(["components", "badge", "style"], value)} />
+            <Segmented label={t("Notices")} value={theme.components.notice.variant} options={styles(ENUMS.noticeVariant)} disabled={disabled} onChange={(value) => change(["components", "notice", "variant"], value)} />
+            <Range label={t("Card corners")} value={theme.tokens.radius.card} min={0} max={40} unit="px" disabled={disabled} onChange={(value) => change(["tokens", "radius", "card"], value)} />
             <Range
-              label="Button corners"
-              value={t.tokens.radius.button}
+              label={t("Button corners")}
+              value={theme.tokens.radius.button}
               min={0}
               max={40}
               unit="px"
-              disabled={disabled || t.components.button.shape !== "rounded"}
-              hint={t.components.button.shape === "rounded" ? undefined : "Pill and square buttons have fixed corners. Pick the rounded shape to set them here."}
+              disabled={disabled || theme.components.button.shape !== "rounded"}
+              hint={theme.components.button.shape === "rounded" ? undefined : t("Pill and square buttons have fixed corners. Pick the rounded shape to set them here.")}
               onChange={(value) => change(["tokens", "radius", "button"], value)}
             />
             <Range
-              label="Input corners"
-              value={t.tokens.radius.input}
+              label={t("Input corners")}
+              value={theme.tokens.radius.input}
               min={0}
               max={40}
               unit="px"
-              disabled={disabled || t.components.input.style === "underline"}
-              hint={t.components.input.style === "underline" ? "Underlined inputs have no corners. Pick the filled or outline input style to round them." : undefined}
+              disabled={disabled || theme.components.input.style === "underline"}
+              hint={theme.components.input.style === "underline" ? t("Underlined inputs have no corners. Pick the filled or outline input style to round them.") : undefined}
               onChange={(value) => change(["tokens", "radius", "input"], value)}
             />
-            <Segmented label="Spacing" value={t.tokens.spacing.scale} options={ENUMS.spacing} disabled={disabled} onChange={(value) => change(["tokens", "spacing", "scale"], value)} />
+            <Segmented label={t("Spacing")} value={theme.tokens.spacing.scale} options={styles(ENUMS.spacing)} disabled={disabled} onChange={(value) => change(["tokens", "spacing", "scale"], value)} />
             <Segmented
-              label="Motion"
-              value={t.tokens.motion.level ?? "subtle"}
-              options={options(ENUMS.motionLevel, MOTION_LABELS)}
+              label={t("Motion")}
+              value={theme.tokens.motion.level ?? "subtle"}
+              options={options(ENUMS.motionLevel, MOTION_LABELS, t)}
               disabled={disabled}
-              onChange={(value) => change(["tokens", "motion", "level"], value === "subtle" && t.tokens.motion.level === undefined ? undefined : value)}
+              onChange={(value) => change(["tokens", "motion", "level"], value === "subtle" && theme.tokens.motion.level === undefined ? undefined : value)}
             />
-            <Toggle label="Entrance animation" checked={t.tokens.motion.entrance} disabled={disabled} onChange={(value) => change(["tokens", "motion", "entrance"], value)} />
+            <Toggle label={t("Entrance animation")} checked={theme.tokens.motion.entrance} disabled={disabled} onChange={(value) => change(["tokens", "motion", "entrance"], value)} />
           </Group>
 
-          <Group id="responsive" title="Responsive" icon={faMobileScreenButton} open={isOpen("responsive")} onToggle={() => toggleGroup("responsive")} badge={badge("responsive")}>
+          <Group id="responsive" title={t("Responsive")} icon={faMobileScreenButton} open={isOpen("responsive")} onToggle={() => toggleGroup("responsive")} badge={badge("responsive")}>
             <p className="flex items-start gap-2 text-[11px] font-medium text-white/40">
               <FontAwesomeIcon icon={faCircleInfo} className="mt-0.5 text-[10px]" />
-              Switch the preview to Mobile to see these settings.
+              {t("Switch the preview to Mobile to see these settings.")}
             </p>
             <Segmented
-              label="Mobile breakpoint"
-              value={t.responsive.breakpoint}
+              label={t("Mobile breakpoint")}
+              value={theme.responsive.breakpoint}
               options={options(ENUMS.breakpoints, Object.fromEntries(ENUMS.breakpoints.map((value) => [value, `${value}px`])))}
               disabled={disabled}
               onChange={(value) => change(["responsive", "breakpoint"], value)}
             />
             <Segmented
-              label="Mobile columns"
-              value={t.responsive.mobile.columns}
-              options={options(["auto", 1, 2], { auto: "Auto" })}
+              label={t("Mobile columns")}
+              value={theme.responsive.mobile.columns}
+              options={options(["auto", 1, 2], { auto: msg("Auto") }, t)}
               disabled={disabled}
               onChange={(value) => change(["responsive", "mobile", "columns"], value)}
             />
             <Select
-              label="Mobile header"
-              value={t.responsive.mobile.headerStyle}
-              options={options(["inherit", ...ENUMS.headerStyle], { inherit: "Same as desktop", classic: "Classic", centered: "Centered", minimal: "Minimal", bar: "Bar" })}
+              label={t("Mobile header")}
+              value={theme.responsive.mobile.headerStyle}
+              options={options(["inherit", ...ENUMS.headerStyle], { inherit: msg("Same as desktop"), classic: msg("Classic"), centered: msg("Centered"), minimal: msg("Minimal"), bar: msg("Bar") }, t)}
               disabled={disabled}
               onChange={(value) => change(["responsive", "mobile", "headerStyle"], value)}
             />
           </Group>
 
-          <Group id="css" title="Custom CSS" icon={faCode} open={isOpen("css")} onToggle={() => toggleGroup("css")} badge={badge("css")}>
-            <CssEditor value={t.customCss} errors={cssErrors} checking={checking && open.css} disabled={disabled} onChange={(value) => change(["customCss"], value)} />
+          <Group id="css" title={t("Custom CSS")} icon={faCode} open={isOpen("css")} onToggle={() => toggleGroup("css")} badge={badge("css")}>
+            <CssEditor value={theme.customCss} errors={cssErrors} checking={checking && open.css} disabled={disabled} onChange={(value) => change(["customCss"], value)} />
           </Group>
         </aside>
 
-        <section aria-label="Live preview" className={`${mobileView === "preview" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-black md:flex`}>
+        <section aria-label={t("Live preview")} className={`${mobileView === "preview" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-black md:flex`}>
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-2">
-            <div role="group" aria-label="Preview width" className={segmentGroup}>
+            <div role="group" aria-label={t("Preview width")} className={segmentGroup}>
               {DEVICES.map((entry) => (
-                <button key={entry.key} type="button" aria-pressed={device === entry.key} onClick={() => setDevice(entry.key)} title={entry.label} className={segmentClass(device === entry.key)}>
+                <button key={entry.key} type="button" aria-pressed={device === entry.key} onClick={() => setDevice(entry.key)} title={t(entry.label)} className={segmentClass(device === entry.key)}>
                   <FontAwesomeIcon icon={DEVICE_ICONS[entry.key]} className="text-[11px]" />
-                  <span className="hidden lg:inline">{entry.label}</span>
+                  <span className="hidden lg:inline">{t(entry.label)}</span>
                 </button>
               ))}
             </div>
@@ -1114,16 +1155,16 @@ export default function ThemeEditor() {
                 onClick={() => setPicking((value) => !value)}
                 disabled={!previewReady}
                 aria-pressed={picking}
-                title="Click a part of the store to open its setting (Esc to stop)"
+                title={t("Click a part of the store to open its setting (Esc to stop)")}
                 className={`${smallButton} shrink-0 ${picking ? "!border-purple-500/60 !bg-purple-500/20 !text-white" : ""}`}
               >
                 <FontAwesomeIcon icon={faCrosshairs} className="text-[11px]" />
-                <span className="hidden xl:inline">{picking ? "Click the preview" : "Pick in preview"}</span>
+                <span className="hidden xl:inline">{picking ? t("Click the preview") : t("Pick in preview")}</span>
               </button>
-              {Array.isArray(t.palettes) && t.palettes.length ? (
-                <select aria-label="Preview palette" value={previewPalette} onChange={(event) => setPreviewPalette(event.target.value)} className={`${selectClass} max-w-[10rem]`}>
-                  <option value="default">{t.tokens?.palette?.name || "Default palette"}</option>
-                  {t.palettes.map((palette) => (
+              {Array.isArray(theme.palettes) && theme.palettes.length ? (
+                <select aria-label={t("Preview palette")} value={previewPalette} onChange={(event) => setPreviewPalette(event.target.value)} className={`${selectClass} max-w-[10rem]`}>
+                  <option value="default">{theme.tokens?.palette?.name || t("Default palette")}</option>
+                  {theme.palettes.map((palette) => (
                     <option key={palette.id} value={palette.id}>
                       {palette.name || palette.id}
                     </option>
@@ -1133,19 +1174,19 @@ export default function ThemeEditor() {
               <span
                 className={`flex items-center gap-1.5 truncate text-[11px] font-semibold ${previewSync === "current" ? "text-emerald-400/90" : previewSync === "invalid" ? "text-amber-400" : "text-white/40"}`}
                 aria-live="polite"
-                title="Draft preview only. Official store screenshots are rendered after the theme is merged and published."
+                title={t("Draft preview only. Official store screenshots are rendered after the theme is merged and published.")}
               >
                 <span
                   className={`h-1.5 w-1.5 shrink-0 rounded-full ${previewSync === "current" ? "bg-emerald-400" : previewSync === "invalid" ? "bg-amber-400" : "animate-pulse bg-white/40 motion-reduce:animate-none"}`}
                   aria-hidden="true"
                 />
                 {previewSync === "current"
-                  ? "Preview matches your draft"
+                  ? t("Preview matches your draft")
                   : previewSync === "invalid"
-                    ? (previewNote ?? "Preview shows the last valid version")
+                    ? (previewNote ? t(previewNote) : t("Preview shows the last valid version"))
                     : previewSync === "loading"
-                      ? "Loading preview..."
-                      : "Updating preview..."}
+                      ? t("Loading preview...")
+                      : t("Updating preview...")}
               </span>
               <button
                 type="button"
@@ -1155,9 +1196,9 @@ export default function ThemeEditor() {
                   setPreviewKey((value) => value + 1);
                 }}
                 className={`${smallButton} shrink-0`}
-                title="Reload the preview"
+                title={t("Reload the preview")}
               >
-                Refresh
+                {t("Refresh")}
               </button>
             </div>
           </div>
@@ -1178,7 +1219,7 @@ export default function ThemeEditor() {
             <iframe
               key={previewKey}
               ref={frame}
-              title="Storefront preview"
+              title={t("Storefront preview")}
               src={`/shop/theme-preview/${encodeURIComponent(id)}`}
               sandbox="allow-scripts allow-same-origin"
               referrerPolicy="no-referrer"
@@ -1191,15 +1232,15 @@ export default function ThemeEditor() {
 
       <ConfirmDialog
         open={Boolean(leaving)}
-        title={saveState === "invalid" ? "Leave with unsaved changes?" : "Save before leaving?"}
-        confirmLabel={saveState === "invalid" ? "Leave without saving" : "Save and leave"}
-        cancelLabel="Stay here"
+        title={saveState === "invalid" ? t("Leave with unsaved changes?") : t("Save before leaving?")}
+        confirmLabel={saveState === "invalid" ? t("Leave without saving") : t("Save and leave")}
+        cancelLabel={t("Stay here")}
         danger={saveState === "invalid"}
         busy={leaveBusy}
         onConfirm={() => leave(saveState !== "invalid")}
         onCancel={() => !leaveBusy && setLeaving(null)}
       >
-        <p>{saveState === "invalid" ? "The theme has errors, so the latest changes are not saved. If you leave now they are lost." : "Some changes are not saved yet. Save them now, or stay and keep editing."}</p>
+        <p>{saveState === "invalid" ? t("The theme has errors, so the latest changes are not saved. If you leave now they are lost.") : t("Some changes are not saved yet. Save them now, or stay and keep editing.")}</p>
       </ConfirmDialog>
     </div>
   );

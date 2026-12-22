@@ -48,9 +48,13 @@ function pluralForm(lang, count) {
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const MIN_PATTERN_TEXT = 10;
+
 function compilePatterns(messages) {
   return Object.entries(messages ?? {})
-    .filter(([key, value]) => key.includes("{") && typeof value === "string")
+    // A key whose fixed text is short ("{date} at {time}", "Delete {code}") would also match unrelated API
+    // messages and half-translate them, so only keys with enough fixed text to be specific become patterns.
+    .filter(([key, value]) => key.includes("{") && typeof value === "string" && key.replace(PLACEHOLDER, "").trim().length >= MIN_PATTERN_TEXT)
     .map(([key, value]) => {
       const names = [...key.matchAll(PLACEHOLDER)].map((match) => match[1]);
       const source = key

@@ -2,13 +2,15 @@ import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { focusRing, labelClass } from "@/components/dash/ui";
+import { useT } from "@/components/i18n/I18nProvider";
 
 const EASE = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 const SPRING = "ease-[cubic-bezier(0.34,1.56,0.64,1)]";
 
-export function StepProgress({ steps, current, label = "Setup steps" }) {
+export function StepProgress({ steps, current, label }) {
+  const t = useT();
   return (
-    <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={label}>
+    <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={label ?? t("Setup steps")}>
       {steps.map((step, index) => {
         const done = index < current;
         const active = index === current;
@@ -26,7 +28,7 @@ export function StepProgress({ steps, current, label = "Setup steps" }) {
             >
               {done && <FontAwesomeIcon icon={faCheck} className="qs-mark shrink-0 text-[9px] text-purple-400" aria-hidden="true" />}
               <span className="truncate">{step.label.toUpperCase()}</span>
-              {done && <span className="sr-only">, done</span>}
+              {done && <span className="sr-only">{t(", done")}</span>}
             </span>
           </li>
         );
@@ -93,6 +95,7 @@ function StepDot({ done, next, number }) {
 }
 
 export function SetupChecklist({ id, eyebrow, title, description, items, action, className = "" }) {
+  const t = useT();
   const doneCount = items.filter((item) => item.done).length;
   const next = items.find((item) => !item.done);
   return (
@@ -107,9 +110,9 @@ export function SetupChecklist({ id, eyebrow, title, description, items, action,
         </div>
         <div className="w-full sm:w-44">
           <p className="mb-2 text-xs font-bold tabular-nums text-white/50 sm:text-right">
-            {doneCount} of {items.length} done
+            {t("{count} of {total} done", { count: doneCount, total: items.length })}
           </p>
-          <ProgressBar value={doneCount} max={items.length} label={`${title}: ${doneCount} of ${items.length} done`} />
+          <ProgressBar value={doneCount} max={items.length} label={`${title}: ${t("{count} of {total} done", { count: doneCount, total: items.length })}`} />
         </div>
       </div>
 
@@ -124,14 +127,14 @@ export function SetupChecklist({ id, eyebrow, title, description, items, action,
                 {item.text && <span className="mt-0.5 block text-xs font-medium leading-5 text-white/40">{item.text}</span>}
               </span>
               {item.done ? (
-                <span className="sr-only">Done</span>
+                <span className="sr-only">{t("Done")}</span>
               ) : item.href ? (
                 <span
                   className={`inline-flex shrink-0 items-center gap-2 text-xs font-bold transition-colors duration-200 ${
                     isNext ? "text-purple-300 group-hover:text-white" : "text-white/40 group-hover:text-white"
                   }`}
                 >
-                  <span className="hidden sm:inline">{item.cta ?? "Start"}</span>
+                  <span className="hidden sm:inline">{item.cta ?? t("Start")}</span>
                   <FontAwesomeIcon icon={faArrowRight} className={`text-[10px] transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none ${EASE}`} aria-hidden="true" />
                 </span>
               ) : null}

@@ -1,52 +1,53 @@
+import { msg } from "@/lib/msg";
 import { DEFAULT_PALETTE_ID, MAX_PALETTES, SECTION_IDS } from "@/lib/theme-contract";
 
 export const HISTORY_LIMIT = 100;
 export const COALESCE_MS = 800;
 
 export const SECTION_LABELS = {
-  info: "Tagline",
-  network: "Server address and players",
-  motd: "Message of the day",
-  categories: "Category navigation",
-  products: "Products",
-  topBuyers: "Top buyers",
+  info: msg("Tagline"),
+  network: msg("Server address and players"),
+  motd: msg("Message of the day"),
+  categories: msg("Category navigation"),
+  products: msg("Products"),
+  topBuyers: msg("Top buyers"),
 };
 
 export const COLOR_FIELDS = [
-  { key: "bg", label: "Background" },
-  { key: "fg", label: "Text" },
-  { key: "muted", label: "Muted text" },
-  { key: "card", label: "Cards" },
-  { key: "border", label: "Borders" },
-  { key: "accent", label: "Accent" },
-  { key: "accent2", label: "Accent highlight" },
-  { key: "accentFg", label: "Text on accent" },
-  { key: "success", label: "Success" },
-  { key: "warning", label: "Warning" },
-  { key: "danger", label: "Danger" },
-  { key: "elevated", label: "Raised surfaces", optional: true, hint: "Dialogs, cart and sticky header. Empty uses Cards." },
-  { key: "focus", label: "Focus ring", optional: true, hint: "Keyboard focus outline. Empty uses Accent highlight." },
+  { key: "bg", label: msg("Background") },
+  { key: "fg", label: msg("Text") },
+  { key: "muted", label: msg("Muted text") },
+  { key: "card", label: msg("Cards") },
+  { key: "border", label: msg("Borders") },
+  { key: "accent", label: msg("Accent") },
+  { key: "accent2", label: msg("Accent highlight") },
+  { key: "accentFg", label: msg("Text on accent") },
+  { key: "success", label: msg("Success") },
+  { key: "warning", label: msg("Warning") },
+  { key: "danger", label: msg("Danger") },
+  { key: "elevated", label: msg("Raised surfaces"), optional: true, hint: msg("Dialogs, cart and sticky header. Empty uses Cards.") },
+  { key: "focus", label: msg("Focus ring"), optional: true, hint: msg("Keyboard focus outline. Empty uses Accent highlight.") },
 ];
 
 export const PALETTE_SWATCH = ["bg", "card", "fg", "accent", "accent2"];
 
 export const FONT_LABELS = {
-  system: "System",
-  humanist: "Humanist",
-  geometric: "Geometric",
-  rounded: "Rounded",
-  serif: "Serif",
-  mono: "Monospace",
+  system: msg("System"),
+  humanist: msg("Humanist"),
+  geometric: msg("Geometric"),
+  rounded: msg("Rounded"),
+  serif: msg("Serif"),
+  mono: msg("Monospace"),
   geist: "Geist",
-  editorial: "Editorial serif",
-  grotesk: "Grotesk",
-  condensed: "Condensed",
-  slab: "Slab",
-  technical: "Technical mono",
-  pixel: "Pixel",
+  editorial: msg("Editorial serif"),
+  grotesk: msg("Grotesk"),
+  condensed: msg("Condensed"),
+  slab: msg("Slab"),
+  technical: msg("Technical mono"),
+  pixel: msg("Pixel"),
 };
 
-export const MOTION_LABELS = { none: "None", subtle: "Subtle", lively: "Lively" };
+export const MOTION_LABELS = { none: msg("None"), subtle: msg("Subtle"), lively: msg("Lively") };
 
 export function newPalette(theme) {
   const taken = new Set([DEFAULT_PALETTE_ID, ...(Array.isArray(theme?.palettes) ? theme.palettes.map((palette) => palette?.id) : [])]);
@@ -60,9 +61,9 @@ export function newPalette(theme) {
 }
 
 export const DEVICES = [
-  { key: "desktop", label: "Desktop", width: null },
-  { key: "tablet", label: "Tablet", width: 820 },
-  { key: "mobile", label: "Mobile", width: 390 },
+  { key: "desktop", label: msg("Desktop"), width: null },
+  { key: "tablet", label: msg("Tablet"), width: 820 },
+  { key: "mobile", label: msg("Mobile"), width: 390 },
 ];
 
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);

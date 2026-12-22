@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { IMPORT_SOURCES, MAX_IMPORT_PACKAGES } from "@/lib/catalog-import-sources";
+import { msg } from "@/lib/msg";
 import { PRODUCT_LIMITS, checkProductPrice } from "@/lib/product-input";
 import { allowedImageUrl, fetchImage } from "@/lib/remote-image";
 import { deleteShopUpload, r2Configured, shopUploadKey, uploadToR2 } from "@/lib/r2";
@@ -33,7 +34,7 @@ export class ImportError extends Error {
 
 export function checkImportRequest(body) {
   const source = typeof body?.source === "string" ? body.source : "";
-  if (!Object.hasOwn(IMPORT_SOURCES, source)) return { error: "Choose Tebex or CraftingStore" };
+  if (!Object.hasOwn(IMPORT_SOURCES, source)) return { error: msg("Choose Tebex or CraftingStore") };
   const key = typeof body?.key === "string" ? body.key.trim() : "";
   if (!KEY_PATTERN.test(key)) return { error: `Paste your ${IMPORT_SOURCES[source].label} ${IMPORT_SOURCES[source].keyLabel.toLowerCase()}. It has only letters, digits and dashes.` };
   return { source, key };
@@ -160,7 +161,7 @@ export function normaliseTebex(storeBody, categoriesBody) {
 
 export function normaliseCraftingStore(infoBody, categoriesBody, packagesBody) {
   for (const body of [infoBody, categoriesBody, packagesBody]) {
-    if (body?.success === false) throw new ImportError("CraftingStore did not accept that server token. Copy it again and paste all of it.", 400);
+    if (body?.success === false) throw new ImportError(msg("CraftingStore did not accept that server token. Copy it again and paste all of it."), 400);
   }
   if (!Array.isArray(categoriesBody?.data) || !Array.isArray(packagesBody?.data)) throw unreadable("craftingstore");
   const store = infoBody?.data?.store ?? {};
@@ -210,7 +211,7 @@ export async function fetchCatalog(source, key) {
     ]);
     return normaliseCraftingStore(info, categories, packages);
   }
-  throw new ImportError("Choose Tebex or CraftingStore", 400);
+  throw new ImportError(msg("Choose Tebex or CraftingStore"), 400);
 }
 
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "-", mdash: "-", hellip: "...", rsquo: "'", lsquo: "'", rdquo: '"', ldquo: '"' };
@@ -270,13 +271,13 @@ export function planImport(catalog, { shopCurrency, existingProducts = [], exist
   if (sourceCurrency && sourceCurrency !== shopCurrency) {
     notes.push(`Prices on ${label} are in ${sourceCurrency} and this shop sells in ${shopCurrency}. Prices are copied as numbers, not converted, so check each one.`);
   }
-  if (!uploads) notes.push("Image uploads are switched off on this quickshop, so images are not copied.");
+  if (!uploads) notes.push(msg("Image uploads are switched off on this quickshop, so images are not copied."));
 
   const packages = catalog.packages.map((item) => {
     const issues = [];
     let blocked = null;
     let name = item.name;
-    if (!name) blocked = "It has no name.";
+    if (!name) blocked = msg("It has no name.");
     if (name.length > PRODUCT_LIMITS.name) {
       name = clip(name, PRODUCT_LIMITS.name);
       issues.push(`Name shortened to ${PRODUCT_LIMITS.name} characters.`);
@@ -287,11 +288,11 @@ export function planImport(catalog, { shopCurrency, existingProducts = [], exist
       issues.push(`Description shortened to ${PRODUCT_LIMITS.description} characters.`);
     }
     const price = checkProductPrice(item.price, shopCurrency);
-    if (item.price === null) blocked ??= "It has no price.";
-    else if (item.price <= 0) blocked ??= "It is free. Give it away with a voucher or a 100% promo code instead.";
+    if (item.price === null) blocked ??= msg("It has no price.");
+    else if (item.price <= 0) blocked ??= msg("It is free. Give it away with a voucher or a 100% promo code instead.");
     else if (price.error) blocked ??= `Its price of ${item.price} is outside what this shop accepts. ${price.error}.`;
-    if (item.subscription) blocked = "It is a subscription. quickshop sells one-time purchases.";
-    if (item.recurringDropped) issues.push("Tebex sold it as a subscription too. It is imported as a one-time purchase.");
+    if (item.subscription) blocked = msg("It is a subscription. quickshop sells one-time purchases.");
+    if (item.recurringDropped) issues.push(msg("Tebex sold it as a subscription too. It is imported as a one-time purchase."));
     if (item.extras) issues.push(`It has options or variables on ${label}, which quickshop does not have. Make one product per option.`);
     if (item.userLimit) issues.push(`${label} limited it to ${item.userLimit} per player. quickshop can limit units per order only.`);
     if (item.disabled) issues.push(`It is switched off on ${label}.`);
@@ -368,7 +369,7 @@ export async function writeImport(db, { shopId, plan, refs, withCategories, imag
   const chosen = plan.packages.filter((item) => wanted.has(item.ref) && !item.blocked).slice(0, MAX_IMPORT_PACKAGES);
   const skipped = plan.packages
     .filter((item) => wanted.has(item.ref) && item.blocked)
-    .map((item) => ({ ref: item.ref, name: item.name || "Unnamed package", reason: item.blocked }));
+    .map((item) => ({ ref: item.ref, name: item.name || msg("Unnamed package"), reason: item.blocked }));
 
   return db.$transaction(async (tx) => {
     const categoryIds = new Map();
@@ -401,7 +402,7 @@ export async function writeImport(db, { shopId, plan, refs, withCategories, imag
     for (const item of chosen) {
       const issues = [...item.issues];
       const icon = images.get(item.ref) ?? null;
-      if (item.image && !icon) issues.push("Its image could not be copied. Upload it by hand.");
+      if (item.image && !icon) issues.push(msg("Its image could not be copied. Upload it by hand."));
       const categoryId = item.categoryRef ? categoryIds.get(item.categoryRef) ?? null : null;
       if (withCategories && item.categoryRef && !categoryId && full) {
         issues.push(`This shop already has ${MAX_SHOP_CATEGORIES} server modes, so it was added without one.`);
