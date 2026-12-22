@@ -165,7 +165,7 @@ function DocsLanguageSelect({ value, label }) {
         onChange={(event) => choose(event.target.value)}
         aria-busy={pending || undefined}
         style={{ colorScheme: "dark" }}
-        className={`h-9 max-w-[9.5rem] cursor-pointer appearance-none truncate rounded-lg bg-white/[0.04] py-0 pl-3 pr-8 text-[13px] font-semibold text-white ring-1 ring-white/[0.08] transition-colors duration-200 hover:bg-white/[0.07] ${focusRing}`}
+        className={`h-9 max-w-[7rem] sm:max-w-[9.5rem] cursor-pointer appearance-none truncate rounded-lg bg-white/[0.04] py-0 pl-3 pr-8 text-[13px] font-semibold text-white ring-1 ring-white/[0.08] transition-colors duration-200 hover:bg-white/[0.07] ${focusRing}`}
       >
         {LANGUAGE_OPTIONS.map((locale) => (
           <option key={locale.code} value={locale.code} lang={locale.code} className="bg-[#0d0d0f] text-white">
@@ -266,15 +266,15 @@ export default function DocsShell({ docs, lang = "en", accent = "#a855f7", name 
   return (
     <div lang={htmlLang(lang)} className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/70 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <Link href={homeHref} className={`flex items-center gap-3 rounded-lg [@media(pointer:coarse)]:-my-1.5 [@media(pointer:coarse)]:py-1.5 ${focusRing}`}>
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6">
+          <Link href={homeHref} className={`flex min-w-0 items-center gap-3 rounded-lg [@media(pointer:coarse)]:-my-1.5 [@media(pointer:coarse)]:py-1.5 ${focusRing}`}>
             {logo}
-            <span className="font-mono text-sm font-bold tracking-[0.2em] text-white">
+            <span className="truncate font-mono text-sm font-bold tracking-normal text-white sm:tracking-[0.2em]">
               {name}<span style={{ color: accent }}>/docs</span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <DocsLanguageSelect value={lang} label={ui.language} />
 
             <button type="button" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} className={`${secondaryButton} px-3 lg:hidden`}>
