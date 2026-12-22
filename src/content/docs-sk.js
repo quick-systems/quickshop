@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Subdoména je najjednoduchšia. U väčšiny poskytovateľov hlavná doména nemôže mať záznam CNAME, preto používa záznam A. ALIAS, ANAME alebo splošťovanie CNAME (CNAME flattening) na hlavnej doméne, smerujúce na ${PROXY_HOST}, tiež fungujú.`,
+      text: `Subdoména je najjednoduchšia. U väčšiny poskytovateľov hlavná doména nemôže mať záznam CNAME, preto používa záznam A. ALIAS, ANAME alebo splošťovanie CNAME (CNAME flattening) na hlavnej doméne, smerujúce na ${PROXY_HOST}, tiež fungujú. Obchod môže bežať na vašej doméne (example.com) alebo na jednej jej subdoméne (shop.example.com), nie hlbšej, ako a.shop.example.com.`,
     },
     { type: "heading", text: "Ako dlho to trvá" },
     {

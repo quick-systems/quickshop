@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Il sottodominio è la scelta più semplice. Con la maggior parte dei provider il dominio principale non può avere un record CNAME, quindi usa un record A. Funzionano anche ALIAS, ANAME o il CNAME flattening sul dominio principale, puntati a ${PROXY_HOST}.`,
+      text: `Il sottodominio è la scelta più semplice. Con la maggior parte dei provider il dominio principale non può avere un record CNAME, quindi usa un record A. Funzionano anche ALIAS, ANAME o il CNAME flattening sul dominio principale, puntati a ${PROXY_HOST}. Un negozio può usare il tuo dominio (example.com) o un suo sottodominio (shop.example.com), non uno più profondo come a.shop.example.com.`,
     },
     { type: "heading", text: "Quanto ci vuole" },
     {

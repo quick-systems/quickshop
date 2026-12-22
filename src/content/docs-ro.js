@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Subdomeniul e cel mai simplu. La majoritatea furnizorilor, domeniul principal nu poate avea o înregistrare CNAME, așa că folosește o înregistrare A. ALIAS, ANAME sau aplatizarea CNAME (CNAME flattening) pe domeniul principal, cu țintă ${PROXY_HOST}, funcționează și ele.`,
+      text: `Subdomeniul e cel mai simplu. La majoritatea furnizorilor, domeniul principal nu poate avea o înregistrare CNAME, așa că folosește o înregistrare A. ALIAS, ANAME sau aplatizarea CNAME (CNAME flattening) pe domeniul principal, cu țintă ${PROXY_HOST}, funcționează și ele. Un magazin poate folosi domeniul tău (example.com) sau un singur subdomeniu al lui (shop.example.com), nu unul mai adânc, ca a.shop.example.com.`,
     },
     { type: "heading", text: "Cât durează" },
     {

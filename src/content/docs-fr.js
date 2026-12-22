@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Le sous-domaine est le plus simple. Chez la plupart des fournisseurs, un domaine racine ne peut pas avoir d'enregistrement CNAME : il utilise donc un enregistrement A. Un ALIAS, un ANAME ou un aplatissement de CNAME (CNAME flattening) sur le domaine racine, pointant vers ${PROXY_HOST}, fonctionnent aussi.`,
+      text: `Le sous-domaine est le plus simple. Chez la plupart des fournisseurs, un domaine racine ne peut pas avoir d'enregistrement CNAME : il utilise donc un enregistrement A. Un ALIAS, un ANAME ou un aplatissement de CNAME (CNAME flattening) sur le domaine racine, pointant vers ${PROXY_HOST}, fonctionnent aussi. Une boutique peut utiliser votre domaine (example.com) ou un seul sous-domaine de celui-ci (shop.example.com), pas un niveau plus profond comme a.shop.example.com.`,
     },
     { type: "heading", text: "Combien de temps ça prend" },
     {

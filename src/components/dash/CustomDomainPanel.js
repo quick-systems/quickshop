@@ -503,7 +503,7 @@ export default function CustomDomainPanel({ shopId, index = 0 }) {
             </div>
           )}
           <p id={`${inputId}-help`} className="mt-2 text-xs font-medium text-white/35">
-            {t("A subdomain like shop.example.com is easiest. A root domain like example.com works too, with an A record.")}
+            {t("Use your domain or one subdomain of it, not deeper (a.shop.example.com). A subdomain like shop.example.com is easiest. A root domain like example.com works too, with an A record.")}
           </p>
         </form>
       )}

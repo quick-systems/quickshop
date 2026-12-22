@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Az aldomain a legegyszerűbb. A legtöbb szolgáltatónál a gyökérdomain nem kaphat CNAME rekordot, ezért A rekordot használ. Az ALIAS, az ANAME vagy a CNAME flattening a gyökérdomainen, ${PROXY_HOST} címre mutatva, szintén működik.`,
+      text: `Az aldomain a legegyszerűbb. A legtöbb szolgáltatónál a gyökérdomain nem kaphat CNAME rekordot, ezért A rekordot használ. Az ALIAS, az ANAME vagy a CNAME flattening a gyökérdomainen, ${PROXY_HOST} címre mutatva, szintén működik. A bolt a saját domainedet (example.com) vagy annak egy aldomainjét (shop.example.com) használhatja, mélyebbet nem, például a.shop.example.com.`,
     },
     { type: "heading", text: "Mennyi ideig tart" },
     {

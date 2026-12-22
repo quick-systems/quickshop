@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Eine Subdomain ist am einfachsten. Bei den meisten Anbietern darf eine Hauptdomain keinen CNAME-Eintrag haben, deshalb nutzt sie einen A-Eintrag. ALIAS, ANAME oder CNAME-Flattening auf der Hauptdomain, das auf ${PROXY_HOST} zeigt, funktionieren ebenfalls.`,
+      text: `Eine Subdomain ist am einfachsten. Bei den meisten Anbietern darf eine Hauptdomain keinen CNAME-Eintrag haben, deshalb nutzt sie einen A-Eintrag. ALIAS, ANAME oder CNAME-Flattening auf der Hauptdomain, das auf ${PROXY_HOST} zeigt, funktionieren ebenfalls. Ein Shop kann deine Domain (example.com) oder eine Subdomain davon (shop.example.com) nutzen, keine tiefere wie a.shop.example.com.`,
     },
     { type: "heading", text: "Wie lange es dauert" },
     {

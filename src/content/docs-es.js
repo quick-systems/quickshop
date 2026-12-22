@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Un subdominio es lo más sencillo. En la mayoría de los proveedores el dominio raíz no puede tener un registro CNAME, así que usa un registro A. ALIAS, ANAME o el aplanamiento de CNAME (CNAME flattening) en el dominio raíz, apuntando a ${PROXY_HOST}, también funcionan.`,
+      text: `Un subdominio es lo más sencillo. En la mayoría de los proveedores el dominio raíz no puede tener un registro CNAME, así que usa un registro A. ALIAS, ANAME o el aplanamiento de CNAME (CNAME flattening) en el dominio raíz, apuntando a ${PROXY_HOST}, también funcionan. Una tienda puede usar tu dominio (example.com) o un subdominio suyo (shop.example.com), no uno más profundo como a.shop.example.com.`,
     },
     { type: "heading", text: "Cuánto tarda" },
     {

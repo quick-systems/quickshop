@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Et underdomene er det enkleste. Hos de fleste leverandører kan ikke et rotdomene ha en CNAME-post, så det bruker en A-post. ALIAS, ANAME eller CNAME flattening på rotdomenet, som peker til ${PROXY_HOST}, fungerer også.`,
+      text: `Et underdomene er det enkleste. Hos de fleste leverandører kan ikke et rotdomene ha en CNAME-post, så det bruker en A-post. ALIAS, ANAME eller CNAME flattening på rotdomenet, som peker til ${PROXY_HOST}, fungerer også. En butikk kan bruke domenet ditt (example.com) eller ett underdomene av det (shop.example.com), ikke et dypere som a.shop.example.com.`,
     },
     { type: "heading", text: "Hvor lang tid det tar" },
     {

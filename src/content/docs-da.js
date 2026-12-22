@@ -126,7 +126,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: `Et subdomæne er det enkleste. Hos de fleste udbydere kan et rodomæne ikke have en CNAME-record, så det bruger en A-record. ALIAS, ANAME eller CNAME flattening på rodomænet, der peger på ${PROXY_HOST}, virker også.`,
+      text: `Et subdomæne er det enkleste. Hos de fleste udbydere kan et rodomæne ikke have en CNAME-record, så det bruger en A-record. ALIAS, ANAME eller CNAME flattening på rodomænet, der peger på ${PROXY_HOST}, virker også. En butik kan bruge dit domæne (example.com) eller ét subdomæne af det (shop.example.com), ikke et dybere som a.shop.example.com.`,
     },
     { type: "heading", text: "Hvor lang tid det tager" },
     {
