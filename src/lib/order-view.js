@@ -1,8 +1,10 @@
+import { msg } from "@/lib/msg";
+
 export const ORDER_STATES = Object.freeze({
-  delivered: { label: "Delivered", hint: "The plugin gave the items in game." },
-  pending: { label: "Waiting", hint: "Paid, waiting for the plugin to deliver." },
-  held: { label: "Held", hint: "Held while the payment is disputed." },
-  refunded: { label: "Refunded", hint: "Money returned to the buyer, not counted in totals." },
+  delivered: { label: msg("Delivered"), hint: msg("The plugin gave the items in game.") },
+  pending: { label: msg("Waiting"), hint: msg("Paid, waiting for the plugin to deliver.") },
+  held: { label: msg("Held"), hint: msg("Held while the payment is disputed.") },
+  refunded: { label: msg("Refunded"), hint: msg("Money returned to the buyer, not counted in totals.") },
 });
 
 export function orderState(order) {

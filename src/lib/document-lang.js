@@ -29,7 +29,8 @@ export function storefrontPageId(pathname) {
 
 /** The document language of any page but a storefront, which needs its shop's language. */
 export function documentLang({ pathname, lang, cookie, country, acceptLanguage } = {}) {
-  if (pathname === "/") return pickHomeLang({ cookie, country, acceptLanguage });
+  // The homepage and the dashboard share one language choice.
+  if (pathname === "/" || pathname === "/app" || String(pathname ?? "").startsWith("/app/")) return pickHomeLang({ cookie, country, acceptLanguage });
   if (pathname === "/docs") return htmlLang(pickDocsLang({ query: lang, cookie, acceptLanguage }));
   if (LEGAL_PAGE_PATHS.includes(pathname)) return normaliseLanguage(lang ?? undefined);
   return DEFAULT_DOCUMENT_LANG;

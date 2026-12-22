@@ -97,13 +97,15 @@ test('the proxy runs on API routes, on the pages whose <html lang> it passes on,
     '/seller-terms',
     '/dpa',
     '/shop/:id',
+    '/app',
+    '/app/:path*',
     { source: '/:path*', has: [{ type: 'header', key: 'x-qs-custom-domain' }] },
   ]);
 });
 
 test('a cross-site form post to a page is passed on like before: the CSRF check covers the API only', async () => {
   const { proxy: run } = await proxy();
-  for (const path of ['/', '/docs', '/terms', '/shop/shop_1']) {
+  for (const path of ['/', '/docs', '/terms', '/shop/shop_1', '/app/shop/shop_1']) {
     const result = run(apiRequest(path, { headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' } }));
     assert.equal(result, NEXT, path);
   }

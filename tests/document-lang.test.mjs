@@ -68,8 +68,21 @@ test('legal documents declare Polish by default and English only when the addres
   }
 });
 
+test('the dashboard declares the homepage\'s language: the saved choice, then the country, then the browser', () => {
+  for (const pathname of ['/app', '/app/account', '/app/shop/shop_1/look']) {
+    assert.equal(documentLang.documentLang({ pathname, cookie: 'pl' }), 'pl', pathname);
+    assert.equal(documentLang.documentLang({ pathname, cookie: 'en', country: 'PL', acceptLanguage: 'pl' }), 'en', pathname);
+    assert.equal(documentLang.documentLang({ pathname, country: 'PL' }), 'pl', pathname);
+    assert.equal(documentLang.documentLang({ pathname, acceptLanguage: 'de-DE,de;q=0.9' }), 'en', pathname);
+    // A docs language from the shared cookie is not a dashboard language.
+    assert.equal(documentLang.documentLang({ pathname, cookie: 'de', acceptLanguage: 'de' }), 'en', pathname);
+  }
+  // Only the dashboard itself: a path that merely starts with the letters does not count.
+  assert.equal(documentLang.documentLang({ pathname: '/apps', cookie: 'pl' }), 'en');
+});
+
 test('every other page is English, whatever the visitor prefers', () => {
-  for (const pathname of ['/app', '/app/account', '/auth', '/admin', '/docs/x', '/terms/x', '/shop/theme-preview/live/aurora']) {
+  for (const pathname of ['/auth', '/admin', '/apps', '/docs/x', '/terms/x', '/shop/theme-preview/live/aurora']) {
     assert.equal(documentLang.documentLang({ pathname, cookie: 'pl', country: 'PL', acceptLanguage: 'pl', lang: 'pl' }), 'en', pathname);
   }
 });
@@ -94,7 +107,7 @@ test('the page address is read only as a path on this site', () => {
   }
 });
 
-test('the root layout renders <html lang> from the request: Polish homepage, German docs, English legal and dashboard', async () => {
+test('the root layout renders <html lang> from the request: Polish homepage and dashboard, German docs, English legal', async () => {
   assert.equal((await serverLang({ page: '/', headers: { 'accept-language': 'pl-PL,pl;q=0.9' } })).lang, 'pl');
   assert.equal((await serverLang({ page: '/', headers: { 'x-vercel-ip-country': 'PL' }, cookies: { qs_lang: 'en' } })).lang, 'en');
   assert.equal((await serverLang({ page: '/', cookies: { qs_lang: 'pl' } })).lang, 'pl');
@@ -102,7 +115,8 @@ test('the root layout renders <html lang> from the request: Polish homepage, Ger
   assert.equal((await serverLang({ page: '/docs', cookies: { qs_lang: 'pl' } })).lang, 'pl');
   assert.equal((await serverLang({ page: '/terms' })).lang, 'pl');
   assert.equal((await serverLang({ page: '/terms?lang=en' })).lang, 'en');
-  assert.equal((await serverLang({ page: '/app', cookies: { qs_lang: 'pl' } })).lang, 'en');
+  assert.equal((await serverLang({ page: '/app', cookies: { qs_lang: 'pl' } })).lang, 'pl');
+  assert.equal((await serverLang({ page: '/app/account', cookies: { qs_lang: 'en' }, headers: { 'x-vercel-ip-country': 'PL' } })).lang, 'en');
 });
 
 test('without the proxy\'s address (a prerendered theme preview, a page the proxy skips) the document is English', async () => {

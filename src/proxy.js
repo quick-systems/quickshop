@@ -58,6 +58,8 @@ export const config = {
     "/seller-terms",
     "/dpa",
     "/shop/:id",
+    "/app",
+    "/app/:path*",
     { source: "/:path*", has: [{ type: "header", key: "x-qs-custom-domain" }] },
   ],
 };

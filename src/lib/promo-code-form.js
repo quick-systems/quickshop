@@ -1,15 +1,17 @@
+import { msg } from "@/lib/msg";
+
 export const MAX_CODE_LENGTH = 32;
 export const MAX_USAGE_LIMIT = 1_000_000;
 
 export function parseNewCode(body) {
   const code = typeof body?.code === "string" ? body.code.trim().toUpperCase() : "";
-  if (!code) return { error: "Give the code a name" };
+  if (!code) return { error: msg("Give the code a name") };
   if (code.length > MAX_CODE_LENGTH) return { error: `Codes can be up to ${MAX_CODE_LENGTH} characters` };
-  if (/\s/.test(code)) return { error: "Codes cannot contain spaces" };
+  if (/\s/.test(code)) return { error: msg("Codes cannot contain spaces") };
 
   const discount = Number(body?.discount);
   if (!Number.isInteger(discount) || discount < 1 || discount > 100) {
-    return { error: "Discount must be between 1 and 100" };
+    return { error: msg("Discount must be between 1 and 100") };
   }
 
   const limit = parseUsageLimit(body?.usageLimit);
