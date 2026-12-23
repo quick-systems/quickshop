@@ -201,7 +201,6 @@ async function recordOrder(event) {
     }
   }
   const built = buildOrder(cart, byId, { shop: shop.name, currency, orderId, unit });
-  const route = built.route;
   const serverIp = built.serverIp;
   const actions = built.actions;
   const orderItems = built.items;
@@ -263,10 +262,6 @@ async function recordOrder(event) {
     // The same event delivered twice at once: the other delivery recorded the order and sends the receipt.
     if (error?.code === "P2002" && (await prisma.order.findUnique({ where: { paymentIntentId }, select: { id: true } }))) return;
     throw error;
-  }
-
-  if (route.mixed) {
-    console.warn(`order ${order.id} spans servers ${route.ips.join(", ")} and is delivered in parts`);
   }
 
   const buyerEmail = s.customer_details?.email ?? null;

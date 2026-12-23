@@ -475,7 +475,7 @@ export default function OrderDetailPage() {
                         <div className="rounded-2xl border border-white/[0.08] qs-surface p-5 sm:p-8">
                             <p className={labelClass}>{t("DELIVERIES")}</p>
                             <p className="mt-4 text-sm font-medium text-white/50">
-                                {t("A server mode changed while the buyer was paying, so this order's products belong to different servers. Each server delivers its own part.")}
+                                {t("This order's products are delivered on different servers, so each server delivers its own part.")}
                             </p>
                             <div className="mt-4">
                                 {order.parts.map((part, index) => (

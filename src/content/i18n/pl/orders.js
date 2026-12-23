@@ -109,7 +109,7 @@ const pl = {
   "SERVER": "SERWER",
   "ORDER ID": "ID ZAMÓWIENIA",
   "DELIVERIES": "DOSTAWY",
-  "A server mode changed while the buyer was paying, so this order's products belong to different servers. Each server delivers its own part.": "Tryb serwera zmienił się, gdy kupujący płacił, więc produkty z tego zamówienia należą do różnych serwerów. Każdy serwer wydaje swoją część.",
+  "This order's products are delivered on different servers, so each server delivers its own part.": "Produkty z tego zamówienia są wydawane na różnych serwerach, więc każdy serwer wydaje swoją część.",
   "ANY SERVER": "DOWOLNY SERWER",
   "no address": "brak adresu",
   "{count} command": {

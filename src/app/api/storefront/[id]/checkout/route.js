@@ -16,7 +16,6 @@ import {
   reservePromoUse,
   sweepPromoReservations,
 } from "@/lib/promo-codes";
-import { MIXED_SERVERS_MESSAGE, cartServerIp } from "@/lib/order-routing";
 import { normaliseLocale, stripeLocale } from "@/lib/locales";
 import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 import { cartMetadata, cartMetadataLine, newOrderId } from "@/lib/orders";
@@ -189,10 +188,8 @@ export async function POST(request, { params }) {
     );
   }
 
-  const route = cartServerIp(products);
-  if (route.mixed) {
-    return Response.json({ error: true, message: say(MIXED_SERVERS_MESSAGE) }, { status: 400 });
-  }
+  // A cart may hold products of several server modes: the order is split into one part per server, and each
+  // server's plugin delivers only its own part.
 
   const currency = shop.currency;
   // A shop sells in one currency and the total is priced here, from the database. The page sends the

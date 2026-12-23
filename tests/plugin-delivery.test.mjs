@@ -222,24 +222,25 @@ test('a held order spanning two servers is offered to no plugin, with or without
   }
 });
 
-test('checkout rejects a paid cart whose products route to different servers before any session or order', { skip: dbSkip }, async () => {
-  const before = await orderCount();
+test('checkout takes a paid cart whose products route to different servers', { skip: dbSkip }, async () => {
   const sessions = fx.stripe.sessions.length;
-  const res = await buy([fx.survivalTag, fx.lobbyVip]);
-  assert.equal(res.status, 400);
-  const body = await res.json();
-  assert.equal(body.error, true);
-  assert.match(body.message, /different servers/);
-  assert.equal(fx.stripe.sessions.length, sessions);
-  assert.equal(await orderCount(), before);
+  const res = await buy([fx.survivalVip, fx.lobbyVip]);
+  assert.equal(res.status, 200);
+  assert.equal(fx.stripe.sessions.length, sessions + 1);
 });
 
-test('checkout rejects a free cart that spans two servers and creates no order', { skip: dbSkip }, async () => {
-  const before = await orderCount();
-  const res = await buy([fx.freeSurvival, fx.freeLobby]);
-  assert.equal(res.status, 400);
-  assert.match((await res.json()).message, /different servers/);
-  assert.equal(await orderCount(), before);
+test('a free cart that spans two servers is split into one part per server', { skip: dbSkip }, async () => {
+  const res = await buy([fx.freeSurvival, fx.freeLobby], { nickname: 'Split_1' });
+  assert.equal(res.status, 200);
+  const order = await prisma.order.findFirst({ where: { shopId: fx.shop.id, nickname: 'Split_1' } });
+  assert.equal(order.serverIp, '10.0.0.5:25565 + 10.0.0.6:25565');
+  const actions = JSON.parse(order.actions);
+  assert.deepEqual(actions.map((action) => [action.server, action.command]).sort(), [['10.0.0.5:25565', 'kit {player}'], ['10.0.0.6:25565', 'hat {player}']]);
+  const survival = (await page(fx.shop.id, { ip: '10.0.0.5:25565' })).body.orders.filter((o) => o.id.startsWith(`${order.id}~`));
+  const lobby = (await page(fx.shop.id, { ip: '10.0.0.6:25565' })).body.orders.filter((o) => o.id.startsWith(`${order.id}~`));
+  assert.equal(survival.length, 1);
+  assert.equal(lobby.length, 1);
+  assert.notEqual(survival[0].id, lobby[0].id, 'each server gets its own part');
 });
 
 test('a cart on one server, with unrouted products, still checks out and routes to that server', { skip: dbSkip }, async () => {
