@@ -6,7 +6,7 @@ import { findManageableShop } from "@/lib/shop-access";
 import { applyAppearance } from "@/lib/shop-appearance";
 import { loadStorefront } from "@/lib/storefront-data";
 import { storefrontLook } from "@/lib/storefront-look";
-import { previewSample } from "@/lib/theme-preview";
+import { previewSample, previewView } from "@/lib/theme-preview";
 import ThemePreviewFrame from "@/components/storefront/ThemePreviewFrame";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +18,9 @@ export const metadata = {
 };
 
 // The shop's real storefront inside the Look editor, so new settings show on its own products.
-export default async function StorePreview({ params }) {
+export default async function StorePreview({ params, searchParams }) {
   const { id } = await params;
+  const view = previewView((await searchParams)?.view);
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId || typeof id !== "string" || id.length > 64) notFound();
@@ -44,6 +45,7 @@ export default async function StorePreview({ params }) {
         players: data.players,
         motd: data.motd ?? sample.motd,
       }}
+      view={view}
     />
   );
 }

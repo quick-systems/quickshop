@@ -7,6 +7,8 @@ import AnnouncementBar from "@/components/storefront/AnnouncementBar";
 import { RecentPurchases, StoreGoal } from "@/components/storefront/StorefrontWidgets";
 import { PagesStyle, StructuredData } from "@/components/storefront/StorefrontExtras";
 import { avatarPath } from "@/lib/mc-avatar";
+import { isSoldOut } from "@/lib/storefront-cart";
+import { productImage } from "@/lib/product-image";
 import { htmlLang, legalLanguage } from "@/lib/locales";
 import { storefrontStrings } from "@/lib/storefront-i18n";
 
@@ -71,11 +73,13 @@ function renderIndex({ products, t }) {
   );
 }
 
-// A product's own page: where it sits in the store, what it is and costs, the cart to buy it, and
-// links to the store's other products, all on the address being served.
-function renderDetail({ detail, shop, home, t, products }) {
+// A product's own page, laid out like a shop's product page: where it sits in the store, the picture and the
+// description on one side, the name, price, options and buy buttons on the other, then the store's other products
+// as the same cards the catalog uses. Everything links to the address being served.
+function renderDetail({ detail, shop, home, t, buy }) {
   const { product, category, related } = detail;
-  const image = product.icon && /^https:\/\//.test(product.icon) ? product.icon : null;
+  const image = productImage(product.icon, { secure: true });
+  const bundle = Array.isArray(product.includes) && product.includes.length > 0;
   return (
     <>
       <nav className="qs-crumbs">
@@ -83,6 +87,7 @@ function renderDetail({ detail, shop, home, t, products }) {
           <li>
             <a href={home ?? "/"}>{shop.name}</a>
           </li>
+          {category ? <li>{category}</li> : null}
           <li aria-current="page">{product.name}</li>
         </ol>
       </nav>
@@ -105,32 +110,61 @@ function renderDetail({ detail, shop, home, t, products }) {
               {product.fromPrice ? t("fromPrice", { price: product.priceLabel }) : product.priceLabel}
             </p>
             <StockNote product={product} t={t} />
-            {product.description ? <p className="qs-detail-desc">{product.description}</p> : null}
-            <BundleIncludes product={product} t={t} />
+            {buy}
+            <ul className="qs-detail-perks">
+              <li>{t("perkDelivery")}</li>
+              <li>{t("perkSecure")}</li>
+            </ul>
           </div>
+          {product.description || bundle ? (
+            <div className="qs-detail-info">
+              <h2 className="qs-detail-heading">{t("descriptionTitle")}</h2>
+              {product.description ? <p className="qs-detail-desc">{product.description}</p> : null}
+              <BundleIncludes product={product} t={t} />
+            </div>
+          ) : null}
         </article>
-      </section>
-      <section className="qs-section qs-section-products" data-section="products">
-        {products}
       </section>
       {related.length > 0 && (
         <section className="qs-section qs-section-related" data-section="related">
-          <h2>{t("moreProducts")}</h2>
-          <ul className="qs-related">
-            {related.map((item) => (
-              <li key={item.id}>
-                <a className="qs-related-link" href={item.href}>
-                  <span className="qs-related-name">{item.name}</span>
-                  <span className="qs-related-price">{item.fromPrice ? t("fromPrice", { price: item.priceLabel }) : item.priceLabel}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <h2 className="qs-related-title">{t("moreProducts")}</h2>
+          <div className="qs-grid qs-related">
+            {related.map((item) => {
+              const picture = productImage(item.icon, { secure: true });
+              return (
+                <div key={item.id} className={`qs-card${isSoldOut(item) ? " qs-card-soldout" : ""}`}>
+                  <div className="qs-card-media">
+                    {picture ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={picture} alt="" loading="lazy" />
+                    ) : (
+                      <span className="qs-ph" aria-hidden="true">&#9670;</span>
+                    )}
+                  </div>
+                  <div className="qs-card-body">
+                    <ProductBadges product={item} t={t} />
+                    <p className="qs-card-name">
+                      <a className="qs-card-link" href={item.href}>{item.name}</a>
+                    </p>
+                    <p className="qs-card-price">
+                      {item.compareAtLabel && !item.fromPrice ? <s className="qs-card-was">{item.compareAtLabel}</s> : null}
+                      {item.fromPrice ? t("fromPrice", { price: item.priceLabel }) : item.priceLabel}
+                    </p>
+                    <div className="qs-buy">
+                      <span className="qs-btn" aria-hidden="true">{t("viewProduct")}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
     </>
   );
 }
+
+const DETAIL_HIDDEN = new Set(["products", "topBuyers", "motd"]);
 
 const LEGAL_LINKS = [
   { path: "/terms", label: "terms" },
@@ -228,7 +262,7 @@ export function renderStorefront({
   };
 
   return (
-    <div className={look.className} {...look.attributes} lang={htmlLang(locale)}>
+    <div className={look.className} {...look.attributes} data-page={detail ? "product" : "home"} lang={htmlLang(locale)}>
       <style dangerouslySetInnerHTML={{ __html: look.css }} />
       {preview ? null : <PagesStyle />}
       {widgets?.announcement ? <AnnouncementBar shopId={shop.id} announcement={widgets.announcement} locale={locale} preview={preview} /> : null}
@@ -251,9 +285,10 @@ export function renderStorefront({
           {look.heroStyle === "split" && <div className="qs-hero-art" aria-hidden="true" />}
         </header>
 
-        {detail ? renderDetail({ detail, shop, home, t, products: renderSection("products") }) : null}
+        {detail ? renderDetail({ detail, shop, home, t, buy: renderSection("products") }) : null}
 
-        {(detail ? sections.body.filter((section) => section !== "products" && section !== "topBuyers") : sections.body).map((section) => {
+        {/* A product page keeps the store's widgets but not its catalog, top buyers or message of the day. */}
+        {(detail ? sections.body.filter((section) => !DETAIL_HIDDEN.has(section)) : sections.body).map((section) => {
           const content = renderSection(section);
           if (!content) return null;
           return (

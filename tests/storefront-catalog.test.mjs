@@ -312,11 +312,26 @@ test('the catalog renders search, sort, a featured row, option chips and a sold 
     ['qs-badge qs-badge-sold-out', 'Sold out'], ['qs-badge qs-badge-sale', '15% off'], ['qs-badge qs-badge-best-value', 'Best value'],
   ]);
 
-  // A product page shows one product without the catalog tools.
+  // A product page shows the buy panel of its one product: no catalog tools, no card, no voucher button.
   const page = mod.default({ shopId: 'shop_1', currency: 'USD', products: [list[0]], catalog: list, single: true });
   assert.equal(findAll(page, byClass('qs-toolbar')).length, 0);
   assert.equal(findAll(page, byClass('qs-featured')).length, 0);
-  assert.equal(findAll(page, byClass('qs-card')).length, 1);
+  assert.equal(findAll(page, byClass('qs-card')).length, 0);
+  assert.equal(findAll(page, byClass('qs-redeem')).length, 0);
+  assert.equal(findAll(page, byClass('qs-detail-buy')).length, 1);
+  const actions = findAll(page, byClass('qs-detail-actions'))[0];
+  assert.deepEqual(findAll(actions, (node) => node.type === 'button').map((node) => children(node)), [['Buy now'], ['Add to cart']]);
+
+  // An option has to be picked on the product page too, and a sold out product offers no add to cart.
+  const options = mod.default({ shopId: 'shop_1', currency: 'USD', products: [list[1]], catalog: list, single: true });
+  const optionButtons = findAll(findAll(options, byClass('qs-detail-actions'))[0], (node) => node.type === 'button');
+  assert.equal(findAll(options, (node) => node.type === 'input' && node.props.type === 'radio').length, 2);
+  assert.ok(optionButtons.every((node) => node.props.disabled === true));
+  assert.deepEqual(children(optionButtons[0]), ['Choose an option']);
+  const gone = mod.default({ shopId: 'shop_1', currency: 'USD', products: [list[2]], catalog: list, single: true });
+  const goneButtons = findAll(findAll(gone, byClass('qs-detail-actions'))[0], (node) => node.type === 'button');
+  assert.equal(goneButtons.length, 1);
+  assert.deepEqual(children(goneButtons[0]), ['Sold out']);
 });
 
 test('every class the catalog renders is in the theme DOM contract', async () => {
@@ -324,8 +339,7 @@ test('every class the catalog renders is in the theme DOM contract', async () =>
   for (const file of ['components/storefront/StorefrontProducts.js', 'components/storefront/ProductFacts.js']) {
     const source = await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
     for (const match of source.matchAll(/["` ](qs-[a-z0-9-]+)/g)) {
-      // The product link is styled by the page CSS outside the contract (storefront-css.js PAGES_CSS).
-      if (match[1] === 'qs-badge-' || match[1] === 'qs-card-link') continue;
+      if (match[1] === 'qs-badge-') continue;
       assert.ok(contract.STORE_CLASSES.includes(match[1]), `${file}: ${match[1]}`);
     }
   }

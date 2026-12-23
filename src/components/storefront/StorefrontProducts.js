@@ -31,6 +31,7 @@ import {
 } from "@/lib/storefront-cart";
 import { BundleIncludes, ProductBadges, StockNote } from "@/components/storefront/ProductFacts";
 import { resetOnPageShow } from "@/lib/stripe-redirect";
+import { productImage } from "@/lib/product-image";
 
 // The same function on every render, so the cart takes focus once when it opens and not again on every change in it.
 function focusOnOpen(node) {
@@ -476,6 +477,73 @@ export default function StorefrontProducts({
     </div>
   );
 
+  const optionPicker = (p, variants, chosen, place, soldOut) =>
+    variants.length > 0 ? (
+      <fieldset className="qs-variants" disabled={soldOut}>
+        <legend className="qs-variant-label">{p.variantLabel ?? t("chooseOption")}</legend>
+        {variants.map((v) => (
+          <label key={v.id} className={`qs-variant${chosen?.id === v.id ? " active" : ""}`}>
+            <input
+              type="radio"
+              className="qs-variant-input"
+              name={`${dialogId}-${place}-${p.id}`}
+              value={v.id}
+              checked={chosen?.id === v.id}
+              onChange={() => setPicked((current) => ({ ...current, [p.id]: v.id }))}
+            />
+            <span className="qs-variant-name">{v.name}</span>
+            <span className="qs-variant-price">
+              {v.compareAtLabel && <s className="qs-card-was">{v.compareAtLabel}</s>}
+              {v.priceLabel}
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    ) : null;
+
+  // The buy panel of a product page: options, then "Buy now" (straight to checkout) and "Add to cart"; once the
+  // product is in the cart, its quantity and the way to checkout. The name, price and picture are server markup.
+  const buyPanel = (p) => {
+    const variants = Array.isArray(p.variants) ? p.variants : [];
+    const chosen = variants.length ? variants.find((v) => v.id === picked[p.id]) ?? null : null;
+    const key = cartKey(p.id, chosen?.id ?? null);
+    const units = productUnits(cart, p.id);
+    const soldOut = isSoldOut(p);
+    const needsChoice = variants.length > 0 && !chosen;
+    const min = Number.isInteger(p.minPerOrder) && p.minPerOrder > 1 ? p.minPerOrder : 1;
+    const blocked = !isAddable(p) || needsChoice || !canAddMore(p, units);
+    const buyNow = () => {
+      if (!cart[key]) add(p.id, chosen?.id ?? null);
+      setCheckout(true);
+    };
+    return (
+      <>
+        {p.sale?.countdown && p.sale.endsAt ? <SaleCountdown endsAt={p.sale.endsAt} locale={locale} /> : null}
+        {optionPicker(p, variants, chosen, "detail", soldOut)}
+        {min > 1 && !soldOut && <p className="qs-min-note">{t("minPerOrder", { count: min })}</p>}
+        <div className="qs-detail-actions">
+          {cart[key] ? (
+            <>
+              {stepper(p, key, units)}
+              <button className="qs-btn" onClick={() => setCheckout(true)}>{t("checkout")}</button>
+            </>
+          ) : (
+            <>
+              <button className="qs-btn" onClick={buyNow} disabled={blocked}>
+                {soldOut ? t("soldOut") : needsChoice ? t("chooseOption") : t("buyNow")}
+              </button>
+              {soldOut ? null : (
+                <button className="qs-btn-ghost" onClick={() => add(p.id, chosen?.id ?? null)} disabled={blocked}>
+                  {t("addToCart")}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </>
+    );
+  };
+
   // place keeps the option radios of a featured card apart from the same product's card in the list below.
   const card = (p, place = "list") => {
     const variants = Array.isArray(p.variants) ? p.variants : [];
@@ -489,9 +557,9 @@ export default function StorefrontProducts({
     return (
       <div key={p.id} className={`qs-card${soldOut ? " qs-card-soldout" : ""}`}>
         <div className="qs-card-media">
-          {p.icon && /^https?:\/\//.test(p.icon) ? (
+          {productImage(p.icon) ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.icon} alt="" />
+            <img src={productImage(p.icon)} alt="" />
           ) : (
             <span className="qs-ph">&#9670;</span>
           )}
@@ -508,28 +576,7 @@ export default function StorefrontProducts({
           </p>
           {p.sale?.countdown && p.sale.endsAt ? <SaleCountdown endsAt={p.sale.endsAt} locale={locale} /> : null}
           <StockNote product={p} t={t} />
-          {variants.length > 0 && (
-            <fieldset className="qs-variants" disabled={soldOut}>
-              <legend className="qs-variant-label">{p.variantLabel ?? t("chooseOption")}</legend>
-              {variants.map((v) => (
-                <label key={v.id} className={`qs-variant${chosen?.id === v.id ? " active" : ""}`}>
-                  <input
-                    type="radio"
-                    className="qs-variant-input"
-                    name={`${dialogId}-${place}-${p.id}`}
-                    value={v.id}
-                    checked={chosen?.id === v.id}
-                    onChange={() => setPicked((current) => ({ ...current, [p.id]: v.id }))}
-                  />
-                  <span className="qs-variant-name">{v.name}</span>
-                  <span className="qs-variant-price">
-                    {v.compareAtLabel && <s className="qs-card-was">{v.compareAtLabel}</s>}
-                    {v.priceLabel}
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-          )}
+          {optionPicker(p, variants, chosen, place, soldOut)}
           {min > 1 && !soldOut && <p className="qs-min-note">{t("minPerOrder", { count: min })}</p>}
           <div className="qs-buy">
             {cart[key] ? (
@@ -831,6 +878,18 @@ export default function StorefrontProducts({
       )}
     </>
   );
+
+  if (single) {
+    const p = products[0] ?? null;
+    return (
+      <div className="qs-detail-buy" ref={anchor}>
+        {paid && <div className="qs-banner qs-notice">{t("paidBanner")}</div>}
+        {notice && <div className="qs-banner qs-notice" role="status">{notice}</div>}
+        {p ? buyPanel(p) : <p className="qs-stock">{t("soldOut")}</p>}
+        {layer && createPortal(platform, layer)}
+      </div>
+    );
+  }
 
   return (
     <>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import StorefrontMotd from "@/components/storefront/StorefrontMotd";
 import { renderStorefront } from "@/components/storefront/StorefrontView";
+import { previewDetail } from "@/lib/theme-preview";
 
 const MESSAGE = "qs-theme-preview";
 const STATUS = "qs-theme-preview-status";
@@ -16,7 +17,7 @@ function tellParent(message) {
 
 // Draft previews post a whole theme; shop look previews (previewUrl) post only the shop's
 // own settings, and the server layers them on the installed theme.
-export default function ThemePreviewFrame({ draftId, previewUrl = null, initialLook, sample }) {
+export default function ThemePreviewFrame({ draftId, previewUrl = null, initialLook, sample, view = "home" }) {
   const [look, setLook] = useState(initialLook);
   const sequence = useRef(0);
   const controller = useRef(null);
@@ -70,5 +71,6 @@ export default function ThemePreviewFrame({ draftId, previewUrl = null, initialL
     players: sample.players,
     motd: sample.motd ? <StorefrontMotd key="motd" motd={sample.motd} /> : null,
     preview: true,
+    ...(view === "product" ? { home: "#", detail: previewDetail(sample) } : {}),
   });
 }

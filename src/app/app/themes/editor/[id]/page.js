@@ -23,6 +23,7 @@ import {
   faPaperPlane,
   faRotateLeft,
   faRotateRight,
+  faStore,
   faSwatchbook,
   faTableCellsLarge,
   faTabletScreenButton,
@@ -52,6 +53,10 @@ const PREVIEW_DELAY = 250;
 const SAVE_DELAY = 1500;
 
 const DEVICE_ICONS = { desktop: faDesktop, tablet: faTabletScreenButton, mobile: faMobileScreenButton };
+const PREVIEW_PAGES = [
+  { key: "home", label: "Store page", icon: faStore },
+  { key: "product", label: "Product page", icon: faTag },
+];
 
 const STATUS_LABELS = {
   draft: msg("draft::Draft"),
@@ -81,7 +86,8 @@ const GROUP_KEYS = ["details", "colors", "palettes", "typography", "layout", "co
 const PICK_TARGETS = [
   { selector: ".qs-btn, .qs-btn-ghost", group: "components", field: msg("Button") },
   { selector: ".qs-input", group: "components", field: msg("Inputs") },
-  { selector: ".qs-card", group: "components", field: msg("Product card") },
+  { selector: ".qs-detail-name, .qs-related-title", group: "typography", field: msg("Font") },
+  { selector: ".qs-card, .qs-detail-media, .qs-detail-body, .qs-detail-info", group: "components", field: msg("Product card") },
   { selector: ".qs-tabs", group: "layout", field: msg("Category navigation") },
   { selector: ".qs-banner", group: "layout", field: msg("Banners") },
   { selector: ".qs-title, .qs-brand, .qs-logo", group: "layout", field: msg("Header") },
@@ -207,6 +213,7 @@ export default function ThemeEditor() {
   const [cssErrors, setCssErrors] = useState([]);
   const [checking, setChecking] = useState(false);
   const [device, setDevice] = useState("desktop");
+  const [previewPage, setPreviewPage] = useState("home");
   const [mobileView, setMobileView] = useState("edit");
   const [open, setOpen] = useState({ details: true, colors: true });
   const [slugInput, setSlugInput] = useState("");
@@ -1141,13 +1148,36 @@ export default function ThemeEditor() {
 
         <section aria-label={t("Live preview")} className={`${mobileView === "preview" ? "flex" : "hidden"} min-w-0 flex-1 flex-col bg-black md:flex`}>
           <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-2">
-            <div role="group" aria-label={t("Preview width")} className={segmentGroup}>
-              {DEVICES.map((entry) => (
-                <button key={entry.key} type="button" aria-pressed={device === entry.key} onClick={() => setDevice(entry.key)} title={t(entry.label)} className={segmentClass(device === entry.key)}>
-                  <FontAwesomeIcon icon={DEVICE_ICONS[entry.key]} className="text-[11px]" />
-                  <span className="hidden lg:inline">{t(entry.label)}</span>
-                </button>
-              ))}
+            <div className="flex min-w-0 items-center gap-2">
+              <div role="group" aria-label={t("Preview width")} className={segmentGroup}>
+                {DEVICES.map((entry) => (
+                  <button key={entry.key} type="button" aria-pressed={device === entry.key} onClick={() => setDevice(entry.key)} title={t(entry.label)} className={segmentClass(device === entry.key)}>
+                    <FontAwesomeIcon icon={DEVICE_ICONS[entry.key]} className="text-[11px]" />
+                    <span className="hidden lg:inline">{t(entry.label)}</span>
+                  </button>
+                ))}
+              </div>
+              {/* The demo store's home page or one product page, so a theme is checked where buyers actually pay. */}
+              <div role="group" aria-label={t("Preview page")} className={segmentGroup}>
+                {PREVIEW_PAGES.map((entry) => (
+                  <button
+                    key={entry.key}
+                    type="button"
+                    aria-pressed={previewPage === entry.key}
+                    onClick={() => {
+                      if (previewPage === entry.key) return;
+                      setPreviewReady(false);
+                      setPreviewSync("loading");
+                      setPreviewPage(entry.key);
+                    }}
+                    title={t(entry.label)}
+                    className={segmentClass(previewPage === entry.key)}
+                  >
+                    <FontAwesomeIcon icon={entry.icon} className="text-[11px]" />
+                    <span className="hidden xl:inline">{t(entry.label)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="flex min-w-0 items-center gap-2">
               <button
@@ -1217,10 +1247,10 @@ export default function ThemeEditor() {
               </div>
             )}
             <iframe
-              key={previewKey}
+              key={`${previewKey}-${previewPage}`}
               ref={frame}
               title={t("Storefront preview")}
-              src={`/shop/theme-preview/${encodeURIComponent(id)}`}
+              src={`/shop/theme-preview/${encodeURIComponent(id)}${previewPage === "product" ? "?view=product" : ""}`}
               sandbox="allow-scripts allow-same-origin"
               referrerPolicy="no-referrer"
               style={{ width: deviceWidth ? `${deviceWidth}px` : "100%" }}

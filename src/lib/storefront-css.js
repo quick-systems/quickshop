@@ -79,16 +79,16 @@ html:has(.qs-store),body:has(.qs-store){overflow-x:clip;max-width:100%}
 .qs-top{margin:8px 0 40px}
 .qs-top h2{font-family:var(--qs-heading-font,var(--qs-font,ui-sans-serif,system-ui,-apple-system,sans-serif));font-size:20px;font-weight:900;margin:0 0 16px}
 .qs-top-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
-.qs-top-card{display:flex;align-items:center;gap:12px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:14px;padding:14px 16px;transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .25s}
+.qs-top-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 12px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:14px;padding:14px 16px;transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .25s}
 .qs-top-card:hover{transform:translateY(-3px);border-color:var(--qs-accent-2);box-shadow:0 12px 34px color-mix(in srgb,var(--qs-accent) 18%,transparent)}
-.qs-head{position:relative;flex:0 0 auto;width:40px;height:40px}
+.qs-head{position:relative;flex:0 0 auto;grid-row:span 2;width:40px;height:40px}
 .qs-head img{width:40px;height:40px;border-radius:9px;image-rendering:pixelated;background:var(--qs-bg);border:1px solid var(--qs-border);display:block}
 .qs-rank{position:absolute;right:-6px;bottom:-6px;display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--qs-accent);color:var(--qs-accent-fg);font-weight:900;font-size:11px;border:2px solid var(--qs-card)}
 .qs-rank-1 .qs-rank{background:#f5c518;color:#3a2c00}
 .qs-rank-2 .qs-rank{background:#cbd5e1;color:#1f2937}
 .qs-rank-3 .qs-rank{background:#d08a4e;color:#2a1400}
-.qs-top-name{flex:1;min-width:0;font-weight:800;word-break:break-word}
-.qs-top-amt{color:var(--qs-accent-2);font-weight:800;font-size:13px;flex:0 0 auto}
+.qs-top-name{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere;align-self:end}
+.qs-top-amt{color:var(--qs-accent-2);font-weight:800;font-size:13px;flex:0 0 auto;align-self:start}
 .qs-modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;padding:20px 0 64px}
 .qs-mode-card{cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);padding:22px;color:var(--qs-fg);position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .25s}
 .qs-mode-card:hover{transform:translateY(-4px);border-color:var(--qs-accent-2);box-shadow:0 14px 44px color-mix(in srgb,var(--qs-accent) 24%,transparent)}
@@ -268,30 +268,68 @@ export const CATALOG_CSS = `
 const REDUCED_MOTION_CSS = `@media (prefers-reduced-motion:reduce){.qs-store *,.qs-store *::before,.qs-store *::after{animation:none!important}.qs-store .qs-card,.qs-store .qs-card-media img,.qs-store .qs-mode-card,.qs-store .qs-top-card,.qs-store .qs-fab{transition:none!important}.qs-store .qs-card:hover,.qs-store .qs-card:hover .qs-card-media img,.qs-store .qs-mode-card:hover,.qs-store .qs-top-card:hover,.qs-store .qs-fab:hover{transform:none!important}}
 `;
 
-// Product pages, product links and the server details block (StorefrontView.js). Kept out of
-// STOREFRONT_CSS: these classes are not part of the theme DOM contract, so themes cannot target them.
-export const PAGES_CSS = `
+// Product pages (StorefrontView.js renderDetail, the buy panel in StorefrontProducts.js): breadcrumbs, the picture,
+// the buy panel, the description and the related product cards. Part of the theme DOM contract, so these come before
+// the theme CSS and a theme rule of the same specificity wins. The layout follows the theme's colors, corners and
+// shadows: picture and description on the left, the buy panel on the right (sticky), one column on phones.
+export const DETAIL_CSS = `
 .qs-title-link,.qs-card-link{color:inherit;text-decoration:none}
 .qs-title-link:hover,.qs-card-link:hover{text-decoration:underline;text-underline-offset:3px}
-.qs-crumbs ol{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none;color:var(--qs-muted);font-size:13px;font-weight:600}
+.qs-crumbs{margin:24px 0 0}
+.qs-crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;list-style:none;color:var(--qs-muted);font-size:13px;font-weight:600}
+.qs-crumbs li{min-width:0;overflow-wrap:anywhere}
 .qs-crumbs li+li::before{content:"/";margin-right:6px;opacity:.6}
 .qs-crumbs a{color:var(--qs-accent-2);text-decoration:none}
-.qs-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:20px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);box-shadow:var(--qs-card-shadow,none)}
-@media (min-width:720px){.qs-detail{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}}
-.qs-detail-media{position:relative;aspect-ratio:16/10;overflow:hidden;border-radius:calc(var(--qs-radius) - 4px);background:linear-gradient(160deg,color-mix(in srgb,var(--qs-accent) 22%,var(--qs-card)),var(--qs-card))}
-.qs-detail-media img{width:100%;height:100%;object-fit:cover;display:block}
-.qs-detail-media .qs-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:color-mix(in srgb,var(--qs-accent-2) 60%,transparent);font-size:40px}
-.qs-detail-body{display:flex;flex-direction:column;gap:10px;min-width:0}
-.qs-detail-category{margin:0;color:var(--qs-muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-.qs-detail-name{margin:0;font-family:var(--qs-heading-font,var(--qs-font,ui-sans-serif,system-ui,-apple-system,sans-serif));font-size:30px;font-weight:var(--qs-heading-weight,900);line-height:1.15;overflow-wrap:anywhere}
-.qs-detail-price{margin:0;color:var(--qs-accent-2);font-weight:900;font-size:22px}
-.qs-detail-desc{margin:0;color:var(--qs-fg);font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
-.qs-related{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:0;padding:0;list-style:none}
-.qs-related-link{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);color:var(--qs-fg);text-decoration:none;font-weight:700;font-size:14px}
-.qs-related-link:hover{border-color:var(--qs-accent-2)}
-.qs-related-price{color:var(--qs-accent-2);white-space:nowrap}
+.qs-crumbs a:hover{text-decoration:underline;text-underline-offset:3px}
+.qs-crumbs [aria-current]{color:var(--qs-fg)}
+.qs-section-product{padding:16px 0 0}
+.qs-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.qs-detail-media{position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--qs-border);border-radius:var(--qs-radius);background:radial-gradient(120% 90% at 50% 0,color-mix(in srgb,var(--qs-accent) 26%,var(--qs-card)),var(--qs-card));box-shadow:var(--qs-card-shadow,none)}
+.qs-detail-media img{display:block;width:100%;height:100%;object-fit:contain;padding:clamp(12px,5%,36px)}
+.qs-detail-media .qs-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:color-mix(in srgb,var(--qs-accent-2) 60%,transparent);font-size:64px}
+.qs-detail-body{display:flex;flex-direction:column;gap:12px;min-width:0;padding:24px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);box-shadow:var(--qs-card-shadow,none)}
+.qs-detail-body .qs-badges{margin:0}
+.qs-detail-category{margin:0;color:var(--qs-muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.qs-detail-name{margin:0;font-family:var(--qs-heading-font,var(--qs-font,ui-sans-serif,system-ui,-apple-system,sans-serif));font-size:clamp(26px,3.4vw,36px);font-weight:var(--qs-heading-weight,900);letter-spacing:var(--qs-heading-tracking,-.02em);line-height:1.1;overflow-wrap:anywhere}
+.qs-detail-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;color:var(--qs-accent-2);font-size:28px;font-weight:900;line-height:1.15}
+.qs-detail-price .qs-card-was{margin:0;font-size:.6em}
+.qs-detail-body .qs-stock{margin:0}
+.qs-detail-buy{display:flex;flex-direction:column;gap:12px;margin-top:4px;padding-top:16px;border-top:1px solid var(--qs-border)}
+.qs-detail-buy .qs-banner{margin:0}
+.qs-detail-buy .qs-countdown,.qs-detail-buy .qs-min-note,.qs-detail-buy .qs-variants{margin:0}
+.qs-detail-actions{display:flex;flex-direction:column;gap:10px}
+.qs-detail-actions .qs-btn{padding:14px 18px;font-size:15px}
+.qs-detail-actions .qs-btn-ghost{width:100%;padding:13px 18px}
+.qs-detail-actions .qs-btn-ghost:hover{border-color:var(--qs-accent-2)}
+.qs-detail-actions .qs-btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+.qs-detail-actions .qs-add{width:100%}
+.qs-detail-actions .qs-qty{padding:8px 12px}
+.qs-detail-perks{display:flex;flex-direction:column;gap:8px;margin:0;padding:14px 0 0;border-top:1px solid var(--qs-border);list-style:none;color:var(--qs-muted);font-size:13px;font-weight:600;line-height:1.4}
+.qs-detail-perks li{display:flex;align-items:center;gap:10px}
+.qs-detail-perks li::before{content:"\\2713";display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:20px;height:20px;border-radius:999px;background:color-mix(in srgb,var(--qs-success,#22c55e) 18%,transparent);color:var(--qs-success,#22c55e);font-size:11px;font-weight:900}
+.qs-detail-info{display:flex;flex-direction:column;gap:10px;min-width:0;padding:22px 24px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);box-shadow:var(--qs-card-shadow,none)}
+.qs-detail-heading{margin:0;color:var(--qs-muted);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em}
+.qs-detail-desc{margin:0;color:var(--qs-fg);font-size:15px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+.qs-detail-info .qs-includes{margin:0;font-size:14px}
+@media (min-width:820px){.qs-detail{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;row-gap:18px}.qs-detail-media{grid-column:1;grid-row:1}.qs-detail-info{grid-column:1;grid-row:2}.qs-detail-body{grid-column:2;grid-row:1;position:sticky;top:20px}.qs-detail:has(.qs-detail-info) .qs-detail-body{grid-row:1 / span 2}}
+.qs-section-related{padding:40px 0 0}
+.qs-related-title{margin:0;font-family:var(--qs-heading-font,var(--qs-font,ui-sans-serif,system-ui,-apple-system,sans-serif));font-size:22px;font-weight:var(--qs-heading-weight,900);letter-spacing:var(--qs-heading-tracking,-.02em)}
+.qs-grid.qs-related{padding-top:16px}
+/* Related products: two per row, four from 900px, whatever columns the catalog uses (themes style the cards, not the count). */
+.qs-store .qs-section-related .qs-grid.qs-related{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:900px){.qs-store .qs-section-related .qs-grid.qs-related{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.qs-related .qs-card-link::after{content:"";position:absolute;inset:0;z-index:2}
+.qs-related .qs-btn{display:block;text-align:center}
+.qs-store[data-page="product"] .qs-wrap{padding-bottom:24px}
+.qs-store[data-page="product"] .qs-sub,.qs-store[data-page="product"] .qs-hero-art{display:none}
+@media (max-width:640px){.qs-crumbs{margin-top:16px}.qs-detail-body,.qs-detail-info{padding:18px}.qs-detail-price{font-size:24px}.qs-grid.qs-related{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qs-related .qs-card-body{padding:12px}.qs-related .qs-card-name{font-size:14px}}
+`;
+
+// The server details block and the product index (StorefrontView.js). Kept out of STOREFRONT_CSS: these classes
+// are not part of the theme DOM contract, so themes cannot target them.
+export const PAGES_CSS = `
 .qs-about{display:flex;flex-direction:column;gap:12px;padding:20px 22px;background:var(--qs-card);border:1px solid var(--qs-border);border-radius:var(--qs-radius);box-shadow:var(--qs-card-shadow,none)}
-.qs-about h2,.qs-section-related h2{margin:0;font-size:20px}
+.qs-about h2{margin:0;font-size:20px}
 .qs-about-desc{margin:0;font-size:15px;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
 .qs-about-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:0}
 .qs-about-facts dt{color:var(--qs-muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
@@ -307,4 +345,4 @@ export const PAGES_CSS = `
 .qs-index a:hover{color:var(--qs-accent-2);text-decoration:underline;text-underline-offset:3px}
 `;
 
-export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${CATALOG_CSS}${VARIANT_CSS}${REDUCED_MOTION_CSS}\n`;
+export const STOREFRONT_CSS = `${STOREFRONT_BASE_CSS}${MOTD_CSS}${CATALOG_CSS}${VARIANT_CSS}${DETAIL_CSS}${REDUCED_MOTION_CSS}\n`;

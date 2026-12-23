@@ -257,7 +257,9 @@ test('the capture route is off unless THEME_PREVIEW_DIR is an absolute local fol
 
   const page = await readFile(new URL('../src/app/shop/theme-preview/capture/[slug]/page.js', import.meta.url), 'utf8');
   assert.match(page, /if \(!dir\) notFound\(\);/);
-  assert.match(page, /sample=\{previewSample\(\)\}/);
+  // Demo data only: the sample is the fixed preview store, at most trimmed (?items) or without its logo (?logo=0).
+  assert.match(page, /sample=\{captureSample\(query\)\}/);
+  assert.match(page, /const sample = previewSample\(\);/);
   assert.doesNotMatch(page, /prisma|dangerouslySetInnerHTML|getServerSession/);
 });
 

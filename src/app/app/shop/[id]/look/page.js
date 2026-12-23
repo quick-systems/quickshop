@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowUpRightFromSquare, faCrosshairs, faDesktop, faMagnifyingGlass, faMobileScreenButton, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
+import { faArrowUpRightFromSquare, faCrosshairs, faDesktop, faMagnifyingGlass, faMobileScreenButton, faRotateLeft, faStore, faTag } from "@fortawesome/free-solid-svg-icons";
 
 import ConfirmDialog from "@/components/ConfirmDialog";
 import LookBranding from "@/components/dash/LookBranding";
@@ -156,6 +156,7 @@ export default function ShopLook() {
   const [ready, setReady] = useState(false);
   const [previewError, setPreviewError] = useState(null);
   const [device, setDevice] = useState("desktop");
+  const [previewPage, setPreviewPage] = useState("home");
   const [stageBox, setStageBox] = useState(null);
   const stageObserver = useRef(null);
   // The preview mounts after loading, so the size is watched from a callback ref.
@@ -658,6 +659,29 @@ export default function ShopLook() {
                     <FontAwesomeIcon icon={faCrosshairs} className="text-[11px]" aria-hidden="true" />
                     <span className="hidden sm:inline">{picking ? t("Click the preview") : t("Pick in preview")}</span>
                   </button>
+                  <div role="group" aria-label={t("Preview page")} className={segmentGroup}>
+                    {[
+                      { key: "home", label: msg("Store page"), icon: faStore },
+                      { key: "product", label: msg("Product page"), icon: faTag },
+                    ].map((entry) => (
+                      <button
+                        key={entry.key}
+                        type="button"
+                        aria-pressed={previewPage === entry.key}
+                        onClick={() => {
+                          if (previewPage === entry.key) return;
+                          // The frame reloads with the other page and asks for the unsaved settings again.
+                          setReady(false);
+                          setPreviewPage(entry.key);
+                        }}
+                        className={segmentClass(previewPage === entry.key)}
+                        title={t(entry.label)}
+                      >
+                        <FontAwesomeIcon icon={entry.icon} className="text-xs" aria-hidden="true" />
+                        <span className="sr-only">{t(entry.label)}</span>
+                      </button>
+                    ))}
+                  </div>
                   <div role="group" aria-label={t("Preview size")} className={segmentGroup}>
                     <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={segmentClass(device === "desktop")} title={t("Desktop")}>
                       <FontAwesomeIcon icon={faDesktop} className="text-xs" aria-hidden="true" />
@@ -674,7 +698,7 @@ export default function ShopLook() {
                 <iframe
                   ref={frame}
                   title={t("Store preview")}
-                  src={`/shop/theme-preview/store/${encodeURIComponent(id)}`}
+                  src={`/shop/theme-preview/store/${encodeURIComponent(id)}${previewPage === "product" ? "?view=product" : ""}`}
                   className={`border-0 bg-transparent ${scale < 1 ? "absolute left-0 top-0" : "h-full transition-[width] duration-300 motion-reduce:transition-none"}`}
                   style={scale < 1 ? { width: `${frameWidth}px`, height: `${stageBox.height / scale}px`, transform: `scale(${scale})`, transformOrigin: "top left" } : { width: device === "phone" ? `${frameWidth}px` : "100%", maxWidth: "100%" }}
                 />
