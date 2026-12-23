@@ -44,6 +44,18 @@ const pl = {
   "Stripe closed the dispute": "Stripe zamknął spór",
   "Refunded to the buyer": "Zwrócone kupującemu",
   "Could not retry the delivery": "Nie udało się ponowić dostawy",
+  "Could not remove the server": "Nie udało się usunąć serwera",
+  "Server removed": "Serwer usunięty",
+  "If its plugin polls again, it shows up here again.": "Jeśli jego plugin znowu się połączy, serwer wróci na listę.",
+  "Remove {server} from the list?": "Usunąć {server} z listy?",
+  "Its plugin has not polled for a while. This clears its heartbeat; the address stays listed while a mode uses it. Modes and orders do not change.":
+    "Jego plugin od dłuższego czasu się nie łączył. To usuwa jego ostatni sygnał; adres zostaje na liście, dopóki używa go jakiś tryb. Tryby i zamówienia się nie zmieniają.",
+  "Its plugin has not polled for a while. This removes it from the list. Modes and orders do not change, and if the plugin polls again, the server shows up again.":
+    "Jego plugin od dłuższego czasu się nie łączył. To usuwa serwer z listy. Tryby i zamówienia się nie zmieniają, a jeśli plugin znowu się połączy, serwer wróci na listę.",
+  "Unknown server": "Nieznany serwer",
+  "This server is not on the list any more. Reload the page.": "Tego serwera nie ma już na liście. Odśwież stronę.",
+  "This server's plugin polled in the last 5 minutes. Stop it or set its serverInternalIp, then remove it.":
+    "Plugin tego serwera łączył się w ciągu ostatnich 5 minut. Zatrzymaj go albo ustaw jego serverInternalIp, a potem usuń serwer.",
   "Delivery queued again": "Dostawa ponownie w kolejce",
   "Delivery queued with the new commands": "Dostawa w kolejce z nowymi komendami",
   "The order now runs the commands its products have today. The plugin picks it up on its next poll.":

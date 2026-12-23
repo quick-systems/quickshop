@@ -5,9 +5,11 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faLayerGroup, faPlug, faServer, faUsers } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faLayerGroup, faPlug, faServer, faTrash, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { RowSkeleton } from "@/components/Skeleton";
 import { useT } from "@/components/i18n/I18nProvider";
+import { usePopup } from "@/components/PopUpContext";
+import { useToast } from "@/components/ToastContext";
 import { HealthBadge, agoText } from "@/components/dash/ServerStatus";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, labelClass, pageClass, primaryButton, secondaryButton, textLink } from "@/components/dash/ui";
 
@@ -20,8 +22,10 @@ function Fact({ label, children }) {
     );
 }
 
-function ServerCard({ server, shopId, index }) {
+function ServerCard({ server, shopId, index, onRemove, removing }) {
     const t = useT();
+    // Only a server that has not polled for five minutes: a running plugin would come straight back.
+    const removable = Boolean(onRemove) && Boolean(server.last_seen_at) && server.health !== "online";
     const players = server.players != null ? (server.max_players ? `${server.players} / ${server.max_players}` : String(server.players)) : null;
     return (
         <li style={{ "--i": index }} className={`qs-rise rounded-2xl border qs-surface p-5 sm:p-6 ${server.failed > 0 ? "border-red-500/30" : "border-white/[0.08]"}`}>
@@ -39,12 +43,20 @@ function ServerCard({ server, shopId, index }) {
                             : t("A plugin without serverInternalIp. It delivers orders of every mode without an address.")}
                     </p>
                 </div>
-                {(server.pending > 0 || server.failed > 0) && (
-                    <Link href={`/app/shop/${shopId}/orders`} className="flex shrink-0 flex-wrap gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60">
-                        {server.pending > 0 && <Badge tone="warning">{t.n(server.pending, "{count} waiting", "{count} waiting")}</Badge>}
-                        {server.failed > 0 && <Badge tone="danger">{t.n(server.failed, "{count} failed", "{count} failed")}</Badge>}
-                    </Link>
-                )}
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    {(server.pending > 0 || server.failed > 0) && (
+                        <Link href={`/app/shop/${shopId}/orders`} className="flex flex-wrap gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500/60">
+                            {server.pending > 0 && <Badge tone="warning">{t.n(server.pending, "{count} waiting", "{count} waiting")}</Badge>}
+                            {server.failed > 0 && <Badge tone="danger">{t.n(server.failed, "{count} failed", "{count} failed")}</Badge>}
+                        </Link>
+                    )}
+                    {removable && (
+                        <button type="button" onClick={() => onRemove(server)} disabled={removing} className={secondaryButton}>
+                            {removing ? <span className="loader-sm" aria-hidden="true" /> : <FontAwesomeIcon icon={faTrash} className="text-xs" aria-hidden="true" />}
+                            {t("Remove")}
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -96,6 +108,9 @@ export default function ServersPage() {
     const [loadedId, setLoadedId] = useState(null);
     const [error, setError] = useState(null);
     const [attempt, setAttempt] = useState(0);
+    const [removing, setRemoving] = useState(null);
+    const { showPopup } = usePopup();
+    const { toast } = useToast();
     const loading = loadedId !== id;
 
     useEffect(() => {
@@ -132,6 +147,43 @@ export default function ServersPage() {
         setLoadedId(null);
         setAttempt((value) => value + 1);
     }, []);
+
+    const removeServer = (server) => {
+        const run = async () => {
+            const key = server.address ?? "";
+            setRemoving(key);
+            try {
+                const res = await fetch(`/api/shops/${encodeURIComponent(id)}/servers`, {
+                    method: "DELETE",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ address: key }),
+                });
+                const body = await res.json().catch(() => null);
+                if (!res.ok || !body || body.error) {
+                    toast(t("Could not remove the server"), t.api(body?.message, "Please try again."), { type: "error" });
+                } else {
+                    toast(t("Server removed"), t("If its plugin polls again, it shows up here again."), { type: "success" });
+                }
+            } catch {
+                toast(t("Could not remove the server"), t("Please try again."), { type: "error" });
+            }
+            setRemoving(null);
+            // Reloads the list in place.
+            setAttempt((value) => value + 1);
+        };
+        showPopup(
+            t("Remove {server} from the list?", { server: server.address || t("No address") }),
+            server.modes.length > 0
+                ? t("Its plugin has not polled for a while. This clears its heartbeat; the address stays listed while a mode uses it. Modes and orders do not change.")
+                : t("Its plugin has not polled for a while. This removes it from the list. Modes and orders do not change, and if the plugin polls again, the server shows up again."),
+            null,
+            null,
+            run,
+            t("Remove"),
+            t("Cancel"),
+            true
+        );
+    };
 
     if (status === "unauthenticated") return <RedirectingNotice status={status} />;
 
@@ -224,7 +276,14 @@ export default function ServersPage() {
                         {servers.length > 0 && (
                             <ul className="flex flex-col gap-3">
                                 {servers.map((server, index) => (
-                                    <ServerCard key={server.address ?? "-"} server={server} shopId={id} index={index} />
+                                    <ServerCard
+                                        key={server.address ?? "-"}
+                                        server={server}
+                                        shopId={id}
+                                        index={index}
+                                        onRemove={data.can_remove ? removeServer : null}
+                                        removing={removing === (server.address ?? "")}
+                                    />
                                 ))}
                             </ul>
                         )}

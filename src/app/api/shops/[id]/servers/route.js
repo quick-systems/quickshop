@@ -6,8 +6,8 @@ import { NOT_HELD } from "@/lib/orders";
 import { SERVER_JOIN } from "@/lib/order-delivery";
 import { serverCount, shopOwner } from "@/lib/entitlements";
 import { planLimit, planOf } from "@/lib/plans";
-import { serverHealth, serverKey } from "@/lib/plugin-status";
-import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
+import { SERVER_STALE_AFTER, serverHealth, serverKey } from "@/lib/plugin-status";
+import { ROLE_DENIED, roleCan, shopForCapability } from "@/lib/shop-roles";
 
 export const dynamic = "force-dynamic";
 
@@ -98,5 +98,41 @@ export async function GET(request, { params }) {
     any_server: { pending: pendingBy.get("") ?? 0, failed: failedBy.get("") ?? 0 },
     limit: { used, max: planLimit(plan, "serversPerShop"), plan },
     has_key: keys == null ? null : keys > 0,
+    can_remove: roleCan(access.role, "deliveries"),
   });
+}
+
+// Removes a server from the list: its heartbeat rows, matched by address like the list merges them. Only a server
+// that has not polled for five minutes, so a running plugin is never hidden; if it polls again it is listed again.
+// Modes and orders are not touched: a mode's address stays listed while a mode uses it.
+export async function DELETE(request, { params }) {
+  const { user, error } = await requireUser();
+  if (error) return error;
+
+  const { id } = await params;
+  const access = await shopForCapability(id, user.id, "deliveries", { id: true });
+  if (!access.shop) return fail("Unknown shop", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
+
+  let body = null;
+  try {
+    body = await request.json();
+  } catch {}
+  const raw = body?.address ?? "";
+  if (typeof raw !== "string" || raw.length > 200) return fail("Unknown server", 400);
+  const key = serverKey(raw);
+
+  const rows = await prisma.pluginServer.findMany({ where: { shopId: id }, select: { server: true, lastSeenAt: true }, take: 500 });
+  const matching = rows.filter((row) => serverKey(row.server) === key);
+  if (!matching.length) return fail("This server is not on the list any more. Reload the page.", 404);
+  if (matching.some((row) => serverHealth(row.lastSeenAt) === "online")) {
+    return fail("This server's plugin polled in the last 5 minutes. Stop it or set its serverInternalIp, then remove it.", 409);
+  }
+
+  // The write repeats the condition, so a server that polls between the read and the write stays.
+  const { count } = await prisma.pluginServer.deleteMany({
+    where: { shopId: id, server: { in: matching.map((row) => row.server) }, lastSeenAt: { lt: new Date(Date.now() - SERVER_STALE_AFTER) } },
+  });
+  if (count === 0) return fail("This server's plugin polled in the last 5 minutes. Stop it or set its serverInternalIp, then remove it.", 409);
+  return ok({ removed: count });
 }
