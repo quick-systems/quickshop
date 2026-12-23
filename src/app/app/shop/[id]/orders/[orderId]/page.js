@@ -11,10 +11,20 @@ import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
 import { DELIVERY_STATUS, deliveryTimeline } from "@/lib/order-view";
+import { msg } from "@/lib/msg";
 import { HealthBadge, agoText } from "@/components/dash/ServerStatus";
 import { Badge, EmptyState, ErrorState, PageHeader, RedirectingNotice, dangerButton, focusRing, labelClass, pageClass, secondaryButton, textLink } from "@/components/dash/ui";
 
 // One step of the delivery history, in words.
+// Why "Retry delivery" kept the commands the order was bought with instead of the products' current ones.
+const KEPT_COMMANDS = {
+    "no-items": msg("This order is older than the item list quickshop keeps, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered."),
+    "product-gone": msg("A product or option of this order no longer exists, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered."),
+    "no-commands": msg("Its products have no commands now, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered."),
+    split: msg("Part of this order is already delivered and the rest no longer matches its products, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered."),
+    delivered: msg("This order is already delivered."),
+};
+
 function stepText(t, step) {
     const server = step.server;
     switch (step.type) {
@@ -103,6 +113,12 @@ export default function OrderDetailPage() {
             const data = await res.json();
             if (data.error) {
                 toast(t("Could not retry the delivery"), t.api(data.message, "Please try again."), { type: "error" });
+            } else if (data.commands === "updated") {
+                toast(t("Delivery queued with the new commands"), t("The order now runs the commands its products have today. The plugin picks it up on its next poll."), { type: "success", duration: 6000 });
+                // Reloads the order in place, so DELIVERY COMMANDS shows what runs now.
+                setAttempt((value) => value + 1);
+            } else if (data.commands === "kept") {
+                toast(t("Delivery queued again"), t(KEPT_COMMANDS[data.kept] ?? KEPT_COMMANDS["no-items"]), { duration: 9000 });
             } else {
                 toast(t("Delivery queued again"), t("The plugin picks the order up on its next poll."), { type: "success" });
             }

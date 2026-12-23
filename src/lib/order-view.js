@@ -47,7 +47,7 @@ export function filterOrders(orders, { state = "all", query = "" } = {}) {
 export const DELIVERY_STATUS = Object.freeze({
   pending: { label: msg("Waiting for a server"), tone: "warning", hint: msg("Paid. No server has picked the order up yet. It goes out the next time the plugin polls.") },
   sent: { label: msg("Waiting for the player"), tone: "info", hint: msg("A server has the order but has not delivered it yet. With deliverToOfflinePlayers: false the plugin waits until the buyer is online, so this is normal while they are away.") },
-  failed: { label: msg("Failed"), tone: "danger", hint: msg("A command failed on the server, so the order is not delivered. It is not run again on its own: fix the cause, then retry the delivery (all its commands run again) or mark it delivered.") },
+  failed: { label: msg("Failed"), tone: "danger", hint: msg("A command failed on the server, so the order is not delivered. It is not run again on its own: fix the cause (a wrong command is fixed in the product), then retry the delivery (all its commands run again, as its products have them now) or mark it delivered.") },
   delivered: { label: msg("Delivered"), tone: "success", hint: msg("The plugin gave the items in game.") },
   refunded: { label: msg("Refunded"), tone: "muted", hint: msg("Money returned to the buyer, not counted in totals.") },
   held: { label: msg("Held"), tone: "danger", hint: msg("Held while the payment is disputed.") },

@@ -25,8 +25,8 @@ const pl = {
   "Waiting for the player": "Czeka na gracza",
   "A server has the order but has not delivered it yet. With deliverToOfflinePlayers: false the plugin waits until the buyer is online, so this is normal while they are away.":
     "Serwer ma zamówienie, ale jeszcze go nie wydał. Przy deliverToOfflinePlayers: false plugin czeka, aż kupujący będzie online, więc to normalne, gdy go nie ma.",
-  "A command failed on the server, so the order is not delivered. It is not run again on its own: fix the cause, then retry the delivery (all its commands run again) or mark it delivered.":
-    "Komenda nie powiodła się na serwerze, więc zamówienie nie jest wydane. Nie zostanie ponowione samo: usuń przyczynę, a potem ponów wydanie (wszystkie jego komendy wykonają się ponownie) albo oznacz je jako wydane.",
+  "A command failed on the server, so the order is not delivered. It is not run again on its own: fix the cause (a wrong command is fixed in the product), then retry the delivery (all its commands run again, as its products have them now) or mark it delivered.":
+    "Komenda nie powiodła się na serwerze, więc zamówienie nie jest wydane. Nie zostanie ponowione samo: usuń przyczynę (błędną komendę popraw w produkcie), a potem ponów wydanie (wszystkie jego komendy wykonają się ponownie, w obecnej wersji z produktów) albo oznacz je jako wydane.",
 
   // Order page: delivery
   "Paid, order created": "Opłacone, zamówienie utworzone",
@@ -45,6 +45,18 @@ const pl = {
   "Refunded to the buyer": "Zwrócone kupującemu",
   "Could not retry the delivery": "Nie udało się ponowić dostawy",
   "Delivery queued again": "Dostawa ponownie w kolejce",
+  "Delivery queued with the new commands": "Dostawa w kolejce z nowymi komendami",
+  "The order now runs the commands its products have today. The plugin picks it up on its next poll.":
+    "Zamówienie wykona teraz komendy, które mają dziś jego produkty. Plugin pobierze je przy następnym odpytaniu.",
+  "This order is older than the item list quickshop keeps, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered.":
+    "To zamówienie jest starsze niż lista pozycji, którą zapisuje quickshop, więc wykona komendy z chwili zakupu. Jeśli są błędne, wykonaj poprawne samodzielnie i oznacz zamówienie jako wydane.",
+  "A product or option of this order no longer exists, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered.":
+    "Produkt lub opcja z tego zamówienia już nie istnieje, więc wykona ono komendy z chwili zakupu. Jeśli są błędne, wykonaj poprawne samodzielnie i oznacz zamówienie jako wydane.",
+  "Its products have no commands now, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered.":
+    "Jego produkty nie mają teraz żadnych komend, więc wykona komendy z chwili zakupu. Jeśli są błędne, wykonaj poprawne samodzielnie i oznacz zamówienie jako wydane.",
+  "Part of this order is already delivered and the rest no longer matches its products, so it runs the commands it was bought with. If they are wrong, run the right ones yourself and mark the order delivered.":
+    "Część tego zamówienia jest już wydana, a reszta nie pasuje już do jego produktów, więc wykona komendy z chwili zakupu. Jeśli są błędne, wykonaj poprawne samodzielnie i oznacz zamówienie jako wydane.",
+  "This order is already delivered.": "To zamówienie jest już wydane.",
   "The plugin picks the order up on its next poll.": "Plugin pobierze zamówienie przy następnym odpytaniu.",
   "DELIVERY STATUS": "STATUS DOSTAWY",
   "Retry delivery": "Ponów dostawę",

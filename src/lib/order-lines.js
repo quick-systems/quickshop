@@ -3,7 +3,7 @@
 // the Stripe webhook both build orders here, so an option's commands, bundle parts and stock behave the same.
 import { bundleParts, itemName, pickVariant, stockLeft, unitCommands } from "@/lib/product-config";
 import { orderActionLines, orderActions } from "@/lib/product-commands";
-import { splitActions } from "@/lib/order-delivery";
+import { deliveryState, splitActions, splitParts } from "@/lib/order-delivery";
 import { cartServerIp, heldServerIp } from "@/lib/order-routing";
 
 export const ORDER_PRODUCT_FIELDS = Object.freeze({
@@ -111,12 +111,87 @@ export function buildOrder(cart, byId, { shop = "", currency = "", orderId = "",
   return {
     items,
     actions,
+    commandLines,
     route,
     serverIp: route.mixed ? heldServerIp(route.ips) : route.serverIp,
     demand: stockDemand(cart, byId),
     single,
     productName: single ? first.name : `${first?.name || "Order"}${totalQty > 1 ? ` + ${totalQty - 1} more` : ""}`,
   };
+}
+
+function storedActions(actions) {
+  if (typeof actions !== "string" || !actions) return null;
+  try {
+    const value = JSON.parse(actions);
+    return Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The product ids an order's items name: what refreshOrderActions needs loaded. */
+export function orderItemProductIds(order) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  return items.map((item) => item?.productId).filter((id) => typeof id === "string" && id);
+}
+
+/**
+ * The commands an order that still waits for delivery runs now, rebuilt from its items and the products as they
+ * are today (byId from loadOrderProducts), so a command the seller fixed after a failure is the one "Retry
+ * delivery" sends. Returns { actions, serverIp }, or { kept } with the reason the order keeps the commands it was
+ * bought with: a product or option of it is gone, nothing has commands any more, or the waiting parts of a
+ * partly delivered split order cannot be matched. Parts a server already claimed keep their commands.
+ */
+export function refreshOrderActions(order, byId, { shop = "" } = {}) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  if (!items.length) return { kept: "no-items" };
+  const state = deliveryState(order.claimToken);
+  if (state.manual) return { kept: "delivered" };
+  const cart = [];
+  for (const item of items) {
+    const product = byId.get(item?.productId);
+    const variantId = item?.variantId ?? null;
+    if (!product || (variantId != null && !pickVariant(product, variantId))) return { kept: "product-gone" };
+    cart.push({ productId: product.id, variantId, quantity: item.qty });
+  }
+  const built = buildOrder(cart, byId, { shop, currency: order.currency ?? "", orderId: order.id });
+  if (!built.actions.length) return { kept: "no-commands" };
+  if (!Object.keys(state.parts).length) return { actions: JSON.stringify(built.actions), serverIp: built.serverIp };
+
+  // A split order with delivered parts: the waiting parts take the new commands of the server modes they hold,
+  // on their own server. Anything that does not match one to one keeps the old commands, so nothing is lost or
+  // run twice.
+  const old = splitParts(order) ? storedActions(order.actions) : null;
+  if (!old) return { kept: "split" };
+  const delivered = (action) => Boolean(state.parts[action.part]);
+  const done = new Set();
+  const waiting = new Map();
+  for (const action of old) {
+    if (!action || !Object.hasOwn(action, "mode")) return { kept: "split" };
+    const key = action.mode ?? "";
+    if (delivered(action)) {
+      done.add(key);
+      continue;
+    }
+    const target = waiting.get(key);
+    if (target && target.part !== action.part) return { kept: "split" };
+    waiting.set(key, { part: action.part, server: action.server });
+  }
+  if ([...waiting.keys()].some((key) => done.has(key))) return { kept: "split" };
+
+  const fresh = splitActions(orderActionLines(built.commandLines, { shop, currency: order.currency ?? "", orderId: order.id }));
+  const modes = new Set(fresh.map((action) => action.mode ?? ""));
+  if (modes.size !== done.size + waiting.size || [...modes].some((key) => !done.has(key) && !waiting.has(key))) return { kept: "split" };
+  const next = fresh
+    .filter((action) => waiting.has(action.mode ?? ""))
+    .map((action) => {
+      const target = waiting.get(action.mode ?? "");
+      return { ...action, part: target.part, server: target.server };
+    });
+  const filled = new Set(next.map((action) => action.part));
+  if ([...waiting.values()].some((target) => !filled.has(target.part))) return { kept: "split" };
+  return { actions: JSON.stringify([...old.filter(delivered), ...next]), serverIp: order.serverIp ?? null };
 }
 
 /**
