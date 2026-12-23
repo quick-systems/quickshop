@@ -2,11 +2,12 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authOptions } from "@/lib/auth";
-import { isStripeConfigured } from "@/lib/stripe";
+import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { feePercentForUser } from "@/lib/config";
 import { PLAN_FIELDS } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { findAccountForUser, getAccountStatus } from "@/lib/stripe-accounts";
+import { unlinkIfGone } from "@/lib/stripe-gone";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -24,8 +25,9 @@ export async function GET() {
     return NextResponse.json({ configured: false, connected: false, feePercent });
   }
 
+  let accountId = null;
   try {
-    const accountId = await findAccountForUser(session.user.id);
+    accountId = await findAccountForUser(session.user.id);
 
     if (!accountId) {
       return NextResponse.json({ configured: true, connected: false, feePercent });
@@ -34,6 +36,10 @@ export async function GET() {
     const status = await getAccountStatus(accountId);
     return NextResponse.json({ configured: true, connected: true, feePercent, ...status });
   } catch (error) {
+    // Deleted or disconnected on Stripe's side: unlinked here, so the dashboard asks to connect Stripe again.
+    if (accountId && (await unlinkIfGone(error, getStripe(), session.user.id, accountId).catch(() => false))) {
+      return NextResponse.json({ configured: true, connected: false, removed: true, feePercent });
+    }
     console.error("Stripe status failed:", error);
     return NextResponse.json({ error: "Could not read your Stripe account" }, { status: 500 });
   }

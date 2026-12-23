@@ -15,6 +15,7 @@ import { cartLines, newOrderId } from "@/lib/orders";
 import { pickVariant } from "@/lib/product-config";
 import { CHECKOUT_SIGNATURE, checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
 import { PLAN_FIELDS, feePercentForUser, pricePlan } from "@/lib/plans";
+import { forgetDeauthorizedAccount } from "@/lib/stripe-gone";
 
 const REVERSAL_RETRY_MS = 3 * 24 * 60 * 60 * 1000;
 const CLOSED_DISPUTE = new Set(["won", "lost", "warning_closed"]);
@@ -99,6 +100,9 @@ export async function POST(request) {
       await handleDisputeOpen(event);
     } else if (event.account && event.type === "charge.dispute.closed") {
       await handleDisputeClosed(event);
+    } else if (event.account && event.type === "account.application.deauthorized") {
+      // The seller's Stripe account was deleted or disconnected: the dashboard asks them to connect Stripe again.
+      await forgetDeauthorizedAccount(event.account);
     }
   } catch (error) {
     console.error(`handling ${event.type} failed:`, error);

@@ -202,6 +202,9 @@ const pl = {
   "Your account, payments and payouts are not affected. We could not reach Stripe just now.": "Nie ma to wpływu na twoje konto, płatności ani wypłaty. Nie udało się teraz połączyć ze Stripe.",
   "Stripe has closed this account for payments. Open your Stripe dashboard to see the reason and what you can do.": "Stripe zamknął to konto dla płatności. Otwórz panel Stripe, aby zobaczyć powód i co możesz zrobić.",
   "What connecting involves": "Na czym polega połączenie",
+  "Your Stripe account was deleted or disconnected on Stripe, so your shops cannot take payments. Connect Stripe again to keep selling, or delete the shops you no longer need.":
+    "Twoje konto Stripe zostało usunięte lub odłączone po stronie Stripe, więc sklepy nie mogą przyjmować płatności. Połącz Stripe ponownie, żeby dalej sprzedawać, albo usuń sklepy, których już nie potrzebujesz.",
+  "Your Stripe account was deleted or disconnected. Connect Stripe again.": "Twoje konto Stripe zostało usunięte lub odłączone. Połącz Stripe ponownie.",
   "Open Stripe, then sign in or create an account.": "Otwórz Stripe, a potem zaloguj się lub załóż konto.",
   "Add your business and bank details on Stripe.": "Podaj w Stripe dane firmy i konta bankowego.",
   "Come back here. Stripe usually finishes its review within a day.": "Wróć tutaj. Stripe zwykle kończy weryfikację w ciągu jednego dnia.",

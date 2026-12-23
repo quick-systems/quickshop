@@ -204,6 +204,12 @@ export default function Wallet() {
                                     : STATE_TEXT[state] && t(STATE_TEXT[state])}
                             </p>
 
+                            {state === "disconnected" && stripeStatus?.removed && (
+                                <p role="status" className="mt-4 max-w-2xl rounded-xl border border-amber-400/30 bg-amber-400/[0.06] px-4 py-3 text-sm font-medium text-amber-100/80">
+                                    {t("Your Stripe account was deleted or disconnected on Stripe, so your shops cannot take payments. Connect Stripe again to keep selling, or delete the shops you no longer need.")}
+                                </p>
+                            )}
+
                             {state === "disconnected" && (
                                 <ol className="mt-6 grid gap-2 sm:grid-cols-3" aria-label={t("What connecting involves")}>
                                     {[

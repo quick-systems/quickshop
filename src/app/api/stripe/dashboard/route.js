@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { findAccountForUser } from "@/lib/stripe-accounts";
+import { unlinkIfGone } from "@/lib/stripe-gone";
 
 const STRIPE_DASHBOARD_URL = "https://dashboard.stripe.com/";
 
@@ -17,8 +18,9 @@ export async function POST() {
     return NextResponse.json({ error: "Payments are not configured yet." }, { status: 503 });
   }
 
+  let accountId = null;
   try {
-    const accountId = await findAccountForUser(session.user.id);
+    accountId = await findAccountForUser(session.user.id);
     if (!accountId) {
       return NextResponse.json({ error: "No Stripe account connected" }, { status: 404 });
     }
@@ -33,6 +35,9 @@ export async function POST() {
     const loginLink = await stripe.accounts.createLoginLink(accountId);
     return NextResponse.json({ url: loginLink.url });
   } catch (error) {
+    if (accountId && (await unlinkIfGone(error, getStripe(), session.user.id, accountId).catch(() => false))) {
+      return NextResponse.json({ error: "Your Stripe account was deleted or disconnected. Connect Stripe again." }, { status: 404 });
+    }
     console.error("Stripe dashboard link failed:", error);
     return NextResponse.json({ url: STRIPE_DASHBOARD_URL });
   }

@@ -4,6 +4,7 @@ import { feePercentForUser } from "@/lib/config";
 import { signCheckoutMetadata } from "@/lib/checkout-proof";
 import { PLAN_FIELDS } from "@/lib/plans";
 import { findAccountForUser } from "@/lib/stripe-accounts";
+import { unlinkIfGone } from "@/lib/stripe-gone";
 import { ZERO_DECIMAL, formatMoney, minimumOrder } from "@/lib/currencies";
 import { rateLimit, tooMany, getClientKey } from "@/lib/ratelimit";
 import { NICKNAME_MESSAGE, parseNickname } from "@/lib/nickname";
@@ -443,6 +444,11 @@ export async function POST(request, { params }) {
     // After conversion to the payout currency the total can still be below Stripe's minimum.
     if (error?.code === "amount_too_small" || error?.raw?.code === "amount_too_small") {
       return Response.json({ error: true, message: say("This order is below the smallest payment this shop can accept. Add more items.") }, { status: 422 });
+    }
+    // The seller deleted or disconnected their Stripe account: unlinked, so the shop reads as not taking payments
+    // until they connect Stripe again.
+    if (await unlinkIfGone(error, getStripe(), shop.ownerId, seller).catch(() => false)) {
+      return Response.json({ error: true, message: say("This shop cannot take payments yet") }, { status: 409 });
     }
     return Response.json({ error: true, message: say("Could not start checkout") }, { status: 502 });
   }

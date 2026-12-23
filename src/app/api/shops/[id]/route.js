@@ -8,6 +8,7 @@ import { NOT_REFUNDED, keptOrdersForShop } from "@/lib/orders";
 import { shopAccessWhere, shopOwnerPlan } from "@/lib/shop-access";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { pendingCheckouts } from "@/lib/pending-checkouts";
+import { connectedAccountGone, forgetGoneAccount } from "@/lib/stripe-gone";
 import { isOffered } from "@/lib/theme-public";
 import { hasProThemes } from "@/lib/plans";
 import { cleanShopName, convertProductPrices, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
@@ -255,7 +256,12 @@ export async function DELETE(request, { params }) {
       pending = await pendingCheckouts(getStripe(), user.stripeAccountId, id);
     } catch (checkError) {
       console.error(`open checkout check for shop ${id} failed:`, checkError?.message || checkError);
-      return fail("Could not check this shop's checkouts with Stripe. Try again in a few minutes.", 503);
+      // The Stripe account was deleted or disconnected: no checkout on it can be paid any more, so there is
+      // nothing to wait for. It is unlinked, so the seller sees Stripe as not connected and can connect again.
+      if (!(await connectedAccountGone(getStripe(), user.stripeAccountId))) {
+        return fail("Could not check this shop's checkouts with Stripe. Try again in a few minutes.", 503);
+      }
+      await forgetGoneAccount(user.id, user.stripeAccountId);
     }
     if (pending) {
       return fail(`${pending} checkout(s) of this shop are still open or waiting for a delayed payment. Wait until they are paid or expire before deleting the shop.`, 409);

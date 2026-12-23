@@ -29,6 +29,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   const shopUpdates = [];
   const users = [];
   const mails = [];
+  const deauthorized = [];
   const retrieved = [];
   const canceled = [];
   const stockWrites = [];
@@ -155,6 +156,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
     '@/lib/email-templates': { renderReceipt: (receipt) => JSON.stringify(receipt), renderOrderAlert: (alert) => JSON.stringify(alert), renderRefund: (refund) => JSON.stringify(refund) },
     '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
     '@/lib/stock-holds': { consumeStockHold: async () => false, releaseStockHold: async () => 0 },
+    '@/lib/stripe-gone': { forgetDeauthorizedAccount: async (account) => { deauthorized.push(account); return 1; } },
     '@/lib/msg': { msg: (text) => text },
   };
   const cache = new Map();
@@ -185,7 +187,7 @@ async function handler({ failOrder = false, subscription = proSubscription(), st
   await route.link(link);
   await route.evaluate();
   return {
-    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes, feeCalls, stockWrites,
+    orders, users, mails, retrieved, canceled, account, shopUpdates, stripeCalls, creditNotes, feeCalls, stockWrites, deauthorized,
     get codeUses() { return codeUses; },
     async send(event, secret = connectSecret) {
       const payload = JSON.stringify(event);
@@ -251,6 +253,14 @@ test('rejects invalid signatures before writing anything', async () => {
   const app = await handler();
   assert.equal((await app.send(checkout(), 'whsec_wrong')).status, 400);
   assert.equal(app.orders.length, 0);
+});
+
+test('a seller account that left the platform is unlinked, a platform-level event of that type is not', async () => {
+  const app = await handler();
+  assert.equal((await app.send({ type: 'account.application.deauthorized', account: 'acct_fixture', data: { object: { id: 'ca_1' } } })).status, 200);
+  assert.deepEqual(app.deauthorized, ['acct_fixture']);
+  await app.send({ type: 'account.application.deauthorized', data: { object: { id: 'ca_2' } } });
+  assert.deepEqual(app.deauthorized, ['acct_fixture']);
 });
 
 test('ignores checkouts belonging to another connected account', async () => {
