@@ -222,9 +222,10 @@ export default function ShopPage() {
                                     >
                                         {!logoError && shopLogo ? (
                                             <Image
+                                                unoptimized
                                                 width={64}
                                                 height={64}
-                                                src={`/api/image?url=${shopLogo}`}
+                                                src={`/api/image?url=${encodeURIComponent(shopLogo)}`}
                                                 alt={t("shop logo")}
                                                 className="h-16 w-16 object-cover"
                                                 onError={() => setLogoError(true)}
