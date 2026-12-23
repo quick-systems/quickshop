@@ -88,7 +88,6 @@ const pl = {
     "Wpisz ID tego sklepu i klucz API w plugins/quickshop/config.yml. W sieci ustaw serverInternalIp na adres trybu, który obsługuje serwer.",
   "Run /quickshop reload, then /quickshop test. The server appears here within a minute.": "Uruchom /quickshop reload, a potem /quickshop test. Serwer pojawi się tu w ciągu minuty.",
   "Create an API key": "Utwórz klucz API",
-  "Plugin setup": "Konfiguracja pluginu",
   "Plugin guide": "Poradnik pluginu",
   "No servers yet": "Brak serwerów",
   "The plugin is connected, but no mode has an address. One server for the whole shop needs nothing more.":

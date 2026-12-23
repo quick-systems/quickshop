@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faPen, faTrash, faBox, faTerminal, faFileImport, faEye, faEyeSlash, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { usePopup } from "@/components/PopUpContext";
 import { useT } from "@/components/i18n/I18nProvider";
+import ConnectNudge from "@/components/dash/ConnectNudge";
 import { escapeHtml } from "@/lib/utils";
 import { Skeleton } from "@/components/Skeleton";
 import { Badge, ErrorState, ItemSlot, PageHeader, RedirectingNotice, SearchField, focusRing, iconDangerButton, inputBase, pageClass, primaryButton, secondaryButton, smallButton } from "@/components/dash/ui";
@@ -255,6 +256,7 @@ export default function Products() {
                     </div>
                 ) : (
                     <>
+                    <ConnectNudge shopId={id} className="mt-8" />
                     {products.length > 6 && (
                         <SearchField label={t("Search products")} className="mt-8" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search by name or command")} />
                     )}

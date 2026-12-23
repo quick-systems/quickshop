@@ -34,9 +34,6 @@ const pl = {
   "Add your first product": "Dodaj pierwszy produkt",
   "Set a price and the console commands that deliver it.": "Ustaw cenę i komendy konsoli, które go wydają.",
   "Add product": "Dodaj produkt",
-  "Connect your server": "Połącz swój serwer",
-  "Put the shop ID and an API key in the plugin config, then run {command}.": "Wpisz ID sklepu i klucz API do konfiguracji pluginu, a potem uruchom {command}.",
-  "Open settings": "Otwórz ustawienia",
   "Moving from Tebex or CraftingStore? Import your packages": "Przenosisz się z Tebex lub CraftingStore? Zaimportuj swoje pakiety",
   "Read the seller guide": "Przeczytaj poradnik sprzedawcy",
   "SALES, LAST {days} DAYS": "SPRZEDAŻ, OSTATNIE {days} DNI",
@@ -69,7 +66,6 @@ const pl = {
   "Team": "Zespół",
   "Settings": "Ustawienia",
   "Minecraft plugin": "Plugin Minecraft",
-  "Install it on your server so purchased items get delivered automatically.": "Zainstaluj go na serwerze, aby kupione przedmioty były wydawane automatycznie.",
   "Download": "Pobierz",
   // The shop's PATCH (logo) answers
   "Not signed in": "Nie jesteś zalogowany",

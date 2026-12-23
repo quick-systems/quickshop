@@ -86,7 +86,6 @@ const pl = {
   "Copy it now. The full key is shown only once.": "Skopiuj go teraz. Pełny klucz pokazujemy tylko raz.",
   "Copy this shop ID:": "Skopiuj ID tego sklepu:",
   "Copy ID": "Kopiuj ID",
-  "Paste both into the plugin config file on your Minecraft server, then restart it.": "Wklej oba do pliku konfiguracyjnego pluginu na serwerze Minecraft, a potem go zrestartuj.",
   "Run {command} in game to check the connection. The status below updates once the plugin reaches us.": "Wpisz {command} w grze, aby sprawdzić połączenie. Status poniżej zaktualizuje się, gdy plugin się z nami połączy.",
   "DANGER ZONE": "STREFA ZAGROŻENIA",
   "Delete shop": "Usuń sklep",

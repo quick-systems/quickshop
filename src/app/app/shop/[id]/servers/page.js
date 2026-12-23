@@ -149,10 +149,18 @@ export default function ServersPage() {
                     title={data?.shop?.name || t("Servers")}
                     description={t("Every game server this shop delivers to: its modes, whether its plugin is polling, and the deliveries waiting for it. A server shows up here once its plugin polls.")}
                     actions={
-                        <Link href={`/app/shop/${id}/categories`} className={secondaryButton}>
-                            <FontAwesomeIcon icon={faLayerGroup} className="text-xs" aria-hidden="true" />
-                            {t("Server modes")}
-                        </Link>
+                        <>
+                            <Link href={`/app/shop/${id}/categories`} className={secondaryButton}>
+                                <FontAwesomeIcon icon={faLayerGroup} className="text-xs" aria-hidden="true" />
+                                {t("Server modes")}
+                            </Link>
+                            {data && !nothingYet && (
+                                <Link href={`/app/shop/${id}/servers/connect`} className={secondaryButton}>
+                                    <FontAwesomeIcon icon={faPlug} className="text-xs" aria-hidden="true" />
+                                    {t("Connect a server")}
+                                </Link>
+                            )}
+                        </>
                     }
                 />
 
@@ -194,9 +202,9 @@ export default function ServersPage() {
                                     </li>
                                 </ol>
                                 <div className="mt-5 flex flex-wrap gap-2">
-                                    <Link href={`/app/shop/${id}/setup`} className={primaryButton}>
+                                    <Link href={`/app/shop/${id}/servers/connect`} className={primaryButton}>
                                         <FontAwesomeIcon icon={faPlug} className="text-xs" aria-hidden="true" />
-                                        {data.has_key === false ? t("Create an API key") : t("Plugin setup")}
+                                        {t("Start the guide")}
                                     </Link>
                                     <Link href="/docs#install-plugin" className={secondaryButton}>
                                         {t("Plugin guide")}

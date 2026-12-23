@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faClock, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn, faChartColumn } from "@fortawesome/free-solid-svg-icons";
+import { faLock, faTriangleExclamation, faGear, faArrowUpRightFromSquare, faCalendarDays, faClock, faDownload, faArrowRight, faBoxOpen, faLayerGroup, faTags, faTicket, faUsers, faBullhorn, faChartColumn, faPlug, faServer } from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@/components/Dialog";
 import { ShopHomeSkeleton } from "@/components/Skeleton";
 import LogoUpload from "@/components/LogoUpload";
@@ -20,6 +20,7 @@ import { Badge, ErrorState, Panel, RedirectingNotice, StatCard, TrendPill, focus
 import { SetupChecklist } from "@/components/dash/flow";
 import { Skeleton } from "@/components/Skeleton";
 import { useT } from "@/components/i18n/I18nProvider";
+import { PLUGIN_RELEASES_URL, setupComplete, shopSetupSteps } from "@/lib/server-connect";
 
 function Money({ amount, currency }) {
   const meta = CURRENCIES.find((c) => c.code === currency) ?? { symbol: currency || "", symbolBefore: false };
@@ -55,6 +56,8 @@ export default function ShopPage() {
     const [logoError, setLogoError] = useState(false);
     const [shopLogo, setShopLogo] = useState("");
     const [logoPopupShown, setLogoPopupShown] = useState(false);
+    // undefined while the owner's Stripe status loads; null when it does not apply here; else whether it can take payments.
+    const [stripe, setStripe] = useState(undefined);
 
     useEffect(() => {
         if (status === "unauthenticated") {
@@ -124,6 +127,26 @@ export default function ShopPage() {
         setSalesDays(range);
     };
 
+    const owned = shop ? shop.owned !== false : null;
+    useEffect(() => {
+        if (owned === null) return;
+        if (!owned) {
+            const timer = setTimeout(() => setStripe(null), 0);
+            return () => clearTimeout(timer);
+        }
+        const controller = new AbortController();
+        fetch("/api/stripe/status", { signal: controller.signal, cache: "no-store" })
+            .then((res) => res.json())
+            .then((data) => {
+                if (controller.signal.aborted) return;
+                setStripe(data?.error || data?.configured === false ? null : Boolean(data?.ready));
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setStripe(null);
+            });
+        return () => controller.abort();
+    }, [owned]);
+
     const retrySales = () => {
         setSalesState("loading");
         setSalesAttempt((value) => value + 1);
@@ -166,6 +189,42 @@ export default function ShopPage() {
     if (status !== "authenticated" || !session?.user?.email) return <RedirectingNotice status={status} />;
 
     const productCount = shop?._count?.products;
+    const setupSteps = shop ? shopSetupSteps({ onboardingCompleted, productCount, stripe: stripe ?? null, lastPluginAt: shop.last_plugin_at }) : [];
+    const setupLeft = setupSteps.filter((step) => !step.done).map((step) => step.key);
+    const showSetup = shop && stripe !== undefined && !setupComplete(setupSteps);
+    const connectHref = shop ? `/app/shop/${shop.id}/servers/connect` : "";
+    const setupItem = {
+        created: { title: t("Create your shop") },
+        theme: {
+            title: t("Pick a theme"),
+            text: t("Your store goes live once it has a look. You can change it any time."),
+            href: "/app/themes",
+            cta: t("Browse themes"),
+        },
+        product: {
+            title: t("Add your first product"),
+            text: t("Set a price and the console commands that deliver it."),
+            href: shop ? `/app/shop/${shop.id}/products/new` : "",
+            cta: t("Add product"),
+        },
+        stripe: {
+            title: t("Connect Stripe"),
+            text: t("Payments go straight to your own Stripe account. Until it is connected, the store cannot take payments."),
+            href: "/app/wallet",
+            cta: t("Connect"),
+        },
+        server: {
+            title: t("Connect your Minecraft server"),
+            text: t("Download the plugin, paste a key into its config and run a test. Until then, nothing reaches your players."),
+            href: connectHref,
+            cta: t("Start the guide"),
+        },
+    };
+    const setupDescription = !onboardingCompleted
+        ? t("Your store is not live until you pick a theme.")
+        : setupLeft.length === 1 && setupLeft[0] === "server"
+          ? t("Almost there. Players can already pay, but their items are handed out by the plugin on your server, so connect it next.")
+          : t("Your store is live. A few more steps and players can buy from it.");
     const trend = (change) => (change && (change.percent === null || change.percent === 0) ? { ...change, label: t(change.label) } : change);
 
     const earnings = shop
@@ -270,43 +329,13 @@ export default function ShopPage() {
                             </div>
                         </section>
 
-                        {(!onboardingCompleted || productCount === 0) && (
+                        {showSetup && (
                             <SetupChecklist
                                 id="shop-setup-title"
                                 eyebrow={t("SETUP")}
                                 title={t("Get your shop ready")}
-                                description={
-                                    onboardingCompleted
-                                        ? t("Your store is live. A few more steps and players can buy from it.")
-                                        : t("Your store is not live until you pick a theme.")
-                                }
-                                items={[
-                                    { key: "created", title: t("Create your shop"), done: true },
-                                    {
-                                        key: "theme",
-                                        title: t("Pick a theme"),
-                                        text: t("Your store goes live once it has a look. You can change it any time."),
-                                        done: onboardingCompleted,
-                                        href: "/app/themes",
-                                        cta: t("Browse themes"),
-                                    },
-                                    {
-                                        key: "product",
-                                        title: t("Add your first product"),
-                                        text: t("Set a price and the console commands that deliver it."),
-                                        done: productCount > 0,
-                                        href: `/app/shop/${shop.id}/products/new`,
-                                        cta: t("Add product"),
-                                    },
-                                    {
-                                        key: "server",
-                                        title: t("Connect your server"),
-                                        text: t("Put the shop ID and an API key in the plugin config, then run {command}.", { command: "/quickshop test" }),
-                                        done: Boolean(shop.last_plugin_at),
-                                        href: `/app/shop/${shop.id}/setup`,
-                                        cta: t("Open settings"),
-                                    },
-                                ]}
+                                description={setupDescription}
+                                items={setupSteps.map((step) => ({ key: step.key, done: step.done, ...setupItem[step.key] }))}
                                 action={
                                     <>
                                         {productCount === 0 && (
@@ -457,11 +486,21 @@ export default function ShopPage() {
                             className="qs-rise"
                             style={{ "--i": 6 }}
                             title={t("Minecraft plugin")}
-                            description={t("Install it on your server so purchased items get delivered automatically.")}
+                            description={
+                                shop.last_plugin_at
+                                    ? t("Your server runs the plugin, so paid items are delivered automatically. Adding another server takes the same steps.")
+                                    : t("Install it on your server so purchased items get delivered automatically. The guide walks you through it in four steps.")
+                            }
                             actions={
-                                <Link href="https://github.com/quick-systems/minecraft-plugin/releases/latest" target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-                                    <FontAwesomeIcon icon={faDownload} className="text-xs" aria-hidden="true" /> {t("Download")}
-                                </Link>
+                                <>
+                                    <Link href={PLUGIN_RELEASES_URL} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+                                        <FontAwesomeIcon icon={faDownload} className="text-xs" aria-hidden="true" /> {t("Download")}
+                                    </Link>
+                                    <Link href={shop.last_plugin_at ? `/app/shop/${shop.id}/servers` : connectHref} className={shop.last_plugin_at ? secondaryButton : primaryButton}>
+                                        <FontAwesomeIcon icon={shop.last_plugin_at ? faServer : faPlug} className="text-xs" aria-hidden="true" />
+                                        {shop.last_plugin_at ? t("Servers") : t("Connection guide")}
+                                    </Link>
+                                </>
                             }
                         />
                     </div>

@@ -340,6 +340,7 @@ export default function App() {
                     <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
                       <span className="truncate">{shop.name}</span>
                       {shop.owned === false && <Badge tone="muted">{t("Shared")}</Badge>}
+                      {shop.server_connected === false && <Badge tone="warning">{t("Server not connected")}</Badge>}
                     </p>
                     <p className="truncate font-mono text-xs text-white/35">{shop.id}</p>
                   </div>

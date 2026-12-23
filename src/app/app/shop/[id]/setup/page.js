@@ -9,7 +9,7 @@ import { useToast } from "@/components/ToastContext";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCopy, faTrash, faStore, faPalette, faArrowRight, faSliders } from "@fortawesome/free-solid-svg-icons";
+import { faCopy, faTrash, faStore, faPalette, faArrowRight, faSliders, faDownload, faPlug } from "@fortawesome/free-solid-svg-icons";
 import CurrencySelect from "@/components/CurrencySelect";
 import LanguageSelect from "@/components/LanguageSelect";
 import LogoUpload from "@/components/LogoUpload";
@@ -24,6 +24,7 @@ import { MAX_NETWORK_ADDRESS, MAX_SHOP_NAME, changedSettings, settingsSnapshot, 
 import { LINK_MAX, SEO_DESCRIPTION_MAX, SEO_FIELDS, SEO_TITLE_MAX, SERVER_DESCRIPTION_MAX, SERVER_FIELDS, SERVER_LINKS, changedSeo, seoSnapshot, validateSeo } from "@/lib/store-seo";
 import { copyText } from "@/lib/clipboard";
 import { createdCredential, usableForShop } from "@/lib/credential-view";
+import { PLUGIN_CONFIG_PATH, PLUGIN_RELEASES_URL } from "@/lib/server-connect";
 import { useT } from "@/components/i18n/I18nProvider";
 
 const STATUS_STYLE = {
@@ -668,10 +669,33 @@ export default function SetupShopPage() {
 
                         <CustomDomainPanel shopId={shop.id} index={2} />
 
-                        <Panel label={t("CONNECTING YOUR SERVER")} className="qs-rise" style={{ "--i": 3 }}>
+                        <Panel
+                            label={t("CONNECTING YOUR SERVER")}
+                            className="qs-rise"
+                            style={{ "--i": 3 }}
+                            description={t("Paid items are handed out by the quickshop plugin on your Minecraft server. The guide takes you through it with a live check.")}
+                            actions={
+                                <Link href={`/app/shop/${shop.id}/servers/connect`} className={connection?.state === "connected" ? secondaryButton : primaryButton}>
+                                    <FontAwesomeIcon icon={faPlug} className="text-xs" aria-hidden="true" />
+                                    {t("Open the guide")}
+                                </Link>
+                            }
+                        >
                             <ol className="mt-6 flex flex-col gap-4">
                                 <li className="flex gap-4">
                                     <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">01</span>
+                                    <div className="min-w-0 text-sm font-medium text-white/55">
+                                        {t("Download the plugin, put the jar in your server's plugins folder and start the server once.")}
+                                        <div className="mt-2">
+                                            <a href={PLUGIN_RELEASES_URL} target="_blank" rel="noopener noreferrer" className={smallButton}>
+                                                <FontAwesomeIcon icon={faDownload} aria-hidden="true" />
+                                                {t("Download the plugin")}
+                                            </a>
+                                        </div>
+                                    </div>
+                                </li>
+                                <li className="flex gap-4">
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">02</span>
                                     <div className="min-w-0 text-sm font-medium text-white/55">
                                         {t("Create a key that works only for this shop, or use a key from {account}.", {
                                             account: (
@@ -699,7 +723,7 @@ export default function SetupShopPage() {
                                     </div>
                                 </li>
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">02</span>
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">03</span>
                                     <div className="min-w-0 text-sm font-medium text-white/55">
                                         {t("Copy this shop ID:")}
                                         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -712,11 +736,16 @@ export default function SetupShopPage() {
                                     </div>
                                 </li>
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">03</span>
-                                    <p className="text-sm font-medium text-white/55">{t("Paste both into the plugin config file on your Minecraft server, then restart it.")}</p>
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">04</span>
+                                    <p className="text-sm font-medium text-white/55">
+                                        {t("Paste both into {path} as shopId and apiKey, then run {command}.", {
+                                            path: <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-white/80">{PLUGIN_CONFIG_PATH}</code>,
+                                            command: <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-300">/quickshop reload</code>,
+                                        })}
+                                    </p>
                                 </li>
                                 <li className="flex gap-4">
-                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">04</span>
+                                    <span className="mt-0.5 font-mono text-xs text-purple-400" aria-hidden="true">05</span>
                                     <p className="text-sm font-medium text-white/55">
                                         {t("Run {command} in game to check the connection. The status below updates once the plugin reaches us.", {
                                             command: <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-purple-300">/quickshop test</code>,

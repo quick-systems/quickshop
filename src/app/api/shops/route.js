@@ -27,11 +27,14 @@ export async function GET() {
       locale: true,
       game: true,
       ownerId: true,
+      lastPluginAt: true,
     },
   });
 
+  // server_connected: a plugin has polled for the shop at least once, so the list can flag stores that take
+  // payments but cannot deliver yet. The time itself stays on the shop and servers endpoints.
   return ok({
-    shops: shops.map(({ ownerId, ...shop }) => ({ ...shop, owned: ownerId === user.id })),
+    shops: shops.map(({ ownerId, lastPluginAt, ...shop }) => ({ ...shop, owned: ownerId === user.id, server_connected: Boolean(lastPluginAt) })),
   });
 }
 
