@@ -283,6 +283,9 @@ export default function OrdersPage() {
                                                         {order.nickname && <span className="truncate font-mono text-white/60">{order.nickname}</span>}
                                                         <span className="shrink-0 font-mono sm:hidden">{formatShortTimestamp(order.date)}</span>
                                                     </span>
+                                                    {current === "failed" && order.error && (
+                                                        <span title={order.error} className="mt-0.5 block min-w-0 truncate font-mono text-xs text-red-300/80">{order.error}</span>
+                                                    )}
                                                 </span>
                                             </span>
                                             <span className="hidden w-36 shrink-0 truncate font-mono text-xs text-white/45 sm:block">{formatUnixTimestamp(order.date, t)}</span>

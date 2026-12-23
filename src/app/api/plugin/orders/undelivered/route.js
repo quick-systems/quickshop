@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { authPluginShop, heartbeatStats, markPluginSeen, recordHeartbeat } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { NOT_HELD, NOT_REFUNDED } from "@/lib/orders";
-import { SERVER_JOIN, SPLIT_MARKER, parsePartId } from "@/lib/order-delivery";
+import { FAILED_ORDER_PREFIX, SERVER_JOIN, SPLIT_MARKER, parsePartId } from "@/lib/order-delivery";
 import { markSent } from "@/lib/order-events";
 import { buildPage, pageLimit, pluginItems } from "@/lib/plugin-orders";
 
@@ -50,7 +50,9 @@ export async function GET(request) {
   const heartbeat = recordHeartbeat(auth, ip || "", heartbeatStats(request.nextUrl.searchParams));
 
   const where = { shopId: auth.shop.id, delivered: false, ...NOT_REFUNDED };
-  const and = [NOT_HELD];
+  // An order whose claimed delivery failed on the server waits for the seller (Retry delivery or Mark delivered),
+  // so the commands that did work are never run again on their own.
+  const and = [NOT_HELD, { OR: [{ claimToken: null }, { NOT: { claimToken: { startsWith: FAILED_ORDER_PREFIX } } }] }];
   // pluginItems narrows split orders to this server's parts.
   if (ip) {
     and.push({

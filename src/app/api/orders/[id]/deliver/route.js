@@ -40,7 +40,7 @@ export async function POST(request, { params }) {
     data: {
       delivered: true,
       deliveredAt: at,
-      claimToken: serialiseState({ ...state, manual: { by: user.id, at: at.toISOString() } }),
+      claimToken: serialiseState({ parts: state.parts, manual: { by: user.id, at: at.toISOString() } }),
       deliveryError: null,
     },
   });

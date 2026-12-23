@@ -6,7 +6,7 @@ import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { NOT_HELD, disputeHeld } from "@/lib/orders";
 import { CLAIM_TOKEN, itemTooLarge, orderTooLarge, pluginPart } from "@/lib/plugin-orders";
 import { recordOrderEvent } from "@/lib/order-events";
-import { NO_TOKEN, deliveryState, parsePartId, serialiseState, splitParts, unroutable } from "@/lib/order-delivery";
+import { FAILED_ORDER_PREFIX, NO_TOKEN, deliveryState, failedDelivery, parsePartId, serialiseState, splitParts, unroutable } from "@/lib/order-delivery";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +78,7 @@ export async function POST(request) {
   if (disputeHeld(order)) {
     return disputed();
   }
+  if (failedDelivery(order)) return stopped();
   if (splitParts(order) || unroutable(order)) {
     return NextResponse.json(
       { error: true, split: true, message: "Order spans several servers, claim its parts or deliver it by hand" },
@@ -92,7 +93,13 @@ export async function POST(request) {
   }
 
   const { count } = await prisma.order.updateMany({
-    where: { id: order.id, shopId: auth.shop.id, delivered: false, refundedAt: null, AND: [NOT_HELD] },
+    where: {
+      id: order.id,
+      shopId: auth.shop.id,
+      delivered: false,
+      refundedAt: null,
+      AND: [NOT_HELD, { OR: [{ claimToken: null }, { NOT: { claimToken: { startsWith: FAILED_ORDER_PREFIX } } }] }],
+    },
     data: { delivered: true, deliveredAt: new Date(), claimToken, deliveryError: null },
   });
   if (count === 1) {
@@ -143,6 +150,7 @@ async function claimPart(shopId, ref, claimToken) {
     if (order.refundedAt) return refunded();
     if (disputeHeld(order)) return disputed();
     if (order.delivered || state.manual) return alreadyDelivered();
+    if (state.failedParts?.[part.index]) return stopped();
     if (itemTooLarge(pluginPart(order, part))) {
       return NextResponse.json(
         { error: true, oversized: true, message: "Order is too large for the plugin, deliver it by hand" },
@@ -204,6 +212,15 @@ function claimed() {
 function disputed() {
   return NextResponse.json(
     { error: true, disputed: true, message: "Order is held while its payment is disputed" },
+    { status: 409 }
+  );
+}
+
+// A claimed delivery of this order (or part) failed on the server. It is not handed out again until the seller
+// retries it, so a plugin never runs its commands a second time on its own.
+function stopped() {
+  return NextResponse.json(
+    { error: true, failed: true, message: "The last delivery of this order failed, it waits until the seller retries it" },
     { status: 409 }
   );
 }

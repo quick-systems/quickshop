@@ -18,15 +18,15 @@ const pl = {
   "Paid, waiting for the plugin to deliver. With deliverToOfflinePlayers: false an order waits until its buyer joins, which is not a failure.":
     "Opłacone, czeka na wydanie przez plugin. Przy deliverToOfflinePlayers: false zamówienie czeka, aż kupujący wejdzie na serwer, i nie jest to błąd.",
   "Failed": "Błąd",
-  "The plugin reported an error. The order stays in the queue and is tried again.": "Plugin zgłosił błąd. Zamówienie zostaje w kolejce i będzie ponowione.",
+  "The plugin reported an error. Fix the cause, then retry the delivery or mark the order delivered.": "Plugin zgłosił błąd. Usuń przyczynę, a potem ponów wydanie albo oznacz zamówienie jako wydane.",
   "Waiting for a server": "Czeka na serwer",
   "Paid. No server has picked the order up yet. It goes out the next time the plugin polls.":
     "Opłacone. Żaden serwer jeszcze nie pobrał zamówienia. Zostanie wysłane przy następnym odpytaniu pluginu.",
   "Waiting for the player": "Czeka na gracza",
   "A server has the order but has not delivered it yet. With deliverToOfflinePlayers: false the plugin waits until the buyer is online, so this is normal while they are away.":
     "Serwer ma zamówienie, ale jeszcze go nie wydał. Przy deliverToOfflinePlayers: false plugin czeka, aż kupujący będzie online, więc to normalne, gdy go nie ma.",
-  "The plugin reported an error. The order stays in the queue and the plugin tries it again.":
-    "Plugin zgłosił błąd. Zamówienie zostaje w kolejce i plugin spróbuje ponownie.",
+  "A command failed on the server, so the order is not delivered. It is not run again on its own: fix the cause, then retry the delivery (all its commands run again) or mark it delivered.":
+    "Komenda nie powiodła się na serwerze, więc zamówienie nie jest wydane. Nie zostanie ponowione samo: usuń przyczynę, a potem ponów wydanie (wszystkie jego komendy wykonają się ponownie) albo oznacz je jako wydane.",
 
   // Order page: delivery
   "Paid, order created": "Opłacone, zamówienie utworzone",

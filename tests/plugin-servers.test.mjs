@@ -122,6 +122,7 @@ function failDb(rows) {
     if (where.shopId !== undefined && row.shopId !== where.shopId) return false;
     if (where.delivered !== undefined && row.delivered !== where.delivered) return false;
     if (where.refundedAt === null && row.refundedAt) return false;
+    if (where.claimToken !== undefined && row.claimToken !== where.claimToken) return false;
     if (where.OR && !where.OR.some((clause) => (clause.deliveryError === null ? row.deliveryError == null : row.deliveryError !== clause.deliveryError.not))) return false;
     return true;
   };
@@ -225,6 +226,82 @@ test('a failure report never changes a delivered, refunded or disputed order, no
   assert.equal(part.body.recorded, true);
   assert.equal(split.delivered, false);
   assert.deepEqual(plain(prisma.events.map((event) => [event.server, event.detail])), [['survival', 'part 1: No such world']]);
+});
+
+const TOKEN = 'tok-1234567890abcdef';
+const OTHER = 'tok-fedcba0987654321';
+
+test('the claimer\'s failure report turns a delivered order back into a failed one that waits for the seller', async () => {
+  const at = new Date();
+  const order = pendingOrder({ id: 'o_claimed', delivered: true, deliveredAt: at, claimToken: TOKEN });
+  const prisma = failDb([order]);
+  const fail = await failRoute(prisma);
+
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_claimed', error: 'x' })).body.already_delivered, true, 'no token: as before');
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_claimed', claim_token: OTHER, error: 'x' })).body.already_delivered, true, 'another claim cannot undo it');
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_claimed', claim_token: 'short', error: 'x' })).status, 400);
+  assert.equal(order.delivered, true);
+  assert.equal(prisma.events.length, 0);
+
+  const res = await fail({ shop_id: 'shop_a', order_id: 'o_claimed', claim_token: TOKEN, error: "Command 1/1 failed with \"Invalid integer '2.00'\": give Steve diamond 2.00" });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.recorded, true);
+  assert.equal(res.body.stopped, true);
+  assert.equal(order.delivered, false);
+  assert.equal(order.deliveredAt, null);
+  assert.match(order.deliveryError, /Invalid integer '2\.00'/);
+  assert.ok(order.lastAttemptAt?.getTime() > 0);
+  assert.equal(order.claimToken, JSON.stringify({ v: 1, failedOrder: TOKEN }));
+  assert.deepEqual(plain(prisma.events.map((event) => [event.type, event.server])), [['failed', '10.0.0.5']]);
+
+  const delivery = await load('lib/order-delivery.js');
+  const orders = await load('lib/plugin-orders.js');
+  assert.ok(order.claimToken.startsWith(delivery.FAILED_ORDER_PREFIX), 'the queue query leaves it out by prefix');
+  assert.equal(delivery.failedDelivery(order), true);
+  assert.deepEqual(plain(orders.pluginItems(order)), [], 'never handed to a plugin again on its own');
+  assert.equal(delivery.clearFailures(order.claimToken), null, 'Retry delivery clears it');
+  assert.equal(delivery.clearFailures(TOKEN), TOKEN);
+  assert.equal(delivery.clearFailures(null), null);
+});
+
+test('a refunded or disputed claimed order is not changed by a failure report', async () => {
+  const refunded = pendingOrder({ id: 'o_r', delivered: true, claimToken: TOKEN, refundedAt: new Date() });
+  const disputed = pendingOrder({ id: 'o_d', delivered: true, claimToken: TOKEN, disputeId: 'dp_1' });
+  const prisma = failDb([refunded, disputed]);
+  const fail = await failRoute(prisma);
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_r', claim_token: TOKEN, error: 'x' })).body.refunded, true);
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_d', claim_token: TOKEN, error: 'x' })).body.disputed, true);
+  assert.equal(refunded.delivered, true);
+  assert.equal(disputed.delivered, true);
+  assert.equal(prisma.events.length, 0);
+});
+
+test('the claimer of a part can fail that part only, and the part is not handed out again', async () => {
+  const split = pendingOrder({
+    id: 'o_parts',
+    delivered: true,
+    deliveredAt: new Date(),
+    serverIp: 'lobby + survival',
+    actions: JSON.stringify([{ type: 'command', command: 'a', part: 0, server: 'lobby' }, { type: 'command', command: 'b', part: 1, server: 'survival' }]),
+    claimToken: JSON.stringify({ v: 1, parts: { 0: TOKEN, 1: OTHER } }),
+  });
+  const prisma = failDb([split]);
+  const fail = await failRoute(prisma);
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_parts~1', claim_token: TOKEN, error: 'x' })).body.already_delivered, true, 'the token of another part does not count');
+  assert.equal((await fail({ shop_id: 'shop_a', order_id: 'o_parts~1', error: 'x' })).body.already_delivered, true);
+
+  const res = await fail({ shop_id: 'shop_a', order_id: 'o_parts~1', claim_token: OTHER, error: 'No player was found' });
+  assert.equal(res.body.stopped, true);
+  assert.equal(split.delivered, false);
+  assert.equal(split.deliveredAt, null);
+  assert.equal(split.deliveryError, 'No player was found');
+  const delivery = await load('lib/order-delivery.js');
+  const state = delivery.deliveryState(split.claimToken);
+  assert.deepEqual(plain(state.parts), { 0: TOKEN });
+  assert.deepEqual(plain(state.failedParts), { 1: OTHER });
+  assert.deepEqual(plain(delivery.openParts(split)), [], 'neither the delivered nor the failed part is open');
+  assert.deepEqual(plain(prisma.events.map((event) => [event.server, event.detail])), [['survival', 'part 1: No player was found']]);
+  assert.deepEqual(plain(delivery.deliveryState(delivery.clearFailures(split.claimToken))), { parts: { 0: TOKEN }, manual: null });
 });
 
 test('server health turns quiet after five minutes and offline after a day', () => {

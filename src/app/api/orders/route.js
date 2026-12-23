@@ -65,6 +65,8 @@ export async function GET(request) {
       delivered: order.delivered ? "1" : "0",
       refunded: Boolean(order.refundedAt),
       delivery_error: Boolean(order.deliveryError),
+      // The plugin's last error, for the list row of an order that is not delivered.
+      error: order.deliveryError && !order.delivered && !order.refundedAt ? order.deliveryError : null,
       dispute: disputeState(order),
       held: heldByDispute(order),
       date: Math.floor(order.createdAt.getTime() / 1000),

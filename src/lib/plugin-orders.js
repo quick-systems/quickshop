@@ -1,4 +1,4 @@
-import { openParts, partId, splitParts, unroutable } from "@/lib/order-delivery";
+import { failedDelivery, openParts, partId, splitParts, unroutable } from "@/lib/order-delivery";
 
 export const PLUGIN_PAGE_SIZE = 50;
 export const PLUGIN_PAGE_BYTES = 512 * 1024;
@@ -43,6 +43,7 @@ export function pluginItems(order, ip = null) {
   if (splitParts(order)) return openParts(order, ip).map((part) => pluginPart(order, part));
   if (unroutable(order)) return [];
   if (ip && order.serverIp && order.serverIp !== ip) return [];
+  if (failedDelivery(order)) return [];
   return [pluginOrder(order)];
 }
 

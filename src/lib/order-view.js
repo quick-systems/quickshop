@@ -4,7 +4,7 @@ export const ORDER_STATES = Object.freeze({
   delivered: { label: msg("Delivered"), hint: msg("The plugin gave the items in game.") },
   pending: { label: msg("Waiting"), hint: msg("Paid, waiting for the plugin to deliver. With deliverToOfflinePlayers: false an order waits until its buyer joins, which is not a failure.") },
   held: { label: msg("Held"), hint: msg("Held while the payment is disputed.") },
-  failed: { label: msg("Failed"), hint: msg("The plugin reported an error. The order stays in the queue and is tried again.") },
+  failed: { label: msg("Failed"), hint: msg("The plugin reported an error. Fix the cause, then retry the delivery or mark the order delivered.") },
   refunded: { label: msg("Refunded"), hint: msg("Money returned to the buyer, not counted in totals.") },
 });
 
@@ -47,7 +47,7 @@ export function filterOrders(orders, { state = "all", query = "" } = {}) {
 export const DELIVERY_STATUS = Object.freeze({
   pending: { label: msg("Waiting for a server"), tone: "warning", hint: msg("Paid. No server has picked the order up yet. It goes out the next time the plugin polls.") },
   sent: { label: msg("Waiting for the player"), tone: "info", hint: msg("A server has the order but has not delivered it yet. With deliverToOfflinePlayers: false the plugin waits until the buyer is online, so this is normal while they are away.") },
-  failed: { label: msg("Failed"), tone: "danger", hint: msg("The plugin reported an error. The order stays in the queue and the plugin tries it again.") },
+  failed: { label: msg("Failed"), tone: "danger", hint: msg("A command failed on the server, so the order is not delivered. It is not run again on its own: fix the cause, then retry the delivery (all its commands run again) or mark it delivered.") },
   delivered: { label: msg("Delivered"), tone: "success", hint: msg("The plugin gave the items in game.") },
   refunded: { label: msg("Refunded"), tone: "muted", hint: msg("Money returned to the buyer, not counted in totals.") },
   held: { label: msg("Held"), tone: "danger", hint: msg("Held while the payment is disputed.") },

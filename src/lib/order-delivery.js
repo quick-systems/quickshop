@@ -12,7 +12,14 @@ export function deliveryState(claimToken) {
       if (value && typeof value === "object") {
         const parts = value.parts && typeof value.parts === "object" && !Array.isArray(value.parts) ? value.parts : {};
         const manual = value.manual && typeof value.manual === "object" ? value.manual : null;
-        return { parts: { ...parts }, manual };
+        const state = { parts: { ...parts }, manual };
+        // A claimed delivery whose command failed on the server: the whole order (failedOrder) or some parts
+        // (failedParts), each with the claim token of the run that failed. They stay off the plugin queue until the
+        // seller retries them, so commands that did work are never run again on their own.
+        if (typeof value.failedOrder === "string" && value.failedOrder) state.failedOrder = value.failedOrder;
+        const failedParts = value.failedParts && typeof value.failedParts === "object" && !Array.isArray(value.failedParts) ? value.failedParts : null;
+        if (failedParts && Object.keys(failedParts).length) state.failedParts = { ...failedParts };
+        return state;
       }
     } catch {}
   }
@@ -23,7 +30,31 @@ export function serialiseState(state) {
   const out = { v: 1 };
   if (state?.parts && Object.keys(state.parts).length) out.parts = state.parts;
   if (state?.manual) out.manual = state.manual;
+  if (state?.failedParts && Object.keys(state.failedParts).length) out.failedParts = state.failedParts;
+  if (state?.failedOrder) out.failedOrder = state.failedOrder;
   return JSON.stringify(out);
+}
+
+// The stored state of a whole order whose claimed delivery failed. Always written in this shape, so the plugin
+// queue can leave such orders out in the database query by the prefix.
+export const FAILED_ORDER_PREFIX = '{"v":1,"failedOrder":';
+
+export function failedOrderState(claimToken) {
+  return JSON.stringify({ v: 1, failedOrder: claimToken });
+}
+
+/** Whether the order (or the given part) failed after a claim and waits for the seller. */
+export function failedDelivery(order, index = null) {
+  const state = deliveryState(order?.claimToken);
+  return index == null ? Boolean(state.failedOrder) : Boolean(state.failedParts?.[index]);
+}
+
+/** The claim token without any failure, for "Retry delivery": null when nothing else is left in it. */
+export function clearFailures(claimToken) {
+  const state = deliveryState(claimToken);
+  if (!state.failedOrder && !state.failedParts) return claimToken ?? null;
+  if (!Object.keys(state.parts).length && !state.manual) return null;
+  return serialiseState({ parts: state.parts, manual: state.manual });
 }
 
 export function joinServers(servers) {
@@ -94,7 +125,7 @@ export function openParts(order, ip = null) {
   if (!parts) return [];
   const state = deliveryState(order.claimToken);
   if (state.manual) return [];
-  return parts.filter((part) => !state.parts[part.index] && (!ip || !part.server || part.server === ip));
+  return parts.filter((part) => !state.parts[part.index] && !state.failedParts?.[part.index] && (!ip || !part.server || part.server === ip));
 }
 
 export function rerouteParts(order, modeId, from, to) {
