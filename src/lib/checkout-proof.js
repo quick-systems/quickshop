@@ -12,7 +12,7 @@ export const CHECKOUT_SIGNATURE = "qs_sig";
 export const CHECKOUT_SIGNED_AT = "qs_at";
 
 const VERSION = "v1";
-const SIGNED_FIELDS = new Set(["shop_id", "nickname", "fee_amount", "code_id", "code_reserved", CHECKOUT_SIGNED_AT]);
+const SIGNED_FIELDS = new Set(["shop_id", "nickname", "fee_amount", "code_id", "code_reserved", "stock_hold", CHECKOUT_SIGNED_AT]);
 const CART_FIELD = /^items(_\d{1,2})?$/;
 // Stripe stamps the session when quickshop creates it, right after signing; a copied signature on a session
 // opened later does not match.

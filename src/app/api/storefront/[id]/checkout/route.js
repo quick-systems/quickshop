@@ -22,6 +22,7 @@ import { storefrontMessage, storefrontText } from "@/lib/storefront-i18n";
 import { cartMetadata, cartMetadataLine, newOrderId } from "@/lib/orders";
 import { isPublished, itemName, minPerOrder, pickVariant, productVariants, unitPrice } from "@/lib/product-config";
 import { buildOrder, loadOrderProducts, stockDemand, stockShortage, takeStock } from "@/lib/order-lines";
+import { attachHoldSession, holdStock, newHoldId, releaseStockHold, stockHoldsReady, sweepStockHolds } from "@/lib/stock-holds";
 import { applyPromo, buyerUses, promoRules } from "@/lib/promo-rules";
 import { customDomainHome } from "@/lib/custom-domain-server";
 import { buyerInvoiceParams, buyerInvoicesFor } from "@/lib/billing-documents";
@@ -171,8 +172,10 @@ export async function POST(request, { params }) {
     }
   }
 
-  // Stock covers bundle parts too. The webhook takes it for real; this only stops a cart that cannot be filled.
-  const shortage = stockShortage(stockDemand(lines, byId), byId);
+  // Stock covers bundle parts too. This only stops a cart that cannot be filled; the units are taken below, when
+  // the checkout opens (held until it is paid or expires), or by the webhook for a store without holds yet.
+  const demand = stockDemand(lines, byId);
+  const shortage = stockShortage(demand, byId);
   if (shortage) {
     const { product, left } = shortage;
     return Response.json(
@@ -383,6 +386,31 @@ export async function POST(request, { params }) {
   const reserved = await reserveCode();
   if (!reserved.ok) return refused(reserved);
 
+  // Take the units now, so two buyers cannot pay for the last one at once. Holds that outlived their checkout are
+  // given back first when a product looks sold out.
+  let holdId = null;
+  if (await stockHoldsReady()) {
+    holdId = newHoldId();
+    let hold = await holdStock(holdId, shopId, demand, byId);
+    if (hold.short) {
+      const freed = await sweepStockHolds(shopId, async (sessionId) => {
+        const stale = await getStripe().checkout.sessions.retrieve(sessionId, {}, { stripeAccount: seller });
+        return stale?.status;
+      }).catch((e) => {
+        console.error("stock hold sweep failed:", e);
+        return 0;
+      });
+      if (freed) hold = await holdStock(holdId, shopId, demand, byId);
+    }
+    if (hold.short) {
+      await releaseCode();
+      const product = byId.get(hold.short);
+      return Response.json({ error: true, product_id: product?.id, left: 0, message: say("{product} is sold out", { product: product?.name ?? "" }) }, { status: 409 });
+    }
+    if (!hold.held.length) holdId = null;
+  }
+  const releaseHold = () => (holdId ? releaseStockHold(holdId, shopId).catch((e) => console.error("stock hold release failed:", e)) : Promise.resolve());
+
   let session;
   try {
     session = await getStripe().checkout.sessions.create(
@@ -404,6 +432,7 @@ export async function POST(request, { params }) {
           ...cartMetadata(metaItems),
           fee_amount: String(applicationFee),
           ...(discount ? { code_id: discount.id, code_reserved: "1", list_amount: String(listTotal) } : {}),
+          ...(holdId ? { stock_hold: holdId } : {}),
         }),
         success_url: `${storefront}?paid=1`,
         cancel_url: storefront,
@@ -413,6 +442,7 @@ export async function POST(request, { params }) {
   } catch (error) {
     console.error("storefront checkout failed:", error);
     await releaseCode();
+    await releaseHold();
     // After conversion to the payout currency the total can still be below Stripe's minimum.
     if (error?.code === "amount_too_small" || error?.raw?.code === "amount_too_small") {
       return Response.json({ error: true, message: say("This order is below the smallest payment this shop can accept. Add more items.") }, { status: 422 });
@@ -420,6 +450,7 @@ export async function POST(request, { params }) {
     return Response.json({ error: true, message: say("Could not start checkout") }, { status: 502 });
   }
 
+  if (holdId) await attachHoldSession(holdId, session.id);
   if (discount) {
     await holdPromoReservation(session.id, discount.id).catch((e) =>
       console.error("promo code reservation record failed:", e)

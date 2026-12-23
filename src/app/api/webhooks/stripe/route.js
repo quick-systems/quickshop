@@ -10,6 +10,7 @@ import { ensureIssuerFooter, issuerFooter } from "@/lib/issuer";
 import { creditRefunds, invoiceApp, paymentDocuments } from "@/lib/billing-documents";
 import { mailBuyerRefund } from "@/lib/buyer-mail";
 import { buildOrder, loadOrderProducts, takeStock } from "@/lib/order-lines";
+import { consumeStockHold, releaseStockHold } from "@/lib/stock-holds";
 import { cartLines, newOrderId } from "@/lib/orders";
 import { pickVariant } from "@/lib/product-config";
 import { CHECKOUT_SIGNATURE, checkoutMayBeQuickshop, verifyCheckoutPayment } from "@/lib/checkout-proof";
@@ -238,9 +239,14 @@ async function recordOrder(event) {
           ...holds,
         },
       });
-      // A paid order is always recorded: a product that sold out meanwhile is set to 0, never oversold twice.
-      const short = await takeStock(tx, built.demand, byId);
-      if (short.length) console.error(`order ${orderId} took more than the stock left of ${short.join(", ")}; stock set to 0`);
+      // Checkout took the units already when it held them; the order keeps them. A checkout without a hold (opened
+      // before holds, or whose hold a sweep gave back) takes them now. A paid order is always recorded: a product
+      // that sold out meanwhile is set to 0, never oversold twice.
+      const held = typeof meta.stock_hold === "string" && meta.stock_hold.length <= 64 && (await consumeStockHold(meta.stock_hold, meta.shop_id, tx));
+      if (!held) {
+        const short = await takeStock(tx, built.demand, byId);
+        if (short.length) console.error(`order ${orderId} took more than the stock left of ${short.join(", ")}; stock set to 0`);
+      }
       if (reservedCode) await consumePromoReservation(s.id, tx);
       if (legacyCode) {
         const counted = await tx.promoCode.updateMany({
@@ -292,7 +298,9 @@ async function releaseCheckoutCode(event) {
   const s = event.data.object;
   const meta = s?.metadata ?? {};
   if (s?.mode !== "payment" || s.payment_status === "paid") return;
-  if (typeof s.id !== "string" || !meta.shop_id || !meta.code_id || meta.code_reserved !== "1") return;
+  const code = Boolean(meta.code_id) && meta.code_reserved === "1";
+  const hold = typeof meta.stock_hold === "string" && meta.stock_hold.length <= 64 ? meta.stock_hold : null;
+  if (typeof s.id !== "string" || !meta.shop_id || (!code && !hold)) return;
 
   const shop = await prisma.shop.findUnique({
     where: { id: meta.shop_id },
@@ -300,7 +308,9 @@ async function releaseCheckoutCode(event) {
   });
   if (!shop || shop.owner?.stripeAccountId !== event.account) return;
 
-  await releasePromoReservation(s.id);
+  // An expired or failed checkout gives back its code use and the units it held.
+  if (code) await releasePromoReservation(s.id);
+  if (hold) await releaseStockHold(hold, meta.shop_id);
 }
 
 const SHOP_GONE_NOTICE = {

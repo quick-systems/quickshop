@@ -1039,3 +1039,19 @@ model OrderEvent {
   @@map("order_events")
   @@schema("quicksystems")
 }
+
+// Units an open store checkout took from stock: kept when it is paid, given back when it expires or fails.
+// Written with raw SQL by src/lib/stock-holds.js; no relations, so deleting a product never blocks on a hold.
+model StockHold {
+  holdId    String
+  shopId    String
+  productId String
+  quantity  Int
+  sessionId String?
+  createdAt DateTime @default(now())
+
+  @@id([holdId, productId])
+  @@index([shopId, createdAt])
+  @@map("stock_holds")
+  @@schema("quicksystems")
+}

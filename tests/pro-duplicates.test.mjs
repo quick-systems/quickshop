@@ -228,6 +228,7 @@ async function webhookRoute(prisma, stripe, logs = []) {
       '@/lib/currencies': { formatMoney: (value, currency) => `${value} ${currency}`, ZERO_DECIMAL: new Set(['JPY']) },
       '@/lib/email-templates': { renderReceipt: () => '', renderOrderAlert: () => '', renderRefund: () => '' },
       '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
+      '@/lib/stock-holds': { consumeStockHold: async () => false, releaseStockHold: async () => 0 },
       '@/lib/order-routing': { cartServerIp: () => ({ mixed: false, serverIp: null }), heldServerIp: () => null },
     },
     globals: { console: { error: record, warn: record, log() {}, info() {} } },

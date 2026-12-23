@@ -110,6 +110,7 @@ async function webhook(stripe, order) {
       '@/lib/mail': { isMailConfigured: () => false, sendMail: async () => {} },
       '@/lib/email-templates': { renderReceipt: () => '', renderOrderAlert: () => '', renderRefund: () => '' },
       '@/lib/promo-codes': { consumePromoReservation: async () => true, releasePromoReservation: async () => true },
+      '@/lib/stock-holds': { consumeStockHold: async () => false, releaseStockHold: async () => 0 },
       '@/lib/buyer-mail': { mailBuyerRefund: async () => {} },
     },
     globals: { console: { error() {}, warn() {}, log() {}, info() {} } },
