@@ -60,6 +60,7 @@ export const config = {
     "/pl/:path*",
     "/shop/:id",
     "/shop/:id/products/:slug",
+    "/auth",
     "/app",
     "/app/:path*",
     { source: "/:path*", has: [{ type: "header", key: "x-qs-custom-domain" }] },

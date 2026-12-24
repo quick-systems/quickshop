@@ -11,7 +11,7 @@ import useUnsavedGuard from "@/components/useUnsavedGuard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCopy, faTrash, faStore, faPalette, faArrowRight, faSliders, faDownload, faPlug } from "@fortawesome/free-solid-svg-icons";
 import CurrencySelect from "@/components/CurrencySelect";
-import LanguageSelect from "@/components/LanguageSelect";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import LogoUpload from "@/components/LogoUpload";
 import CustomDomainPanel from "@/components/dash/CustomDomainPanel";
 import PaletteSwatches from "@/components/PaletteSwatches";
@@ -430,7 +430,7 @@ export default function SetupShopPage() {
                                 <div>
                                     <p className="text-sm font-bold text-white">{t("Store language")}</p>
                                     <div className="mt-3">
-                                        <LanguageSelect value={draft.locale} onChange={update("locale")} />
+                                        <LanguagePicker value={draft.locale} onChange={update("locale")} label={t("Store language")} variant="field" className="max-w-xs" />
                                     </div>
                                     <p className="mt-2 text-xs font-medium text-white/35">
                                         {t("Players see the store, cart and Stripe checkout in this language. Product names and descriptions stay as you write them.")}

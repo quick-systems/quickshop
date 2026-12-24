@@ -141,10 +141,12 @@ test('the docs chrome is translated and the shell keeps the open article when th
   }
   const shell = await source('components/docs/DocsShell.js');
   assert.match(shell, /<div lang=\{htmlLang\(lang\)\}/);
-  assert.match(shell, /url\.searchParams\.set\("lang", lang\)/);
-  assert.match(shell, /\$\{url\.pathname\}\$\{url\.search\}\$\{url\.hash\}/);
-  assert.match(shell, /HOME_LANG_COOKIE/);
-  assert.match(shell, /<select/, 'the language switch lists every language');
+  // The shared picker lists every language, saves the choice and keeps the open article.
+  assert.match(shell, /<LanguagePicker value=\{lang\} label=\{ui\.language\}/);
+  const picker = await source('components/i18n/LanguagePicker.js');
+  assert.match(picker, /url\.searchParams\.delete\("lang"\)/);
+  assert.match(picker, /\$\{url\.pathname\}\$\{url\.search\}\$\{url\.hash\}/);
+  assert.match(picker, /saveLang\(lang\)/);
   for (const english of ['Back to site', 'Search docs', '>Previous<', '>Next<', '"Close"', 'No pages match', 'Copyright &copy;']) {
     assert.ok(!shell.includes(english), `${english} comes from DOCS_UI`);
   }
@@ -198,8 +200,8 @@ test('the Polish docs state the same limits and prices as the code', async () =>
   assert.match(text, /5%/);
   assert.match(text, /1\.5%/);
   assert.match(text, /Priorytetowe wsparcie/);
-  assert.match(text, /Mark as delivered/);
-  assert.match(text, /Load older orders/);
+  const { PL_MESSAGES } = await load('content/i18n/pl/index.js');
+  for (const label of ['Mark as delivered', 'Load older orders']) assert.ok(text.includes(PL_MESSAGES[label]), label);
   assert.match(text, /<order id>~<part>/);
   assert.match(text, /przenosi jego czekające zamówienia na nowy adres/);
   assert.doesNotMatch(text, /apiBaseUrl are|Basic plan|0% fees/);

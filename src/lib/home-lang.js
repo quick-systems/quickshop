@@ -1,8 +1,7 @@
 import { LOCALES } from "@/lib/locales";
 
-// Language of the marketing pages: the 19 store languages, chosen like quickpay's landing page
+// Language of the marketing pages and the dashboard: the 19 store languages, chosen like quickpay's landing page
 // (a saved choice, then Polish for visitors from Poland, then the browser, then the country).
-// The dashboard speaks only English and Polish (PANEL_LANGS) and reads the same choice.
 
 export const HOME_LANGS = Object.freeze(LOCALES.map((locale) => locale.code));
 export const HOME_LANG_COOKIE = "qs_lang";
@@ -10,8 +9,9 @@ export const HOME_LANG_MAX_AGE = 60 * 60 * 24 * 365;
 // Each language named in itself.
 export const HOME_LANG_LABELS = Object.freeze(Object.fromEntries(LOCALES.map((locale) => [locale.code, locale.label])));
 
-export const PANEL_LANGS = Object.freeze(["en", "pl"]);
-export const PANEL_LANG_LABELS = Object.freeze({ en: HOME_LANG_LABELS.en, pl: HOME_LANG_LABELS.pl });
+// The dashboard speaks the same languages.
+export const PANEL_LANGS = HOME_LANGS;
+export const PANEL_LANG_LABELS = HOME_LANG_LABELS;
 
 // Countries whose visitors read one of the site's languages, for when the browser does not say (the same map as
 // quickpay's site-lang.js). Countries with more than one language (Belgium, Switzerland, Canada, Luxembourg) are
@@ -75,7 +75,13 @@ export function pickHomeLang({ cookie, country, acceptLanguage } = {}) {
   return browserHomeLang(acceptLanguage) ?? local ?? "en";
 }
 
-/** The dashboard's language for a homepage language: Polish stays Polish, every other language reads English. */
+/** The dashboard's language for a homepage language: the same one, English for a code the site does not speak. */
 export function panelLang(lang) {
-  return lang === "pl" ? "pl" : "en";
+  return PANEL_LANGS.includes(lang) ? lang : "en";
+}
+
+/** Saves the visitor's language for a year, for the homepage, the docs and the dashboard. */
+export function saveLang(lang) {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${HOME_LANG_COOKIE}=${lang}; Path=/; Max-Age=${HOME_LANG_MAX_AGE}; SameSite=Lax${secure}`;
 }

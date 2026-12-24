@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 
-import { jsxRuntime, load } from './helpers/load.mjs';
+import { load } from './helpers/load.mjs';
 
 const read = (path) => readFile(new URL(`../src/${path}`, import.meta.url), 'utf8');
 const HOME_DIR = new URL('../src/content/home/', import.meta.url);
@@ -89,36 +89,43 @@ test('the homepage wrapper declares the same tag the server puts on <html>', asy
   assert.match(home, /const copy = await homeCopy\(lang\);/);
 });
 
-test('the dashboard reads any language but Polish in English, with <html lang="en">', async () => {
+test('the dashboard speaks the homepage\'s language, all 19 of them, with the same <html lang>', async () => {
   const i18n = await load('lib/i18n.js', { mocks: { react: { createElement: () => null, Fragment: 'Fragment' } } });
-  assert.deepEqual([...i18n.LANGS], ['en', 'pl']);
-  assert.deepEqual({ ...i18n.LANG_LABELS }, { en: 'English', pl: 'Polski' });
+  assert.deepEqual([...i18n.LANGS], [...LOCALE_CODES]);
+  assert.deepEqual({ ...i18n.LANG_LABELS }, Object.fromEntries(LOCALES.map((locale) => [locale.code, locale.label])));
   assert.equal(i18n.LANG_COOKIE, 'qs_lang');
-  assert.equal(i18n.normaliseLang('de'), null);
+  assert.equal(i18n.normaliseLang('de'), 'de');
   assert.equal(i18n.normaliseLang('pl'), 'pl');
-  for (const code of LOCALE_CODES.filter((code) => code !== 'pl')) {
-    assert.equal(i18n.pickLang({ cookie: code, country: 'PL', acceptLanguage: 'pl' }), 'en', code);
+  assert.equal(i18n.normaliseLang('xx'), null);
+  assert.equal(homeLang.panelLang('xx'), 'en');
+  for (const code of LOCALE_CODES) {
+    assert.equal(homeLang.panelLang(code), code);
+    assert.equal(i18n.pickLang({ cookie: code, country: 'PL', acceptLanguage: 'pl' }), code, code);
+    assert.equal(i18n.createT(code).lang, code);
     for (const pathname of ['/app', '/app/shop/shop_1']) {
-      assert.equal(documentLang.documentLang({ pathname, cookie: code }), 'en', `${pathname} ${code}`);
+      assert.equal(documentLang.documentLang({ pathname, cookie: code }), htmlLang(code), `${pathname} ${code}`);
     }
   }
-  assert.equal(i18n.pickLang({ cookie: 'pl' }), 'pl');
-  assert.equal(i18n.pickLang({ country: 'DE' }), 'en');
+  assert.equal(i18n.pickLang({ country: 'DE' }), 'de');
   assert.equal(i18n.pickLang({ country: 'PL' }), 'pl');
-  assert.equal(i18n.createT('de').lang, 'en');
 
-  for (const [home, panel] of [['de', 'en'], ['ja', 'en'], ['pl', 'pl'], ['en', 'en']]) {
+  const asked = [];
+  for (const home of ['de', 'ja', 'pl', 'en']) {
     const server = await load('lib/i18n-server.js', {
       mocks: {
         react: { cache: (fn) => fn, createElement: () => null, Fragment: 'Fragment' },
         '@/lib/home-lang-server': { getHomeLang: async () => home },
+        '@/content/i18n': { loadMessages: (lang) => (asked.push(lang), lang === 'en' ? null : Promise.resolve({ Save: `Save in ${lang}` })) },
       },
     });
-    assert.equal(await server.getPanelLang(), panel, home);
-    assert.equal((await server.getT()).lang, panel, home);
+    assert.equal(await server.getPanelLang(), home, home);
+    const t = await server.getT();
+    assert.equal(t.lang, home, home);
+    assert.equal(t('Save'), home === 'en' ? 'Save' : `Save in ${home}`);
   }
-  // The dashboard layout declares the panel language, not the homepage's.
-  assert.match(await read('app/app/layout.js'), /const lang = await getPanelLang\(\);[\s\S]*<div lang=\{lang\}/);
+  assert.deepEqual(asked, ['de', 'ja', 'pl', 'en'], 'the server loads the words of one language');
+  // The dashboard layout declares the panel language as an HTML tag.
+  assert.match(await read('app/app/layout.js'), /const lang = await getPanelLang\(\);[\s\S]*<div lang=\{htmlLang\(lang\)\}/);
 });
 
 // The Polish rule plural() had before it learned other languages.
@@ -265,70 +272,6 @@ test('every translation file has exactly the English key structure, array length
     const served = await copy.homeCopy(code);
     assert.deepEqual(served, translation, `${name} is what homeCopy("${code}") serves`);
   }
-});
-
-test('the homepage header offers all 19 languages in a select that saves qs_lang and re-renders', async () => {
-  const header = await read('components/Header.js');
-  assert.doesNotMatch(header, /LanguageToggle/);
-  assert.equal(header.match(/<LanguageSelect value=\{lang\} label=\{copy\.language\} \/>/g)?.length, 2, 'desktop header and mobile menu');
-  // The dashboard keeps its EN / PL toggle.
-  assert.match(await read('components/HeaderDash.js'), /<LanguageToggle value=\{t\.lang\}/);
-
-  const refreshed = [];
-  const picked = [];
-  const globals = { document: { cookie: '' }, window: { location: { protocol: 'https:' } } };
-  const { default: LanguageSelect } = await load('components/home/LanguageSelect.js', {
-    jsx: true,
-    globals,
-    mocks: {
-      'react/jsx-runtime': jsxRuntime(),
-      react: { useState: (initial) => [initial, (value) => picked.push(value)], useTransition: () => [false, (fn) => fn()] },
-      'next/navigation': { useRouter: () => ({ refresh: () => refreshed.push(true) }) },
-      '@/components/dash/ui': { focusRing: '' },
-    },
-  });
-  const tree = LanguageSelect({ value: 'pl', label: 'Język' });
-  const found = { select: [], option: [], span: [] };
-  const walk = (node) => {
-    if (Array.isArray(node)) return node.forEach(walk);
-    if (!node || typeof node !== 'object') return;
-    if (found[node.type]) found[node.type].push(node);
-    walk(node.props?.children);
-  };
-  walk(tree);
-  assert.equal(tree.type, 'label', 'the select has a label');
-  assert.equal(found.span[0].props.children, 'Język');
-  assert.equal(found.select.length, 1);
-  const select = found.select[0];
-  assert.equal(select.props.value, 'pl');
-  assert.match(select.props.className, /max-w-\[8\.5rem\]/, 'a long language name never widens a 320px phone');
-  assert.match(select.props.className, /rounded-lg/);
-  assert.match(select.props.className, /ring-1/);
-  assert.deepEqual(found.option.map((option) => option.props.value), [...LOCALE_CODES]);
-  assert.deepEqual(found.option.map((option) => option.props.children), [...LOCALES].map((locale) => locale.label));
-
-  select.props.onChange({ target: { value: 'pl' } });
-  select.props.onChange({ target: { value: 'xx' } });
-  assert.equal(globals.document.cookie, '', 'the current or an unknown language saves nothing');
-  select.props.onChange({ target: { value: 'de' } });
-  assert.match(globals.document.cookie, /^qs_lang=de; Path=\/; Max-Age=31536000; SameSite=Lax; Secure$/);
-  assert.deepEqual(picked, ['de']);
-  assert.equal(refreshed.length, 1);
-});
-
-test('the dashboard toggle offers only English and Polish', async () => {
-  const { default: LanguageToggle } = await load('components/home/LanguageToggle.js', {
-    jsx: true,
-    mocks: {
-      'react/jsx-runtime': jsxRuntime(),
-      react: { useState: (initial) => [initial, () => {}], useTransition: () => [false, (fn) => fn()] },
-      'next/navigation': { useRouter: () => ({ refresh: () => {} }) },
-      '@/components/dash/ui': { focusRing: '' },
-    },
-  });
-  const tree = LanguageToggle({ value: 'en', label: 'Dashboard language' });
-  const children = [tree.props.children].flat(Infinity).filter(Boolean);
-  assert.deepEqual(children.map((button) => button.props.lang), ['en', 'pl']);
 });
 
 test('the themes section counts in the page\'s language', async () => {

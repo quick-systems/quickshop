@@ -9,6 +9,7 @@ import { faArrowUpRightFromSquare, faCircleCheck, faPaperPlane, faTriangleExclam
 import Dialog from "@/components/Dialog";
 import { iconButton, primaryButton, secondaryButton } from "@/components/dash/ui";
 import { useT } from "@/components/i18n/I18nProvider";
+import { cssMessage } from "@/lib/css-message";
 import { msg } from "@/lib/msg";
 
 const primary = `${primaryButton} qs-press`;
@@ -43,7 +44,7 @@ export default function SubmitDialog({ draft, theme, github, repo, onClose, onSu
       setProblem({
         message: data.message || msg("The theme could not be submitted. Try again later."),
         reconnect: data.code === "github_reconnect" || data.code === "github_not_connected",
-        errors: errors.slice(0, 6).map((error) => (error.path ? `${error.path}: ${t.api(error.message)}` : error.line ? t("CSS line {line}: {message}", { line: error.line, message: error.message }) : t.api(error.message))),
+        errors: errors.slice(0, 6).map((error) => (error.path ? `${error.path}: ${t.api(error.message)}` : error.line ? t("CSS line {line}: {message}", { line: error.line, message: cssMessage(t, error.message) }) : t.api(error.message))),
       });
       setPhase("failed");
     } catch {

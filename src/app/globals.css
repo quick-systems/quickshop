@@ -351,10 +351,39 @@ input[type="number"] {
 .qs-pop {
   animation: qsPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+/* A menu that opens from its button's corner: data-side and data-align say which one, data-closing plays it out. */
+@keyframes qsMenuIn {
+  from { opacity: 0; transform: translateY(var(--menu-shift)) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes qsMenuOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(var(--menu-shift)) scale(0.98); }
+}
+.qs-menu {
+  --menu-shift: -6px;
+  transform-origin: top left;
+  animation: qsMenuIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.qs-menu[data-align="right"] { transform-origin: top right; }
+.qs-menu[data-side="top"] {
+  --menu-shift: 6px;
+  transform-origin: bottom left;
+}
+.qs-menu[data-side="top"][data-align="right"] { transform-origin: bottom right; }
+.qs-menu[data-closing] {
+  pointer-events: none;
+  animation: qsMenuOut 0.16s ease-in both;
+}
 @media (prefers-reduced-motion: reduce) {
   .qs-rise,
   .qs-fade,
-  .qs-pop { animation: none; }
+  .qs-pop,
+  .qs-menu { animation: none; }
+  .qs-menu[data-closing] {
+    animation: none;
+    visibility: hidden;
+  }
 }
 
 :root {

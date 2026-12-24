@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { focusRing, labelClass } from "@/components/dash/ui";
 import { useT } from "@/components/i18n/I18nProvider";
+import { intlLocale } from "@/lib/i18n";
 
 const EASE = "ease-[cubic-bezier(0.16,1,0.3,1)]";
 const SPRING = "ease-[cubic-bezier(0.34,1.56,0.64,1)]";
@@ -27,7 +28,7 @@ export function StepProgress({ steps, current, label }) {
               }`}
             >
               {done && <FontAwesomeIcon icon={faCheck} className="qs-mark shrink-0 text-[9px] text-purple-400" aria-hidden="true" />}
-              <span className="truncate">{step.label.toUpperCase()}</span>
+              <span className="truncate">{step.label.toLocaleUpperCase(intlLocale(t.lang))}</span>
               {done && <span className="sr-only">{t(", done")}</span>}
             </span>
           </li>

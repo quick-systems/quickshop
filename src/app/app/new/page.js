@@ -9,7 +9,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowRight, faCheck, faGem } from "@fortawesome/free-solid-svg-icons";
 import { legalFetch } from "@/lib/legal-client";
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
-import { LOCALES, isLocale, localeInfo } from "@/lib/locales";
+import { currencyName, intlLocale } from "@/lib/i18n";
+import { isLocale, localeInfo } from "@/lib/locales";
 import { storefrontText } from "@/lib/storefront-i18n";
 import { cleanShopName, MAX_SHOP_NAME } from "@/lib/shop-settings";
 import { planCatalog, planForLimit, planName, shopLimitFor } from "@/lib/plans";
@@ -17,6 +18,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { ErrorState, FieldError, PageHeader, Panel, RedirectingNotice, focusRing, inputBase, labelClass, pageClass, primaryButton, secondaryButton, shakeClass } from "@/components/dash/ui";
 import { ChoiceMark, StepProgress, SuccessMark } from "@/components/dash/flow";
 import { useT } from "@/components/i18n/I18nProvider";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { msg } from "@/lib/msg";
 import { UpgradePrompt, isPlanDenial } from "@/components/dash/UpgradePrompt";
 
@@ -46,16 +48,6 @@ function browserLocale() {
         if (isLocale(code)) return code;
     }
     return "en";
-}
-
-// Polish names for the currency list; English keeps the labels from the currency table.
-function polishCurrency(code) {
-    try {
-        const name = new Intl.DisplayNames(["pl"], { type: "currency" }).of(code);
-        return name ? name[0].toUpperCase() + name.slice(1) : code;
-    } catch {
-        return code;
-    }
 }
 
 function Spotlight({ on, tight = false, children }) {
@@ -286,7 +278,7 @@ export default function NewShop() {
             active ? "border-purple-500/40 bg-purple-500/20 text-purple-100" : "border-white/[0.08] bg-white/5 text-white/60"
         }`;
 
-    const currencyLabel = (option) => (t.lang === "pl" ? polishCurrency(option.code) : option.label);
+    const currencyLabel = (option) => currencyName(t.lang, option);
     const steps = STEPS.map((item) => ({ ...item, label: t(item.label) }));
     const currencyOption = CURRENCIES.find((option) => option.code === currency);
 
@@ -448,23 +440,7 @@ export default function NewShop() {
                                     <>
                                         <h2 ref={headingRef} tabIndex={-1} className={headingClass}>{t("Which language should your store speak?")}</h2>
                                         <p className="mt-1.5 text-sm font-medium text-white/45">{t("Buttons, cart, messages and the Stripe checkout use it. Product names stay as you write them.")}</p>
-                                        <div role="radiogroup" aria-label={t("Store language")} className="mt-6 grid gap-2 sm:grid-cols-2">
-                                            {LOCALES.map((option) => {
-                                                const active = locale === option.code;
-                                                return (
-                                                    <button key={option.code} type="button" role="radio" aria-checked={active} onClick={() => pickLocale(option.code)} className={`${choice(active)} gap-3 px-3 py-2.5`}>
-                                                        <span className={`${chip(active)} uppercase`}>{option.code}</span>
-                                                        <span className="min-w-0 flex-1">
-                                                            <span className="block font-bold" lang={option.html} data-lang-ignore>{option.label}</span>
-                                                            <span className="block truncate text-[11px] font-medium text-white/40" lang={option.html} data-lang-ignore>
-                                                                {storefrontText(option.code, "addToCart")} · {storefrontText(option.code, "checkout")}
-                                                            </span>
-                                                        </span>
-                                                        <ChoiceMark on={active} />
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
+                                        <LanguagePicker value={locale} onChange={pickLocale} label={t("Store language")} variant="field" className="mt-6" />
                                     </>
                                 )}
 
@@ -475,7 +451,7 @@ export default function NewShop() {
                                         <dl className="mt-6 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/[0.08]">
                                             {summary.map(([term, value, target], index) => (
                                                 <div key={term} style={{ "--i": index + 1 }} className="qs-rise flex items-center justify-between gap-4 px-4 py-3.5">
-                                                    <dt className={labelClass}>{term.toUpperCase()}</dt>
+                                                    <dt className={labelClass}>{term.toLocaleUpperCase(intlLocale(t.lang))}</dt>
                                                     <dd className="flex min-w-0 items-center gap-3">
                                                         <span className="truncate text-sm font-bold text-white">{value}</span>
                                                         <button type="button" onClick={() => goTo(target)} className={`rounded px-1.5 text-xs font-bold text-purple-300 transition-colors duration-200 hover:text-white ${focusRing}`}>

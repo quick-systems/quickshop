@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { createContext, use, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
-import { PL_MESSAGES } from "@/content/i18n/pl";
+import { loadMessages } from "@/content/i18n";
 import { createT, englishT } from "@/lib/i18n";
 
 const I18nContext = createContext(null);
@@ -21,9 +21,14 @@ function subscribe(listener) {
   return () => listeners.delete(listener);
 }
 
-/** The dashboard's language: English, or Polish from the bundled messages. Same useT shape as quickpay's. */
+/**
+ * The dashboard's language: English, or another one whose words load on their own. The page waits for them: the server
+ * renders with them, the browser keeps that HTML until they arrive, and a switch keeps the old language on screen.
+ */
 export function I18nProvider({ lang = "en", children }) {
-  const t = useMemo(() => createT(lang, lang === "pl" ? PL_MESSAGES : null), [lang]);
+  const loading = loadMessages(lang);
+  const messages = loading ? use(loading) : null;
+  const t = useMemo(() => createT(lang, messages), [lang, messages]);
 
   useEffect(() => {
     publish(t);

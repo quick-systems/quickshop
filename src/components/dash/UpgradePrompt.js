@@ -9,7 +9,8 @@ import { faArrowRight, faLock } from "@fortawesome/free-solid-svg-icons";
 
 import { useT } from "@/components/i18n/I18nProvider";
 import { Badge, primaryButton, secondaryButton } from "@/components/dash/ui";
-import { formatPercent, formatPlanPrice, planCatalog } from "@/lib/plans";
+import { htmlLang } from "@/lib/locales";
+import { currencyForLocale, formatPercent, formatPlanPrice, planCatalog } from "@/lib/plans";
 import { msg } from "@/lib/msg";
 
 export const PLANS_HREF = "/app/account/change-plan";
@@ -91,7 +92,7 @@ export function UpgradePrompt({ denial, onDismiss, className = "" }) {
               <p className="mt-1 text-xs text-white/50">
                 {t("{plan} costs {price} a month and takes a {fee} platform fee per sale.", {
                   plan: target.name,
-                  price: formatPlanPrice(target.id, t.lang === "pl" ? "PLN" : "USD"),
+                  price: formatPlanPrice(target.id, currencyForLocale(htmlLang(t.lang))),
                   fee: formatPercent(target.feePercent),
                 })}
               </p>

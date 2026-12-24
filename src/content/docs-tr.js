@@ -1,6 +1,6 @@
 // Turkish documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Turkish ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Turkish versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Mağazanın “Settings” sayfasını aç, “Custom domain” bölümünü bul, alan adını yaz ve “Add domain”e tıkla. Panel, bu alan adının DNS'ini nerede yönettiğini gösterir, örneğin Cloudflare.",
+        "Mağazanın “Ayarlar” sayfasını aç, “Özel alan adı” bölümünü bul, alan adını yaz ve “Alan adı ekle”e tıkla. Panel, bu alan adının DNS'ini nerede yönettiğini gösterir, örneğin Cloudflare.",
         DOMAIN_CONNECT
-          ? "Panel “Connect with Cloudflare” öneriyorsa tıkla, gerekirse Cloudflare'a giriş yap ve değişikliği onayla. Cloudflare iki kaydı da “DNS only” ayarıyla ekler ve seni “Settings”e geri gönderir, DNS orada kendiliğinden kontrol edilir. Aksi halde ya da istersen “Add records by hand”e tıkla."
+          ? "Panel “Cloudflare ile bağlan” öneriyorsa tıkla, gerekirse Cloudflare'a giriş yap ve değişikliği onayla. Cloudflare iki kaydı da “DNS only” ayarıyla ekler ve seni “Ayarlar”e geri gönderir, DNS orada kendiliğinden kontrol edilir. Aksi halde ya da istersen “Kayıtları elle ekle”e tıkla."
           : "Alan adının DNS'ini yönettiğin yere giriş yap (alan adı sağlayıcında, Cloudflare'da, OVH'de vb.).",
         `${DOMAIN_CONNECT ? "Kayıtları elle eklemek için her birini" : "Her kaydı"} paneldeki tabloda yazdığı gibi tam olarak oluştur: tür, ad, değer ve Cloudflare'da “Proxy status” ayarı “DNS only” olmalı.`,
-        "Birkaç dakika bekle ve “Check DNS”e tıkla. İki test de geçince alan adının durumu “Live” olur.",
+        "Birkaç dakika bekle ve “DNS'i kontrol et”e tıkla. İki test de geçince alan adının durumu “Live” olur.",
         "Alan adını aç. İlk ziyaret birkaç saniye sürebilir, çünkü HTTPS sertifikası o sırada oluşturulur.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "Cloudflare'da CNAME veya A kaydında “DNS only” (gri bulut) olmalı, asla “Proxied” (turuncu bulut) olmamalı. Turuncu bulut quickshop adresini gizler, bu yüzden “Check DNS” geçmez ve alan adı HTTPS sertifikası alamaz. Panel, proxy anahtarı olan her kaydın yanında “DNS only” yazar.",
+      text: "Cloudflare'da CNAME veya A kaydında “DNS only” (gri bulut) olmalı, asla “Proxied” (turuncu bulut) olmamalı. Turuncu bulut quickshop adresini gizler, bu yüzden “DNS'i kontrol et” geçmez ve alan adı HTTPS sertifikası alamaz. Panel, proxy anahtarı olan her kaydın yanında “DNS only” yazar.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Ne kadar sürer" },
     {
       type: "p",
-      text: "Çoğu sağlayıcı yeni kayıtları birkaç dakikada yayınlar, bazıları birkaç saatte, nadir durumlarda ise 48 saate kadar sürer. “Check DNS” kayıtları her seferinde baştan kontrol eder, bu yüzden test henüz geçmiyorsa daha sonra tekrar tıkla. Değiştirilen bir kayıt eski TTL süresi kadar önbellekte kalabilir, bu yüzden kurulum sırasında 300 saniyelik bir TTL işe yarar.",
+      text: "Çoğu sağlayıcı yeni kayıtları birkaç dakikada yayınlar, bazıları birkaç saatte, nadir durumlarda ise 48 saate kadar sürer. “DNS'i kontrol et” kayıtları her seferinde baştan kontrol eder, bu yüzden test henüz geçmiyorsa daha sonra tekrar tıkla. Değiştirilen bir kayıt eski TTL süresi kadar önbellekte kalabilir, bu yüzden kurulum sırasında 300 saniyelik bir TTL işe yarar.",
     },
     { type: "heading", text: "Planlar ve ekip" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Alan adını yalnızca mağaza sahibi ekleyebilir, bağlayabilir, kontrol edebilir veya kaldırabilir. Giriş, panel ve hukuki belgeler her zaman doğrudan quickshop üzerinde açılır." },
     { type: "heading", text: "Alan adını kaldırma" },
-    { type: "p", text: "“Settings” içinde “Remove”a tıkla. Mağaza o alan adında hemen çalışmayı bırakır; ardından kayıtları DNS sağlayıcında sil." },
+    { type: "p", text: "“Ayarlar” içinde “Kaldır”a tıkla. Mağaza o alan adında hemen çalışmayı bırakır; ardından kayıtları DNS sağlayıcında sil." },
     { type: "heading", text: "Sorun giderme" },
     {
       type: "table",
       columns: ["Gördüğün", "Çözüm"],
       rows: [
         ["“Not pointing to quickshop yet: No CNAME record / No A record”", "Kayıt eksik ya da henüz yayınlanmadı. Adını kontrol et ve birkaç dakika bekle."],
-        ["“Proxied by Cloudflare”", "Kayıtta “Proxied” (turuncu bulut) var. Cloudflare'da kaydı düzenle ve “Proxy status” ayarını “DNS only” (gri bulut) yap."],
-        ["“Points somewhere else”", "CNAME veya A kaydının değeri farklı. Panelde yazan değerle değiştir."],
-        ["“Another record is in the way”", "Fazladan bir A veya AAAA (IPv6) kaydı başka yeri gösteriyor, bu yüzden bazı ziyaretçiler mağazaya ulaşamaz. Mesajda belirtilen kaydı sil."],
-        ["“Ownership TXT not found yet”", "Panelde yazan ad ve değerle bir TXT kaydı oluştur, sonra birkaç dakika bekle."],
-        ["“Ownership TXT has another value”", "Değeri panelden bir kez daha kopyala, tırnak işareti ve boşluk olmadan."],
+        ["“Cloudflare proxy'si üzerinden”", "Kayıtta “Proxied” (turuncu bulut) var. Cloudflare'da kaydı düzenle ve “Proxy status” ayarını “DNS only” (gri bulut) yap."],
+        ["“Başka bir yere işaret ediyor”", "CNAME veya A kaydının değeri farklı. Panelde yazan değerle değiştir."],
+        ["“Başka bir kayıt engel oluyor”", "Fazladan bir A veya AAAA (IPv6) kaydı başka yeri gösteriyor, bu yüzden bazı ziyaretçiler mağazaya ulaşamaz. Mesajda belirtilen kaydı sil."],
+        ["“Sahiplik TXT kaydı henüz bulunamadı”", "Panelde yazan ad ve değerle bir TXT kaydı oluştur, sonra birkaç dakika bekle."],
+        ["“Sahiplik TXT kaydında başka bir değer var”", "Değeri panelden bir kez daha kopyala, tırnak işareti ve boşluk olmadan."],
         [
-          "“This domain is connected to another quickshop store”",
+          "“Bu alan adı başka bir quickshop mağazasına bağlı”",
           "Biri onu daha önce eklemiş. Alan adı senin ise gösterilen TXT kaydını ekle, birkaç dakika bekle ve alan adını yeniden ekle: senin mağazana taşınır.",
         ],
-        ["“Root domains are not available yet”", "Bir alt alan adı kullan, örneğin shop.example.com."],
+        ["“Kök alan adları henüz kullanılamıyor”", "Bir alt alan adı kullan, örneğin shop.example.com."],
         [
           "Tarayıcıda sertifika veya gizlilik uyarısı",
-          "Bir dakika bekle ve sayfayı yenile; sertifika ilk ziyarette oluşturulur. Uyarı kalıyorsa “Check DNS”e tıkla: alan adının durumu “Live” olmalı.",
+          "Bir dakika bekle ve sayfayı yenile; sertifika ilk ziyarette oluşturulur. Uyarı kalıyorsa “DNS'i kontrol et”e tıkla: alan adının durumu “Live” olmalı.",
         ],
-        ["Alan adında düz bir “Not found” sayfası", "Alan adının durumu “Live” değil: henüz doğrulanmadı, mağaza henüz açık değil ya da sahibinin Pro veya Network planı yok."],
+        ["Alan adında düz bir “Bulunamadı” sayfası", "Alan adının durumu “Live” değil: henüz doğrulanmadı, mağaza henüz açık değil ya da sahibinin Pro veya Network planı yok."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_TR = [
       },
       {
         type: "note",
-        text: "Giriş için bir Discord hesabına, ülkende ödeme kabul edebilen bir Stripe hesabına ve plugin kurabildiğin bir Minecraft sunucusuna ihtiyacın var. Panel İngilizce olduğu için bu dokümantasyon düğme adlarını İngilizce ve tırnak içinde verir.",
+        text: "Giriş için bir Discord hesabına, ülkende ödeme kabul edebilen bir Stripe hesabına ve plugin kurabildiğin bir Minecraft sunucusuna ihtiyacın var. Panel Türkçe de kullanılabilir; düğme adları burada tırnak içinde verilir.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_TR = [
     title: "Mağaza oluştur",
     summary: "İlk mağazanı bir dakikada aç.",
     blocks: [
-      { type: "p", text: "Discord ile giriş yap, paneli aç ve “New shop”a tıkla. Sihirbaz beş şey sorar ve yanında mağazanın canlı önizlemesini gösterir:" },
+      { type: "p", text: "Discord ile giriş yap, paneli aç ve “Yeni mağaza”a tıkla. Sihirbaz beş şey sorar ve yanında mağazanın canlı önizlemesini gösterir:" },
       {
         type: "table",
         columns: ["Adım", "Ne seçmeli"],
         rows: [
           ["“Name”", `Mağaza başlığında görünen ad, en fazla ${MAX_SHOP_NAME} karakter.`],
-          ["“Game”", "Minecraft. Başka oyunlar daha sonra gelecek."],
-          ["“Currency”", "Oyuncuların ödeme yaptığı para birimi. Ürün fiyatlarını bununla belirlersin ve Stripe bununla tahsil eder. Bkz. [Para birimleri ve diller](#currencies-languages)."],
+          ["“Oyun”", "Minecraft. Başka oyunlar daha sonra gelecek."],
+          ["“Para birimi”", "Oyuncuların ödeme yaptığı para birimi. Ürün fiyatlarını bununla belirlersin ve Stripe bununla tahsil eder. Bkz. [Para birimleri ve diller](#currencies-languages)."],
           [
-            "“Language”",
+            "“Dil”",
             "Mağazanın, sepetin, mesajların ve Stripe ödemesinin dili. Başlangıçta tarayıcının dilidir; PLN veya JPY gibi bir para birimi seçmek, sen kendin seçene kadar uygun dili önerir.",
           ],
-          ["“Review”", "Her şeyi kontrol et ve “Create shop”a tıkla. “Edit” istediğin adıma geri götürür."],
+          ["“Gözden geçir”", "Her şeyi kontrol et ve “Mağaza oluştur”a tıkla. “Düzenle” istediğin adıma geri götürür."],
         ],
       },
-      { type: "p", text: "Adı, para birimini ve dili sonradan mağazanın “Settings” sayfasından değiştirebilirsin." },
+      { type: "p", text: "Adı, para birimini ve dili sonradan mağazanın “Ayarlar” sayfasından değiştirebilirsin." },
       { type: "heading", text: "Oluşturduktan sonra" },
       {
         type: "p",
-        text: "Mağaza sayfasına gelirsin. Burada toplam kazancı, satış grafiğini, son 24 saatin, 7 günün ve 30 günün gelirini ve “Manage” ızgarasını görürsün: “Products”, “Server modes”, “Promo codes”, “Vouchers”, “Orders”, “Team”, “MOTD” ve “Settings”. “Edit” ayarları açar, “View” mağaza sayfasını yeni sekmede açar.",
+        text: "Mağaza sayfasına gelirsin. Burada toplam kazancı, satış grafiğini, son 24 saatin, 7 günün ve 30 günün gelirini ve “Yönet” ızgarasını görürsün: “Ürünler”, “Sunucu modları”, “Promosyon kodları”, “Voucher'lar”, “Siparişler”, “Ekip”, “MOTD” ve “Ayarlar”. “Düzenle” ayarları açar, “Gör” mağaza sayfasını yeni sekmede açar.",
       },
       {
         type: "note",
-        text: "Yeni mağaza henüz açık değildir. Sayfası “not found” döner ve bir tema kurana kadar ödeme reddedilir. “Finish setting up your shop” afişi seni oraya götürür. Bkz. [Yayına geçmeden önce kontrol listesi](#go-live).",
+        text: "Yeni mağaza henüz açık değildir. Sayfası “not found” döner ve bir tema kurana kadar ödeme reddedilir. “Bir tema seç” afişi seni oraya götürür. Bkz. [Yayına geçmeden önce kontrol listesi](#go-live).",
       },
       { type: "heading", text: "Kaç mağaza" },
       {
@@ -262,24 +262,24 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Panel menüsünden “Wallet”ı aç ve “Connect Stripe”a tıkla. Stripe kendi sayfalarında işletme ve banka hesabı bilgilerini ister, sonra seni geri gönderir. Bunu yapmadan hiçbir şey satamazsın, çünkü ödemeler doğrudan senin hesabına gider.",
+        text: "Panel menüsünden “Cüzdan”ı aç ve “Stripe'ı bağla”a tıkla. Stripe kendi sayfalarında işletme ve banka hesabı bilgilerini ister, sonra seni geri gönderir. Bunu yapmadan hiçbir şey satamazsın, çünkü ödemeler doğrudan senin hesabına gider.",
       },
       {
         type: "table",
         columns: ["Durum", "Ne anlama gelir"],
         rows: [
-          ["“Not connected”", "Henüz bir Stripe hesabın yok. “Connect Stripe”a tıkla."],
-          ["“Setup unfinished”", "Stripe'ın hâlâ bilgiye ihtiyacı var. “Finish Stripe setup”a tıkla; sayfa Stripe'ın kaç maddeyi beklediğini gösterir."],
+          ["“Bağlı değil”", "Henüz bir Stripe hesabın yok. “Stripe'ı bağla”a tıkla."],
+          ["“Kurulum bitmedi”", "Stripe'ın hâlâ bilgiye ihtiyacı var. “Stripe kurulumunu bitir”a tıkla; sayfa Stripe'ın kaç maddeyi beklediğini gösterir."],
           [
-            "“In review”",
+            "“İncelemede”",
             "Bilgiler gönderildi ve Stripe inceliyor. Genelde bir güne kadar sürer ve yapman gereken bir şey yoktur. Test modundaki bir hesap, canlı moda geçirene kadar burada kalabilir.",
           ],
-          ["“Connected”", "Satış yapabilirsin. Sayfa ülkeni ve ödeme alacağın para birimini gösterir."],
+          ["“Bağlı”", "Satış yapabilirsin. Sayfa ülkeni ve ödeme alacağın para birimini gösterir."],
         ],
       },
       {
         type: "p",
-        text: "Durumun altındaki liste “Business details sent”, “Card payments enabled” ve “Payouts to your bank enabled” adımlarını izler. “Stripe dashboard” Stripe hesabını açar; ödemeleri, iadeleri, itirazları ve ödemeye çıkan tutarları orada görürsün. Bağlandıktan sonra aşağıdaki “Invoices for buyers” anahtarı satışların için Stripe faturalarını açar (bkz. [Faturalar ve makbuzlar](#invoices)).",
+        text: "Durumun altındaki liste “İşletme bilgileri gönderildi”, “Kart ödemeleri açık” ve “Bankana para aktarımı açık” adımlarını izler. “Stripe paneli” Stripe hesabını açar; ödemeleri, iadeleri, itirazları ve ödemeye çıkan tutarları orada görürsün. Bağlandıktan sonra aşağıdaki “ALICILAR İÇİN FATURALAR” anahtarı satışların için Stripe faturalarını açar (bkz. [Faturalar ve makbuzlar](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_TR = [
       {
         type: "steps",
         items: [
-          "“Wallet” sayfası Stripe'ı “Connected” olarak gösteriyor.",
-          "Mağazada bir tema var. “Themes”i aç, bir tema seç ve mağazaya kur - mağazayı açan şey tam olarak budur.",
-          "Komutları olan ve “Show in store” açık en az bir ürün var.",
+          "“Cüzdan” sayfası Stripe'ı “Bağlı” olarak gösteriyor.",
+          "Mağazada bir tema var. “Temalar”i aç, bir tema seç ve mağazaya kur - mağazayı açan şey tam olarak budur.",
+          "Komutları olan ve “Mağazada göster” açık en az bir ürün var.",
           "Plugin kurulu, mağaza kimliği ve API anahtarı yapılandırmasında ve /quickshop test “Connected to the API successfully.” yanıtını veriyor.",
-          "Mağazanın “Settings” sayfası “Connecting your server” bölümünde “Plugin connected” gösteriyor.",
-          "Deneme teslimatı yap: bir voucher oluştur, mağaza sayfasında kendi takma adınla kullan ve komutların çalışmasını izle. Hiçbir şeye mal olmaz ve “Orders” içinde ücretsiz sipariş olarak görünür.",
+          "Mağazanın “Ayarlar” sayfası “SUNUCUNU BAĞLAMA” bölümünde “Plugin bağlı” gösteriyor.",
+          "Deneme teslimatı yap: bir voucher oluştur, mağaza sayfasında kendi takma adınla kullan ve komutların çalışmasını izle. Hiçbir şeye mal olmaz ve “Siparişler” içinde ücretsiz sipariş olarak görünür.",
         ],
       },
       {
         type: "p",
-        text: "Sonra mağaza sayfasındaki “View” düğmesinin bağlantısını paylaş: https://quickshop.kotelek.dev/shop/<mağazanın kimliği>. Discord'daki ve başka yerlerdeki bağlantı önizlemeleri logonu ve mağaza adını gösterir.",
+        text: "Sonra mağaza sayfasındaki “Gör” düğmesinin bağlantısını paylaş: https://quickshop.kotelek.dev/shop/<mağazanın kimliği>. Discord'daki ve başka yerlerdeki bağlantı önizlemeleri logonu ve mağaza adını gösterir.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_TR = [
     section: "Mağazan",
     slug: "shop-settings",
     title: "Mağaza ayarları",
-    summary: "Settings sayfasındaki her seçenek.",
+    summary: "“Ayarlar” sayfasındaki her seçenek.",
     blocks: [
       {
         type: "p",
-        text: "Mağazanı aç ve “Settings”e (veya “Edit”e) tıkla. Değişiklikler ekranın altındaki çubukta toplanır: “Save changes” (veya Ctrl+S / Cmd+S) kaydeder, “Discard” vazgeçer; kaydedilmemiş değişiklikler varken sayfadan çıkarsan sorulur.",
+        text: "Mağazanı aç ve “Ayarlar”e (veya “Düzenle”e) tıkla. Değişiklikler ekranın altındaki çubukta toplanır: “Değişiklikleri kaydet” (veya Ctrl+S / Cmd+S) kaydeder, “Vazgeç” vazgeçer; kaydedilmemiş değişiklikler varken sayfadan çıkarsan sorulur.",
       },
       {
         type: "table",
         columns: ["Seçenek", "Ne yapar", "Sınırlar"],
         rows: [
-          ["“Shop name”", "Mağaza başlığında ve bağlantı önizlemelerinde görünür.", `En fazla ${MAX_SHOP_NAME} karakter.`],
+          ["“Mağaza adı”", "Mağaza başlığında ve bağlantı önizlemelerinde görünür.", `En fazla ${MAX_SHOP_NAME} karakter.`],
           ["“Logo”", "Mağaza başlığında ve bağlantı önizlemelerinde görünür.", "PNG, JPG, WEBP veya GIF, en fazla 2 MB."],
-          ["“Currency”", "Oyuncuların ödeme yaptığı para birimi. Yenisini kaydetmek tüm ürünlerin fiyatlarını yeniden hesaplar, ayrıntılar aşağıda.", `Desteklenen ${CURRENCIES.length} para biriminden biri.`],
+          ["“Para birimi”", "Oyuncuların ödeme yaptığı para birimi. Yenisini kaydetmek tüm ürünlerin fiyatlarını yeniden hesaplar, ayrıntılar aşağıda.", `Desteklenen ${CURRENCIES.length} para biriminden biri.`],
           [
-            "“Store language”",
+            "“Mağaza dili”",
             "Oyuncular mağazayı, sepeti ve Stripe ödemesini bu dilde görür. Ürün adları ve açıklamaları senin yazdığın gibi kalır.",
             `Desteklenen ${LOCALES.length} dilden biri.`,
           ],
           [
-            "“Network address”",
+            "“Ağ adresi”",
             "Oyuncuların girdiği herkese açık adres, örneğin play.example.net. Mağaza bu durumda canlı oyuncu sayısını ve “IP'yi kopyala” düğmesini gösterir. İkisini de gizlemek için boş bırak.",
             `En fazla ${MAX_NETWORK_ADDRESS} karakter.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_TR = [
       { type: "heading", text: "Tema" },
       {
         type: "p",
-        text: "“Theme” paneli kurulu temayı gösterir. Temanın birden fazla renk paleti varsa sahibi buradan paletleri değiştirebilir ve mağaza yeni renkleri hemen kullanır. “Change theme” tema mağazasını, “Customize look” ise mağazanın Look sayfasını açar. Bkz. [Temalar](#themes) ve [Look](#look).",
+        text: "“TEMA” paneli kurulu temayı gösterir. Temanın birden fazla renk paleti varsa sahibi buradan paletleri değiştirebilir ve mağaza yeni renkleri hemen kullanır. “Temayı değiştir” tema mağazasını, “Görünümü özelleştir” ise mağazanın Look sayfasını açar. Bkz. [Temalar](#themes) ve [Look](#look).",
       },
       { type: "heading", text: "Sunucunu bağlama" },
       {
         type: "p",
-        text: "Bu bölüm plugin kurulumunda yol gösterir: “Create a key for this shop”, “Copy ID”, iki değeri plugin yapılandırmasına yapıştırma ve /quickshop test komutu. Plugin quickshop'a bağlandığında alttaki durum değişir. Bkz. [Plugin kurulumu](#install-plugin).",
+        text: "Bu bölüm plugin kurulumunda yol gösterir: “Bu mağaza için anahtar oluştur”, “Kimliği kopyala”, iki değeri plugin yapılandırmasına yapıştırma ve /quickshop test komutu. Plugin quickshop'a bağlandığında alttaki durum değişir. Bkz. [Plugin kurulumu](#install-plugin).",
       },
       { type: "heading", text: "Mağazayı silme" },
       {
         type: "p",
-        text: "“Danger zone”u yalnızca sahibi görür. “Delete shop” mağazayı ürünleri, sunucu modları, promosyon kodları, voucherlar, siparişler ve yüklenen görsellerle birlikte kalıcı olarak siler. Sipariş geçmişini saklamak istiyorsan önce “Account” sayfasındaki “Request your data” seçeneğini kullan. Silme şu durumlarda reddedilir:",
+        text: "“TEHLİKELİ BÖLGE”u yalnızca sahibi görür. “Mağazayı sil” mağazayı ürünleri, sunucu modları, promosyon kodları, voucherlar, siparişler ve yüklenen görsellerle birlikte kalıcı olarak siler. Sipariş geçmişini saklamak istiyorsan önce “Hesap” sayfasındaki “Verilerini iste” seçeneğini kullan. Silme şu durumlarda reddedilir:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_TR = [
         ],
       },
       { type: "heading", text: "Diller" },
-      { type: "p", text: `Mağaza, “Settings” içinde ayarlanan dilde konuşur: ${LANGUAGE_LIST}. Oyuncular dili değiştiremez.` },
+      { type: "p", text: `Mağaza, “Ayarlar” içinde ayarlanan dilde konuşur: ${LANGUAGE_LIST}. Oyuncular dili değiştiremez.` },
       {
         type: "p",
         text: "Çevrilenler: düğmeler, sepet, mesajlar ve hatalar ile Stripe ödeme sayfası (Ukraynacada Stripe dili kendisi seçer). Çevrilmeyenler: kendi yazdığın her şey (mağaza adı, ürünler, sunucu modları, MOTD), makbuz e-postaları ve bağlantı önizlemeleri. Hukuki sayfalar İngilizce ve Lehçe vardır; diğer diller İngilizce sürümlere bağlanır.",
@@ -417,15 +417,15 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: `Birini yardıma çağırmak için mağazanı aç ve “Team”e tıkla (mağaza menüsünde veya “Manage” ızgarasında). E-posta adresiyle ya da Discord kullanıcı adıyla davet edersin - görünen ad değil, giriş yapılan @'li ad. Ekip koltukları mağaza sahibinin planıyla gelir: Free'de yoktur, Pro'da mağaza başına en fazla ${PRO_LIMITS.teamMembers} kişi, Network'te ${NETWORK_LIMITS.teamMembers} kişidir ve bekleyen davetler de buna dahildir. Daha küçük bir plana geçildiğinde zaten ekipte olan kişiler kalır.`,
+        text: `Birini yardıma çağırmak için mağazanı aç ve “Ekip”e tıkla (mağaza menüsünde veya “Yönet” ızgarasında). E-posta adresiyle ya da Discord kullanıcı adıyla davet edersin - görünen ad değil, giriş yapılan @'li ad. Ekip koltukları mağaza sahibinin planıyla gelir: Free'de yoktur, Pro'da mağaza başına en fazla ${PRO_LIMITS.teamMembers} kişi, Network'te ${NETWORK_LIMITS.teamMembers} kişidir ve bekleyen davetler de buna dahildir. Daha küçük bir plana geçildiğinde zaten ekipte olan kişiler kalır.`,
       },
       {
         type: "steps",
         items: [
-          "Mağazanı, sonra “Team”i aç.",
-          "E-posta adresini veya Discord kullanıcı adını yaz ve “Invite”a tıkla.",
-          "Davet edilen kişi bağlantılı bir e-posta alır. E-posta gönderilebilecek bir adres yoksa bağlantı panoya kopyalanır ve onu kendin gönderirsin. “Pending invitations” her bağlantıyı bir kopyalama düğmesiyle gösterir.",
-          "Kişi Discord ile giriş yapar ve daveti kabul eder. Mağaza o zaman onun panelinde “Shared with you” etiketiyle görünür.",
+          "Mağazanı, sonra “Ekip”i aç.",
+          "E-posta adresini veya Discord kullanıcı adını yaz ve “Davet et”a tıkla.",
+          "Davet edilen kişi bağlantılı bir e-posta alır. E-posta gönderilebilecek bir adres yoksa bağlantı panoya kopyalanır ve onu kendin gönderirsin. “Bekleyen davetler” her bağlantıyı bir kopyalama düğmesiyle gösterir.",
+          "Kişi Discord ile giriş yapar ve daveti kabul eder. Mağaza o zaman onun panelinde “Seninle paylaşıldı” etiketiyle görünür.",
         ],
       },
       {
@@ -438,7 +438,7 @@ export const DOCS_TR = [
       },
       {
         type: "note",
-        text: "Mağazayı silmek, temasını, paletini veya Look'unu değiştirmek, siparişleri elle teslim edildi olarak işaretlemek, insanları davet etmek ve çıkarmak yalnızca sana, sahibine aittir - planın, diğer mağazaların ve Stripe ödemelerin sende kalır. “Team” sayfasında birini çıkardığında, bu mağaza için oluşturduğu API anahtarları dahil erişimi hemen sona erer. Ekip üyesi mağazadan kendisi de ayrılabilir.",
+        text: "Mağazayı silmek, temasını, paletini veya Look'unu değiştirmek, siparişleri elle teslim edildi olarak işaretlemek, insanları davet etmek ve çıkarmak yalnızca sana, sahibine aittir - planın, diğer mağazaların ve Stripe ödemelerin sende kalır. “Ekip” sayfasında birini çıkardığında, bu mağaza için oluşturduğu API anahtarları dahil erişimi hemen sona erer. Ekip üyesi mağazadan kendisi de ayrılabilir.",
       },
       { type: "heading", text: "Davet reddedildiğinde" },
       {
@@ -447,8 +447,8 @@ export const DOCS_TR = [
         rows: [
           ["“This invitation was sent to ...”", "Kişi başka bir Discord hesabıyla giriş yapmış. Davet edilen hesapla giriş yapsın."],
           ["“Sign out and sign in with Discord again ...”", "quickshop kişinin güncel Discord kullanıcı adını okuyamadı. Yeniden giriş yapmak onu yeniler."],
-          ["“More than one account matches this Discord username”", "Bu kişiyi e-posta adresiyle davet et."],
-          ["“This invitation is no longer valid”", "Davetin süresi dolmuş, kullanılmış veya geri çekilmiş. Yeni bir davet gönder."],
+          ["“Birden fazla hesap bu Discord kullanıcı adıyla eşleşiyor”", "Bu kişiyi e-posta adresiyle davet et."],
+          ["“Bu davet artık geçerli değil”", "Davetin süresi dolmuş, kullanılmış veya geri çekilmiş. Yeni bir davet gönder."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Mağazanı aç ve “MOTD”ye tıkla. “Show on my store”u aç, ihtiyacın olan alanları doldur ve kaydet (Ctrl+S / Cmd+S). Önizleme mesajı bilgisayarda ve telefonda gösterir. Anahtar kapalıysa ya da tüm alanlar boşsa hiçbir şey görünmez.",
+        text: "Mağazanı aç ve “MOTD”ye tıkla. “Mağazamda göster”u aç, ihtiyacın olan alanları doldur ve kaydet (Ctrl+S / Cmd+S). Önizleme mesajı bilgisayarda ve telefonda gösterir. Anahtar kapalıysa ya da tüm alanlar boşsa hiçbir şey görünmez.",
       },
       {
         type: "table",
         columns: ["Alan", "Nedir", "Sınır"],
         rows: [
-          ["“Highlight”", "Bir tonu olan afişteki kısa satır: “Info”, “Success”, “Warning” veya “Danger”.", `${MOTD_LIMITS.highlight} karakter`],
-          ["“Title”", "Tek satırlık başlık.", `${MOTD_LIMITS.title} karakter`],
+          ["“Vurgu”", "Bir tonu olan afişteki kısa satır: “Bilgi”, “Başarı”, “Uyarı” veya “Tehlike”.", `${MOTD_LIMITS.highlight} karakter`],
+          ["“Başlık”", "Tek satırlık başlık.", `${MOTD_LIMITS.title} karakter`],
           [
-            "“Message”",
+            "“MESAJ”",
             "Ana metin. **kalın**, *italik*, [etiket](https://example.com) ve satır sonlarını destekler; geri kalan her şey düz metin olarak görünür.",
             `${MOTD_LIMITS.body} karakter`,
           ],
-          ["“Notice”", "Daha küçük bir not, örneğin bakım saatleri. Kalın, italik ve bağlantıları destekler.", `${MOTD_LIMITS.notice} karakter`],
-          ["“Links”", "Düğmeler, örneğin Discord veya Kurallar.", `En fazla ${MOTD_LIMITS.links}, etiketler en fazla ${MOTD_LIMITS.linkLabel} karakter`],
+          ["“DUYURU”", "Daha küçük bir not, örneğin bakım saatleri. Kalın, italik ve bağlantıları destekler.", `${MOTD_LIMITS.notice} karakter`],
+          ["“Bağlantılar”", "Düğmeler, örneğin Discord veya Kurallar.", `En fazla ${MOTD_LIMITS.links}, etiketler en fazla ${MOTD_LIMITS.linkLabel} karakter`],
         ],
       },
       { type: "note", text: "Yalnızca https:// bağlantıları kabul edilir, adreste kullanıcı adı ve parola olmamalıdır. MOTD'nin sayfada nerede görüneceği temaya bağlıdır." },
@@ -488,32 +488,32 @@ export const DOCS_TR = [
     title: "Ürün ekle",
     summary: "Oyuncuların satın alabileceği eşyaları oluştur.",
     blocks: [
-      { type: "p", text: `Mağazanda “Products”ı aç ve “Add a product”a tıkla. Bir ürün için ad, fiyat ve genellikle onu teslim eden komutlar gerekir. Bir mağazada Free en fazla ${FREE_LIMITS.activeProductsPerShop}, Pro en fazla ${PRO_LIMITS.activeProductsPerShop} ürün gösterir; Network'te plan sınırı yoktur. Gizlenen ürünler sayılmaz.` },
+      { type: "p", text: `Mağazanda “Ürünler”ı aç ve “Ürün ekle”a tıkla. Bir ürün için ad, fiyat ve genellikle onu teslim eden komutlar gerekir. Bir mağazada Free en fazla ${FREE_LIMITS.activeProductsPerShop}, Pro en fazla ${PRO_LIMITS.activeProductsPerShop} ürün gösterir; Network'te plan sınırı yoktur. Gizlenen ürünler sayılmaz.` },
       {
         type: "table",
         columns: ["Alan", "Ne yapar", "Sınırlar"],
         rows: [
           ["“Name”", "Oyuncunun gördüğü ad, örn. “VIP rankı”.", `Zorunlu, en fazla ${PRODUCT_LIMITS.name} karakter.`],
-          ["“Description”", "Mağazada adın altında görünür. Satır sonları korunur.", `İsteğe bağlı, en fazla ${PRODUCT_LIMITS.description} karakter.`],
-          ["“Product image”", "Mağaza sayfasında ürünün yanında görünür.", "İsteğe bağlı. PNG, JPG, WEBP veya GIF, en fazla 2 MB."],
+          ["“Açıklama”", "Mağazada adın altında görünür. Satır sonları korunur.", `İsteğe bağlı, en fazla ${PRODUCT_LIMITS.description} karakter.`],
+          ["“Ürün görseli”", "Mağaza sayfasında ürünün yanında görünür.", "İsteğe bağlı. PNG, JPG, WEBP veya GIF, en fazla 2 MB."],
           [
-            "“Server mode”",
-            "Mağazanın sunucu modları varsa görünür. Siparişler o modun sunucusuna gider. Varsayılan “No specific mode, shows in All”.",
+            "“Sunucu modu”",
+            "Mağazanın sunucu modları varsa görünür. Siparişler o modun sunucusuna gider. Varsayılan “Belirli bir mod yok, Tümü'nde görünür”.",
             "Bkz. [Sunucu ve ağ modları](#server-modes).",
           ],
-          ["“Commands”", "Satın alınanı teslim eden konsol komutları. Bkz. [Komutlar ve değişkenler](#commands).", `En fazla ${PRODUCT_LIMITS.commands} komut, toplam ${PRODUCT_LIMITS.action} karakter.`],
+          ["“Komutlar”", "Satın alınanı teslim eden konsol komutları. Bkz. [Komutlar ve değişkenler](#commands).", `En fazla ${PRODUCT_LIMITS.commands} komut, toplam ${PRODUCT_LIMITS.action} karakter.`],
           [
-            "“Price”",
+            "“Fiyat”",
             "Mağaza para biriminde tek bir adedin fiyatı. Kuruşları nokta ile ayır, örn. 9.99; JPY tam yen kabul eder. Form, tek bir adet en küçük ücretli siparişten ucuzsa uyarır.",
             "En küçük birimden para biriminde yaklaşık 100.000 ABD dolarına kadar, bkz. [Para birimleri ve diller](#currencies-languages).",
           ],
-          ["“Original price”", "İndirimdeyken fiyatın yanında üstü çizili görünür.", "İsteğe bağlı, fiyattan yüksek olmalı."],
+          ["“Asıl fiyat”", "İndirimdeyken fiyatın yanında üstü çizili görünür.", "İsteğe bağlı, fiyattan yüksek olmalı."],
           [
-            "“Limit per order”",
+            "“Sipariş başına sınır”",
             "Bir siparişteki bu üründen en fazla adet. Oyuncunun yalnızca bir kez ihtiyaç duyduğu rankler için 1 yaz.",
             `İsteğe bağlı, 1 ile ${PRODUCT_LIMITS.maxPerOrder} arası. Boş bırakılırsa 64 olur.`,
           ],
-          ["“Show in store”", "Kapalıyken ürün gizlenir: oyuncular onu göremez ve satın alamaz, ama voucherları çalışmaya devam eder.", "Varsayılan açık."],
+          ["“Mağazada göster”", "Kapalıyken ürün gizlenir: oyuncular onu göremez ve satın alamaz, ama voucherları çalışmaya devam eder.", "Varsayılan açık."],
         ],
       },
       { type: "p", text: "Komutsuz bir ürün satılabilir, ancak teslimatı sunucuda hiçbir şey yapmaz - bunu yalnızca kendin elle teslim ettiğin şeyler için kullan." },
@@ -521,8 +521,8 @@ export const DOCS_TR = [
       {
         type: "list",
         items: [
-          "“Products” sayfası her ürünü fiyatı, indirimli fiyatı, ilk komutu ve “Hidden” ile “Max” (sipariş başına sınır) etiketleriyle gösterir. Arama kutusu ürünleri ada veya komuta göre bulur.",
-          "“Edit” formu açar. Formun üstündeki “Duplicate”, alanları doldurulmuş ve adına “ (copy)” eklenmiş bir kopya açar; kopya yalnızca kaydettiğinde oluşur.",
+          "“Ürünler” sayfası her ürünü fiyatı, indirimli fiyatı, ilk komutu ve “Gizli” ile “Max” (sipariş başına sınır) etiketleriyle gösterir. Arama kutusu ürünleri ada veya komuta göre bulur.",
+          "“Düzenle” formu açar. Formun üstündeki “Çoğalt”, alanları doldurulmuş ve adına “ (kopya)” eklenmiş bir kopya açar; kopya yalnızca kaydettiğinde oluşur.",
           "Fiyat değişikliği mağazaya hemen yansır. Sepetinde zaten ürün olan bir oyuncu yeni fiyatı Stripe sayfasında öder.",
           "Bir ürünü gizlemek veya silmek onu satıştan hemen kaldırır. Sepetinde o ürün olan oyuncu “Artık satışta değil, sepetinden çıkarıldı” mesajını görür ve kalanı ödeyebilir.",
           "Bir ürünü silmek voucherlarını da siler. Verilmiş siparişler kalır ve teslim edilmemiş olanlar, satın alındıkları komutlarla teslim edilmeye devam eder.",
@@ -538,15 +538,15 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Tebex veya CraftingStore'dan mı geçiyorsun? Mağazanda “Products”ı aç ve “Import”a tıkla. quickshop anahtarınla kataloğunu okur, bulduklarını gösterir ve seçtiğin paketleri mağazana gizli ürünler olarak kopyalar.",
+        text: "Tebex veya CraftingStore'dan mı geçiyorsun? Mağazanda “Ürünler”ı aç ve “İçe aktar”a tıkla. quickshop anahtarınla kataloğunu okur, bulduklarını gösterir ve seçtiğin paketleri mağazana gizli ürünler olarak kopyalar.",
       },
       {
         type: "steps",
         items: [
           "Tebex'i veya CraftingStore'u seç ve anahtarını yapıştır. Tebex'te bu, oluşturucu panelinde “Developers”, “API keys” altındaki “Public token”dır. CraftingStore'da, panelinde “Servers” altındaki sunucularından birinin token'ıdır.",
-          "“Load packages”a tıkla. Liste her paketin adını, fiyatını, açıklamasını ve görselini kategoriye göre gruplayarak, quickshop'un neleri kopyalayamadığıyla birlikte gösterir.",
-          "İstediğin paketleri işaretle ve “Import”a tıkla. Mağazada zaten bulunan bir ürünle aynı ada sahip paketlerin işareti başlangıçta kaldırılmıştır.",
-          "Sonraki sayfa her ürünün hâlâ neye ihtiyacı olduğunu gösterir. Her birini aç, komutları ekle, fiyatı kontrol et ve “Show in store”u aç.",
+          "“Paketleri yükle”a tıkla. Liste her paketin adını, fiyatını, açıklamasını ve görselini kategoriye göre gruplayarak, quickshop'un neleri kopyalayamadığıyla birlikte gösterir.",
+          "İstediğin paketleri işaretle ve “İçe aktar”a tıkla. Mağazada zaten bulunan bir ürünle aynı ada sahip paketlerin işareti başlangıçta kaldırılmıştır.",
+          "Sonraki sayfa her ürünün hâlâ neye ihtiyacı olduğunu gösterir. Her birini aç, komutları ekle, fiyatı kontrol et ve “Mağazada göster”u aç.",
         ],
       },
       { type: "heading", text: "Neler kopyalanır" },
@@ -579,7 +579,7 @@ export const DOCS_TR = [
       },
       {
         type: "note",
-        text: `Anahtar yalnızca bu içe aktarma için kullanılır. quickshop onu kaydetmez veya günlüğe yazmaz ve eski mağazanda hiçbir şeyi değiştirmez. İçe aktarılan ürünler “Show in store”u açana kadar gizlidir, bu yüzden oyuncular komutsuz bir ürünü asla görmez. Tek içe aktarmada en fazla ${MAX_IMPORT_PACKAGES} paket.`,
+        text: `Anahtar yalnızca bu içe aktarma için kullanılır. quickshop onu kaydetmez veya günlüğe yazmaz ve eski mağazanda hiçbir şeyi değiştirmez. İçe aktarılan ürünler “Mağazada göster”u açana kadar gizlidir, bu yüzden oyuncular komutsuz bir ürünü asla görmez. Tek içe aktarmada en fazla ${MAX_IMPORT_PACKAGES} paket.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_TR = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Değişkenler" },
-      { type: "p", text: "Bir değişken eklemek için komuta { yaz veya “Variables”ı aç. Editör her komutun altında, örnek değerlerle nasıl çalışacağını gösterir." },
+      { type: "p", text: "Bir değişken eklemek için komuta { yaz veya “Değişkenler”ı aç. Editör her komutun altında, örnek değerlerle nasıl çalışacağını gösterir." },
       {
         type: "table",
         columns: ["Değişken", "Yerine geçen", "Örnek"],
@@ -608,7 +608,7 @@ export const DOCS_TR = [
       { type: "heading", text: "Şablonlar" },
       {
         type: "p",
-        text: "Şablonlar (“Presets”), genelde değiştirdiğin kısmı seçili halde hazır bir komut ekler, böylece yazmaya başlaman yeter. Yanlarında belirtilen plugin'in sunucunda kurulu olması gerekir. Adlar panelde göründüğü gibidir.",
+        text: "Şablonlar (“Hazır ayarlar”), genelde değiştirdiğin kısmı seçili halde hazır bir komut ekler, böylece yazmaya başlaman yeter. Yanlarında belirtilen plugin'in sunucunda kurulu olması gerekir. Adlar panelde göründüğü gibidir.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_TR = [
     title: "Promosyon kodları",
     summary: "Kodlarla indirim ver.",
     blocks: [
-      { type: "p", text: "Mağazanda “Promo codes”u aç. “Code”, “Discount %” ve istersen “Max uses” alanlarını doldur, sonra kodu oluştur. Kod mağazada hemen çalışır." },
+      { type: "p", text: "Mağazanda “Promosyon kodları”u aç. “Kod”, “İndirim %” ve istersen “Maks. kullanım” alanlarını doldur, sonra kodu oluştur. Kod mağazada hemen çalışır." },
       {
         type: "table",
         columns: ["Alan", "Kurallar"],
         rows: [
-          ["“Code”", `En fazla ${MAX_CODE_LENGTH} karakter, boşluksuz, mağazada benzersiz. Büyük harfle kaydedilir; oyuncular onu istedikleri harf boyutuyla yazabilir.`],
-          ["“Discount %”", "1 ile 100 arasında tam sayı."],
-          ["“Max uses”", `Boş bırakmak sınırsız demektir, aksi halde 1 ile ${MAX_USES} arası. Kodlu ödeme başladığında kullanım sayılır; o ödeme ödenmeden zaman aşımına uğrarsa geri verilir.`],
+          ["“Kod”", `En fazla ${MAX_CODE_LENGTH} karakter, boşluksuz, mağazada benzersiz. Büyük harfle kaydedilir; oyuncular onu istedikleri harf boyutuyla yazabilir.`],
+          ["“İndirim %”", "1 ile 100 arasında tam sayı."],
+          ["“Maks. kullanım”", `Boş bırakmak sınırsız demektir, aksi halde 1 ile ${MAX_USES} arası. Kodlu ödeme başladığında kullanım sayılır; o ödeme ödenmeden zaman aşımına uğrarsa geri verilir.`],
         ],
       },
       {
         type: "p",
-        text: "Her kodun durumu “Active” veya “Used up” olur ve bir kullanım çubuğu vardır. “Edit” indirimi ve kullanım sınırını değiştirir; silmek kodu hemen devre dışı bırakır. Bir kodun bitiş tarihi olabilir; yoksa kampanya bitince kodu sil.",
+        text: "Her kodun durumu “Aktif” veya “Tükendi” olur ve bir kullanım çubuğu vardır. “Düzenle” indirimi ve kullanım sınırını değiştirir; silmek kodu hemen devre dışı bırakır. Bir kodun bitiş tarihi olabilir; yoksa kampanya bitince kodu sil.",
       },
       { type: "heading", text: "Ödeme sırasında" },
       {
@@ -677,8 +677,8 @@ export const DOCS_TR = [
       {
         type: "steps",
         items: [
-          "Mağazanda “Vouchers”ı aç. Mağazada en az bir ürün olmalı.",
-          "“Product” ve “How many” seç, tek seferde en fazla 50, ve “Generate”e tıkla.",
+          "Mağazanda “Voucher'lar”ı aç. Mağazada en az bir ürün olmalı.",
+          "“Ürün” ve “Kaç tane” seç, tek seferde en fazla 50, ve “Oluştur”e tıkla.",
           "Kodu ya da tüm yeni kodları birlikte kopyala ve dağıt. Kodlar şöyle görünür: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_TR = [
       {
         type: "list",
         items: [
-          "Her kod bir kez çalışır. Liste “Ready” veya “Redeemed” durumunu ve kimin kullandığını gösterir; “All”, “Not redeemed” veya “Redeemed” ile filtrele.",
+          "Her kod bir kez çalışır. Liste “Hazır” veya “Kullanıldı” durumunu ve kimin kullandığını gösterir; “Tümü”, “Kullanılmadı” veya “Kullanıldı” ile filtrele.",
           "Voucherlar gizli ürünler için de çalışır, yani ödüller mağaza dışında kalabilir.",
           "Bir voucher'ı silmek onu hemen devre dışı bırakır. Bir ürünü silmek voucherlarını da siler.",
           "Voucherların kullanılabilmesi için mağaza açık olmalıdır (tema gerekir).",
@@ -714,7 +714,7 @@ export const DOCS_TR = [
           "Oyuncu ürünleri sepete ekler. + düğmesi ürünün sipariş başına sınırında durur.",
           "Sepette oyundaki takma adını ve varsa promosyon kodunu yazar, sonra “Ödemeye geç”e tıklar.",
           "Stripe ödeme sayfasında, mağazanın dilinde ve para biriminde, Stripe'ın önerdiği [ödeme yöntemleriyle](#payment-methods) öder.",
-          "Mağazaya dönünce “Satın alma tamamlandı. Ödeme onaylandıktan sonra ürünlerin oyun içinde teslim edilecek.” mesajını görür. Sipariş, oyuncu sekmeyi kapatsa bile Stripe ödemeyi onayladığında kaydedilir ve quickshop alıcıya, Stripe makbuzuna (ve “Invoices for buyers” açıksa faturaya) bağlantı içeren bir onay e-postası gönderir.",
+          "Mağazaya dönünce “Satın alma tamamlandı. Ödeme onaylandıktan sonra ürünlerin oyun içinde teslim edilecek.” mesajını görür. Sipariş, oyuncu sekmeyi kapatsa bile Stripe ödemeyi onayladığında kaydedilir ve quickshop alıcıya, Stripe makbuzuna (ve “ALICILAR İÇİN FATURALAR” açıksa faturaya) bağlantı içeren bir onay e-postası gönderir.",
           "Plugin satın alınanı sunucunda, genelde birkaç saniyede teslim eder. Bkz. [Teslimat nasıl çalışır](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Tema mağazasına göz atmak için panel menüsünden “Themes”i aç. Ada, yazara, açıklamaya veya etikete göre ara, “All”, “Free”, “Premium”, “In use” veya bir etikete göre filtrele ve “Recommended”, “Name A to Z” veya “Newest version” ile sırala.",
+        text: "Tema mağazasına göz atmak için panel menüsünden “Temalar”i aç. Ada, yazara, açıklamaya veya etikete göre ara, “Tümü”, “Ücretsiz”, “Premium”, “Kullanımda” veya bir etikete göre filtrele ve “Önerilen”, “Ada göre A-Z” veya “En yeni sürüm” ile sırala.",
       },
       {
         type: "p",
-        text: "Ekran görüntülerini, canlı önizlemeyi ve yan yana karşılaştırmayı (“Compare”) görmek için bir tema aç. “Install on a shop” altında bir mağaza ve temanın varsa bir renk paleti seç, sonra onayla. Mağaza hemen değişir; ürünler, siparişler ve ayarlar aynı kalır.",
+        text: "Ekran görüntülerini, canlı önizlemeyi ve yan yana karşılaştırmayı (“Yan yana karşılaştır”) görmek için bir tema aç. “BİR MAĞAZAYA KUR” altında bir mağaza ve temanın varsa bir renk paleti seç, sonra onayla. Mağaza hemen değişir; ürünler, siparişler ve ayarlar aynı kalır.",
       },
       {
         type: "list",
         items: [
           "İlk temayı kurmak yeni mağazayı oyunculara açar.",
           "Tema yalnızca mağaza sahibi tarafından kurulabilir veya paleti değiştirilebilir. Ekip üyeleri önizleyebilir ama kuramaz.",
-          `Palet, aynı yerleşim için başka bir renk takımıdır. Bir temanın varsayılan bir paleti ve ${MAX_PALETTES} adede kadar ek paleti olur. Paletleri istediğin zaman mağazanın “Settings” sayfasında değiştirirsin.`,
-          "“Retired” olarak işaretlenen bir tema kurulu olduğu yerde çalışmaya devam eder, ancak başka bir temaya geçince ona geri dönemezsin.",
+          `Palet, aynı yerleşim için başka bir renk takımıdır. Bir temanın varsayılan bir paleti ve ${MAX_PALETTES} adede kadar ek paleti olur. Paletleri istediğin zaman mağazanın “Ayarlar” sayfasında değiştirirsin.`,
+          "“Emekliye ayrıldı” olarak işaretlenen bir tema kurulu olduğu yerde çalışmaya devam eder, ancak başka bir temaya geçince ona geri dönemezsin.",
         ],
       },
       { type: "heading", text: "Premium temalar" },
@@ -774,7 +774,7 @@ export const DOCS_TR = [
         type: "list",
         items: [
           "Free hesaplar onları açabilir, canlı önizleyebilir ve karşılaştırabilir, ancak kuramaz.",
-          "Hiçbir plan, “Design your own” içinde premium temayı başlangıç noktası olarak kullanmaya izin vermez ve böyle bir temayla başlayan taslak gönderilemez.",
+          "Hiçbir plan, “Kendininkini tasarla” içinde premium temayı başlangıç noktası olarak kullanmaya izin vermez ve böyle bir temayla başlayan taslak gönderilemez.",
           "Look premium temalarda diğer temalarla aynı şekilde çalışır.",
           "Sahibin ücretli planı bittiğinde mağazaları premium temayı korur ama sahibi yeniden Pro veya Network'e sahip olana kadar varsayılan görünümü gösterir.",
           "Verilmiş Pro veya Network bittiğinde de aynısı olur.",
@@ -786,28 +786,28 @@ export const DOCS_TR = [
   {
     section: "Satış",
     slug: "look",
-    title: "Look",
+    title: "Görünüm (Look)",
     summary: "Mağazayı herhangi bir temanın üstünde kendine göre ayarla.",
     blocks: [
       {
         type: "p",
-        text: "Mağaza menüsünden “Look”u ya da mağazanın “Settings” sayfasından “Customize look”u aç. Look yalnızca bu mağazayı temanın üstünde değiştirir, kendi temanı yapman gerekmez ve her temayla, premium olanlar dahil, her planda çalışır. Onu yalnızca mağaza sahibi değiştirebilir; ekip üyeleri salt okunur görür.",
+        text: "Mağaza menüsünden “Görünüm”u ya da mağazanın “Ayarlar” sayfasından “Görünümü özelleştir”u aç. Look yalnızca bu mağazayı temanın üstünde değiştirir, kendi temanı yapman gerekmez ve her temayla, premium olanlar dahil, her planda çalışır. Onu yalnızca mağaza sahibi değiştirebilir; ekip üyeleri salt okunur görür.",
       },
       {
         type: "list",
         items: [
-          "“Colors”: temanın paletleri ile kendi vurgu ve öne çıkarma renklerin. Vurgu renginin yanında sayfa üzerinde ne kadar okunaklı olduğu görünür.",
-          "“Typography”: metin ve başlık yazı tipleri.",
-          "“Header”: başlık stili, sabit başlık ve karşılama bölümü stili.",
-          "“Products”: yerleşim, sütun sayısı, kart stili, ürün kartı ve fiyat rozeti.",
-          "“Navigation and buttons”: kategori gezinmesi, düğme stili ve şekli.",
-          "“Sections”: mağaza bölümlerinin sırası.",
-          "“Footer and motion”: alt bilgi stili ve giriş animasyonları.",
+          "“Renkler”: temanın paletleri ile kendi vurgu ve öne çıkarma renklerin. Vurgu renginin yanında sayfa üzerinde ne kadar okunaklı olduğu görünür.",
+          "“Tipografi”: metin ve başlık yazı tipleri.",
+          "“Üst bilgi”: başlık stili, sabit başlık ve karşılama bölümü stili.",
+          "“Ürünler”: yerleşim, sütun sayısı, kart stili, ürün kartı ve fiyat rozeti.",
+          "“Gezinme ve butonlar”: kategori gezinmesi, düğme stili ve şekli.",
+          "“Bölümler”: mağaza bölümlerinin sırası.",
+          "“Alt bilgi ve hareket”: alt bilgi stili ve giriş animasyonları.",
         ],
       },
       {
         type: "p",
-        text: "Ayarların yanındaki önizleme, bilgisayarda veya telefonda, ürünlerinle birlikte gerçek mağazandır. Değişiklikler orada hemen görünür, oyuncular onları ancak “Save”e (Ctrl+S) tıkladıktan sonra görür. Bir ayarın yanındaki “Theme default” temadaki değeri geri getirir; “Reset all” tüm değişiklikleri temizler. Kaydedilmemiş değişikliklerle çıkarken sorulur.",
+        text: "Ayarların yanındaki önizleme, bilgisayarda veya telefonda, ürünlerinle birlikte gerçek mağazandır. Değişiklikler orada hemen görünür, oyuncular onları ancak “Kaydet”e (Ctrl+S) tıkladıktan sonra görür. Bir ayarın yanındaki “Temanın varsayılanı” temadaki değeri geri getirir; “Tümünü sıfırla” tüm değişiklikleri temizler. Kaydedilmemiş değişikliklerle çıkarken sorulur.",
       },
       { type: "note", text: "Look ayarların palet değiştirdiğinde ve tema güncellendiğinde korunur. Mağazanın o an kullandığı temaya uygulanır, bu yüzden temayı değiştirdikten sonra Look'a bir kez daha bak." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Tema mağazasında “Design your own”a tıkla. Taslakları yalnızca sen görürsün ve çalışan mağazayı asla değiştirmezler; en fazla 20 taslağın olabilir. “Blank” ile veya ücretsiz bir temayla başla. Premium temalar hiçbir planda başlangıç noktası olamaz ve böyle bir temayla başlayan taslak gönderilemez.",
+        text: "Tema mağazasında “Kendininkini tasarla”a tıkla. Taslakları yalnızca sen görürsün ve çalışan mağazayı asla değiştirmezler; en fazla 20 taslağın olabilir. “Boş” ile veya ücretsiz bir temayla başla. Premium temalar hiçbir planda başlangıç noktası olamaz ve böyle bir temayla başlayan taslak gönderilemez.",
       },
       {
         type: "p",
-        text: "Editör tüm seçenekleri gruplar: “Details” (ad, slug, açıklama, sürüm, etiketler), “Colors”, “Palettes”, “Typography”, “Layout” (başlık, karşılama bölümü, ürün yerleşimi ve sütunları, bölüm sırası), “Components” (düğmeler, alanlar, kartlar, köşe yuvarlaklığı, hareket), “Responsive” ve “Custom CSS”. Yandaki önizleme örnek ürünleri bilgisayar, tablet ve telefon genişliklerinde kullanır. Değişiklikler kendiliğinden kaydedilir, Ctrl+S / Cmd+S hemen kaydeder ve “Reset to base” taslağın başladığı temaya geri döner.",
+        text: "Editör tüm seçenekleri gruplar: “Ayrıntılar” (ad, slug, açıklama, sürüm, etiketler), “Renkler”, “Paletler”, “Tipografi”, “Yerleşim” (başlık, karşılama bölümü, ürün yerleşimi ve sütunları, bölüm sırası), “Bileşenler” (düğmeler, alanlar, kartlar, köşe yuvarlaklığı, hareket), “Duyarlı” ve “Özel CSS”. Yandaki önizleme örnek ürünleri bilgisayar, tablet ve telefon genişliklerinde kullanır. Değişiklikler kendiliğinden kaydedilir, Ctrl+S / Cmd+S hemen kaydeder ve “Temele sıfırla” taslağın başladığı temaya geri döner.",
       },
       { type: "heading", text: "Özel CSS kuralları" },
       {
@@ -839,11 +839,11 @@ export const DOCS_TR = [
       { type: "heading", text: "Tema mağazasına nasıl girilir" },
       {
         type: "p",
-        text: "Taslak doğrudan bir mağazaya kurulamaz. GitHub'ı bağla (“Connect GitHub”), sonra “Submit for review”: quickshop, GitHub adınla herkese açık quickshop-themes deposuna bir pull request açar. Tema “Submitted”, “In review”, “Approved” ve “Published” aşamalarından geçer; reddedildiğinde bir notla gelir ve taslağın kilidi değişiklik için açılır. Yayınlandıktan sonra tema, senin dahil herkesin kurabileceği ücretsiz bir tema olarak mağazada yer alır. “My submissions” içindeki “Refresh status” pull request'i kontrol eder; GitHub'da kapatmak gönderimi geri çeker.",
+        text: "Taslak doğrudan bir mağazaya kurulamaz. GitHub'ı bağla (“GitHub'ı bağla”), sonra “İnceleme için gönder”: quickshop, GitHub adınla herkese açık quickshop-themes deposuna bir pull request açar. Tema “Gönderildi”, “İncelemede”, “Onaylandı” ve “Yayınlandı” aşamalarından geçer; reddedildiğinde bir notla gelir ve taslağın kilidi değişiklik için açılır. Yayınlandıktan sonra tema, senin dahil herkesin kurabileceği ücretsiz bir tema olarak mağazada yer alır. “Gönderimlerim” içindeki “Durumu yenile” pull request'i kontrol eder; GitHub'da kapatmak gönderimi geri çeker.",
       },
       {
         type: "p",
-        text: "Bir temayı kaldırmak için onu taslaklardan sil veya “My submissions” içinde “Request deletion” kullan. Yayınlanmış bir tema tema mağazasından hemen kalkar ve bir yönetici onayladıktan sonra silinir; onu kullanan mağazalar varsayılan görünüme geçer.",
+        text: "Bir temayı kaldırmak için onu taslaklardan sil veya “Gönderimlerim” içinde “Silme iste” kullan. Yayınlanmış bir tema tema mağazasından hemen kalkar ve bir yönetici onayladıktan sonra silinir; onu kullanan mağazalar varsayılan görünüme geçer.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Plugin sunucunda çalışır, ödenmiş siparişleri düzenli olarak quickshop'tan sorar ve komutlarını çalıştırır. Tek bir JAR dosyası Minecraft 1.8.8'den itibaren Spigot, Paper ve fork'larında, 1.20.1'den itibaren Folia'da ve Velocity proxy'lerinde (Velocity API 3.4 için derlenmiş, Java 17) çalışır. BungeeCord ve Waterfall'da proxy'ye değil backend sunuculara kur (bkz. [Desteklenen platformlar](#platforms)). Mağaza sayfasındaki “Download” düğmesinden veya GitHub'daki plugin sürümlerinden indirebilirsin.",
+        text: "Plugin sunucunda çalışır, ödenmiş siparişleri düzenli olarak quickshop'tan sorar ve komutlarını çalıştırır. Tek bir JAR dosyası Minecraft 1.8.8'den itibaren Spigot, Paper ve fork'larında, 1.20.1'den itibaren Folia'da ve Velocity proxy'lerinde (Velocity API 3.4 için derlenmiş, Java 17) çalışır. BungeeCord ve Waterfall'da proxy'ye değil backend sunuculara kur (bkz. [Desteklenen platformlar](#platforms)). Mağaza sayfasındaki “İndir” düğmesinden veya GitHub'daki plugin sürümlerinden indirebilirsin.",
       },
       {
         type: "steps",
         items: [
           "JAR dosyasını sunucunun plugins klasörüne at ve plugins/quickshop/config.yml dosyasını oluşturması için sunucuyu bir kez başlat.",
-          "Bir API anahtarı oluştur: mağazanın “Settings” sayfasında “Create a key for this shop” (yalnızca o mağaza için çalışır) ya da “Account” sayfasında “New credential” (sahip olduğun veya yönetmene yardım ettiğin her mağaza için çalışır). Hemen kopyala - yalnızca bir kez gösterilir.",
-          "Aynı “Settings” sayfasındaki “Copy ID” düğmesiyle mağaza kimliğini kopyala.",
+          "Bir API anahtarı oluştur: mağazanın “Ayarlar” sayfasında “Bu mağaza için anahtar oluştur” (yalnızca o mağaza için çalışır) ya da “Hesap” sayfasında “Yeni anahtar” (sahip olduğun veya yönetmene yardım ettiğin her mağaza için çalışır). Hemen kopyala - yalnızca bir kez gösterilir.",
+          "Aynı “Ayarlar” sayfasındaki “Kimliği kopyala” düğmesiyle mağaza kimliğini kopyala.",
           "İkisini de config.yml içine shopId ve apiKey olarak yapıştır.",
           "/quickshop reload yaz veya sunucuyu yeniden başlat.",
           "/quickshop test yaz. “Connected to the API successfully.” yanıtı hazır olduğun anlamına gelir.",
@@ -921,11 +921,11 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "“Settings” ve “Account” sayfası plugin'in quickshop'a en son ne zaman bağlandığını gösterir: “Plugin connected, last seen ...”, “Last contact ...” (bir günden uzun süre önce, yani sunucu büyük olasılıkla kapalı) veya “No plugin has connected yet”. “Never used” yazan bir anahtar quickshop'a hiç ulaşmamıştır.",
+        text: "“Ayarlar” ve “Hesap” sayfası plugin'in quickshop'a en son ne zaman bağlandığını gösterir: “Plugin connected, last seen ...”, “Last contact ...” (bir günden uzun süre önce, yani sunucu büyük olasılıkla kapalı) veya “Henüz hiçbir plugin bağlanmadı”. “Hiç kullanılmadı” yazan bir anahtar quickshop'a hiç ulaşmamıştır.",
       },
       {
         type: "note",
-        text: "API anahtarını gizli tut. quickshop yalnızca anahtarın parmak izini saklar, bu yüzden tam anahtar yalnızca bir kez görünür. Kaybedersen “Account” sayfasında sil ve yenisini oluştur.",
+        text: "API anahtarını gizli tut. quickshop yalnızca anahtarın parmak izini saklar, bu yüzden tam anahtar yalnızca bir kez görünür. Kaybedersen “Hesap” sayfasında sil ve yenisini oluştur.",
       },
       { type: "heading", text: "Velocity proxy'sinde" },
       {
@@ -961,7 +961,7 @@ export const DOCS_TR = [
         type: "table",
         columns: ["Anahtar", "Ne yapar", "Varsayılan"],
         rows: [
-          ["shopId", "Bu sunucunun siparişlerini teslim ettiği mağaza. Mağazanın “Settings” sayfasından kopyala.", "boş"],
+          ["shopId", "Bu sunucunun siparişlerini teslim ettiği mağaza. Mağazanın “Ayarlar” sayfasından kopyala.", "boş"],
           ["apiKey", "Bu mağazanın API anahtarı. İkisinden biri boş olduğu sürece plugin hiçbir şey sormaz.", "boş"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_TR = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, varsayılan ayar, alıcı çevrimiçi olmasa bile komutları çalıştırır. Oyunda bir oyuncu gerektiren komut, örneğin give, o çevrimdışıyken çalışmaz, bu yüzden çevrimdışı oyuncularla çalışan komutlar kullan, örneğin LuckPerms komutları.",
-          "false iken plugin bunu üstlenmeden önce kontrol eder: çevrimdışı alıcının siparişi quickshop'ta “Waiting” olarak kalır ve sonraki sorularda kontrol edilir; plugin ona alıcı çevrimiçiyken rastladığında teslim edilir.",
+          "false iken plugin bunu üstlenmeden önce kontrol eder: çevrimdışı alıcının siparişi quickshop'ta “Bekliyor” olarak kalır ve sonraki sorularda kontrol edilir; plugin ona alıcı çevrimiçiyken rastladığında teslim edilir.",
           "Spigot, Paper ve Folia'da çevrimiçi, o sunucuda demektir; yani bir ağda alıcının siparişi teslim eden backend'de olması gerekir. Velocity proxy'sinde ağdaki herhangi bir sunucuda demektir.",
           "Bu ayar her sunucuya özeldir, onun config.yml dosyasındadır ve o sunucunun teslim ettiği her siparişi kapsar. Tek bir ürün için ayarlanamaz.",
-          "Alıcı siparişi üstlendikten sonra ama komutlar çalışmadan önce çıkarsa sipariş, panel artık “Delivered” gösterse de plugin'in teslimat günlüğünde bekler ve alıcı döndüğünde çalışır. 256 böyle sipariş günlüğü doldurduğunda en eskileri konsolda bir uyarıyla yine de teslim edilir.",
+          "Alıcı siparişi üstlendikten sonra ama komutlar çalışmadan önce çıkarsa sipariş, panel artık “Teslim edildi” gösterse de plugin'in teslimat günlüğünde bekler ve alıcı döndüğünde çalışır. 256 böyle sipariş günlüğü doldurduğunda en eskileri konsolda bir uyarıyla yine de teslim edilir.",
         ],
       },
       { type: "heading", text: "Bir kez üstlenilir" },
@@ -1048,9 +1048,9 @@ export const DOCS_TR = [
       },
       {
         type: "note",
-        text: "Plugin siparişleri sayfa başına en fazla 50 sipariş ve en fazla 512 KiB olacak şekilde sayfalar halinde okur. Tek bir sayfaya sığmayacak kadar büyük bir sipariş komutsuz listelenir ve asla üstlenilmez: komutlarını kendin çalıştır, sonra siparişte “Mark as delivered” kullan. Ondan sonraki siparişler normal şekilde teslim edilir.",
+        text: "Plugin siparişleri sayfa başına en fazla 50 sipariş ve en fazla 512 KiB olacak şekilde sayfalar halinde okur. Tek bir sayfaya sığmayacak kadar büyük bir sipariş komutsuz listelenir ve asla üstlenilmez: komutlarını kendin çalıştır, sonra siparişte “Teslim edildi olarak işaretle” kullan. Ondan sonraki siparişler normal şekilde teslim edilir.",
       },
-      { type: "p", text: "Panelde sipariş sayfası, saatiyle “Delivered” veya “Not delivered”, siparişin yönlendirildiği sunucuyu ve içerdiği komutların tam halini gösterir." },
+      { type: "p", text: "Panelde sipariş sayfası, saatiyle “Teslim edildi” veya “Teslim edilmedi”, siparişin yönlendirildiği sunucuyu ve içerdiği komutların tam halini gösterir." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "BungeeCord, Waterfall veya Velocity arkasında birkaç backend sunucusu olan bir ağın mı var - SkyBlock, BedWars ve benzeri? Mağazanda “Server modes”u aç (mağaza menüsünde “Modes”) ve her biri için bir mod ekle: o backend sunucusunun logosu, “Mode name” ve “Internal address” değeri.",
+        text: "BungeeCord, Waterfall veya Velocity arkasında birkaç backend sunucusu olan bir ağın mı var - SkyBlock, BedWars ve benzeri? Mağazanda “Sunucu modları”u aç (mağaza menüsünde “Sunucu modları”) ve her biri için bir mod ekle: o backend sunucusunun logosu, “Mod adı” ve “Dahili adres” değeri.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_TR = [
           "Backend sunucusu başına bir mod ekle, her biri iç adresiyle, örneğin 10.0.0.5:25565.",
           "Plugin'i her backend sunucusuna, aynı shopId ile kur.",
           "Her sunucunun yapılandırmasında serverInternalIp değerini o sunucunun adresine ayarla. Modla birebir eşleşmeli - aynı metin, aynı harf boyutu, aynı port.",
-          "Her ürüne bir “Server mode” ata.",
+          "Her ürüne bir “Sunucu modu” ata.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Ödeme sürerken bir mod değişirse ödenmiş bir sipariş birkaç sunucuya ait ürünler içerebilir. quickshop onu o zaman böler: her sunucu yalnızca kendi ürünlerinin komutlarını ayrı bir teslimat olarak alır ve her parça teslim edildiğinde sipariş “Delivered” durumuna geçer. Sipariş sayfası parçaları “Deliveries” altında listeler. Bu plugin'in her sürümüyle çalışır.",
+        text: "Ödeme sürerken bir mod değişirse ödenmiş bir sipariş birkaç sunucuya ait ürünler içerebilir. quickshop onu o zaman böler: her sunucu yalnızca kendi ürünlerinin komutlarını ayrı bir teslimat olarak alır ve her parça teslim edildiğinde sipariş “Teslim edildi” durumuna geçer. Sipariş sayfası parçaları “TESLİMATLAR” altında listeler. Bu plugin'in her sürümüyle çalışır.",
       },
       { type: "heading", text: "Velocity proxy'sinde teslimat" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_TR = [
       {
         type: "list",
         items: [
-          "Modsuz bir ürünün (“No specific mode, shows in All”) adresi yoktur. Siparişleri onu ilk üstlenen backend'e gider. Bir ağda, herhangi bir sunucu teslim edebilecekse dışında, her ürüne bir mod ata.",
+          "Modsuz bir ürünün (“Belirli bir mod yok, Tümü'nde görünür”) adresi yoktur. Siparişleri onu ilk üstlenen backend'e gider. Bir ağda, herhangi bir sunucu teslim edebilecekse dışında, her ürüne bir mod ata.",
           "serverInternalIp değeri boş bir backend, başka sunuculara yönlendirilmiş olanlar dahil her siparişi çalıştırır. Bir ağda onu her backend'de ayarla.",
           "İç adresi olmayan mod, mod olmaması gibi davranır: siparişlerini herhangi bir sunucu teslim eder. Siparişleri yönlendirmeden ürünleri mağazada gruplamak için bunu kullan.",
           "Bir modun adresini değiştirmek bekleyen siparişlerini yeni adrese taşır ve panel kaç tane olduğunu söyler. Plugin'in zaten üstlendiği siparişler çalıştıkları yerde kalır. Sunucuda serverInternalIp değerini de yeni adrese ayarla. Başka bir mod hâlâ eski adresi kullanıyorsa yalnızca o modun ürünlerinden oluşan siparişler taşınır.",
-          "Bir modu silmek ürünlerini “All”a, modsuz olarak taşır.",
+          "Bir modu silmek ürünlerini “Tümü”a, modsuz olarak taşır.",
           "Mağaza başına en fazla 30 mod, adlar en fazla 40 karakter, adresler en fazla 100.",
         ],
       },
-      { type: "note", text: "Tek bir sunucunun bunların hiçbirine ihtiyacı yoktur - “Server modes” ve serverInternalIp boş kalsın, her sipariş o tek sunucuda teslim edilir." },
+      { type: "note", text: "Tek bir sunucunun bunların hiçbirine ihtiyacı yoktur - “Sunucu modları” ve serverInternalIp boş kalsın, her sipariş o tek sunucuda teslim edilir." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Mağazanın “Settings” sayfasında “Network address”i ayarla - oyuncuların girdiği herkese açık adres (bir ağda proxy'n, örneğin play.sunucun.com). Mağaza sayfası o zaman kaç oyuncunun çevrimiçi olduğunu ve “IP'yi kopyala” düğmesini gösterir. İkisini de gizlemek için boş bırak.",
+        text: "Mağazanın “Ayarlar” sayfasında “Ağ adresi”i ayarla - oyuncuların girdiği herkese açık adres (bir ağda proxy'n, örneğin play.sunucun.com). Mağaza sayfası o zaman kaç oyuncunun çevrimiçi olduğunu ve “IP'yi kopyala” düğmesini gösterir. İkisini de gizlemek için boş bırak.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_TR = [
         type: "table",
         columns: ["Anahtar", "Nerede", "Çalıştığı yer"],
         rows: [
-          ["Mağaza anahtarı", "Mağazanın “Settings” sayfası, “Create a key for this shop”", "Yalnızca o mağaza."],
-          ["Hesap anahtarı", "“Account”, “Credentials”, “New credential”", "Sahip olduğun veya yönetmene yardım ettiğin her mağaza, şimdi ve gelecekte."],
+          ["Mağaza anahtarı", "Mağazanın “Ayarlar” sayfası, “Bu mağaza için anahtar oluştur”", "Yalnızca o mağaza."],
+          ["Hesap anahtarı", "“Hesap”, “API anahtarları”, “Yeni anahtar”", "Sahip olduğun veya yönetmene yardım ettiğin her mağaza, şimdi ve gelecekte."],
         ],
       },
       {
         type: "list",
         items: [
           "En fazla 10 anahtarın olabilir ve saatte en fazla 10 tane oluşturabilirsin. Bir anahtar 64 karakterdir; quickshop yalnızca parmak izini ve ilk 8 karakterini saklar, bu yüzden tamamı yalnızca bir kez görünür.",
-          "“Account” sayfası her anahtarı kapsamıyla (“All your shops” veya “Only” ve mağaza adı) ve son kullanım tarihiyle listeler. Orada silinen anahtar hemen çalışmayı bırakır.",
+          "“Hesap” sayfası her anahtarı kapsamıyla (“Tüm mağazaların” veya “Yalnızca” ve mağaza adı) ve son kullanım tarihiyle listeler. Orada silinen anahtar hemen çalışmayı bırakır.",
           "Bir anahtar yalnızca teslim edilmemiş siparişleri listeleyebilir, onları üstlenebilir, başarısız olan bir komutu bildirebilir ve bağlantıyı test edebilir. Ürünleri değiştirmez, iade yapmaz ve ödemeleri göremez.",
           "Erişim her istekte kontrol edilir: bir anahtar, ayrıldığın mağaza için çalışmayı bırakır. Anahtarlar hesapla, mağaza anahtarları da mağazayla birlikte silinir.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_TR = [
         text: "Hatalar: eksik veya hatalı shop_id, order_id ya da claim_token için 400, Missing API key veya Invalid API key için 401, No shop with that id for this key için 404 ve mağaza çok sık sorduğunda Retry-After başlığıyla (saniye olarak) 429: dakikada 20 test, 180 sipariş listesi ve 300 üstlenme, mağazanın tüm sunucuları için ortak. Son kullanım ve son iletişim yalnızca anahtar ve sınır kontrolünü geçen istekler için güncellenir.",
       },
       { type: "heading", text: "Yeni plugin sürümlerinden gelen raporlar" },
-      { type: "p", text: "Yeni plugin sürümleri quickshop'a biraz daha fazla bilgi verebilir. Bunların hepsi isteğe bağlıdır: 1.10.0'dan eski plugin sürümleri bunların hiçbirini göndermez ve hiçbir değişiklik olmadan çalışır. Sipariş sorgusu şu parametreleri ekleyebilir; quickshop bunları sunucu başına en fazla dakikada bir kaydeder ve mağazanın “Servers” sayfasında gösterir. Okuyamadığı bir değer atılır ve sorgu her zamanki gibi yanıt verir." },
+      { type: "p", text: "Yeni plugin sürümleri quickshop'a biraz daha fazla bilgi verebilir. Bunların hepsi isteğe bağlıdır: 1.10.0'dan eski plugin sürümleri bunların hiçbirini göndermez ve hiçbir değişiklik olmadan çalışır. Sipariş sorgusu şu parametreleri ekleyebilir; quickshop bunları sunucu başına en fazla dakikada bir kaydeder ve mağazanın “Sunucular” sayfasında gösterir. Okuyamadığı bir değer atılır ve sorgu her zamanki gibi yanıt verir." },
       {
         type: "table",
         columns: ["Parametre", "Değer"],
@@ -1181,7 +1181,7 @@ export const DOCS_TR = [
           ["version", "Plugin sürümü: en fazla 32 harf, rakam ve . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail, bir siparişin çalıştırılmasının başarısız olduğunu bildirir: JSON { shop_id, order_id, claim_token, error }; order_id bir <order id>~<part> kaydı olabilir. Bir siparişin veya parçanın üstlenme token'ıyla sipariş, hatayla birlikte yeniden teslim edilmemiş duruma döner ve satıcı teslimatı yeniden deneyene ya da siparişi teslim edildi olarak işaretleyene kadar tekrar çalıştırılmaz. Token olmadan, henüz üstlenilmemiş bir sipariş beklemede kalır, böylece plugin onu sonraki bir sorguda yeniden dener. Satıcı hatayı siparişin sayfasında “LAST ERROR” olarak ve geçmişinde görür. Aynı hata yeniden bildirilirse yalnızca bir kez kaydedilir. recorded: true veya false, 409 already_delivered, refunded veya disputed ya da 404 Order not found yanıtı verir ve mağaza başına dakikada 120 rapora izin verir." },
+      { type: "p", text: "POST /api/plugin/orders/fail, bir siparişin çalıştırılmasının başarısız olduğunu bildirir: JSON { shop_id, order_id, claim_token, error }; order_id bir <order id>~<part> kaydı olabilir. Bir siparişin veya parçanın üstlenme token'ıyla sipariş, hatayla birlikte yeniden teslim edilmemiş duruma döner ve satıcı teslimatı yeniden deneyene ya da siparişi teslim edildi olarak işaretleyene kadar tekrar çalıştırılmaz. Token olmadan, henüz üstlenilmemiş bir sipariş beklemede kalır, böylece plugin onu sonraki bir sorguda yeniden dener. Satıcı hatayı siparişin sayfasında “SON HATA” olarak ve geçmişinde görür. Aynı hata yeniden bildirilirse yalnızca bir kez kaydedilir. recorded: true veya false, 409 already_delivered, refunded veya disputed ya da 404 Order not found yanıtı verir ve mağaza başına dakikada 120 rapora izin verir." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Bir mağazanın siparişlerini en yeniden başlayarak görmek için mağazanda “Orders”ı aç; tüm mağazaların için panelin ana sayfasındaki “Last orders” bölümüne bak. Seferinde 100 sipariş yüklenir; listenin sonundaki “Load older orders” sonraki 100'ü getirir. Ürüne, oyuncuya veya sipariş kimliğine göre ara ve duruma göre filtrele, yüklenen siparişler içinde. Kutucuklar listedeki siparişleri sayar ve “Kept revenue in this list” iade edilmeyenleri her para birimi için ayrı toplar.",
+        text: "Bir mağazanın siparişlerini en yeniden başlayarak görmek için mağazanda “Siparişler”ı aç; tüm mağazaların için panelin ana sayfasındaki “Son siparişler” bölümüne bak. Seferinde 100 sipariş yüklenir; listenin sonundaki “Daha eski siparişleri yükle” sonraki 100'ü getirir. Ürüne, oyuncuya veya sipariş kimliğine göre ara ve duruma göre filtrele, yüklenen siparişler içinde. Kutucuklar listedeki siparişleri sayar ve “Bu listedeki kalan gelir” iade edilmeyenleri her para birimi için ayrı toplar.",
       },
       {
         type: "table",
         columns: ["Durum", "Anlamı"],
         rows: [
-          ["“Waiting”", "Ödendi, plugin'in teslim etmesini bekliyor."],
-          ["“Delivered”", "Plugin siparişi üstlendi ve komutlarını oyunda çalıştırıyor."],
-          ["“Failed”", "Sunucuda bir komut başarısız oldu. Nedenini gider, ardından “Retry delivery” kullan veya siparişi teslim edildi olarak işaretle."],
-          ["“Held”", "Ödeme itirazda olduğu için bekletiliyor. Stripe itirazı kapatana kadar plugin onu teslim etmez."],
-          ["“Refunded”", "Para alıcıya döndü. Toplamlara dahil edilmez ve asla teslim edilmez."],
+          ["“Bekliyor”", "Ödendi, plugin'in teslim etmesini bekliyor."],
+          ["“Teslim edildi”", "Plugin siparişi üstlendi ve komutlarını oyunda çalıştırıyor."],
+          ["“Başarısız”", "Sunucuda bir komut başarısız oldu. Nedenini gider, ardından “Teslimatı yeniden dene” kullan veya siparişi teslim edildi olarak işaretle."],
+          ["“Bekletiliyor”", "Ödeme itirazda olduğu için bekletiliyor. Stripe itirazı kapatana kadar plugin onu teslim etmez."],
+          ["“İade edildi”", "Para alıcıya döndü. Toplamlara dahil edilmez ve asla teslim edilmez."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_TR = [
       { type: "heading", text: "Teslim edildi olarak işaretle" },
       {
         type: "p",
-        text: "Mağaza sahibi bekleyen bir siparişi elle kapatabilir: eşyaları kendisi verdiyse ya da plugin teslim edemiyorsa (plugin için çok büyük veya siparişler bölünmeden önceki birkaç sunuculu sipariş). “Mark as delivered” onay ister, sonra siparişi tarih ve kişiyle birlikte “Delivered by hand” olarak kaydeder. Plugin onu bundan sonra asla çalıştırmaz, sırasına almış olsa bile ve sipariş artık mağazanın silinmesini engellemez. Bu geri alınamaz ve iade edilmiş veya açık itirazı olan siparişler böyle işaretlenemez.",
+        text: "Mağaza sahibi bekleyen bir siparişi elle kapatabilir: eşyaları kendisi verdiyse ya da plugin teslim edemiyorsa (plugin için çok büyük veya siparişler bölünmeden önceki birkaç sunuculu sipariş). “Teslim edildi olarak işaretle” onay ister, sonra siparişi tarih ve kişiyle birlikte “Elle teslim edildi” olarak kaydeder. Plugin onu bundan sonra asla çalıştırmaz, sırasına almış olsa bile ve sipariş artık mağazanın silinmesini engellemez. Bu geri alınamaz ve iade edilmiş veya açık itirazı olan siparişler böyle işaretlenemez.",
       },
-      { type: "note", text: "“Waiting” olarak takılı kalan bir sipariş için [Sorun giderme](#troubleshooting) içinde bir bölüm var." },
+      { type: "note", text: "“Bekliyor” olarak takılı kalan bir sipariş için [Sorun giderme](#troubleshooting) içinde bir bölüm var." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Sipariş sayfasında “Refund order”, tutarın tamamını Stripe hesabından alıcıya iade eder ve quickshop o tutar üzerindeki komisyonunu sana geri verir. Bu geri alınamaz. Teslim edilmemiş bir sipariş artık asla teslim edilmez; oyunda verilen eşyalar otomatik olarak geri alınmaz, gerekirse onları kendin kaldır.",
+        text: "Sipariş sayfasında “Siparişi iade et”, tutarın tamamını Stripe hesabından alıcıya iade eder ve quickshop o tutar üzerindeki komisyonunu sana geri verir. Bu geri alınamaz. Teslim edilmemiş bir sipariş artık asla teslim edilmez; oyunda verilen eşyalar otomatik olarak geri alınmaz, gerekirse onları kendin kaldır.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_TR = [
       { type: "heading", text: "İtirazlar" },
       {
         type: "p",
-        text: "Alıcı bankasında ödemeye itiraz ettiğinde sipariş “Disputed” durumuna geçer ve henüz teslim edilmediyse, para itirazdayken hiçbir şey verilmesin diye bekletilir. Stripe'ın son tarihinden önce Stripe panelinde yanıt ver. Kazanmak veya sorgu olarak kapanmak bekletilen siparişi serbest bırakır ve teslim eder; kaybetmek siparişin iade edilmiş sayılmasına yol açar. Teslim edilmiş bir sipariş iki durumda da teslim edilmiş kalır.",
+        text: "Alıcı bankasında ödemeye itiraz ettiğinde sipariş “İtirazlı” durumuna geçer ve henüz teslim edilmediyse, para itirazdayken hiçbir şey verilmesin diye bekletilir. Stripe'ın son tarihinden önce Stripe panelinde yanıt ver. Kazanmak veya sorgu olarak kapanmak bekletilen siparişi serbest bırakır ve teslim eder; kaybetmek siparişin iade edilmiş sayılmasına yol açar. Teslim edilmiş bir sipariş iki durumda da teslim edilmiş kalır.",
       },
       { type: "note", text: "Mağazanın sattığı her şeyin satıcısı sensin, bu yüzden iadeleri ve ters ibraz taleplerini kendi Stripe hesabında kendin yönetirsin." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: `Mağaza açmak ücretsizdir. quickshop her satıştan, mağaza sahibinin planına göre bir platform komisyonu alır: Free'de ${FEE}, Pro'da ${PRO_FEE} ve Network'te ${PLANS.NETWORK.feePercent === 0 ? "hiç" : NETWORK_FEE}. Stripe kendi işlem ücretini ayrıca ekler ve bunu Stripe bakiyenden tahsil eder. “Wallet” sayfası sana uygulanan komisyonu, seninle anlaşılmışsa özel oranı da gösterir.`,
+        text: `Mağaza açmak ücretsizdir. quickshop her satıştan, mağaza sahibinin planına göre bir platform komisyonu alır: Free'de ${FEE}, Pro'da ${PRO_FEE} ve Network'te ${PLANS.NETWORK.feePercent === 0 ? "hiç" : NETWORK_FEE}. Stripe kendi işlem ücretini ayrıca ekler ve bunu Stripe bakiyenden tahsil eder. “Cüzdan” sayfası sana uygulanan komisyonu, seninle anlaşılmışsa özel oranı da gösterir.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Stripe bakiyeni olağan takvimine göre banka hesabına otomatik olarak gönderir. Ödeme talebi ya da quickshop'u beklemek yoktur. “Wallet” iadelerden sonra her para birimindeki kazancını ve son 30 gününü gösterir.",
+        text: "Stripe bakiyeni olağan takvimine göre banka hesabına otomatik olarak gönderir. Ödeme talebi ya da quickshop'u beklemek yoktur. “Cüzdan” iadelerden sonra her para birimindeki kazancını ve son 30 gününü gösterir.",
       },
       { type: "note", text: "Mağazanın sattığı her şeyin satıcısı sensin, bu yüzden vergileri, iadeleri ve ters ibraz taleplerini kendi tarafında ve kendi Stripe panelinde halledersin." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_TR = [
         ],
       },
       { type: "heading", text: "Alıcılar için faturalar" },
-      { type: "p", text: "Varsayılan olarak kapalı. “Wallet” sayfasında “Invoices for buyers”ı aç; Stripe her ödeme için Stripe hesabından ödenmiş bir fatura düzenler." },
+      { type: "p", text: "Varsayılan olarak kapalı. “Cüzdan” sayfasında “ALICILAR İÇİN FATURALAR”ı aç; Stripe her ödeme için Stripe hesabından ödenmiş bir fatura düzenler." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_TR = [
       {
         type: "list",
         items: [
-          "Pro veya Network için yapılan her ödeme, ödemede seçilen para biriminde bir fatura alır: PLN, EUR veya USD. “Account”, “Invoices” bunları PDF ve Stripe fatura sayfasına bağlantıyla listeler, ayrıca iade edilen her tutar için, kısmi olan dahil, bir düzeltme faturası.",
+          "Pro veya Network için yapılan her ödeme, ödemede seçilen para biriminde bir fatura alır: PLN, EUR veya USD. “Hesap”, “Faturalar” bunları PDF ve Stripe fatura sayfasına bağlantıyla listeler, ayrıca iade edilen her tutar için, kısmi olan dahil, bir düzeltme faturası.",
           "Pro ile Network arasındaki geçişi Stripe orantılı hesaplar ve fatura bunu gösterir.",
-          "Ödeme ad soyad ve fatura adresi ister. İşletme adı ve vergi numarası isteğe bağlıdır: şahıs olarak onları boş bırakırsın ve belgeler yalnızca adını, soyadını ve adresini gösterir. “Billing details” Stripe'ın fatura sayfasını açar; sonraki belgeler için bilgileri orada değiştirirsin.",
+          "Ödeme ad soyad ve fatura adresi ister. İşletme adı ve vergi numarası isteğe bağlıdır: şahıs olarak onları boş bırakırsın ve belgeler yalnızca adını, soyadını ve adresini gösterir. “Fatura bilgileri” Stripe'ın fatura sayfasını açar; sonraki belgeler için bilgileri orada değiştirirsin.",
         ],
       },
       { type: "heading", text: "Platform komisyon belgeleri" },
@@ -1320,7 +1320,7 @@ export const DOCS_TR = [
           "Her ayın ikinci günü, önceki ay komisyon ödemiş her satıcı, bunları her uygulama, quickshop ve quickpay, ve her para birimi için ayrı listeleyen bir belge alır.",
           "Komisyonlar her satıştan zaten kesildiği için belge ödenmiş olarak düzenlenir. Ödenecek bir şey yoktur.",
           "Bir Stripe belgesi tek bir para birimini kapsar, bu yüzden birkaç para biriminde satış yaparsan her biri için bir belge alırsın.",
-          "Bunları “Account” sayfasındaki “Invoices” içinde, plan faturalarının altında, PDF ile görürsün.",
+          "Bunları “Hesap” sayfasındaki “Faturalar” içinde, plan faturalarının altında, PDF ile görürsün.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "“Wallet” sayfası hesabında etkin olan yöntemleri ve açılmış ama Stripe'ı hâlâ bekleyenleri listeler. “Turn on more in Stripe” Stripe panelinde “Settings”, “Payment methods” sayfasını açar. Bazı yöntemler Stripe etkinleştirmeden önce senden ek bilgi ister.",
+        text: "“Cüzdan” sayfası hesabında etkin olan yöntemleri ve açılmış ama Stripe'ı hâlâ bekleyenleri listeler. “Stripe'ta daha fazlasını aç” Stripe panelinde “Settings”, “Payment methods” sayfasını açar. Bazı yöntemler Stripe etkinleştirmeden önce senden ek bilgi ister.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_TR = [
           "Net ürünler. Paketin tam olarak ne verdiğini, hangi sunucuda ve ne kadar süreyle geçerli olduğunu yaz. “Survival'da 30 günlük VIP: /hat ve altın takma ad”, “VIP”ten iyidir.",
           "İade kuralları. Onları mağazaya ve sunucu kurallarına koy ve onlara uy. Bkz. [Reşit olmayanlar ve iadeler](#minors-and-refunds).",
           "Teslimat kaydı. Her sipariş oyuncunun takma adını, alıcının e-postasını, teslimat zamanını ve çalıştırılan komutları saklar. Sunucu günlüklerini de tut. Bir ödeme itiraza girdiğinde kanıtların bunlardır.",
-          "Stripe'a yanıt ver. Stripe belge veya bilgi istediğinde hızlı yanıt ver. “Wallet” sayfası Stripe'ın bir şey için ne zaman beklediğini gösterir.",
+          "Stripe'a yanıt ver. Stripe belge veya bilgi istediğinde hızlı yanıt ver. “Cüzdan” sayfası Stripe'ın bir şey için ne zaman beklediğini gösterir.",
           "İtirazları nadir tut. Kart kuruluşları çok sayıda itirazı olan işletmeleri izleme programlarına alır. Alıcı bankasına gitmeden önce dürüst bir hata için parayı iade et.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Alıcılar genellikle ödemeden yaklaşık 120 güne kadar itiraz edebilir. quickshop siparişi “Disputed” olarak işaretler ve henüz teslim edilmediyse, Stripe itirazı kapatana kadar bekletir.",
+        text: "Alıcılar genellikle ödemeden yaklaşık 120 güne kadar itiraz edebilir. quickshop siparişi “İtirazlı” olarak işaretler ve henüz teslim edilmediyse, Stripe itirazı kapatana kadar bekletir.",
       },
       { type: "heading", text: "İtiraza nasıl yanıt verilir" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_TR = [
           "İade kurallarını yaz ve mağazada ve sunucu kurallarında göster. Parayı ne zaman iade ettiğini yaz, örneğin kart sahibinin izni olmayan bir ödeme, hiç ulaşmayan bir sipariş veya bir mükerrer ödeme için.",
           "18 yaşın altındaki oyuncuların satın almadan önce ebeveyn veya vasi iznine ihtiyacı olduğunu yaz.",
           "Bir ebeveyn sana onay vermediği bir satın almayı söylediğinde siparişi iade et, sonra eşyaları oyunda kaldır. Hızlı iade genellikle itirazı durdurur.",
-          "İade taleplerine e-postayla hızlı yanıt ver. Mojang yönergeleri ayrıca alıcıların ödeme ve satın alma geçmişine erişebilmesini ister; “Orders” sayfası bir oyuncunun her siparişini takma adıyla bulur.",
+          "İade taleplerine e-postayla hızlı yanıt ver. Mojang yönergeleri ayrıca alıcıların ödeme ve satın alma geçmişine erişebilmesini ister; “Siparişler” sayfası bir oyuncunun her siparişini takma adıyla bulur.",
           "Bazı ülkelerde tüketicilerin çevrimiçi satın almadan cayma hakkı vardır ve hemen teslim edilen dijital içerik için özel kurallar geçerlidir. Neyin geçerli olduğu senin ve alıcılarının nerede olduğuna bağlıdır, bu yüzden yerel tüketici mevzuatına bak.",
         ],
       },
       {
         type: "note",
-        text: "Sipariş sayfasındaki “Refund order” tutarın tamamını alıcıya iade eder ve quickshop komisyonunu sana geri verir. Bu geri alınamaz ve zaten teslim edilmiş eşyalar sen kaldırmadıkça oyunda kalır.",
+        text: "Sipariş sayfasındaki “Siparişi iade et” tutarın tamamını alıcıya iade eder ve quickshop komisyonunu sana geri verir. Bu geri alınamaz ve zaten teslim edilmiş eşyalar sen kaldırmadıkça oyunda kalır.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_TR = [
           "Mağazada, web sitesinde ve duyurularda “NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT” gibi bir bildirim. quickshop mağazası bunu alt bilgide gösterir; kendi sayfalarına da ekle.",
           "Sunucuyu kimin işlettiği ve eşya sattığı, ayrıca satın almalar için sana nasıl ulaşılacağı. Sohbet veya forum bağlantısı yetmez, bu yüzden bir e-posta ver.",
           "Oyuncu sunucuya girmeden veya kaydolmadan önce tüm içerik ve fiyatlar.",
-          "Sana ödeme yapan herkes için ödeme ve satın alma geçmişi. Bunu onay e-postaları ve senin “Orders” sayfan sağlar.",
+          "Sana ödeme yapan herkes için ödeme ve satın alma geçmişi. Bunu onay e-postaları ve senin “Siparişler” sayfan sağlar.",
           "Oyuncularının verilerinden ve gizliliğinden sorumlu olduğun.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_TR = [
         type: "list",
         items: [
           "Düzenli satışın yaşadığın yerde seni tüccar yapıp yapmadığı ve kayıt olman gerekip gerekmediği.",
-          "Kazançlarının nasıl vergilendirildiği ve hangi kayıtları tutman gerektiği. Stripe raporları ve “Orders” sayfan buna yardım eder.",
+          "Kazançlarının nasıl vergilendirildiği ve hangi kayıtları tutman gerektiği. Stripe raporları ve “Siparişler” sayfan buna yardım eder.",
           "KDV, GST veya satış vergisi hesaplaman gerekip gerekmediği, hangi tutardan itibaren ve hangi alıcılar için.",
-          "Alıcıların belirli biçimde fatura veya fiş alması gerekip gerekmediği. “Wallet” sayfasındaki “Invoices for buyers”, faturaları senin yerine Stripe'ın düzenlemesini sağlar.",
+          "Alıcıların belirli biçimde fatura veya fiş alması gerekip gerekmediği. “Cüzdan” sayfasındaki “ALICILAR İÇİN FATURALAR”, faturaları senin yerine Stripe'ın düzenlemesini sağlar.",
           "18 yaşın altındaysan önce bir ebeveyn veya vasiyle konuş. Stripe hesabın olup olamayacağın ya da ticaret yapıp yapamayacağın, Stripe'ın şartlarına ve yerel hukuka bağlıdır.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_TR = [
       { type: "heading", text: "Her planın içeriği" },
       {
         type: "p",
-        text: `Free, ${FREE_LIMITS.serversPerShop} sunucu ve en fazla ${FREE_LIMITS.activeProductsPerShop} görünür ürünle ${FREE_LIMITS.shops} mağaza açar. Plugin'in teslim ettiği rankleri, kitleri ve anahtarları satarsın; yüzde indirimli, kullanım sınırı ve bitiş tarihi olan indirim kodları verirsin; standart temaları, duyuru çubuğunu ve topluluk widget'ını kullanırsın ve ${ANALYTICS_DAYS.BASIC} günlük satış grafiklerini görürsün. Her planda “Servers” sayfası ve her siparişte, ödemeden onu çalıştıran sunucuya kadar uzanan bir teslimat zaman çizelgesi bulunur. Mağazayı yalnızca sen yönetirsin.`,
+        text: `Free, ${FREE_LIMITS.serversPerShop} sunucu ve en fazla ${FREE_LIMITS.activeProductsPerShop} görünür ürünle ${FREE_LIMITS.shops} mağaza açar. Plugin'in teslim ettiği rankleri, kitleri ve anahtarları satarsın; yüzde indirimli, kullanım sınırı ve bitiş tarihi olan indirim kodları verirsin; standart temaları, duyuru çubuğunu ve topluluk widget'ını kullanırsın ve ${ANALYTICS_DAYS.BASIC} günlük satış grafiklerini görürsün. Her planda “Sunucular” sayfası ve her siparişte, ödemeden onu çalıştıran sunucuya kadar uzanan bir teslimat zaman çizelgesi bulunur. Mağazayı yalnızca sen yönetirsin.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Bir yönetici ayrıca bir hesaba, bitiş tarihiyle veya tarihsiz, Pro veya Network verebilir. “Account” sayfası o zaman planı verilmiş olarak ve ne zamana kadar olduğunu gösterir; ödediğin ve verilen planın yükseğini alırsın ve verilen plan bittiğinde ödediğin plan yeniden geçerli olur.",
+        text: "Bir yönetici ayrıca bir hesaba, bitiş tarihiyle veya tarihsiz, Pro veya Network verebilir. “Hesap” sayfası o zaman planı verilmiş olarak ve ne zamana kadar olduğunu gösterir; ödediğin ve verilen planın yükseğini alırsın ve verilen plan bittiğinde ödediğin plan yeniden geçerli olur.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_TR = [
       { type: "heading", text: "Plan değiştirme" },
       {
         type: "p",
-        text: "“Account”ı, sonra “See plans” veya “Manage plan”ı aç. Free'den Pro veya Network seçmek, fatura adresi isteyen bir Stripe ödemesi açar; işletme adı ve vergi numarası isteğe bağlıdır. Ödeme onaylandığında plan değişir ve sen iptal edene kadar her ay yenilenir.",
+        text: "“Hesap”ı, sonra “Planları gör” veya “Planı yönet”ı aç. Free'den Pro veya Network seçmek, fatura adresi isteyen bir Stripe ödemesi açar; işletme adı ve vergi numarası isteğe bağlıdır. Ödeme onaylandığında plan değişir ve sen iptal edene kadar her ay yenilenir.",
       },
       {
         type: "p",
-        text: "Ücretli planda “Switch to Pro” veya “Switch to Network”, onaylamadan önce fatura döneminin kalanı için orantılı tutarı gösteren bir Stripe sayfası açar. Abonelik para birimini korur; başka bir para biriminde ödemek için planı iptal et ve eskisi bittiğinde yenisini başlat.",
+        text: "Ücretli planda “Pro planına geç” veya “Network planına geç”, onaylamadan önce fatura döneminin kalanı için orantılı tutarı gösteren bir Stripe sayfası açar. Abonelik para birimini korur; başka bir para biriminde ödemek için planı iptal et ve eskisi bittiğinde yenisini başlat.",
       },
-      { type: "p", text: "“Switch to Free”, planı iptal ettiğin Stripe fatura sayfasını açar. Plan ödenen dönemin sonuna kadar çalışır ve “Account” sayfası ne zamana kadar olduğunu gösterir." },
-      { type: "p", text: "Her ödeme, “Account” sayfasındaki “Invoices” içinde PDF ile görünen bir fatura alır. Bkz. [Faturalar ve makbuzlar](#invoices)." },
+      { type: "p", text: "“Free planına geç”, planı iptal ettiğin Stripe fatura sayfasını açar. Plan ödenen dönemin sonuna kadar çalışır ve “Hesap” sayfası ne zamana kadar olduğunu gösterir." },
+      { type: "p", text: "Her ödeme, “Hesap” sayfasındaki “Faturalar” içinde PDF ile görünen bir fatura alır. Bkz. [Faturalar ve makbuzlar](#invoices)." },
       {
         type: "p",
         text: `Daha küçük bir plana geçmek hiçbir şeyi silmez. Yeni sınırların üzerindeki mağazalar, sunucular, ürünler ve ekip üyeleri çalışmaya devam eder; yalnızca bir sınırın üzerindeyken yenisini ekleyemezsin. Free'ye döndüğünde yeni satışlara ${FEE} komisyon uygulanır, daha uzun satış grafikleri kilitlenir${DOMAINS && !DOMAINS_ON_BASIC ? ", özel alan adları mağazayı açmayı bırakır ama kayıtlı kalır" : ""}, premium temalı mağazalar varsayılan görünüme geçer ve özel CSS artık uygulanmaz. Önceden ayarladığın zamanlanmış indirimler çalışmaya devam eder.`,
@@ -1737,7 +1737,7 @@ export const DOCS_TR = [
     blocks: [
       { type: "p", text: "Network planı, sahibi olduğun mağazalar için salt okunur bir REST API içerir. Bir Discord botunu, bir tabloyu veya kendi panelini beslemek için kullan. Mağazalarında hiçbir şeyi asla değiştirmez." },
       { type: "heading", text: "API anahtarları" },
-      { type: "p", text: `Panelde “Account” sayfasını aç ve “Network API” bölümünü bul. “All your stores” veya tek bir mağaza seç, ardından “New API key” düğmesine tıkla. Anahtar qsa_ ile başlar ve yalnızca bir kez tam olarak gösterilir, bu yüzden hemen kopyala. En fazla ${MAX_API_KEYS} API anahtarı tutabilir, her birinin en son ne zaman kullanıldığını görebilir ve istediğini iptal edebilirsin.` },
+      { type: "p", text: `Panelde “Hesap” sayfasını aç ve “Network API” bölümünü bul. “Tüm mağazaların” veya tek bir mağaza seç, ardından “Yeni API anahtarı” düğmesine tıkla. Anahtar qsa_ ile başlar ve yalnızca bir kez tam olarak gösterilir, bu yüzden hemen kopyala. En fazla ${MAX_API_KEYS} API anahtarı tutabilir, her birinin en son ne zaman kullanıldığını görebilir ve istediğini iptal edebilirsin.` },
       { type: "note", text: "API anahtarları ile plugin anahtarları ayrıdır. Bir plugin anahtarı REST API'de, bir API anahtarı da plugin'de asla çalışmaz. API anahtarlarını şifre gibi sakla." },
       { type: "p", text: "Bir mağaza için anahtarı yalnızca mağazanın sahibi oluşturabilir. Yalnızca ekip üyesi olarak yardım ettiğin mağazalar API'ye dahil değildir. Anahtar her istekte planını kontrol eder: planın artık API erişimi içermiyorsa, Network'e dönene kadar istekler 403 ve plan_feature koduyla reddedilir. Anahtar iptali her planda çalışır." },
       { type: "heading", text: "İstek gönderme" },
@@ -1785,17 +1785,17 @@ export const DOCS_TR = [
     blocks: [
       {
         type: "p",
-        text: "Discord ile giriş yaparsın; parola yoktur. “Account” sayfası planını, “Invoices” içinde plan faturalarını, komisyon belgelerini ve düzeltme faturalarını, “Credentials” içinde API anahtarlarını, “Request your data” ve “Delete account” seçeneklerini içerir.",
+        text: "Discord ile giriş yaparsın; parola yoktur. “Hesap” sayfası planını, “Faturalar” içinde plan faturalarını, komisyon belgelerini ve düzeltme faturalarını, “API anahtarları” içinde API anahtarlarını, “Verilerini iste” ve “Hesabı sil” seçeneklerini içerir.",
       },
       { type: "heading", text: "Faturalar" },
       {
         type: "p",
-        text: "“Invoices” en yeni belgelerini listeler, 24 faturaya ve 24 düzeltme faturasına kadar: numarası, tarihi, toplamı ve durumuyla (“Paid”, “Due”, “Void” veya “Unpaid”) plan faturaları, “Platform fees” altında aylık belgeler ve onların altında düzeltme faturaları, hepsi PDF ile. “Billing details” Stripe'ın fatura sayfasını açar; sonraki belgelerde adını soyadını veya işletme adını, adresi, vergi numarasını ya da e-postayı orada değiştirirsin; işletme adı ve vergi numarası isteğe bağlıdır. Düğme, bir fatura profilin olduğunda, yani plan için ilk ödemeden veya ilk komisyon belgesinden sonra görünür.",
+        text: "“Faturalar” en yeni belgelerini listeler, 24 faturaya ve 24 düzeltme faturasına kadar: numarası, tarihi, toplamı ve durumuyla (“Ödendi”, “Ödenecek”, “İptal edildi” veya “Ödenmedi”) plan faturaları, “PLATFORM KOMİSYONLARI” altında aylık belgeler ve onların altında düzeltme faturaları, hepsi PDF ile. “Fatura bilgileri” Stripe'ın fatura sayfasını açar; sonraki belgelerde adını soyadını veya işletme adını, adresi, vergi numarasını ya da e-postayı orada değiştirirsin; işletme adı ve vergi numarası isteğe bağlıdır. Düğme, bir fatura profilin olduğunda, yani plan için ilk ödemeden veya ilk komisyon belgesinden sonra görünür.",
       },
       { type: "heading", text: "Verilerini indir" },
       {
         type: "p",
-        text: "“Email me my data”, quickshop ve quickpay'de hesabın hakkında kayıtlı her şeyi - mağazalar, ürünler, siparişler, sunucular, sayfalar, satışlar ve satın almalar - içeren bir dosyayı Discord e-postana gönderir. Bunu saatte iki kez isteyebilirsin.",
+        text: "“Verilerimi e-postayla gönder”, quickshop ve quickpay'de hesabın hakkında kayıtlı her şeyi - mağazalar, ürünler, siparişler, sunucular, sayfalar, satışlar ve satın almalar - içeren bir dosyayı Discord e-postana gönderir. Bunu saatte iki kez isteyebilirsin.",
       },
       { type: "heading", text: "Hesabı silme" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_TR = [
       { type: "p", text: "Satıcı sensin: alıcıların senden satın alır ve quickshop ödemeyi Stripe hesabında yürütür. Mağaza bunu alıcılara ödeme düğmesinin yanında söyler." },
       {
         type: "p",
-        text: "quickshop, girişin çalışması için zorunlu çerezler kullanır. Vercel Analytics ile ziyaret sayımı yalnızca “Accept analytics”e tıkladıktan sonra açılır; “Reject analytics” onu kapalı tutar. Seçimini istediğin zaman Çerez politikası sayfasındaki “Cookie settings” düğmesiyle değiştirebilirsin.",
+        text: "quickshop, girişin çalışması için zorunlu çerezler kullanır. Vercel Analytics ile ziyaret sayımı yalnızca “Analitiği kabul et”e tıkladıktan sonra açılır; “Analitiği reddet” onu kapalı tutar. Seçimini istediğin zaman Çerez politikası sayfasındaki “Cookie settings” düğmesiyle değiştirebilirsin.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_TR = [
     title: "Sorun giderme",
     summary: "Sık görülen sorunlar ve ne yapılacağı.",
     blocks: [
-      { type: "heading", text: "Sipariş “Waiting” olarak takılı" },
+      { type: "heading", text: "Sipariş “Bekliyor” olarak takılı" },
       {
         type: "list",
         items: [
-          "Sunucu çalışıyor mu ve mağazanın “Settings” sayfası “Plugin connected” gösteriyor mu? Göstermiyorsa shopId ve apiKey'i kontrol et ve /quickshop test yaz, Velocity'de /quickshopv test.",
-          "Mağazanın “Servers” sayfasını aç: plugin'i sorgu yapan her sunucuyu, her birinin en son ne zaman bağlandığını ve onu bekleyen siparişleri listeler. Siparişin kendi sayfası teslimat geçmişini (gönderildi, teslim edildi, yeniden denendi veya elle işaretlendi), yeni bir plugin'in bildirdiği son hatayı ve uygun olduğunda “Retry delivery” düğmesini gösterir.",
-          "Bir ağda: siparişin SERVER değeri bir backend'in serverInternalIp değeriyle, aynı harf boyutu ve portla birebir eşleşiyor mu? Backend yalnızca kendi adresinin siparişlerini alır, bu yüzden uyumsuzluk siparişi günlükte hiçbir satır olmadan “Waiting” olarak bırakır. Bir modun adresini değiştirmek bekleyen siparişlerini taşır, bu yüzden serverInternalIp değerini de yeni adrese ayarla.",
+          "Sunucu çalışıyor mu ve mağazanın “Ayarlar” sayfası “Plugin bağlı” gösteriyor mu? Göstermiyorsa shopId ve apiKey'i kontrol et ve /quickshop test yaz, Velocity'de /quickshopv test.",
+          "Mağazanın “Sunucular” sayfasını aç: plugin'i sorgu yapan her sunucuyu, her birinin en son ne zaman bağlandığını ve onu bekleyen siparişleri listeler. Siparişin kendi sayfası teslimat geçmişini (gönderildi, teslim edildi, yeniden denendi veya elle işaretlendi), yeni bir plugin'in bildirdiği son hatayı ve uygun olduğunda “Teslimatı yeniden dene” düğmesini gösterir.",
+          "Bir ağda: siparişin SERVER değeri bir backend'in serverInternalIp değeriyle, aynı harf boyutu ve portla birebir eşleşiyor mu? Backend yalnızca kendi adresinin siparişlerini alır, bu yüzden uyumsuzluk siparişi günlükte hiçbir satır olmadan “Bekliyor” olarak bırakır. Bir modun adresini değiştirmek bekleyen siparişlerini taşır, bu yüzden serverInternalIp değerini de yeni adrese ayarla.",
           "deliverToOfflinePlayers false mu ve alıcı çevrimdışı mı? Sipariş, alıcı sunucuya girdiğinde teslim edilir.",
-          "Sipariş “Held” mi? İtirazdaki bir ödeme Stripe'ı bekler.",
-          "Sunucu günlüğüne bak. Plugin, geçersiz takma adlı veya API için fazla büyük bir siparişin atlandığını günlüğe bir kez yazar (komutlarını kendin çalıştır, sonra “Mark as delivered”). Çevrimdışı alıcılar için bekletilen siparişler günlüğe yalnızca debug: true ile yazılır.",
-          "Sipariş sayfası “Deliver by hand” diyor mu? Sipariş birkaç sunucuyu kapsıyor ve siparişler bölünmeye başlamadan önce kaydedilmiş. Komutlarını doğru sunucularda çalıştır, sonra “Mark as delivered”.",
+          "Sipariş “Bekletiliyor” mi? İtirazdaki bir ödeme Stripe'ı bekler.",
+          "Sunucu günlüğüne bak. Plugin, geçersiz takma adlı veya API için fazla büyük bir siparişin atlandığını günlüğe bir kez yazar (komutlarını kendin çalıştır, sonra “Teslim edildi olarak işaretle”). Çevrimdışı alıcılar için bekletilen siparişler günlüğe yalnızca debug: true ile yazılır.",
+          "Sipariş sayfası “ELLE TESLİM ET” diyor mu? Sipariş birkaç sunucuyu kapsıyor ve siparişler bölünmeye başlamadan önce kaydedilmiş. Komutlarını doğru sunucularda çalıştır, sonra “Teslim edildi olarak işaretle”.",
         ],
       },
       { type: "heading", text: "Oyuncuların gördüğü mesajlar" },
@@ -1864,7 +1864,7 @@ export const DOCS_TR = [
         columns: ["Mesaj", "Neden", "Ne yapmalı"],
         rows: [
           ["Bu mağaza henüz açılmadı", "Mağazanın henüz teması yok.", "Üzerine bir tema kur."],
-          ["Bu mağaza henüz ödeme alamıyor", "Stripe bağlı değil veya hazır değil.", "Stripe'ı “Wallet” sayfasında tamamla."],
+          ["Bu mağaza henüz ödeme alamıyor", "Stripe bağlı değil veya hazır değil.", "Stripe'ı “Cüzdan” sayfasında tamamla."],
           ["Minimum sipariş tutarı ...", "Promosyon kodlarından sonraki toplam, para birimi için Stripe'ın minimumunun altında.", "Ürün ekle. Ücretsiz ürünler 100% kod veya voucher ile çalışır."],
           [
             "Bu sipariş, mağazanın kabul edebileceği en düşük ödemenin altında",
@@ -1874,9 +1874,9 @@ export const DOCS_TR = [
           ["Bu mağaza kapalı", "Sahibi hesabını silmiş veya siliyor olan bir mağazanın voucher'ı.", "Yapılacak bir şey yok; mağaza artık eşya vermiyor."],
           ["Artık satışta değil, sepetinden çıkarıldı", "Ürün, sayfa yüklendikten sonra gizlendi veya silindi.", "Yok; kalanı hâlâ satın alabilir."],
           ["Oyun içi kullanıcı adını gir: 3 ile 16 arası harf, rakam veya alt çizgi", "Takma ad bir Java Edition adı değil.", "Minecraft'taki tam takma adı kullan."],
-          ["Bu kod geçerli değil / Bu kodun kullanım hakkı doldu", "Yanlış kod veya kalan kullanım yok.", "“Promo codes” sayfasında kontrol et."],
+          ["Bu kod geçerli değil / Bu kodun kullanım hakkı doldu", "Yanlış kod veya kalan kullanım yok.", "“Promosyon kodları” sayfasında kontrol et."],
           ["Bu kodla açık bir ödemen zaten var", "Kullanım, bitmemiş bir ödeme için ayrılmış.", "Ödemeyi tamamla veya yaklaşık 30 dakika bekle."],
-          ["Bu kupon kodu geçerli değil / Bu kupon zaten kullanılmış", "Yanlış kod ya da daha önce kullanılmış.", "“Vouchers” sayfasında kontrol et."],
+          ["Bu kupon kodu geçerli değil / Bu kupon zaten kullanılmış", "Yanlış kod ya da daha önce kullanılmış.", "“Voucher'lar” sayfasında kontrol et."],
           ["Ödeme başlatılamadı", "Stripe ödemeyi reddetti.", "Tekrar dene veya Stripe hesabını kontrol et."],
           ["Too many requests (her zaman İngilizce)", "Bir dakika içinde çok fazla deneme.", "Bir dakika bekle."],
         ],
@@ -1888,16 +1888,16 @@ export const DOCS_TR = [
         rows: [
           [
             "“Couldn't connect. Check your shopId and apiKey.” (oyunda)",
-            "İkisini de “Settings” sayfasından yeniden kopyala. Silinmiş bir anahtar ya da başka bir mağaza için kullanılan mağaza anahtarı da çalışmaz. İkisi de doğruysa quickshop hata yanıtı verdi: biraz sonra tekrar dene.",
+            "İkisini de “Ayarlar” sayfasından yeniden kopyala. Silinmiş bir anahtar ya da başka bir mağaza için kullanılan mağaza anahtarı da çalışmaz. İkisi de doğruysa quickshop hata yanıtı verdi: biraz sonra tekrar dene.",
           ],
           ["“quickshop is rate limiting this shop right now. Try again in ...” (oyunda)", "Bu mağaza için dakikada 20'den fazla test. Belirtilen süre kadar bekle."],
-          ["“No plugin has connected yet”", "Bu mağaza için henüz hiçbir plugin quickshop'a bağlanmadı. Yapılandırmayı kontrol et, yeniden yükle, sonra test et."],
-          ["“... includes up to ... stores. ... raises the limit.”", "Planının mağaza sınırı. Mağazaların çalışmaya devam eder; ihtiyacın olmayan birini sil veya “Account” sayfasından daha büyük bir plana geç."],
-          ["“Today's exchange rate could not be loaded”", "Yeni bir para birimini kaydetmek için kur gerekir. Birkaç dakika sonra tekrar dene."],
+          ["“Henüz hiçbir plugin bağlanmadı”", "Bu mağaza için henüz hiçbir plugin quickshop'a bağlanmadı. Yapılandırmayı kontrol et, yeniden yükle, sonra test et."],
+          ["“... includes up to ... stores. ... raises the limit.”", "Planının mağaza sınırı. Mağazaların çalışmaya devam eder; ihtiyacın olmayan birini sil veya “Hesap” sayfasından daha büyük bir plana geç."],
+          ["“Bugünkü kur yüklenemedi, bu yüzden hiçbir şey değişmedi”", "Yeni bir para birimini kaydetmek için kur gerekir. Birkaç dakika sonra tekrar dene."],
           ["“... have an open Stripe dispute / are not delivered yet / are still open”", "Mağaza henüz silinemez. Bkz. [Mağaza ayarları](#shop-settings)."],
-          ["“This theme comes with the Pro and Network plans”", "Premium temalar, mağaza sahibinin hesabında Pro veya Network gerektirir."],
-          ["“Only the shop owner can change the theme”", "Sahibinden onu kurmasını iste."],
-          ["“You can keep at most 10 credentials”", "Kullanılmayan bir anahtarı “Account” sayfasında sil."],
+          ["“Bu tema Pro ve Network planlarıyla gelir”", "Premium temalar, mağaza sahibinin hesabında Pro veya Network gerektirir."],
+          ["“Temayı yalnızca mağaza sahibi değiştirebilir”", "Sahibinden onu kurmasını iste."],
+          ["“You can keep at most 10 credentials”", "Kullanılmayan bir anahtarı “Hesap” sayfasında sil."],
         ],
       },
       { type: "p", text: "Hiçbir şey yüklenmiyor mu? Durum sayfası quickshop'un, API'sinin ve özel alan adlarının çalışıp çalışmadığını gösterir: https://status.kotelek.dev" },

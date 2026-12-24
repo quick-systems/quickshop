@@ -15,7 +15,7 @@ import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 
 import ConditionalHeader from "./ConditionalHeader";
 import { focusRing } from "@/components/dash/ui";
-import LanguageSelect from "@/components/home/LanguageSelect";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 
 // English labels; the homepage passes its own (in the page's language).
 const DEFAULT_NAV = {
@@ -76,9 +76,11 @@ function useActiveSection(enabled) {
   return enabled ? active : null;
 }
 
+const OWN_HEADER = new Set(["/", "/auth"]);
+
 /**
- * The site header. The root layout renders it everywhere but the homepage, which
- * renders its own (standalone) with its language.
+ * The site header. The root layout renders it everywhere but the homepage and the sign-in
+ * page, which render their own (standalone) with their language.
  */
 export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, standalone = false }) {
   const { data: session, status } = useSession();
@@ -165,7 +167,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
 
   const raised = scrolled || menuOpen;
 
-  if (home && !standalone) return null;
+  if (OWN_HEADER.has(pathname) && !standalone) return null;
 
   return (
     <ConditionalHeader>
@@ -215,7 +217,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
             </nav>
 
             <div className="hidden items-center gap-2 lg:flex">
-              {lang && <LanguageSelect value={lang} label={copy.language} />}
+              {lang && <LanguagePicker value={lang} label={copy.language} align="right" />}
               {session ? (
                 <div className="relative" data-account-menu>
                   <button
@@ -321,7 +323,7 @@ export default function HeaderWrapper({ nav: copy = DEFAULT_NAV, lang = null, st
                 {lang && (
                   <div className="flex items-center justify-between gap-3 px-3 py-2.5">
                     <span aria-hidden="true" className="min-w-0 truncate text-sm font-semibold text-white/50">{copy.language}</span>
-                    <LanguageSelect value={lang} label={copy.language} />
+                    <LanguagePicker value={lang} label={copy.language} align="right" />
                   </div>
                 )}
                 <div className="mt-2 grid grid-cols-1 gap-2 border-t border-white/[0.06] px-1 pt-3">

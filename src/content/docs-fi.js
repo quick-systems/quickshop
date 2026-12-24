@@ -1,6 +1,6 @@
 // Finnish documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Finnish ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Finnish versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Avaa kaupan ”Settings”, etsi ”Custom domain”, kirjoita verkkotunnus ja napsauta ”Add domain”. Paneeli näyttää, missä hallitset tämän verkkotunnuksen DNS:ää, esimerkiksi Cloudflaressa.",
+        "Avaa kaupan ”Asetukset”, etsi ”Oma verkkotunnus”, kirjoita verkkotunnus ja napsauta ”Lisää verkkotunnus”. Paneeli näyttää, missä hallitset tämän verkkotunnuksen DNS:ää, esimerkiksi Cloudflaressa.",
         DOMAIN_CONNECT
-          ? "Jos paneeli tarjoaa vaihtoehtoa ”Connect with Cloudflare”, napsauta sitä, kirjaudu tarvittaessa Cloudflareen ja hyväksy muutos. Cloudflare lisää molemmat tietueet asetuksella ”DNS only” ja palauttaa sinut kohtaan ”Settings”, jossa DNS tarkistuu itsestään. Muussa tapauksessa, tai jos haluat, napsauta ”Add records by hand”."
+          ? "Jos paneeli tarjoaa vaihtoehtoa ”Yhdistä palvelulla Cloudflare”, napsauta sitä, kirjaudu tarvittaessa Cloudflareen ja hyväksy muutos. Cloudflare lisää molemmat tietueet asetuksella ”DNS only” ja palauttaa sinut kohtaan ”Asetukset”, jossa DNS tarkistuu itsestään. Muussa tapauksessa, tai jos haluat, napsauta ”Lisää tietueet käsin”."
           : "Kirjaudu sinne, missä hallitset tämän verkkotunnuksen DNS:ää (verkkotunnuksen välittäjällä, Cloudflaressa, OVH:ssa ja niin edelleen).",
         `${DOMAIN_CONNECT ? "Jos lisäät tietueet käsin, luo" : "Luo"} jokainen niistä täsmälleen kuten paneelin taulukossa: tyyppi, nimi, arvo ja Cloudflaressa ”Proxy status” asetettuna arvoon ”DNS only”.`,
-        "Odota muutama minuutti ja napsauta ”Check DNS”. Kun molemmat testit läpäistään, verkkotunnuksen tila on ”Live”.",
+        "Odota muutama minuutti ja napsauta ”Tarkista DNS”. Kun molemmat testit läpäistään, verkkotunnuksen tila on ”Live”.",
         "Avaa verkkotunnus. Ensimmäinen käynti voi kestää muutaman sekunnin, koska silloin myönnetään HTTPS-varmenne.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "Cloudflaressa CNAME- tai A-tietueella on oltava ”DNS only” (harmaa pilvi), ei koskaan ”Proxied” (oranssi pilvi). Oranssi pilvi piilottaa quickshopin osoitteen, joten ”Check DNS” ei mene läpi eikä verkkotunnus saa HTTPS-varmennetta. Paneeli kirjoittaa ”DNS only” jokaisen sellaisen tietueen kohdalle, jossa on proxy-kytkin.",
+      text: "Cloudflaressa CNAME- tai A-tietueella on oltava ”DNS only” (harmaa pilvi), ei koskaan ”Proxied” (oranssi pilvi). Oranssi pilvi piilottaa quickshopin osoitteen, joten ”Tarkista DNS” ei mene läpi eikä verkkotunnus saa HTTPS-varmennetta. Paneeli kirjoittaa ”DNS only” jokaisen sellaisen tietueen kohdalle, jossa on proxy-kytkin.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Kuinka kauan se kestää" },
     {
       type: "p",
-      text: "Useimmat palveluntarjoajat julkaisevat uudet tietueet muutamassa minuutissa, jotkut muutamassa tunnissa, ja harvoin kestää jopa 48 tuntia. ”Check DNS” tarkistaa tietueet joka kerralla uudelleen, joten jos testi ei vielä mene läpi, napsauta sitä myöhemmin. Muutettu tietue voi pysyä välimuistissa niin kauan kuin sen vanha TTL oli, siksi käyttöönoton ajaksi auttaa 300 sekunnin TTL.",
+      text: "Useimmat palveluntarjoajat julkaisevat uudet tietueet muutamassa minuutissa, jotkut muutamassa tunnissa, ja harvoin kestää jopa 48 tuntia. ”Tarkista DNS” tarkistaa tietueet joka kerralla uudelleen, joten jos testi ei vielä mene läpi, napsauta sitä myöhemmin. Muutettu tietue voi pysyä välimuistissa niin kauan kuin sen vanha TTL oli, siksi käyttöönoton ajaksi auttaa 300 sekunnin TTL.",
     },
     { type: "heading", text: "Paketit ja tiimi" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Vain kaupan omistaja voi lisätä, liittää, tarkistaa tai poistaa verkkotunnuksen. Kirjautuminen, paneeli ja oikeudelliset asiakirjat avautuvat aina quickshopin omalla osoitteella." },
     { type: "heading", text: "Verkkotunnuksen poistaminen" },
-    { type: "p", text: "Napsauta ”Remove” kohdassa ”Settings”. Kauppa lakkaa heti toimimasta tällä verkkotunnuksella; poista sen jälkeen tietueet DNS-palveluntarjoajaltasi." },
+    { type: "p", text: "Napsauta ”Poista” kohdassa ”Asetukset”. Kauppa lakkaa heti toimimasta tällä verkkotunnuksella; poista sen jälkeen tietueet DNS-palveluntarjoajaltasi." },
     { type: "heading", text: "Ongelmanratkaisu" },
     {
       type: "table",
       columns: ["Mitä näet", "Ratkaisu"],
       rows: [
         ["”Not pointing to quickshop yet: No CNAME record / No A record”", "Tietue puuttuu tai sitä ei ole vielä julkaistu. Tarkista sen nimi ja odota muutama minuutti."],
-        ["”Proxied by Cloudflare”", "Tietueella on ”Proxied” (oranssi pilvi). Muokkaa sitä Cloudflaressa ja aseta ”Proxy status” arvoon ”DNS only” (harmaa pilvi)."],
-        ["”Points somewhere else”", "CNAME- tai A-tietueella on eri arvo. Vaihda se paneelin arvoon."],
-        ["”Another record is in the way”", "Ylimääräinen A-tietue tai AAAA-tietue (IPv6) osoittaa muualle, joten osa kävijöistä ei pääse kauppaan. Poista viestissä mainittu tietue."],
-        ["”Ownership TXT not found yet”", "Luo TXT-tietue paneelin nimellä ja arvolla ja odota sitten muutama minuutti."],
-        ["”Ownership TXT has another value”", "Kopioi arvo paneelista uudelleen, ilman lainausmerkkejä ja välilyöntejä."],
+        ["”Cloudflaren välityspalvelun kautta”", "Tietueella on ”Proxied” (oranssi pilvi). Muokkaa sitä Cloudflaressa ja aseta ”Proxy status” arvoon ”DNS only” (harmaa pilvi)."],
+        ["”Osoittaa muualle”", "CNAME- tai A-tietueella on eri arvo. Vaihda se paneelin arvoon."],
+        ["”Toinen tietue on tiellä”", "Ylimääräinen A-tietue tai AAAA-tietue (IPv6) osoittaa muualle, joten osa kävijöistä ei pääse kauppaan. Poista viestissä mainittu tietue."],
+        ["”Omistajuuden TXT-tietuetta ei ole vielä löytynyt”", "Luo TXT-tietue paneelin nimellä ja arvolla ja odota sitten muutama minuutti."],
+        ["”Omistajuuden TXT-tietueessa on toinen arvo”", "Kopioi arvo paneelista uudelleen, ilman lainausmerkkejä ja välilyöntejä."],
         [
-          "”This domain is connected to another quickshop store”",
+          "”Tämä verkkotunnus on yhdistetty toiseen quickshop-kauppaan”",
           "Joku lisäsi sen aiemmin. Jos verkkotunnus on sinun, lisää näytetty TXT-tietue, odota muutama minuutti ja lisää verkkotunnus uudelleen: se siirtyy sinun kauppaasi.",
         ],
-        ["”Root domains are not available yet”", "Käytä aliverkkotunnusta, esimerkiksi shop.example.com."],
+        ["”Päätunnuksia ei vielä tueta”", "Käytä aliverkkotunnusta, esimerkiksi shop.example.com."],
         [
           "Varmenteen tai tietosuojan varoitus selaimessa",
-          "Odota minuutti ja päivitä sivu; varmenne myönnetään ensimmäisellä käynnillä. Jos varoitus ei katoa, napsauta ”Check DNS”: verkkotunnuksen tilan on oltava ”Live”.",
+          "Odota minuutti ja päivitä sivu; varmenne myönnetään ensimmäisellä käynnillä. Jos varoitus ei katoa, napsauta ”Tarkista DNS”: verkkotunnuksen tilan on oltava ”Live”.",
         ],
-        ["Tavallinen ”Not found” -sivu verkkotunnuksessa", "Verkkotunnuksen tila ei ole ”Live”: sitä ei ole vielä vahvistettu, kauppa ei ole vielä auki tai omistajalla ei ole Pro- tai Network-pakettia."],
+        ["Tavallinen ”Ei löytynyt” -sivu verkkotunnuksessa", "Verkkotunnuksen tila ei ole ”Live”: sitä ei ole vielä vahvistettu, kauppa ei ole vielä auki tai omistajalla ei ole Pro- tai Network-pakettia."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_FI = [
       },
       {
         type: "note",
-        text: "Tarvitset Discord-tilin kirjautumista varten, Stripe-tilin, joka voi vastaanottaa maksuja maassasi, sekä Minecraft-palvelimen, jolle voit asentaa plugineja. Paneeli on englanniksi, siksi tässä dokumentaatiossa painikkeiden nimet ovat englanniksi lainausmerkeissä.",
+        text: "Tarvitset Discord-tilin kirjautumista varten, Stripe-tilin, joka voi vastaanottaa maksuja maassasi, sekä Minecraft-palvelimen, jolle voit asentaa plugineja. Paneeli on saatavilla myös suomeksi; painikkeiden nimet ovat tässä lainausmerkeissä.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_FI = [
     title: "Perusta kauppa",
     summary: "Ensimmäinen kauppasi avautuu minuutissa.",
     blocks: [
-      { type: "p", text: "Kirjaudu Discordilla, avaa paneeli ja napsauta ”New shop”. Ohjattu toiminto kysyy viittä asiaa ja näyttää vieressä kaupan esikatselun reaaliajassa:" },
+      { type: "p", text: "Kirjaudu Discordilla, avaa paneeli ja napsauta ”Uusi kauppa”. Ohjattu toiminto kysyy viittä asiaa ja näyttää vieressä kaupan esikatselun reaaliajassa:" },
       {
         type: "table",
         columns: ["Vaihe", "Mitä valita"],
         rows: [
           ["”Name”", `Kaupan otsikossa näkyvä nimi, enintään ${MAX_SHOP_NAME} merkkiä.`],
-          ["”Game”", "Minecraft. Lisää pelejä tulee myöhemmin."],
-          ["”Currency”", "Valuutta, jolla pelaajat maksavat. Sillä asetat tuotteiden hinnat ja sillä Stripe veloittaa. Katso [Valuutat ja kielet](#currencies-languages)."],
+          ["”Peli”", "Minecraft. Lisää pelejä tulee myöhemmin."],
+          ["”Valuutta”", "Valuutta, jolla pelaajat maksavat. Sillä asetat tuotteiden hinnat ja sillä Stripe veloittaa. Katso [Valuutat ja kielet](#currencies-languages)."],
           [
-            "”Language”",
+            "”Kieli”",
             "Kaupan, ostoskorin, viestien ja Stripe-maksun kieli. Aluksi se on selaimesi kieli, ja valuutan kuten PLN tai JPY valinta ehdottaa sopivaa kieltä, kunnes valitset sen itse.",
           ],
-          ["”Review”", "Tarkista kaikki ja napsauta ”Create shop”. ”Edit” palaa mihin tahansa vaiheeseen."],
+          ["”Yhteenveto”", "Tarkista kaikki ja napsauta ”Luo kauppa”. ”Muokkaa” palaa mihin tahansa vaiheeseen."],
         ],
       },
-      { type: "p", text: "Nimen, valuutan ja kielen voit vaihtaa myöhemmin kaupan kohdassa ”Settings”." },
+      { type: "p", text: "Nimen, valuutan ja kielen voit vaihtaa myöhemmin kaupan kohdassa ”Asetukset”." },
       { type: "heading", text: "Perustamisen jälkeen" },
       {
         type: "p",
-        text: "Päädyt kaupan sivulle. Siinä näkyvät kokonaistuotto, myyntikaavio, tuotto viimeiseltä 24 tunnilta, 7 ja 30 päivältä sekä ”Manage”-ruudukko: ”Products”, ”Server modes”, ”Promo codes”, ”Vouchers”, ”Orders”, ”Team”, ”MOTD” ja ”Settings”. ”Edit” avaa asetukset ja ”View” avaa kaupan sivun uudessa välilehdessä.",
+        text: "Päädyt kaupan sivulle. Siinä näkyvät kokonaistuotto, myyntikaavio, tuotto viimeiseltä 24 tunnilta, 7 ja 30 päivältä sekä ”Hallinnoi”-ruudukko: ”Tuotteet”, ”Pelitilat”, ”Alennuskoodit”, ”Lahjakoodit”, ”Tilaukset”, ”Tiimi”, ”MOTD” ja ”Asetukset”. ”Muokkaa” avaa asetukset ja ”Näytä” avaa kaupan sivun uudessa välilehdessä.",
       },
       {
         type: "note",
-        text: "Uusi kauppa ei ole vielä auki. Sen sivu vastaa ”not found”, ja maksu hylätään, kunnes asennat teeman. Sinne ohjaa banneri ”Finish setting up your shop”. Katso [Tarkistuslista ennen avaamista](#go-live).",
+        text: "Uusi kauppa ei ole vielä auki. Sen sivu vastaa ”not found”, ja maksu hylätään, kunnes asennat teeman. Sinne ohjaa banneri ”Valitse teema”. Katso [Tarkistuslista ennen avaamista](#go-live).",
       },
       { type: "heading", text: "Kuinka monta kauppaa" },
       {
@@ -262,24 +262,24 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Avaa paneelin valikosta ”Wallet” ja napsauta ”Connect Stripe”. Stripe pyytää omilla sivuillaan yrityksen ja pankkitilin tiedot ja palauttaa sinut sitten takaisin. Ilman tätä et voi myydä mitään, koska maksut menevät suoraan omalle tilillesi.",
+        text: "Avaa paneelin valikosta ”Lompakko” ja napsauta ”Yhdistä Stripe”. Stripe pyytää omilla sivuillaan yrityksen ja pankkitilin tiedot ja palauttaa sinut sitten takaisin. Ilman tätä et voi myydä mitään, koska maksut menevät suoraan omalle tilillesi.",
       },
       {
         type: "table",
         columns: ["Tila", "Mitä se tarkoittaa"],
         rows: [
-          ["”Not connected”", "Sinulla ei ole vielä Stripe-tiliä. Napsauta ”Connect Stripe”."],
-          ["”Setup unfinished”", "Stripe tarvitsee vielä tietoja. Napsauta ”Finish Stripe setup”; sivu näyttää, montako kohtaa Stripe odottaa."],
+          ["”Ei yhdistetty”", "Sinulla ei ole vielä Stripe-tiliä. Napsauta ”Yhdistä Stripe”."],
+          ["”Käyttöönotto kesken”", "Stripe tarvitsee vielä tietoja. Napsauta ”Viimeistele Stripen käyttöönotto”; sivu näyttää, montako kohtaa Stripe odottaa."],
           [
-            "”In review”",
+            "”Tarkistuksessa”",
             "Tiedot on lähetetty ja Stripe tarkistaa ne. Yleensä se kestää enintään päivän, eikä sinun tarvitse tehdä mitään. Testitilassa oleva tili voi jäädä tähän, kunnes vaihdat sen tuotantotilaan.",
           ],
-          ["”Connected”", "Voit myydä. Sivu näyttää maasi ja maksujen valuutan."],
+          ["”Yhdistetty”", "Voit myydä. Sivu näyttää maasi ja maksujen valuutan."],
         ],
       },
       {
         type: "p",
-        text: "Tilan alla oleva luettelo seuraa kohtia ”Business details sent”, ”Card payments enabled” ja ”Payouts to your bank enabled”. ”Stripe dashboard” avaa Stripe-tilisi, jossa näet maksut, hyvitykset, riidat ja tilitykset. Yhdistämisen jälkeen alla oleva kytkin ”Invoices for buyers” ottaa käyttöön Stripe-laskut myynnillesi (katso [Laskut ja kuitit](#invoices)).",
+        text: "Tilan alla oleva luettelo seuraa kohtia ”Yrityksen tiedot lähetetty”, ”Korttimaksut käytössä” ja ”Tilitykset pankkiisi käytössä”. ”Stripe-hallintapaneeli” avaa Stripe-tilisi, jossa näet maksut, hyvitykset, riidat ja tilitykset. Yhdistämisen jälkeen alla oleva kytkin ”LASKUT OSTAJILLE” ottaa käyttöön Stripe-laskut myynnillesi (katso [Laskut ja kuitit](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_FI = [
       {
         type: "steps",
         items: [
-          "”Wallet”-sivulla Stripen tila on ”Connected”.",
-          "Kaupalla on teema. Avaa ”Themes”, valitse teema ja asenna se kauppaan - juuri se avaa kaupan.",
-          "Vähintään yksi tuote on olemassa, siinä on komennot ja ”Show in store” on päällä.",
+          "”Lompakko”-sivulla Stripen tila on ”Yhdistetty”.",
+          "Kaupalla on teema. Avaa ”Teemat”, valitse teema ja asenna se kauppaan - juuri se avaa kaupan.",
+          "Vähintään yksi tuote on olemassa, siinä on komennot ja ”Näytä kaupassa” on päällä.",
           "Plugin on asennettu, kaupan tunnus ja API-avain ovat sen asetuksissa, ja /quickshop test vastaa ”Connected to the API successfully.”",
-          "Kaupan ”Settings” näyttää ”Plugin connected” kohdassa ”Connecting your server”.",
-          "Tee koetoimitus: luo yksi lahjakoodi, lunasta se kaupan sivulla omalla nimimerkilläsi ja katso, kuinka komennot suoritetaan. Se ei maksa mitään, ja ”Orders”-listassa se näkyy ilmaisena tilauksena.",
+          "Kaupan ”Asetukset” näyttää ”Plugin yhdistetty” kohdassa ”PALVELIMESI YHDISTÄMINEN”.",
+          "Tee koetoimitus: luo yksi lahjakoodi, lunasta se kaupan sivulla omalla nimimerkilläsi ja katso, kuinka komennot suoritetaan. Se ei maksa mitään, ja ”Tilaukset”-listassa se näkyy ilmaisena tilauksena.",
         ],
       },
       {
         type: "p",
-        text: "Jaa sitten kaupan sivun ”View”-painikkeen linkki: https://quickshop.kotelek.dev/shop/<kauppasi tunnus>. Linkkien esikatselut Discordissa ja muualla näyttävät logosi ja kauppasi nimen.",
+        text: "Jaa sitten kaupan sivun ”Näytä”-painikkeen linkki: https://quickshop.kotelek.dev/shop/<kauppasi tunnus>. Linkkien esikatselut Discordissa ja muualla näyttävät logosi ja kauppasi nimen.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_FI = [
     section: "Kauppasi",
     slug: "shop-settings",
     title: "Kaupan asetukset",
-    summary: "Jokainen Settings-sivun vaihtoehto.",
+    summary: "Jokainen vaihtoehto sivulla ”Asetukset”.",
     blocks: [
       {
         type: "p",
-        text: "Avaa kauppa ja napsauta ”Settings” (tai ”Edit”). Muutokset kertyvät näytön alareunan palkkiin: ”Save changes” (tai Ctrl+S / Cmd+S) tallentaa ne, ”Discard” hylkää ne, ja jos poistut sivulta tallentamattomin muutoksin, sinulta kysytään varmistus.",
+        text: "Avaa kauppa ja napsauta ”Asetukset” (tai ”Muokkaa”). Muutokset kertyvät näytön alareunan palkkiin: ”Tallenna muutokset” (tai Ctrl+S / Cmd+S) tallentaa ne, ”Hylkää” hylkää ne, ja jos poistut sivulta tallentamattomin muutoksin, sinulta kysytään varmistus.",
       },
       {
         type: "table",
         columns: ["Asetus", "Mitä se tekee", "Rajat"],
         rows: [
-          ["”Shop name”", "Näkyy kaupan otsikossa ja linkkien esikatselussa.", `Enintään ${MAX_SHOP_NAME} merkkiä.`],
+          ["”Kaupan nimi”", "Näkyy kaupan otsikossa ja linkkien esikatselussa.", `Enintään ${MAX_SHOP_NAME} merkkiä.`],
           ["”Logo”", "Näkyy kaupan otsikossa ja linkkien esikatselussa.", "PNG, JPG, WEBP tai GIF, enintään 2 Mt."],
-          ["”Currency”", "Valuutta, jolla pelaajat maksavat. Uuden tallentaminen muuntaa kaikkien tuotteiden hinnat, lisätietoja alla.", `Yksi ${CURRENCIES.length} tuetusta valuutasta.`],
+          ["”Valuutta”", "Valuutta, jolla pelaajat maksavat. Uuden tallentaminen muuntaa kaikkien tuotteiden hinnat, lisätietoja alla.", `Yksi ${CURRENCIES.length} tuetusta valuutasta.`],
           [
-            "”Store language”",
+            "”Kaupan kieli”",
             "Tällä kielellä pelaajat näkevät kaupan, ostoskorin ja Stripe-maksun. Tuotteiden nimet ja kuvaukset pysyvät sellaisina kuin ne kirjoitat.",
             `Yksi ${LOCALES.length} tuetusta kielestä.`,
           ],
           [
-            "”Network address”",
+            "”Verkon osoite”",
             "Julkinen osoite, johon pelaajat liittyvät, esimerkiksi play.example.net. Kauppa näyttää silloin paikalla olevien pelaajien määrän ja ”Kopioi IP” -painikkeen. Jätä tyhjäksi, jos haluat piilottaa molemmat.",
             `Enintään ${MAX_NETWORK_ADDRESS} merkkiä.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_FI = [
       { type: "heading", text: "Teema" },
       {
         type: "p",
-        text: "”Theme”-paneeli näyttää asennetun teeman. Jos teemassa on useampi värivalikoima, omistaja voi vaihtaa sitä tässä, ja kauppa käyttää uusia värejä heti. ”Change theme” avaa teemakaupan ja ”Customize look” avaa kaupan Look-sivun. Katso [Teemat](#themes) ja [Look](#look).",
+        text: "”TEEMA”-paneeli näyttää asennetun teeman. Jos teemassa on useampi värivalikoima, omistaja voi vaihtaa sitä tässä, ja kauppa käyttää uusia värejä heti. ”Vaihda teema” avaa teemakaupan ja ”Mukauta ulkoasua” avaa kaupan Look-sivun. Katso [Teemat](#themes) ja [Look](#look).",
       },
       { type: "heading", text: "Palvelimen yhdistäminen" },
       {
         type: "p",
-        text: "Tämä osio opastaa pluginin käyttöönotossa: ”Create a key for this shop”, ”Copy ID”, molempien arvojen liittäminen pluginin asetuksiin ja komento /quickshop test. Alla oleva tila vaihtuu, kun plugin yhdistää quickshopiin. Katso [Pluginin asennus](#install-plugin).",
+        text: "Tämä osio opastaa pluginin käyttöönotossa: ”Luo avain tälle kaupalle”, ”Kopioi tunnus”, molempien arvojen liittäminen pluginin asetuksiin ja komento /quickshop test. Alla oleva tila vaihtuu, kun plugin yhdistää quickshopiin. Katso [Pluginin asennus](#install-plugin).",
       },
       { type: "heading", text: "Kaupan poistaminen" },
       {
         type: "p",
-        text: "Vain omistaja näkee kohdan ”Danger zone”. ”Delete shop” poistaa kaupan pysyvästi tuotteineen, palvelinmuotoineen, alennuskoodeineen, lahjakoodeineen, tilauksineen ja ladattuine kuvineen. Jos haluat säilyttää tilaushistorian, käytä ensin ”Request your data” -toimintoa ”Account”-sivulla. Poisto hylätään, kun:",
+        text: "Vain omistaja näkee kohdan ”VAARA-ALUE”. ”Poista kauppa” poistaa kaupan pysyvästi tuotteineen, palvelinmuotoineen, alennuskoodeineen, lahjakoodeineen, tilauksineen ja ladattuine kuvineen. Jos haluat säilyttää tilaushistorian, käytä ensin ”Pyydä tietosi” -toimintoa ”Tili”-sivulla. Poisto hylätään, kun:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_FI = [
         ],
       },
       { type: "heading", text: "Kielet" },
-      { type: "p", text: `Kauppa puhuu ”Settings”-sivulla asetettua kieltä: ${LANGUAGE_LIST}. Pelaajat eivät voi vaihtaa sitä.` },
+      { type: "p", text: `Kauppa puhuu ”Asetukset”-sivulla asetettua kieltä: ${LANGUAGE_LIST}. Pelaajat eivät voi vaihtaa sitä.` },
       {
         type: "p",
         text: "Käännetään: painikkeet, ostoskori, viestit ja virheet sekä Stripe-maksusivu (ukrainan kielellä Stripe valitsee kielen itse). Ei käännetä: kaikki, minkä kirjoitat itse (kaupan nimi, tuotteet, palvelinmuodot, MOTD), vahvistussähköpostit ja linkkien esikatselut. Oikeudelliset asiakirjat ovat olemassa englanniksi ja puolaksi; muut kielet linkittävät englanninkieliseen versioon.",
@@ -417,15 +417,15 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: `Avaa kauppa ja napsauta ”Team” (kaupan valikossa tai ”Manage”-ruudukossa) kutsuaksesi jonkun avuksi. Kutsut sähköpostiosoitteella tai Discord-käyttäjänimellä - sillä @-merkkisellä, jolla kirjaudutaan, ei näyttönimellä. Tiimipaikat määräytyvät kaupan omistajan paketin mukaan: Freessä ei yhtään, Prossa enintään ${PRO_LIMITS.teamMembers} henkilöä kauppaa kohden ja Networkissa ${NETWORK_LIMITS.teamMembers}, odottavat kutsut mukaan lukien. Tiimissä jo olevat pysyvät tiimissä, vaikka siirryt pienempään pakettiin.`,
+        text: `Avaa kauppa ja napsauta ”Tiimi” (kaupan valikossa tai ”Hallinnoi”-ruudukossa) kutsuaksesi jonkun avuksi. Kutsut sähköpostiosoitteella tai Discord-käyttäjänimellä - sillä @-merkkisellä, jolla kirjaudutaan, ei näyttönimellä. Tiimipaikat määräytyvät kaupan omistajan paketin mukaan: Freessä ei yhtään, Prossa enintään ${PRO_LIMITS.teamMembers} henkilöä kauppaa kohden ja Networkissa ${NETWORK_LIMITS.teamMembers}, odottavat kutsut mukaan lukien. Tiimissä jo olevat pysyvät tiimissä, vaikka siirryt pienempään pakettiin.`,
       },
       {
         type: "steps",
         items: [
-          "Avaa kauppa ja sitten ”Team”.",
-          "Kirjoita sähköpostiosoite tai Discord-käyttäjänimi ja napsauta ”Invite”.",
-          "Kutsuttu saa sähköpostin, jossa on linkki. Jos osoitetta ei ole, jolle sähköpostin voisi lähettää, linkki kopioituu leikepöydällesi ja lähetät sen itse. ”Pending invitations” näyttää jokaisen linkin kopiointipainikkeineen.",
-          "Henkilö kirjautuu Discordilla ja hyväksyy kutsun. Kauppa ilmestyy silloin hänen paneeliinsa merkinnällä ”Shared with you”.",
+          "Avaa kauppa ja sitten ”Tiimi”.",
+          "Kirjoita sähköpostiosoite tai Discord-käyttäjänimi ja napsauta ”Kutsu”.",
+          "Kutsuttu saa sähköpostin, jossa on linkki. Jos osoitetta ei ole, jolle sähköpostin voisi lähettää, linkki kopioituu leikepöydällesi ja lähetät sen itse. ”Odottavat kutsut” näyttää jokaisen linkin kopiointipainikkeineen.",
+          "Henkilö kirjautuu Discordilla ja hyväksyy kutsun. Kauppa ilmestyy silloin hänen paneeliinsa merkinnällä ”Jaettu kanssasi”.",
         ],
       },
       {
@@ -438,7 +438,7 @@ export const DOCS_FI = [
       },
       {
         type: "note",
-        text: "Vain sinä, omistaja, voit poistaa kaupan, vaihtaa sen teeman, värivalikoiman tai Lookin, merkitä tilauksia käsin toimitetuiksi sekä kutsua ja poistaa ihmisiä - pakettisi, muut kauppasi ja Stripe-tilityksesi pysyvät sinun. Kun poistat jonkun ”Team”-sivulla, hänen pääsynsä, hänen tähän kauppaan tekemät API-avaimensa mukaan lukien, päättyy heti. Tiimin jäsen voi myös itse poistua kaupasta.",
+        text: "Vain sinä, omistaja, voit poistaa kaupan, vaihtaa sen teeman, värivalikoiman tai Lookin, merkitä tilauksia käsin toimitetuiksi sekä kutsua ja poistaa ihmisiä - pakettisi, muut kauppasi ja Stripe-tilityksesi pysyvät sinun. Kun poistat jonkun ”Tiimi”-sivulla, hänen pääsynsä, hänen tähän kauppaan tekemät API-avaimensa mukaan lukien, päättyy heti. Tiimin jäsen voi myös itse poistua kaupasta.",
       },
       { type: "heading", text: "Kun kutsu hylätään" },
       {
@@ -447,8 +447,8 @@ export const DOCS_FI = [
         rows: [
           ["”This invitation was sent to ...”", "Henkilö on kirjautunut toiselle Discord-tilille. Hänen pitää kirjautua kutsutulle tilille."],
           ["”Sign out and sign in with Discord again ...”", "quickshop ei voinut lukea hänen nykyistä Discord-käyttäjänimeään. Uusi kirjautuminen päivittää sen."],
-          ["”More than one account matches this Discord username”", "Kutsu henkilö sähköpostiosoitteella."],
-          ["”This invitation is no longer valid”", "Kutsu on vanhentunut, käytetty tai peruutettu. Lähetä uusi."],
+          ["”Useampi tili vastaa tätä Discord-käyttäjänimeä”", "Kutsu henkilö sähköpostiosoitteella."],
+          ["”Tämä kutsu ei ole enää voimassa”", "Kutsu on vanhentunut, käytetty tai peruutettu. Lähetä uusi."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Avaa kauppa ja napsauta ”MOTD”. Ota käyttöön ”Show on my store”, täytä tarvittavat kentät ja tallenna (Ctrl+S / Cmd+S). Esikatselu näyttää viestin tietokoneella ja puhelimella. Mitään ei näytetä, kun kytkin on pois päältä tai kaikki kentät ovat tyhjiä.",
+        text: "Avaa kauppa ja napsauta ”MOTD”. Ota käyttöön ”Näytä kaupassani”, täytä tarvittavat kentät ja tallenna (Ctrl+S / Cmd+S). Esikatselu näyttää viestin tietokoneella ja puhelimella. Mitään ei näytetä, kun kytkin on pois päältä tai kaikki kentät ovat tyhjiä.",
       },
       {
         type: "table",
         columns: ["Kenttä", "Mikä se on", "Raja"],
         rows: [
-          ["”Highlight”", "Lyhyt rivi bannerissa sävyllä: ”Info”, ”Success”, ”Warning” tai ”Danger”.", `${MOTD_LIMITS.highlight} merkkiä`],
-          ["”Title”", "Yksirivinen otsikko.", `${MOTD_LIMITS.title} merkkiä`],
+          ["”Korostus”", "Lyhyt rivi bannerissa sävyllä: ”Info”, ”Onnistui”, ”Varoitus” tai ”Vaara”.", `${MOTD_LIMITS.highlight} merkkiä`],
+          ["”Otsikko”", "Yksirivinen otsikko.", `${MOTD_LIMITS.title} merkkiä`],
           [
-            "”Message”",
+            "”VIESTI”",
             "Pääteksti. Tukee muotoja **lihavointi**, *kursivointi*, [nimike](https://example.com) ja rivinvaihdot; kaikki muu näytetään tavallisena tekstinä.",
             `${MOTD_LIMITS.body} merkkiä`,
           ],
-          ["”Notice”", "Pienempi huomautus, esimerkiksi huoltokatkon ajat. Tukee lihavointia, kursivointia ja linkkejä.", `${MOTD_LIMITS.notice} merkkiä`],
-          ["”Links”", "Painikkeet, esimerkiksi Discord tai Säännöt.", `Enintään ${MOTD_LIMITS.links}, nimikkeet enintään ${MOTD_LIMITS.linkLabel} merkkiä`],
+          ["”HUOMAUTUS”", "Pienempi huomautus, esimerkiksi huoltokatkon ajat. Tukee lihavointia, kursivointia ja linkkejä.", `${MOTD_LIMITS.notice} merkkiä`],
+          ["”Linkit”", "Painikkeet, esimerkiksi Discord tai Säännöt.", `Enintään ${MOTD_LIMITS.links}, nimikkeet enintään ${MOTD_LIMITS.linkLabel} merkkiä`],
         ],
       },
       { type: "note", text: "Vain https://-linkit hyväksytään, ilman käyttäjänimeä ja salasanaa osoitteessa. Se, missä kohtaa sivua MOTD näkyy, riippuu teemasta." },
@@ -488,32 +488,32 @@ export const DOCS_FI = [
     title: "Lisää tuotteita",
     summary: "Luo tavarat, jotka pelaajat voivat ostaa.",
     blocks: [
-      { type: "p", text: `Avaa kaupassa ”Products” ja napsauta ”Add a product”. Tuote tarvitsee nimen, hinnan ja yleensä komennot, jotka toimittavat sen. Free näyttää kaupassa enintään ${FREE_LIMITS.activeProductsPerShop} tuotetta ja Pro enintään ${PRO_LIMITS.activeProductsPerShop}; Networkissa paketti ei rajoita määrää. Piilotettuja tuotteita ei lasketa.` },
+      { type: "p", text: `Avaa kaupassa ”Tuotteet” ja napsauta ”Lisää tuote”. Tuote tarvitsee nimen, hinnan ja yleensä komennot, jotka toimittavat sen. Free näyttää kaupassa enintään ${FREE_LIMITS.activeProductsPerShop} tuotetta ja Pro enintään ${PRO_LIMITS.activeProductsPerShop}; Networkissa paketti ei rajoita määrää. Piilotettuja tuotteita ei lasketa.` },
       {
         type: "table",
         columns: ["Kenttä", "Mitä se tekee", "Rajat"],
         rows: [
           ["”Name”", "Tämän pelaaja näkee, esim. ”VIP-arvo”.", `Pakollinen, enintään ${PRODUCT_LIMITS.name} merkkiä.`],
-          ["”Description”", "Näkyy nimen alla kaupassa. Rivinvaihdot säilyvät.", `Valinnainen, enintään ${PRODUCT_LIMITS.description} merkkiä.`],
-          ["”Product image”", "Näkyy tuotteen vieressä kaupan sivulla.", "Valinnainen. PNG, JPG, WEBP tai GIF, enintään 2 Mt."],
+          ["”Kuvaus”", "Näkyy nimen alla kaupassa. Rivinvaihdot säilyvät.", `Valinnainen, enintään ${PRODUCT_LIMITS.description} merkkiä.`],
+          ["”Tuotteen kuva”", "Näkyy tuotteen vieressä kaupan sivulla.", "Valinnainen. PNG, JPG, WEBP tai GIF, enintään 2 Mt."],
           [
-            "”Server mode”",
-            "Näkyy, kun kaupalla on palvelinmuotoja. Tilaukset menevät tämän muodon palvelimelle. Oletus on ”No specific mode, shows in All”.",
+            "”Palvelimen pelitila”",
+            "Näkyy, kun kaupalla on palvelinmuotoja. Tilaukset menevät tämän muodon palvelimelle. Oletus on ”Ei tiettyä pelitilaa, näkyy kohdassa Kaikki”.",
             "Katso [Palvelin- ja verkkomuodot](#server-modes).",
           ],
-          ["”Commands”", "Konsolikomennot, jotka toimittavat oston. Katso [Komennot ja muuttujat](#commands).", `Enintään ${PRODUCT_LIMITS.commands} komentoa, yhteensä ${PRODUCT_LIMITS.action} merkkiä.`],
+          ["”Komennot”", "Konsolikomennot, jotka toimittavat oston. Katso [Komennot ja muuttujat](#commands).", `Enintään ${PRODUCT_LIMITS.commands} komentoa, yhteensä ${PRODUCT_LIMITS.action} merkkiä.`],
           [
-            "”Price”",
+            "”Hinta”",
             "Yhden kappaleen hinta kaupan valuutassa. Erota sentit pisteellä, esim. 9.99; JPY hyväksyy täydet jenit. Lomake varoittaa, kun yksi kappale maksaa vähemmän kuin pienin maksullinen tilaus.",
             "Pienimmästä yksiköstä noin 100 000 Yhdysvaltain dollariin valuutassasi, katso [Valuutat ja kielet](#currencies-languages).",
           ],
-          ["”Original price”", "Näkyy hinnan vieressä yliviivattuna, alennuksen yhteydessä.", "Valinnainen, oltava hintaa korkeampi."],
+          ["”Alkuperäinen hinta”", "Näkyy hinnan vieressä yliviivattuna, alennuksen yhteydessä.", "Valinnainen, oltava hintaa korkeampi."],
           [
-            "”Limit per order”",
+            "”Enimmäismäärä tilausta kohti”",
             "Eniten kappaleita tätä tuotetta yhdessä tilauksessa. Kirjoita 1 arvoille, joita pelaaja tarvitsee vain kerran.",
             `Valinnainen, 1-${PRODUCT_LIMITS.maxPerOrder}. Tyhjä kenttä sallii 64.`,
           ],
-          ["”Show in store”", "Pois päältä piilottaa tuotteen: pelaajat eivät voi nähdä tai ostaa sitä, mutta sen lahjakoodit toimivat edelleen.", "Oletuksena päällä."],
+          ["”Näytä kaupassa”", "Pois päältä piilottaa tuotteen: pelaajat eivät voi nähdä tai ostaa sitä, mutta sen lahjakoodit toimivat edelleen.", "Oletuksena päällä."],
         ],
       },
       { type: "p", text: "Tuotteen, jossa ei ole komentoja, voi myydä, mutta sen toimitus ei tee palvelimella mitään - käytä tätä vain asioihin, jotka toimitat itse." },
@@ -521,8 +521,8 @@ export const DOCS_FI = [
       {
         type: "list",
         items: [
-          "”Products”-sivu näyttää jokaisen tuotteen hintoineen, alennushintoineen, ensimmäisine komentoineen ja merkintöineen ”Hidden” ja ”Max” (tilauskohtainen raja). Haku löytää tuotteet nimen tai komennon mukaan.",
-          "”Edit” avaa lomakkeen. ”Duplicate” lomakkeen yläreunassa avaa kopion täytetyin kentin ja nimeen lisätyllä tekstillä ” (copy)”; kopio syntyy vasta tallennettaessa.",
+          "”Tuotteet”-sivu näyttää jokaisen tuotteen hintoineen, alennushintoineen, ensimmäisine komentoineen ja merkintöineen ”Piilotettu” ja ”Max” (tilauskohtainen raja). Haku löytää tuotteet nimen tai komennon mukaan.",
+          "”Muokkaa” avaa lomakkeen. ”Monista” lomakkeen yläreunassa avaa kopion täytetyin kentin ja nimeen lisätyllä tekstillä ” (kopio)”; kopio syntyy vasta tallennettaessa.",
           "Hinnan muutos tulee heti kauppaan. Pelaaja, jolla on tuote jo ostoskorissa, maksaa uuden hinnan Stripe-sivulla.",
           "Tuotteen piilottaminen tai poistaminen poistaa sen heti myynnistä. Pelaaja, jolla se on ostoskorissa, näkee viestin ”Ei enää saatavilla, poistettu ostoskoristasi: ...” ja voi maksaa loput.",
           "Tuotteen poistaminen poistaa myös sen lahjakoodit. Tehdyt tilaukset säilyvät, ja toimittamattomat toimitetaan edelleen niillä komennoilla, joilla ne ostettiin.",
@@ -538,15 +538,15 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Siirrytkö Tebexistä tai CraftingStoresta? Avaa kaupassa ”Products” ja napsauta ”Import”. quickshop lukee luettelosi avaimellasi, näyttää löytämänsä ja kopioi valitut paketit kauppaan piilotettuina tuotteina.",
+        text: "Siirrytkö Tebexistä tai CraftingStoresta? Avaa kaupassa ”Tuotteet” ja napsauta ”Tuo”. quickshop lukee luettelosi avaimellasi, näyttää löytämänsä ja kopioi valitut paketit kauppaan piilotettuina tuotteina.",
       },
       {
         type: "steps",
         items: [
           "Valitse Tebex tai CraftingStore ja liitä avain. Tebexissä se on ”Public token” tekijäpaneelissa kohdassa ”Developers”, ”API keys”. CraftingStoressa se on yhden palvelimesi token paneelin kohdassa ”Servers”.",
-          "Napsauta ”Load packages”. Luettelo näyttää jokaisen paketin nimen, hinnan, kuvauksen ja kuvan kategorioittain ryhmiteltynä sekä sen, mitä quickshop ei voi kopioida.",
-          "Valitse haluamasi paketit ja napsauta ”Import”. Paketit, joilla on sama nimi kuin kaupassa jo olevalla tuotteella, on alussa jätetty valitsematta.",
-          "Seuraava sivu näyttää, mitä kukin tuote vielä tarvitsee. Avaa jokainen, lisää komennot, tarkista hinta ja ota ”Show in store” käyttöön.",
+          "Napsauta ”Lataa pakkaukset”. Luettelo näyttää jokaisen paketin nimen, hinnan, kuvauksen ja kuvan kategorioittain ryhmiteltynä sekä sen, mitä quickshop ei voi kopioida.",
+          "Valitse haluamasi paketit ja napsauta ”Tuo”. Paketit, joilla on sama nimi kuin kaupassa jo olevalla tuotteella, on alussa jätetty valitsematta.",
+          "Seuraava sivu näyttää, mitä kukin tuote vielä tarvitsee. Avaa jokainen, lisää komennot, tarkista hinta ja ota ”Näytä kaupassa” käyttöön.",
         ],
       },
       { type: "heading", text: "Mitä kopioidaan" },
@@ -579,7 +579,7 @@ export const DOCS_FI = [
       },
       {
         type: "note",
-        text: `Avainta käytetään vain tähän tuontiin. quickshop ei tallenna eikä kirjaa sitä eikä muuta mitään vanhassa kaupassasi. Tuodut tuotteet ovat piilossa, kunnes otat ”Show in store” käyttöön, joten pelaajat eivät koskaan näe tuotetta ilman komentoja. Enintään ${MAX_IMPORT_PACKAGES} pakettia yhtä tuontia kohti.`,
+        text: `Avainta käytetään vain tähän tuontiin. quickshop ei tallenna eikä kirjaa sitä eikä muuta mitään vanhassa kaupassasi. Tuodut tuotteet ovat piilossa, kunnes otat ”Näytä kaupassa” käyttöön, joten pelaajat eivät koskaan näe tuotetta ilman komentoja. Enintään ${MAX_IMPORT_PACKAGES} pakettia yhtä tuontia kohti.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_FI = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Muuttujat" },
-      { type: "p", text: "Kirjoita komentoon { tai avaa ”Variables” lisätäksesi muuttujan. Jokaisen komennon alla editori näyttää, miten se suoritetaan esimerkkiarvoilla." },
+      { type: "p", text: "Kirjoita komentoon { tai avaa ”Muuttujat” lisätäksesi muuttujan. Jokaisen komennon alla editori näyttää, miten se suoritetaan esimerkkiarvoilla." },
       {
         type: "table",
         columns: ["Muuttuja", "Korvautuu arvolla", "Esimerkki"],
@@ -608,7 +608,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Mallit" },
       {
         type: "p",
-        text: "Mallit (”Presets”) lisäävät valmiin komennon, jossa on valittuna osa, jonka yleensä vaihdat, joten riittää aloittaa kirjoittaminen. Ne vaativat palvelimellesi viereen merkityn pluginin. Nimet ovat samat kuin paneelissa.",
+        text: "Mallit (”Valmiit komennot”) lisäävät valmiin komennon, jossa on valittuna osa, jonka yleensä vaihdat, joten riittää aloittaa kirjoittaminen. Ne vaativat palvelimellesi viereen merkityn pluginin. Nimet ovat samat kuin paneelissa.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_FI = [
     title: "Alennuskoodit",
     summary: "Anna alennuksia koodeilla.",
     blocks: [
-      { type: "p", text: "Avaa kaupassa ”Promo codes”. Täytä ”Code”, ”Discount %” ja halutessasi ”Max uses” ja luo sitten koodi. Se toimii kaupassa heti." },
+      { type: "p", text: "Avaa kaupassa ”Alennuskoodit”. Täytä ”Koodi”, ”Alennus %” ja halutessasi ”Maks. käyttö” ja luo sitten koodi. Se toimii kaupassa heti." },
       {
         type: "table",
         columns: ["Kenttä", "Säännöt"],
         rows: [
-          ["”Code”", `Enintään ${MAX_CODE_LENGTH} merkkiä, ei välilyöntejä, yksilöllinen kaupassa. Tallennetaan isoin kirjaimin; pelaajat voivat kirjoittaa sen millä kirjainkoolla tahansa.`],
-          ["”Discount %”", "Kokonaisluku 1-100."],
-          ["”Max uses”", `Tyhjä tarkoittaa ei rajaa, muuten 1-${MAX_USES}. Käyttö lasketaan, kun koodilla alkava maksu käynnistyy, ja se palautuu, jos maksu vanhenee maksamatta.`],
+          ["”Koodi”", `Enintään ${MAX_CODE_LENGTH} merkkiä, ei välilyöntejä, yksilöllinen kaupassa. Tallennetaan isoin kirjaimin; pelaajat voivat kirjoittaa sen millä kirjainkoolla tahansa.`],
+          ["”Alennus %”", "Kokonaisluku 1-100."],
+          ["”Maks. käyttö”", `Tyhjä tarkoittaa ei rajaa, muuten 1-${MAX_USES}. Käyttö lasketaan, kun koodilla alkava maksu käynnistyy, ja se palautuu, jos maksu vanhenee maksamatta.`],
         ],
       },
       {
         type: "p",
-        text: "Jokaisella koodilla on tila ”Active” tai ”Used up” sekä käyttöpalkki. ”Edit” muuttaa alennusta ja käyttörajaa; poistaminen poistaa koodin käytöstä heti. Koodilla voi olla päättymispäivä; jos sitä ei ole, poista koodi, kun kampanja päättyy.",
+        text: "Jokaisella koodilla on tila ”Aktiivinen” tai ”Käytetty loppuun” sekä käyttöpalkki. ”Muokkaa” muuttaa alennusta ja käyttörajaa; poistaminen poistaa koodin käytöstä heti. Koodilla voi olla päättymispäivä; jos sitä ei ole, poista koodi, kun kampanja päättyy.",
       },
       { type: "heading", text: "Maksussa" },
       {
@@ -677,8 +677,8 @@ export const DOCS_FI = [
       {
         type: "steps",
         items: [
-          "Avaa kaupassa ”Vouchers”. Kaupalla on oltava vähintään yksi tuote.",
-          "Valitse ”Product” ja ”How many”, enintään 50 kerralla, ja napsauta ”Generate”.",
+          "Avaa kaupassa ”Lahjakoodit”. Kaupalla on oltava vähintään yksi tuote.",
+          "Valitse ”Tuote” ja ”Kuinka monta”, enintään 50 kerralla, ja napsauta ”Luo”.",
           "Kopioi koodi tai kaikki uudet koodit kerralla ja jaa ne. Koodit näyttävät tältä: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_FI = [
       {
         type: "list",
         items: [
-          "Jokainen koodi toimii kerran. Luettelo näyttää ”Ready” tai ”Redeemed” ja kuka lunasti; suodata arvoilla ”All”, ”Not redeemed” tai ”Redeemed”.",
+          "Jokainen koodi toimii kerran. Luettelo näyttää ”Valmis” tai ”Lunastettu” ja kuka lunasti; suodata arvoilla ”Kaikki”, ”Ei lunastettu” tai ”Lunastettu”.",
           "Lahjakoodit toimivat myös piilotetuille tuotteille, joten palkinnot voivat jäädä kaupan ulkopuolelle.",
           "Lahjakoodin poistaminen poistaa sen käytöstä heti. Tuotteen poistaminen poistaa sen lahjakoodit.",
           "Kaupan on oltava auki (se tarvitsee teeman), jotta lahjakoodeja voi lunastaa.",
@@ -714,7 +714,7 @@ export const DOCS_FI = [
           "Pelaaja lisää tuotteita ostoskoriin. + -painike pysähtyy kyseisen tuotteen tilauskohtaiseen rajaan.",
           "Ostoskorissa hän kirjoittaa pelinimensä ja, jos hänellä on, alennuskoodin ja napsauttaa sitten ”Kassalle”.",
           "Hän maksaa Stripe-maksusivulla kauppasi kielellä ja valuutalla [maksutavoilla](#payment-methods), jotka Stripe hänelle tarjoaa.",
-          "Kauppaan palattuaan hän näkee ”Maksu tehty. Tuotteet toimitetaan peliin, kun maksu on vahvistettu.” Tilaus tallentuu, kun Stripe vahvistaa maksun, vaikka pelaaja sulkisi välilehden, ja quickshop lähettää ostajalle vahvistussähköpostin, jossa on linkki Stripe-kuittiin (ja laskuun, kun ”Invoices for buyers” on päällä).",
+          "Kauppaan palattuaan hän näkee ”Maksu tehty. Tuotteet toimitetaan peliin, kun maksu on vahvistettu.” Tilaus tallentuu, kun Stripe vahvistaa maksun, vaikka pelaaja sulkisi välilehden, ja quickshop lähettää ostajalle vahvistussähköpostin, jossa on linkki Stripe-kuittiin (ja laskuun, kun ”LASKUT OSTAJILLE” on päällä).",
           "Plugin toimittaa oston palvelimellasi, yleensä muutamassa sekunnissa. Katso [Miten toimitus toimii](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Avaa paneelin valikosta ”Themes” selataksesi teemakauppaa. Hae nimellä, tekijällä, kuvauksella tai tunnisteella, suodata arvoilla ”All”, ”Free”, ”Premium”, ”In use” tai tunnisteella ja lajittele arvoilla ”Recommended”, ”Name A to Z” tai ”Newest version”.",
+        text: "Avaa paneelin valikosta ”Teemat” selataksesi teemakauppaa. Hae nimellä, tekijällä, kuvauksella tai tunnisteella, suodata arvoilla ”Kaikki”, ”Ilmaiset”, ”Premium”, ”Käytössä” tai tunnisteella ja lajittele arvoilla ”Suositellut”, ”Nimi A-Ö” tai ”Uusin versio”.",
       },
       {
         type: "p",
-        text: "Avaa teema nähdäksesi kuvakaappaukset, reaaliaikaisen esikatselun ja vierekkäisvertailun (”Compare”). Valitse kohdassa ”Install on a shop” kauppa ja, jos teemassa on, värivalikoima, ja vahvista sitten. Kauppa muuttuu heti; tuotteet, tilaukset ja asetukset pysyvät ennallaan.",
+        text: "Avaa teema nähdäksesi kuvakaappaukset, reaaliaikaisen esikatselun ja vierekkäisvertailun (”Vertaa vierekkäin”). Valitse kohdassa ”ASENNA KAUPPAAN” kauppa ja, jos teemassa on, värivalikoima, ja vahvista sitten. Kauppa muuttuu heti; tuotteet, tilaukset ja asetukset pysyvät ennallaan.",
       },
       {
         type: "list",
         items: [
           "Ensimmäisen teeman asennus avaa uuden kaupan pelaajille.",
           "Vain kaupan omistaja voi asentaa teeman tai vaihtaa värivalikoiman. Tiimin jäsenet voivat katsoa esikatselua mutta eivät asentaa.",
-          `Värivalikoima on eri värisarja samalle asettelulle. Teemalla on oletusvalikoima ja enintään ${MAX_PALETTES} lisävalikoimaa. Vaihdat valikoimia milloin tahansa kaupan kohdassa ”Settings”.`,
-          "Teema, jossa on merkintä ”Retired”, toimii edelleen siellä, missä se on asennettu, mutta kun vaihdat toiseen, siihen ei voi palata.",
+          `Värivalikoima on eri värisarja samalle asettelulle. Teemalla on oletusvalikoima ja enintään ${MAX_PALETTES} lisävalikoimaa. Vaihdat valikoimia milloin tahansa kaupan kohdassa ”Asetukset”.`,
+          "Teema, jossa on merkintä ”Poistettu käytöstä”, toimii edelleen siellä, missä se on asennettu, mutta kun vaihdat toiseen, siihen ei voi palata.",
         ],
       },
       { type: "heading", text: "Premium-teemat" },
@@ -774,7 +774,7 @@ export const DOCS_FI = [
         type: "list",
         items: [
           "Free-tilit voivat avata ne, katsoa reaaliaikaisen esikatselun ja vertailla, mutta eivät asentaa niitä.",
-          "Mikään paketti ei salli premium-teeman käyttöä lähtökohtana kohdassa ”Design your own”, eikä tällaisesta teemasta aloitettua luonnosta voi lähettää.",
+          "Mikään paketti ei salli premium-teeman käyttöä lähtökohtana kohdassa ”Suunnittele oma”, eikä tällaisesta teemasta aloitettua luonnosta voi lähettää.",
           "Look toimii premium-teemoilla samoin kuin muillakin.",
           "Kun omistajan maksettu paketti päättyy, hänen kauppansa säilyttävät premium-teeman mutta näyttävät oletusulkoasun, kunnes omistajalla on taas Pro tai Network.",
           "Sama tapahtuu, kun myönnetty Pro tai Network päättyy.",
@@ -786,28 +786,28 @@ export const DOCS_FI = [
   {
     section: "Myynti",
     slug: "look",
-    title: "Look",
+    title: "Ulkoasu (Look)",
     summary: "Sovita kauppa itsellesi millä tahansa teemalla.",
     blocks: [
       {
         type: "p",
-        text: "Avaa kaupan valikosta ”Look” tai kaupan kohdasta ”Settings” ”Customize look”. Look muuttaa vain tätä yhtä kauppaa teeman päällä, ilman oman teeman rakentamista, ja toimii jokaisen teeman kanssa, myös premium-teemojen, jokaisessa paketissa. Sitä voi muuttaa vain kaupan omistaja; tiimin jäsenet näkevät sen vain luettavana.",
+        text: "Avaa kaupan valikosta ”Ulkoasu” tai kaupan kohdasta ”Asetukset” ”Mukauta ulkoasua”. Look muuttaa vain tätä yhtä kauppaa teeman päällä, ilman oman teeman rakentamista, ja toimii jokaisen teeman kanssa, myös premium-teemojen, jokaisessa paketissa. Sitä voi muuttaa vain kaupan omistaja; tiimin jäsenet näkevät sen vain luettavana.",
       },
       {
         type: "list",
         items: [
-          "”Colors”: teeman värivalikoimat sekä omat korostus- ja tehostevärisi. Korostuksen kohdalla näkyy, kuinka luettava se on sivun taustaa vasten.",
-          "”Typography”: tekstin ja otsikoiden fontit.",
-          "”Header”: otsikon tyyli, kiinnitetty otsikko ja tervetuloosion tyyli.",
-          "”Products”: asettelu, sarakkeiden määrä, korttien tyyli, tuotekortti ja hintamerkki.",
-          "”Navigation and buttons”: kategorianavigointi, painikkeiden tyyli ja muoto.",
-          "”Sections”: kaupan osioiden järjestys.",
-          "”Footer and motion”: alatunnisteen tyyli ja sisääntuloanimaatiot.",
+          "”Värit”: teeman värivalikoimat sekä omat korostus- ja tehostevärisi. Korostuksen kohdalla näkyy, kuinka luettava se on sivun taustaa vasten.",
+          "”Typografia”: tekstin ja otsikoiden fontit.",
+          "”Ylätunniste”: otsikon tyyli, kiinnitetty otsikko ja tervetuloosion tyyli.",
+          "”Tuotteet”: asettelu, sarakkeiden määrä, korttien tyyli, tuotekortti ja hintamerkki.",
+          "”Navigointi ja painikkeet”: kategorianavigointi, painikkeiden tyyli ja muoto.",
+          "”Osiot”: kaupan osioiden järjestys.",
+          "”Alatunniste ja liike”: alatunnisteen tyyli ja sisääntuloanimaatiot.",
         ],
       },
       {
         type: "p",
-        text: "Asetusten vieressä oleva esikatselu on oikea kauppasi omine tuotteineen, tietokoneella tai puhelimella. Muutokset näkyvät siinä heti, ja pelaajat näkevät ne vasta, kun napsautat ”Save” (Ctrl+S). Asetuksen kohdalla ”Theme default” palauttaa teeman arvon; ”Reset all” tyhjentää kaikki muutokset. Poistuessasi tallentamattomin muutoksin sinulta kysytään varmistus.",
+        text: "Asetusten vieressä oleva esikatselu on oikea kauppasi omine tuotteineen, tietokoneella tai puhelimella. Muutokset näkyvät siinä heti, ja pelaajat näkevät ne vasta, kun napsautat ”Tallenna” (Ctrl+S). Asetuksen kohdalla ”Teeman oletus” palauttaa teeman arvon; ”Palauta kaikki” tyhjentää kaikki muutokset. Poistuessasi tallentamattomin muutoksin sinulta kysytään varmistus.",
       },
       { type: "note", text: "Look säilyy värivalikoiman vaihdon ja teeman päivityksen jälkeen. Se koskee teemaa, jota kauppa juuri käyttää, joten teeman vaihdon jälkeen käy Lookissa uudelleen." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Napsauta teemakaupassa ”Design your own”. Luonnokset näet vain sinä, eivätkä ne koskaan muuta toimivaa kauppaa; niitä voi olla enintään 20. Aloita ”Blank”-pohjasta tai ilmaisesta teemasta. Premium-teemat eivät voi olla lähtökohtana missään paketissa, eikä tällaisesta teemasta aloitettua luonnosta voi lähettää.",
+        text: "Napsauta teemakaupassa ”Suunnittele oma”. Luonnokset näet vain sinä, eivätkä ne koskaan muuta toimivaa kauppaa; niitä voi olla enintään 20. Aloita ”Tyhjä”-pohjasta tai ilmaisesta teemasta. Premium-teemat eivät voi olla lähtökohtana missään paketissa, eikä tällaisesta teemasta aloitettua luonnosta voi lähettää.",
       },
       {
         type: "p",
-        text: "Editori ryhmittelee kaikki asetukset: ”Details” (nimi, slug, kuvaus, versio, tunnisteet), ”Colors”, ”Palettes”, ”Typography”, ”Layout” (otsikko, tervetuloosio, tuotteiden asettelu ja sarakkeet, osioiden järjestys), ”Components” (painikkeet, kentät, kortit, pyöristykset, liike), ”Responsive” ja ”Custom CSS”. Vieressä oleva esikatselu käyttää esimerkkituotteita tietokoneen, tabletin ja puhelimen leveyksillä. Muutokset tallentuvat itsestään, Ctrl+S / Cmd+S tallentaa heti, ja ”Reset to base” palaa teemaan, josta luonnos aloitettiin.",
+        text: "Editori ryhmittelee kaikki asetukset: ”Tiedot” (nimi, slug, kuvaus, versio, tunnisteet), ”Värit”, ”Paletit”, ”Typografia”, ”Asettelu” (otsikko, tervetuloosio, tuotteiden asettelu ja sarakkeet, osioiden järjestys), ”Komponentit” (painikkeet, kentät, kortit, pyöristykset, liike), ”Responsiivisuus” ja ”Oma CSS”. Vieressä oleva esikatselu käyttää esimerkkituotteita tietokoneen, tabletin ja puhelimen leveyksillä. Muutokset tallentuvat itsestään, Ctrl+S / Cmd+S tallentaa heti, ja ”Palauta pohjaan” palaa teemaan, josta luonnos aloitettiin.",
       },
       { type: "heading", text: "Oman CSS:n säännöt" },
       {
@@ -839,11 +839,11 @@ export const DOCS_FI = [
       { type: "heading", text: "Miten pääset teemakauppaan" },
       {
         type: "p",
-        text: "Luonnosta ei voi asentaa suoraan kauppaan. Yhdistä GitHub (”Connect GitHub”) ja valitse sitten ”Submit for review”: quickshop avaa pull requestin julkiseen quickshop-themes-repositorioon GitHub-nimelläsi. Teema käy läpi tilat ”Submitted”, ”In review”, ”Approved” ja ”Published”; hylkäys tulee huomautuksen kera ja avaa luonnoksen muokattavaksi. Julkaisun jälkeen se on ilmainen teema kaupassa, jonka kuka tahansa, myös sinä, voi asentaa. ”Refresh status” kohdassa ”My submissions” tarkistaa pull requestin; sen sulkeminen GitHubissa peruu lähetyksen.",
+        text: "Luonnosta ei voi asentaa suoraan kauppaan. Yhdistä GitHub (”Yhdistä GitHub”) ja valitse sitten ”Lähetä tarkistettavaksi”: quickshop avaa pull requestin julkiseen quickshop-themes-repositorioon GitHub-nimelläsi. Teema käy läpi tilat ”Lähetetty”, ”Tarkistuksessa”, ”Hyväksytty” ja ”Julkaistu”; hylkäys tulee huomautuksen kera ja avaa luonnoksen muokattavaksi. Julkaisun jälkeen se on ilmainen teema kaupassa, jonka kuka tahansa, myös sinä, voi asentaa. ”Päivitä tila” kohdassa ”Omat lähetykseni” tarkistaa pull requestin; sen sulkeminen GitHubissa peruu lähetyksen.",
       },
       {
         type: "p",
-        text: "Poistaaksesi teeman poista se luonnoksista tai käytä ”Request deletion” kohdassa ”My submissions”. Julkaistu teema katoaa teemakaupasta heti ja poistetaan ylläpitäjän vahvistuksen jälkeen; kaupat, jotka sitä käyttävät, siirtyvät oletusulkoasuun.",
+        text: "Poistaaksesi teeman poista se luonnoksista tai käytä ”Pyydä poistoa” kohdassa ”Omat lähetykseni”. Julkaistu teema katoaa teemakaupasta heti ja poistetaan ylläpitäjän vahvistuksen jälkeen; kaupat, jotka sitä käyttävät, siirtyvät oletusulkoasuun.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Plugin toimii palvelimellasi, kysyy säännöllisesti quickshopilta maksettuja tilauksia ja suorittaa niiden komennot. Yksi JAR-tiedosto toimii Spigotilla, Paperilla ja niiden forkeilla Minecraft 1.8.8:sta alkaen, Foliassa versiosta 1.20.1 alkaen sekä Velocity-välityspalvelimella (rakennettu Velocity 3.4 API:lle, Java 17). BungeeCordilla ja Waterfallilla asenna se taustapalvelimille, ei välityspalvelimelle (katso [Tuetut alustat](#platforms)). Voit ladata sen kaupan sivun ”Download”-painikkeella tai pluginin GitHub-julkaisuista.",
+        text: "Plugin toimii palvelimellasi, kysyy säännöllisesti quickshopilta maksettuja tilauksia ja suorittaa niiden komennot. Yksi JAR-tiedosto toimii Spigotilla, Paperilla ja niiden forkeilla Minecraft 1.8.8:sta alkaen, Foliassa versiosta 1.20.1 alkaen sekä Velocity-välityspalvelimella (rakennettu Velocity 3.4 API:lle, Java 17). BungeeCordilla ja Waterfallilla asenna se taustapalvelimille, ei välityspalvelimelle (katso [Tuetut alustat](#platforms)). Voit ladata sen kaupan sivun ”Lataa”-painikkeella tai pluginin GitHub-julkaisuista.",
       },
       {
         type: "steps",
         items: [
           "Pudota JAR-tiedosto palvelimen plugins-kansioon ja käynnistä palvelin kerran, jotta se luo tiedoston plugins/quickshop/config.yml.",
-          "Luo API-avain: ”Create a key for this shop” kaupan ”Settings”-sivulla (toimii vain tälle kaupalle) tai ”New credential” ”Account”-sivulla (toimii jokaiselle kaupalle, jonka omistat tai autat hoitamaan). Kopioi se heti - se näytetään vain kerran.",
-          "Kopioi kaupan tunnus ”Copy ID” -painikkeella samalla ”Settings”-sivulla.",
+          "Luo API-avain: ”Luo avain tälle kaupalle” kaupan ”Asetukset”-sivulla (toimii vain tälle kaupalle) tai ”Uusi avain” ”Tili”-sivulla (toimii jokaiselle kaupalle, jonka omistat tai autat hoitamaan). Kopioi se heti - se näytetään vain kerran.",
+          "Kopioi kaupan tunnus ”Kopioi tunnus” -painikkeella samalla ”Asetukset”-sivulla.",
           "Liitä molemmat tiedostoon config.yml arvoina shopId ja apiKey.",
           "Kirjoita /quickshop reload tai käynnistä palvelin uudelleen.",
           "Kirjoita /quickshop test. Vastaus ”Connected to the API successfully.” tarkoittaa, että kaikki on valmista.",
@@ -921,11 +921,11 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "”Settings” ja ”Account”-sivu näyttävät, milloin plugin viimeksi otti yhteyden quickshopiin: ”Plugin connected, last seen ...”, ”Last contact ...” (yli vuorokausi sitten, joten palvelin on luultavasti sammutettu) tai ”No plugin has connected yet”. Avain, jossa lukee ”Never used”, ei ole koskaan tavoittanut quickshopia.",
+        text: "”Asetukset” ja ”Tili”-sivu näyttävät, milloin plugin viimeksi otti yhteyden quickshopiin: ”Plugin connected, last seen ...”, ”Last contact ...” (yli vuorokausi sitten, joten palvelin on luultavasti sammutettu) tai ”Mikään plugin ei ole vielä yhdistänyt”. Avain, jossa lukee ”Ei koskaan käytetty”, ei ole koskaan tavoittanut quickshopia.",
       },
       {
         type: "note",
-        text: "Pidä API-avain salassa. quickshop säilyttää vain sen sormenjäljen, siksi koko avain näkyy vain kerran. Jos kadotat sen, poista se ”Account”-sivulla ja luo uusi.",
+        text: "Pidä API-avain salassa. quickshop säilyttää vain sen sormenjäljen, siksi koko avain näkyy vain kerran. Jos kadotat sen, poista se ”Tili”-sivulla ja luo uusi.",
       },
       { type: "heading", text: "Velocity-välityspalvelimella" },
       {
@@ -961,7 +961,7 @@ export const DOCS_FI = [
         type: "table",
         columns: ["Avain", "Mitä se tekee", "Oletus"],
         rows: [
-          ["shopId", "Kauppa, jonka tilauksia tämä palvelin toimittaa. Kopioi se kaupan ”Settings”-sivulta.", "tyhjä"],
+          ["shopId", "Kauppa, jonka tilauksia tämä palvelin toimittaa. Kopioi se kaupan ”Asetukset”-sivulta.", "tyhjä"],
           ["apiKey", "Tämän kaupan API-avain. Kunnes jompikumpi on tyhjä, plugin ei kysy mitään.", "tyhjä"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_FI = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, oletusasetus, suorittaa komennot, vaikka ostaja ei ole online. Komento, joka vaatii pelaajan pelissä, esimerkiksi give, ei toimi, kun hän on offline, joten käytä komentoja, jotka toimivat offline-pelaajille, esimerkiksi LuckPermsin komentoja.",
-          "Arvolla false plugin tarkistaa tämän ennen haltuunottoa: offline-ostajan tilaus pysyy quickshopissa tilassa ”Waiting” ja tarkistetaan seuraavilla kyselyillä, ja se toimitetaan, kun plugin kohtaa sen ostajan ollessa online.",
+          "Arvolla false plugin tarkistaa tämän ennen haltuunottoa: offline-ostajan tilaus pysyy quickshopissa tilassa ”Odottaa” ja tarkistetaan seuraavilla kyselyillä, ja se toimitetaan, kun plugin kohtaa sen ostajan ollessa online.",
           "Spigotilla, Paperilla ja Foliassa online tarkoittaa tällä palvelimella, joten verkossa ostajan on oltava taustapalvelimella, joka toimittaa tilauksen. Velocity-välityspalvelimella se tarkoittaa millä tahansa verkon palvelimella.",
           "Tämä asetus on kohtainen jokaiselle palvelimelle, sen tiedostossa config.yml, ja kattaa jokaisen tilauksen, jonka palvelin toimittaa. Sitä ei voi asettaa yksittäiselle tuotteelle.",
-          "Jos ostaja poistuu haltuunoton ja komentojen suorituksen välillä, tilaus odottaa pluginin toimituspäiväkirjassa, vaikka paneeli näyttää jo ”Delivered”, ja se suoritetaan, kun hän palaa. Kun 256 tällaista tilausta täyttää päiväkirjan, vanhimmat toimitetaan silti konsolivaroituksen kera.",
+          "Jos ostaja poistuu haltuunoton ja komentojen suorituksen välillä, tilaus odottaa pluginin toimituspäiväkirjassa, vaikka paneeli näyttää jo ”Toimitettu”, ja se suoritetaan, kun hän palaa. Kun 256 tällaista tilausta täyttää päiväkirjan, vanhimmat toimitetaan silti konsolivaroituksen kera.",
         ],
       },
       { type: "heading", text: "Haltuunotto vain kerran" },
@@ -1048,9 +1048,9 @@ export const DOCS_FI = [
       },
       {
         type: "note",
-        text: "Plugin lukee tilaukset sivuittain, enintään 50 kappaletta ja enintään 512 KiB. Liian suuri tilaus yhdelle sivulle luetellaan ilman komentoja eikä sitä koskaan oteta haltuun: suorita sen komennot itse ja käytä sitten tilauksessa ”Mark as delivered”. Sen jälkeiset tilaukset toimitetaan normaalisti.",
+        text: "Plugin lukee tilaukset sivuittain, enintään 50 kappaletta ja enintään 512 KiB. Liian suuri tilaus yhdelle sivulle luetellaan ilman komentoja eikä sitä koskaan oteta haltuun: suorita sen komennot itse ja käytä sitten tilauksessa ”Merkitse toimitetuksi”. Sen jälkeiset tilaukset toimitetaan normaalisti.",
       },
-      { type: "p", text: "Paneelin tilaussivu näyttää ”Delivered” kellonajan kanssa tai ”Not delivered”, palvelimen, jolle tilaus ohjataan, ja täsmälleen ne komennot, jotka se sisältää." },
+      { type: "p", text: "Paneelin tilaussivu näyttää ”Toimitettu” kellonajan kanssa tai ”Ei toimitettu”, palvelimen, jolle tilaus ohjataan, ja täsmälleen ne komennot, jotka se sisältää." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Onko sinulla verkko, jossa on useita taustapalvelimia - SkyBlock, BedWars ja niin edelleen - BungeeCordin, Waterfallin tai Velocityn takana? Avaa kaupassa ”Server modes” (kaupan valikossa ”Modes”) ja lisää muoto jokaiselle: logo, ”Mode name” ja kyseisen taustapalvelimen ”Internal address”.",
+        text: "Onko sinulla verkko, jossa on useita taustapalvelimia - SkyBlock, BedWars ja niin edelleen - BungeeCordin, Waterfallin tai Velocityn takana? Avaa kaupassa ”Pelitilat” (kaupan valikossa ”Pelitilat”) ja lisää muoto jokaiselle: logo, ”Pelitilan nimi” ja kyseisen taustapalvelimen ”Sisäinen osoite”.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_FI = [
           "Lisää yksi muoto taustapalvelinta kohti, kullekin sen sisäinen osoite, esimerkiksi 10.0.0.5:25565.",
           "Asenna plugin jokaiselle taustapalvelimelle samalla shopId:llä.",
           "Aseta kunkin palvelimen asetuksissa serverInternalIp kyseisen palvelimen osoitteeksi. Sen on täsmättävä muotoon täsmälleen - sama teksti, samat isot ja pienet kirjaimet, sama portti.",
-          "Anna jokaiselle tuotteelle ”Server mode”.",
+          "Anna jokaiselle tuotteelle ”Palvelimen pelitila”.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Jos muoto vaihtuu maksun aikana, maksettu tilaus voi sisältää tuotteita useille palvelimille. quickshop jakaa sen silloin: jokainen palvelin saa vain omien tuotteidensa komennot erillisenä toimituksena, ja tilauksen tila on ”Delivered”, kun jokainen osa on toimitettu. Tilaussivu luettelee osat kohdassa ”Deliveries”. Tämä toimii pluginin jokaisen version kanssa.",
+        text: "Jos muoto vaihtuu maksun aikana, maksettu tilaus voi sisältää tuotteita useille palvelimille. quickshop jakaa sen silloin: jokainen palvelin saa vain omien tuotteidensa komennot erillisenä toimituksena, ja tilauksen tila on ”Toimitettu”, kun jokainen osa on toimitettu. Tilaussivu luettelee osat kohdassa ”TOIMITUKSET”. Tämä toimii pluginin jokaisen version kanssa.",
       },
       { type: "heading", text: "Toimitus Velocity-välityspalvelimella" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_FI = [
       {
         type: "list",
         items: [
-          "Tuotteella, jolla ei ole muotoa (”No specific mode, shows in All”), ei ole osoitetta. Sen tilaukset menevät taustapalvelimelle, joka ottaa ne ensimmäisenä haltuun. Verkossa anna jokaiselle tuotteelle muoto, ellei mikä tahansa palvelin voi toimittaa sitä.",
+          "Tuotteella, jolla ei ole muotoa (”Ei tiettyä pelitilaa, näkyy kohdassa Kaikki”), ei ole osoitetta. Sen tilaukset menevät taustapalvelimelle, joka ottaa ne ensimmäisenä haltuun. Verkossa anna jokaiselle tuotteelle muoto, ellei mikä tahansa palvelin voi toimittaa sitä.",
           "Taustapalvelin, jolla on tyhjä serverInternalIp, suorittaa jokaisen tilauksen, myös muille palvelimille ohjatut. Verkossa aseta se jokaiselle taustapalvelimelle.",
           "Muoto ilman sisäistä osoitetta toimii kuin ei muotoa: sen tilaukset toimittaa mikä tahansa palvelin. Käytä tätä ryhmitelläksesi tuotteita kaupassa ohjaamatta tilauksia.",
           "Muodon osoitteen vaihtaminen siirtää sen odottavat tilaukset uuteen osoitteeseen, ja paneeli kertoo, kuinka monta niitä oli. Tilaukset, jotka plugin on jo ottanut haltuun, jäävät sinne, missä ne suoritettiin. Aseta myös palvelimella serverInternalIp uuteen osoitteeseen. Jos toinen muoto käyttää edelleen vanhaa osoitetta, siirtyvät vain tilaukset, jotka koostuvat yksinomaan tämän muodon tuotteista.",
-          "Muodon poistaminen siirtää sen tuotteet kohtaan ”All”, ilman muotoa.",
+          "Muodon poistaminen siirtää sen tuotteet kohtaan ”Kaikki”, ilman muotoa.",
           "Enintään 30 muotoa kauppaa kohti, nimet enintään 40 merkkiä, osoitteet enintään 100.",
         ],
       },
-      { type: "note", text: "Yksittäinen palvelin ei tarvitse tästä mitään - jätä ”Server modes” tyhjäksi ja serverInternalIp tyhjäksi, niin jokainen tilaus toimitetaan tälle yhdelle palvelimelle." },
+      { type: "note", text: "Yksittäinen palvelin ei tarvitse tästä mitään - jätä ”Pelitilat” tyhjäksi ja serverInternalIp tyhjäksi, niin jokainen tilaus toimitetaan tälle yhdelle palvelimelle." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Aseta kaupan kohdassa ”Settings” ”Network address” - julkinen osoite, johon pelaajat liittyvät (verkossa välityspalvelimesi, esimerkiksi play.palvelimesi.fi). Kaupan sivu näyttää silloin, kuinka monta pelaajaa on online, ja ”Kopioi IP” -painikkeen. Jätä tyhjäksi, jos haluat piilottaa molemmat.",
+        text: "Aseta kaupan kohdassa ”Asetukset” ”Verkon osoite” - julkinen osoite, johon pelaajat liittyvät (verkossa välityspalvelimesi, esimerkiksi play.palvelimesi.fi). Kaupan sivu näyttää silloin, kuinka monta pelaajaa on online, ja ”Kopioi IP” -painikkeen. Jätä tyhjäksi, jos haluat piilottaa molemmat.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_FI = [
         type: "table",
         columns: ["Avain", "Missä", "Toimii kohteelle"],
         rows: [
-          ["Kaupan avain", "Kaupan ”Settings”, ”Create a key for this shop”", "Vain tälle kaupalle."],
-          ["Tilin avain", "”Account”, ”Credentials”, ”New credential”", "Jokaiselle kaupalle, jonka omistat tai autat hoitamaan, nyt ja tulevaisuudessa."],
+          ["Kaupan avain", "Kaupan ”Asetukset”, ”Luo avain tälle kaupalle”", "Vain tälle kaupalle."],
+          ["Tilin avain", "”Tili”, ”API-avaimet”, ”Uusi avain”", "Jokaiselle kaupalle, jonka omistat tai autat hoitamaan, nyt ja tulevaisuudessa."],
         ],
       },
       {
         type: "list",
         items: [
           "Voit pitää enintään 10 avainta ja luoda enintään 10 tunnissa. Avain on 64 merkkiä; quickshop säilyttää vain sen sormenjäljen ja 8 ensimmäistä merkkiä, siksi koko avain näkyy vain kerran.",
-          "”Account”-sivu luettelee jokaisen avaimen laajuuksineen (”All your shops” tai ”Only” ja kaupan nimi) ja viimeisimmän käyttöpäivän kanssa. Siellä poistettu avain lakkaa toimimasta heti.",
+          "”Tili”-sivu luettelee jokaisen avaimen laajuuksineen (”Kaikki kauppasi” tai ”Vain” ja kaupan nimi) ja viimeisimmän käyttöpäivän kanssa. Siellä poistettu avain lakkaa toimimasta heti.",
           "Avain voi vain luetella toimittamattomia tilauksia, ottaa ne haltuun, ilmoittaa epäonnistuneesta komennosta ja testata yhteyden. Se ei muuta tuotteita, ei tee hyvityksiä eikä näe tilityksiä.",
           "Pääsy tarkistetaan jokaisella kyselyllä: avain lakkaa toimimasta kaupalle, jonka jätät. Avaimet poistetaan tilin mukana ja kaupan avaimet kaupan mukana.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_FI = [
         text: "Virheet: 400 puuttuvalle tai virheelliselle shop_id-, order_id- tai claim_token-arvolle, 401 Missing API key tai Invalid API key, 404 No shop with that id for this key sekä 429 otsakkeella Retry-After (sekunteina), kun kauppa kysyy liian usein: 20 testiä, 180 tilauslistaa ja 300 haltuunottoa minuutissa, yhteisesti kaikille kaupan palvelimille. Viimeisin käyttö ja viimeisin yhteys muuttuvat vain kyselyillä, jotka läpäisevät avaimen ja rajan tarkistuksen.",
       },
       { type: "heading", text: "Uudempien pluginien raportit" },
-      { type: "p", text: "Uudemmat plugin-julkaisut voivat kertoa quickshopille hieman enemmän. Kaikki tämä on valinnaista: versiota 1.10.0 vanhemmat plugin-versiot eivät lähetä mitään siitä ja toimivat ennallaan. Tilauskysely voi lisätä nämä parametrit, jotka quickshop tallentaa enintään kerran minuutissa palvelinta kohti ja näyttää kaupan ”Servers”-sivulla. Arvo, jota se ei pysty lukemaan, jätetään pois, ja kysely vastaa silti tavalliseen tapaan." },
+      { type: "p", text: "Uudemmat plugin-julkaisut voivat kertoa quickshopille hieman enemmän. Kaikki tämä on valinnaista: versiota 1.10.0 vanhemmat plugin-versiot eivät lähetä mitään siitä ja toimivat ennallaan. Tilauskysely voi lisätä nämä parametrit, jotka quickshop tallentaa enintään kerran minuutissa palvelinta kohti ja näyttää kaupan ”Palvelimet”-sivulla. Arvo, jota se ei pysty lukemaan, jätetään pois, ja kysely vastaa silti tavalliseen tapaan." },
       {
         type: "table",
         columns: ["Parametri", "Arvo"],
@@ -1181,7 +1181,7 @@ export const DOCS_FI = [
           ["version", "Pluginin versio: enintään 32 kirjainta, numeroa ja merkkejä . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail ilmoittaa, että tilauksen suorittaminen epäonnistui: JSON { shop_id, order_id, claim_token, error }, jossa order_id voi olla <order id>~<part>-kirjaus. Tilauksen tai sen osan haltuunoton tokenilla tilaus palaa virheen kanssa toimittamattomaksi, eikä sitä suoriteta uudelleen, ennen kuin myyjä yrittää toimitusta uudelleen tai merkitsee tilauksen toimitetuksi. Ilman tokenia tilaus, jota ei ole vielä otettu haltuun, jää odottamaan, joten plugin yrittää sitä uudelleen myöhemmällä kyselyllä. Myyjä näkee virheen tilauksen sivulla kohdassa ”LAST ERROR” ja sen historiassa. Uudelleen ilmoitettu sama virhe kirjataan vain kerran. Vastaus on recorded: true tai false, 409 already_delivered, refunded tai disputed tai 404 Order not found, ja raportteja sallitaan 120 minuutissa kauppaa kohti." },
+      { type: "p", text: "POST /api/plugin/orders/fail ilmoittaa, että tilauksen suorittaminen epäonnistui: JSON { shop_id, order_id, claim_token, error }, jossa order_id voi olla <order id>~<part>-kirjaus. Tilauksen tai sen osan haltuunoton tokenilla tilaus palaa virheen kanssa toimittamattomaksi, eikä sitä suoriteta uudelleen, ennen kuin myyjä yrittää toimitusta uudelleen tai merkitsee tilauksen toimitetuksi. Ilman tokenia tilaus, jota ei ole vielä otettu haltuun, jää odottamaan, joten plugin yrittää sitä uudelleen myöhemmällä kyselyllä. Myyjä näkee virheen tilauksen sivulla kohdassa ”VIIMEISIN VIRHE” ja sen historiassa. Uudelleen ilmoitettu sama virhe kirjataan vain kerran. Vastaus on recorded: true tai false, 409 already_delivered, refunded tai disputed tai 404 Order not found, ja raportteja sallitaan 120 minuutissa kauppaa kohti." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Avaa kaupassa ”Orders” nähdäksesi sen tilaukset uusimmista alkaen, tai ”Last orders” paneelin etusivulla kaikista kaupoistasi. Kerralla ladataan 100; ”Load older orders” listan lopussa hakee seuraavat 100. Hae tuotteella, pelaajalla tai tilauksen tunnuksella ja suodata tilalla ladattujen tilausten joukosta. Ruudut laskevat listan tilaukset, ja ”Kept revenue in this list” summaa hyvittämättömät, kullekin valuutalle erikseen.",
+        text: "Avaa kaupassa ”Tilaukset” nähdäksesi sen tilaukset uusimmista alkaen, tai ”Viimeisimmät tilaukset” paneelin etusivulla kaikista kaupoistasi. Kerralla ladataan 100; ”Lataa vanhempia tilauksia” listan lopussa hakee seuraavat 100. Hae tuotteella, pelaajalla tai tilauksen tunnuksella ja suodata tilalla ladattujen tilausten joukosta. Ruudut laskevat listan tilaukset, ja ”Säilytetty tulo tässä luettelossa” summaa hyvittämättömät, kullekin valuutalle erikseen.",
       },
       {
         type: "table",
         columns: ["Tila", "Merkitys"],
         rows: [
-          ["”Waiting”", "Maksettu, odottaa pluginin toimitusta."],
-          ["”Delivered”", "Plugin otti tilauksen haltuun ja suorittaa sen komennot pelissä."],
-          ["”Failed”", "Komento epäonnistui palvelimella. Korjaa syy ja käytä sitten ”Retry delivery” -toimintoa tai merkitse tilaus toimitetuksi."],
-          ["”Held”", "Pidätetty, koska maksu on riidassa. Plugin ei toimita sitä, ennen kuin Stripe sulkee riidan."],
-          ["”Refunded”", "Raha palasi ostajalle. Ei lasketa mukaan summiin eikä sitä koskaan toimiteta."],
+          ["”Odottaa”", "Maksettu, odottaa pluginin toimitusta."],
+          ["”Toimitettu”", "Plugin otti tilauksen haltuun ja suorittaa sen komennot pelissä."],
+          ["”Epäonnistui”", "Komento epäonnistui palvelimella. Korjaa syy ja käytä sitten ”Yritä toimitusta uudelleen” -toimintoa tai merkitse tilaus toimitetuksi."],
+          ["”Pidätetty”", "Pidätetty, koska maksu on riidassa. Plugin ei toimita sitä, ennen kuin Stripe sulkee riidan."],
+          ["”Hyvitetty”", "Raha palasi ostajalle. Ei lasketa mukaan summiin eikä sitä koskaan toimiteta."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_FI = [
       { type: "heading", text: "Merkitse toimitetuksi" },
       {
         type: "p",
-        text: "Kaupan omistaja voi selvittää odottavan tilauksen käsin: kun hän on itse toimittanut tavarat tai plugin ei voi toimittaa sitä (liian suuri pluginille tai usealle palvelimelle menevä tilaus ajalta ennen tilausten jakamista). ”Mark as delivered” pyytää vahvistuksen ja tallentaa sitten tilauksen tilaan ”Delivered by hand”, päivämäärällä ja henkilöllä. Plugin ei koskaan suorita sitä tämän jälkeen, vaikka se olisi jo jonossa, ja tilaus lakkaa estämästä kaupan poistoa. Tätä ei voi perua, eikä hyvitettyjä eikä avoimen riidan tilauksia voi merkitä näin.",
+        text: "Kaupan omistaja voi selvittää odottavan tilauksen käsin: kun hän on itse toimittanut tavarat tai plugin ei voi toimittaa sitä (liian suuri pluginille tai usealle palvelimelle menevä tilaus ajalta ennen tilausten jakamista). ”Merkitse toimitetuksi” pyytää vahvistuksen ja tallentaa sitten tilauksen tilaan ”Toimitettu käsin”, päivämäärällä ja henkilöllä. Plugin ei koskaan suorita sitä tämän jälkeen, vaikka se olisi jo jonossa, ja tilaus lakkaa estämästä kaupan poistoa. Tätä ei voi perua, eikä hyvitettyjä eikä avoimen riidan tilauksia voi merkitä näin.",
       },
-      { type: "note", text: "Tilaukselle, joka jäi jumiin tilaan ”Waiting”, on oma osionsa kohdassa [Ongelmanratkaisu](#troubleshooting)." },
+      { type: "note", text: "Tilaukselle, joka jäi jumiin tilaan ”Odottaa”, on oma osionsa kohdassa [Ongelmanratkaisu](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Tilaussivulla ”Refund order” palauttaa ostajalle koko summan Stripe-tilillesi kuuluvista varoista, ja quickshop palauttaa sinulle oman provisionsa tästä summasta. Tätä ei voi perua. Toimittamatonta tilausta ei koskaan enää toimiteta; pelissä toimitettuja tavaroita ei oteta pois automaattisesti, joten poista ne tarvittaessa itse.",
+        text: "Tilaussivulla ”Hyvitä tilaus” palauttaa ostajalle koko summan Stripe-tilillesi kuuluvista varoista, ja quickshop palauttaa sinulle oman provisionsa tästä summasta. Tätä ei voi perua. Toimittamatonta tilausta ei koskaan enää toimiteta; pelissä toimitettuja tavaroita ei oteta pois automaattisesti, joten poista ne tarvittaessa itse.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Riidat" },
       {
         type: "p",
-        text: "Kun ostaja kiistää maksun pankissaan, tilauksen tila on ”Disputed”, ja jos sitä ei ole vielä toimitettu, se pidätetään, jotta mitään ei toimiteta, kun raha on riidassa. Vastaa Stripe-paneelissa ennen Stripen määräaikaa. Voitto tai sulkeminen tiedusteluna vapauttaa pidätetyn tilauksen ja toimittaa sen; häviö tekee tilauksesta hyvitetyn. Toimitettu tilaus pysyy kummassakin tapauksessa toimitettuna.",
+        text: "Kun ostaja kiistää maksun pankissaan, tilauksen tila on ”Maksukiistassa”, ja jos sitä ei ole vielä toimitettu, se pidätetään, jotta mitään ei toimiteta, kun raha on riidassa. Vastaa Stripe-paneelissa ennen Stripen määräaikaa. Voitto tai sulkeminen tiedusteluna vapauttaa pidätetyn tilauksen ja toimittaa sen; häviö tekee tilauksesta hyvitetyn. Toimitettu tilaus pysyy kummassakin tapauksessa toimitettuna.",
       },
       { type: "note", text: "Olet kaikkien kauppasi myymien tuotteiden myyjä, joten hoidat hyvitykset ja maksunpalautukset itse, omalla Stripe-tililläsi." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: `Kaupan avaaminen on ilmaista. quickshop perii jokaisesta myynnistä alustan provision, joka riippuu kaupan omistajan paketista: ${FEE} Freessä, ${PRO_FEE} Prossa ja ${PLANS.NETWORK.feePercent === 0 ? "ei lainkaan" : NETWORK_FEE} Networkissa. Stripe lisää oman käsittelymaksunsa, joka veloitetaan Stripe-saldostasi. ”Wallet”-sivu näyttää sinua koskevan provision, myös yksilöllisen hinnan, jos sellaisesta on sovittu.`,
+        text: `Kaupan avaaminen on ilmaista. quickshop perii jokaisesta myynnistä alustan provision, joka riippuu kaupan omistajan paketista: ${FEE} Freessä, ${PRO_FEE} Prossa ja ${PLANS.NETWORK.feePercent === 0 ? "ei lainkaan" : NETWORK_FEE} Networkissa. Stripe lisää oman käsittelymaksunsa, joka veloitetaan Stripe-saldostasi. ”Lompakko”-sivu näyttää sinua koskevan provision, myös yksilöllisen hinnan, jos sellaisesta on sovittu.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Stripe tilittää saldon automaattisesti pankkitilillesi tavallisen aikataulunsa mukaan. Tilityspyyntöjä ei ole eikä quickshopia tarvitse odottaa. ”Wallet” näyttää tuottosi jokaisessa valuutassa hyvitysten jälkeen ja viimeiset 30 päivääsi.",
+        text: "Stripe tilittää saldon automaattisesti pankkitilillesi tavallisen aikataulunsa mukaan. Tilityspyyntöjä ei ole eikä quickshopia tarvitse odottaa. ”Lompakko” näyttää tuottosi jokaisessa valuutassa hyvitysten jälkeen ja viimeiset 30 päivääsi.",
       },
       { type: "note", text: "Olet kaikkien kauppasi myymien tuotteiden myyjä, joten verot, hyvitykset ja maksunpalautukset hoidat omalla puolellasi ja omassa Stripe-paneelissasi." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_FI = [
         ],
       },
       { type: "heading", text: "Laskut ostajille" },
-      { type: "p", text: "Oletuksena pois päältä. Ota ”Invoices for buyers” käyttöön ”Wallet”-sivulla, niin Stripe antaa Stripe-tilistäsi maksetun laskun jokaisesta maksusta." },
+      { type: "p", text: "Oletuksena pois päältä. Ota ”LASKUT OSTAJILLE” käyttöön ”Lompakko”-sivulla, niin Stripe antaa Stripe-tilistäsi maksetun laskun jokaisesta maksusta." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_FI = [
       {
         type: "list",
         items: [
-          "Jokainen Pro- tai Network-maksu saa laskun maksussa valitulla valuutalla: PLN, EUR tai USD. ”Account”, ”Invoices” luettelee ne PDF:n ja Stripe-laskusivun linkin kera sekä hyvityslaskun jokaiselle hyvitetylle summalle, myös osittaiselle.",
+          "Jokainen Pro- tai Network-maksu saa laskun maksussa valitulla valuutalla: PLN, EUR tai USD. ”Tili”, ”Laskut” luettelee ne PDF:n ja Stripe-laskusivun linkin kera sekä hyvityslaskun jokaiselle hyvitetylle summalle, myös osittaiselle.",
           "Siirtymän Pron ja Networkin välillä Stripe laskee suhteellisesti, ja lasku näyttää sen.",
-          "Maksu pyytää nimeä ja laskutusosoitetta. Yrityksen nimi ja verotunnus ovat valinnaisia: yksityishenkilönä jätät ne tyhjiksi, ja asiakirjoissa näkyvät vain nimesi ja osoitteesi. ”Billing details” avaa Stripen laskutussivun, jossa voit muuttaa ne seuraaville asiakirjoille.",
+          "Maksu pyytää nimeä ja laskutusosoitetta. Yrityksen nimi ja verotunnus ovat valinnaisia: yksityishenkilönä jätät ne tyhjiksi, ja asiakirjoissa näkyvät vain nimesi ja osoitteesi. ”Laskutustiedot” avaa Stripen laskutussivun, jossa voit muuttaa ne seuraaville asiakirjoille.",
         ],
       },
       { type: "heading", text: "Alustan provisioiden asiakirjat" },
@@ -1320,7 +1320,7 @@ export const DOCS_FI = [
           "Jokaisen kuukauden toisena päivänä jokainen myyjä, joka maksoi provisioita edellisenä kuukautena, saa asiakirjan, joka luettelee ne erikseen jokaiselle sovellukselle, quickshopille ja quickpaylle, sekä jokaiselle valuutalle.",
           "Provisiot on jo peritty jokaisesta myynnistä, joten asiakirja annetaan maksettuna. Mitään ei ole maksettavana.",
           "Stripe-asiakirja kattaa yhden valuutan, joten usealla valuutalla myytäessä saat yhden asiakirjan kustakin.",
-          "Ne näkyvät ”Account”-sivun kohdassa ”Invoices”, pakettilaskujen alla, PDF:nä.",
+          "Ne näkyvät ”Tili”-sivun kohdassa ”Laskut”, pakettilaskujen alla, PDF:nä.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "”Wallet”-sivu luettelee tililläsi aktiiviset tavat sekä ne, jotka on otettu käyttöön mutta odottavat vielä Stripeä. ”Turn on more in Stripe” avaa Stripe-paneelin kohdan ”Settings”, ”Payment methods”. Jotkin tavat vaativat sinulta lisätietoja ennen kuin Stripe aktivoi ne.",
+        text: "”Lompakko”-sivu luettelee tililläsi aktiiviset tavat sekä ne, jotka on otettu käyttöön mutta odottavat vielä Stripeä. ”Ota lisää käyttöön Stripessä” avaa Stripe-paneelin kohdan ”Settings”, ”Payment methods”. Jotkin tavat vaativat sinulta lisätietoja ennen kuin Stripe aktivoi ne.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_FI = [
           "Selkeät tuotteet. Kirjoita tarkasti, mitä paketti antaa, millä palvelimella ja kuinka pitkäksi aikaa. ”VIP 30 päiväksi Survivalissa: /hat ja kultainen nimimerkki” on parempi kuin ”VIP”.",
           "Hyvityssäännöt. Julkaise ne kaupassa ja palvelimen säännöissä ja noudata niitä. Katso [Alaikäiset ja hyvitykset](#minors-and-refunds).",
           "Toimitusten tallenne. Jokainen tilaus säilyttää pelaajan nimimerkin, ostajan sähköpostin, toimitusajan ja suoritetut komennot. Säilytä myös palvelimen lokit. Ne ovat todisteesi, kun maksu päätyy riitaan.",
-          "Vastaa Stripelle. Kun Stripe pyytää asiakirjoja tai tietoja, vastaa nopeasti. ”Wallet”-sivu näyttää, milloin Stripe odottaa jotain.",
+          "Vastaa Stripelle. Kun Stripe pyytää asiakirjoja tai tietoja, vastaa nopeasti. ”Lompakko”-sivu näyttää, milloin Stripe odottaa jotain.",
           "Pidä riidat harvinaisina. Korttiyhtiöt asettavat yritykset, joilla on paljon riitoja, seurantaohjelmiin. Hyvitä rehellinen virhe, ennen kuin ostaja menee pankkiinsa.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Ostajat voivat yleensä nostaa riidan noin 120 päivän ajan maksusta. quickshop merkitsee tilauksen tilaan ”Disputed”, ja jos sitä ei ole vielä toimitettu, pidättää sen, kunnes Stripe sulkee riidan.",
+        text: "Ostajat voivat yleensä nostaa riidan noin 120 päivän ajan maksusta. quickshop merkitsee tilauksen tilaan ”Maksukiistassa”, ja jos sitä ei ole vielä toimitettu, pidättää sen, kunnes Stripe sulkee riidan.",
       },
       { type: "heading", text: "Miten vastaat riitaan" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_FI = [
           "Kirjoita hyvityssäännöt ja näytä ne kaupassa ja palvelimen säännöissä. Kerro, milloin hyvität, esimerkiksi maksusta ilman kortinhaltijan lupaa, tilauksesta, joka ei koskaan saapunut, tai kaksoiskappaleesta.",
           "Kirjoita, että alle 18-vuotiaat pelaajat tarvitsevat vanhemman tai huoltajan luvan ennen ostoa.",
           "Kun vanhempi kertoo sinulle ostosta, johon hän ei antanut lupaa, hyvitä tilaus ja poista sitten tavarat pelistä. Nopea hyvitys pysäyttää riidan yleensä.",
-          "Vastaa hyvityspyyntöihin nopeasti, sähköpostilla. Mojangin ohjeet vaativat myös, että ostajilla on pääsy maksujensa ja ostostensa historiaan; ”Orders”-sivu löytää pelaajan jokaisen tilauksen nimimerkillä.",
+          "Vastaa hyvityspyyntöihin nopeasti, sähköpostilla. Mojangin ohjeet vaativat myös, että ostajilla on pääsy maksujensa ja ostostensa historiaan; ”Tilaukset”-sivu löytää pelaajan jokaisen tilauksen nimimerkillä.",
           "Joissakin maissa kuluttajilla on oikeus peruuttaa verkko-osto, ja heti toimitettavaa digitaalista sisältöä koskevat erityissäännöt. Mikä pätee, riippuu siitä, missä sinä ja ostajasi olette, joten tarkista paikalliset kuluttajansuojasäännökset.",
         ],
       },
       {
         type: "note",
-        text: "”Refund order” tilaussivulla hyvittää ostajalle koko summan, ja quickshop palauttaa sinulle oman provisionsa. Tätä ei voi perua, ja jo toimitetut tavarat jäävät peliin, ellet poista niitä.",
+        text: "”Hyvitä tilaus” tilaussivulla hyvittää ostajalle koko summan, ja quickshop palauttaa sinulle oman provisionsa. Tätä ei voi perua, ja jo toimitetut tavarat jäävät peliin, ellet poista niitä.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_FI = [
           "Ilmoitus tyyliin ”NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT” kaupassa, sivustolla ja ilmoituksissa. quickshop-kauppa näyttää sen alatunnisteessa; lisää se myös omille sivuillesi.",
           "Kuka palvelinta pitää yllä ja myy tavaroita sekä miten sinuun saa yhteyden ostoksia koskevissa asioissa. Linkki chattiin tai foorumille ei riitä, joten anna sähköposti.",
           "Kaikki sisältö ja hinnat, ennen kuin pelaaja liittyy palvelimelle tai rekisteröityy.",
-          "Maksu- ja ostohistoria jokaiselle, joka on maksanut sinulle. Sen takaavat vahvistussähköpostit ja ”Orders”-sivusi.",
+          "Maksu- ja ostohistoria jokaiselle, joka on maksanut sinulle. Sen takaavat vahvistussähköpostit ja ”Tilaukset”-sivusi.",
           "Että vastaat pelaajiesi tiedoista ja yksityisyydestä.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_FI = [
         type: "list",
         items: [
           "Tekeekö säännöllinen myynti sinusta yrittäjän siellä, missä asut, ja onko sinun rekisteröidyttävä.",
-          "Miten tulosi verotetaan ja mitä kirjanpitoa sinun on pidettävä. Stripen raportit ja ”Orders”-sivusi auttavat tässä.",
+          "Miten tulosi verotetaan ja mitä kirjanpitoa sinun on pidettävä. Stripen raportit ja ”Tilaukset”-sivusi auttavat tässä.",
           "Onko sinun perittävä ALV, GST tai myyntivero, mistä summasta alkaen ja keneltä ostajilta.",
-          "Tarvitsevatko ostajat laskun tai kuitin tietyssä muodossa. ”Invoices for buyers” ”Wallet”-sivulla saa Stripen antamaan laskut puolestasi.",
+          "Tarvitsevatko ostajat laskun tai kuitin tietyssä muodossa. ”LASKUT OSTAJILLE” ”Lompakko”-sivulla saa Stripen antamaan laskut puolestasi.",
           "Jos olet alle 18-vuotias, puhu ensin vanhemmalle tai huoltajalle. Se, voitko pitää Stripe-tiliä tai harjoittaa toimintaa, riippuu Stripen ehdoista ja paikallisesta laista.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Mitä kukin paketti sisältää" },
       {
         type: "p",
-        text: `Freessä avaat ${FREE_LIMITS.shops} kaupan, jossa on ${FREE_LIMITS.serversPerShop} palvelin ja enintään ${FREE_LIMITS.activeProductsPerShop} näkyvää tuotetta. Myyt arvoja, kittejä ja avaimia, jotka plugin toimittaa, annat alennuskoodeja prosenttialennuksella, käyttörajalla ja päättymispäivällä, käytät perusteemoja, ilmoituspalkkia ja yhteisöwidgetiä ja näet myyntikaaviot ${ANALYTICS_DAYS.BASIC} päivältä. Jokaisessa paketissa on ”Servers”-sivu ja jokaisen tilauksen toimitusaikajana maksusta siihen palvelimeen, joka toimituksen suoritti. Vain sinä hallitset kauppaa.`,
+        text: `Freessä avaat ${FREE_LIMITS.shops} kaupan, jossa on ${FREE_LIMITS.serversPerShop} palvelin ja enintään ${FREE_LIMITS.activeProductsPerShop} näkyvää tuotetta. Myyt arvoja, kittejä ja avaimia, jotka plugin toimittaa, annat alennuskoodeja prosenttialennuksella, käyttörajalla ja päättymispäivällä, käytät perusteemoja, ilmoituspalkkia ja yhteisöwidgetiä ja näet myyntikaaviot ${ANALYTICS_DAYS.BASIC} päivältä. Jokaisessa paketissa on ”Palvelimet”-sivu ja jokaisen tilauksen toimitusaikajana maksusta siihen palvelimeen, joka toimituksen suoritti. Vain sinä hallitset kauppaa.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Ylläpitäjä voi myös myöntää tilille Pron tai Networkin, päättymispäivällä tai ilman. ”Account”-sivu näyttää silloin paketin myönnettynä ja asti milloin; saat korkeamman maksamastasi ja myönnetystä paketista, ja kun myöntö päättyy, voimaan palaa maksamasi paketti.",
+        text: "Ylläpitäjä voi myös myöntää tilille Pron tai Networkin, päättymispäivällä tai ilman. ”Tili”-sivu näyttää silloin paketin myönnettynä ja asti milloin; saat korkeamman maksamastasi ja myönnetystä paketista, ja kun myöntö päättyy, voimaan palaa maksamasi paketti.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_FI = [
       { type: "heading", text: "Paketin vaihtaminen" },
       {
         type: "p",
-        text: "Avaa ”Account” ja sitten ”See plans” tai ”Manage plan”. Freestä Pron tai Networkin valinta avaa Stripe-maksun, joka pyytää laskutusosoitetta; yrityksen nimi ja verotunnus ovat valinnaisia. Paketti vaihtuu maksun vahvistuksen jälkeen ja uusiutuu kuukausittain, kunnes peruutat sen.",
+        text: "Avaa ”Tili” ja sitten ”Katso paketit” tai ”Hallinnoi pakettia”. Freestä Pron tai Networkin valinta avaa Stripe-maksun, joka pyytää laskutusosoitetta; yrityksen nimi ja verotunnus ovat valinnaisia. Paketti vaihtuu maksun vahvistuksen jälkeen ja uusiutuu kuukausittain, kunnes peruutat sen.",
       },
       {
         type: "p",
-        text: "Maksullisessa paketissa ”Switch to Pro” tai ”Switch to Network” avaa Stripe-sivun, joka näyttää ennen vahvistusta laskutuskauden jäljellä olevaa aikaa vastaavan suhteellisen summan. Tilaus säilyttää valuuttansa; maksaaksesi toisessa peruuta paketti ja aloita uusi, kun vanha päättyy.",
+        text: "Maksullisessa paketissa ”Vaihda pakettiin Pro” tai ”Vaihda pakettiin Network” avaa Stripe-sivun, joka näyttää ennen vahvistusta laskutuskauden jäljellä olevaa aikaa vastaavan suhteellisen summan. Tilaus säilyttää valuuttansa; maksaaksesi toisessa peruuta paketti ja aloita uusi, kun vanha päättyy.",
       },
-      { type: "p", text: "”Switch to Free” avaa Stripen laskutussivun, jossa peruutat paketin. Paketti on voimassa maksetun jakson loppuun, ja ”Account”-sivu näyttää asti milloin." },
-      { type: "p", text: "Jokainen maksu saa laskun, joka näkyy ”Account”-sivun kohdassa ”Invoices” PDF:nä. Katso [Laskut ja kuitit](#invoices)." },
+      { type: "p", text: "”Vaihda pakettiin Free” avaa Stripen laskutussivun, jossa peruutat paketin. Paketti on voimassa maksetun jakson loppuun, ja ”Tili”-sivu näyttää asti milloin." },
+      { type: "p", text: "Jokainen maksu saa laskun, joka näkyy ”Tili”-sivun kohdassa ”Laskut” PDF:nä. Katso [Laskut ja kuitit](#invoices)." },
       {
         type: "p",
         text: `Pienempään pakettiin siirtyminen ei poista mitään. Uudet rajat ylittävät kaupat, palvelimet, tuotteet ja tiimin jäsenet toimivat edelleen; et vain voi lisätä uusia niin kauan kuin olet rajan yli. Kun palaat Free-pakettiin, uuden myynnin provisio on ${FEE}, pidemmät myyntikaaviot lukittuvat${DOMAINS && !DOMAINS_ON_BASIC ? ", omat verkkotunnukset lakkaavat avaamasta kauppaa mutta pysyvät tallessa" : ""}, kaupat, joissa on premium-teema, siirtyvät oletusulkoasuun ja oma CSS lakkaa olemasta käytössä. Jo asettamasi ajastetut kampanjat jatkuvat.`,
@@ -1737,7 +1737,7 @@ export const DOCS_FI = [
     blocks: [
       { type: "p", text: "Network-paketti sisältää lukuoikeudella toimivan REST API:n kauppoihin, jotka omistat. Käytä sitä Discord-botin, taulukon tai oman hallintapaneelisi tietolähteenä. Se ei koskaan muuta mitään kaupoissasi." },
       { type: "heading", text: "API-avaimet" },
-      { type: "p", text: `Avaa dashboardissa ”Account” ja etsi kohta ”Network API”. Valitse ”All your stores” tai yksi kauppa ja napsauta ”New API key”. Avain alkaa qsa_ ja näkyy kokonaan vain kerran, joten kopioi se heti. Voit pitää enintään ${MAX_API_KEYS} API-avainta, nähdä milloin kutakin käytettiin viimeksi ja perua minkä tahansa niistä.` },
+      { type: "p", text: `Avaa dashboardissa ”Tili” ja etsi kohta ”Network-API”. Valitse ”Kaikki kauppasi” tai yksi kauppa ja napsauta ”Uusi API-avain”. Avain alkaa qsa_ ja näkyy kokonaan vain kerran, joten kopioi se heti. Voit pitää enintään ${MAX_API_KEYS} API-avainta, nähdä milloin kutakin käytettiin viimeksi ja perua minkä tahansa niistä.` },
       { type: "note", text: "API-avaimet ja pluginin avaimet ovat erillisiä. Pluginin avain ei koskaan toimi REST API:ssa, eikä API-avain koskaan toimi pluginissa. Käsittele API-avaimia kuin salasanoja." },
       { type: "p", text: "Vain kaupan omistaja voi luoda sille avaimen. Kaupat, joita vain autat hoitamaan tiimin jäsenenä, eivät kuulu API:in. Avain tarkistaa pakettisi jokaisella kyselyllä: jos pakettisi ei enää sisällä API-pääsyä, kyselyt hylätään vastauksella 403 ja koodilla plan_feature, kunnes olet taas Network-paketissa. Avaimen voi perua missä tahansa paketissa." },
       { type: "heading", text: "Kyselyjen tekeminen" },
@@ -1785,17 +1785,17 @@ export const DOCS_FI = [
     blocks: [
       {
         type: "p",
-        text: "Kirjaudut Discordilla; salasanaa ei ole. ”Account”-sivulla ovat pakettisi, pakettilaskut, provisioasiakirjat ja hyvityslaskut kohdassa ”Invoices”, API-avaimet kohdassa ”Credentials”, ”Request your data” ja ”Delete account”.",
+        text: "Kirjaudut Discordilla; salasanaa ei ole. ”Tili”-sivulla ovat pakettisi, pakettilaskut, provisioasiakirjat ja hyvityslaskut kohdassa ”Laskut”, API-avaimet kohdassa ”API-avaimet”, ”Pyydä tietosi” ja ”Poista tili”.",
       },
       { type: "heading", text: "Laskut" },
       {
         type: "p",
-        text: "”Invoices” luettelee uusimmat asiakirjasi, enintään 24 laskua ja 24 hyvityslaskua: pakettilaskut numeroineen, päivämäärineen, summineen ja tiloineen (”Paid”, ”Due”, ”Void” tai ”Unpaid”), kuukausittaiset asiakirjat kohdassa ”Platform fees” ja niiden alla hyvityslaskut, kukin PDF:nä. ”Billing details” avaa Stripen laskutussivun, jossa voit muuttaa nimen tai yrityksen nimen, osoitteen, verotunnuksen tai sähköpostin seuraaville asiakirjoille; yrityksen nimi ja verotunnus ovat valinnaisia. Painike ilmestyy, kun sinulla on jo laskutusprofiili, eli ensimmäisen pakettimaksun tai ensimmäisen provisioasiakirjan jälkeen.",
+        text: "”Laskut” luettelee uusimmat asiakirjasi, enintään 24 laskua ja 24 hyvityslaskua: pakettilaskut numeroineen, päivämäärineen, summineen ja tiloineen (”Maksettu”, ”Erääntyy”, ”Mitätöity” tai ”Maksamatta”), kuukausittaiset asiakirjat kohdassa ”ALUSTAMAKSUT” ja niiden alla hyvityslaskut, kukin PDF:nä. ”Laskutustiedot” avaa Stripen laskutussivun, jossa voit muuttaa nimen tai yrityksen nimen, osoitteen, verotunnuksen tai sähköpostin seuraaville asiakirjoille; yrityksen nimi ja verotunnus ovat valinnaisia. Painike ilmestyy, kun sinulla on jo laskutusprofiili, eli ensimmäisen pakettimaksun tai ensimmäisen provisioasiakirjan jälkeen.",
       },
       { type: "heading", text: "Lataa tietosi" },
       {
         type: "p",
-        text: "”Email me my data” lähettää Discord-sähköpostiisi tiedoston kaikesta, mitä tilistäsi on tallennettu quickshopissa ja quickpayssa - kaupat, tuotteet, tilaukset, palvelimet, sivut, myynti ja ostokset. Voit pyytää sitä kaksi kertaa tunnissa.",
+        text: "”Lähetä tietoni sähköpostilla” lähettää Discord-sähköpostiisi tiedoston kaikesta, mitä tilistäsi on tallennettu quickshopissa ja quickpayssa - kaupat, tuotteet, tilaukset, palvelimet, sivut, myynti ja ostokset. Voit pyytää sitä kaksi kertaa tunnissa.",
       },
       { type: "heading", text: "Tilin poistaminen" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_FI = [
       { type: "p", text: "Myyjä olet sinä: ostajasi ostavat sinulta, ja quickshop hoitaa maksun Stripe-tililläsi. Kauppasi kertoo tämän ostajille maksupainikkeen vieressä." },
       {
         type: "p",
-        text: "quickshop käyttää välttämättömiä evästeitä, jotta kirjautuminen toimii. Vierailujen laskenta Vercel Analyticsilla käynnistyy vasta, kun napsautat ”Accept analytics”; ”Reject analytics” pitää sen pois päältä. Voit muuttaa valintaasi milloin tahansa ”Cookie settings” -painikkeella Evästekäytännön sivulla.",
+        text: "quickshop käyttää välttämättömiä evästeitä, jotta kirjautuminen toimii. Vierailujen laskenta Vercel Analyticsilla käynnistyy vasta, kun napsautat ”Hyväksy analytiikka”; ”Hylkää analytiikka” pitää sen pois päältä. Voit muuttaa valintaasi milloin tahansa ”Cookie settings” -painikkeella Evästekäytännön sivulla.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_FI = [
     title: "Ongelmanratkaisu",
     summary: "Yleisiä ongelmia ja mitä niille tehdä.",
     blocks: [
-      { type: "heading", text: "Tilaus on jumissa tilassa ”Waiting”" },
+      { type: "heading", text: "Tilaus on jumissa tilassa ”Odottaa”" },
       {
         type: "list",
         items: [
-          "Onko palvelin käynnissä ja näyttääkö kaupan ”Settings” ”Plugin connected”? Jos ei, tarkista shopId ja apiKey ja kirjoita /quickshop test, ja Velocityssä /quickshopv test.",
-          "Avaa kaupan ”Servers”-sivu: se luettelee jokaisen palvelimen, jonka plugin kyselee, milloin kukin viimeksi otti yhteyttä ja sille odottavat tilaukset. Tilauksen omalla sivulla näkyy sen toimitushistoria (lähetetty, toimitettu, yritetty uudelleen tai merkitty käsin), uudemman pluginin viimeksi ilmoittama virhe ja tarvittaessa ”Retry delivery”.",
-          "Verkossa: vastaako tilauksen SERVER täsmälleen jonkin taustapalvelimen serverInternalIp-arvoa, samoilla isoilla ja pienillä kirjaimilla ja portilla? Taustapalvelin saa vain oman osoitteensa tilaukset, joten epäsuhta jättää tilauksen tilaan ”Waiting” ilman yhtään lokirivia. Muodon osoitteen vaihtaminen siirtää sen odottavat tilaukset, joten aseta myös serverInternalIp uuteen osoitteeseen.",
+          "Onko palvelin käynnissä ja näyttääkö kaupan ”Asetukset” ”Plugin yhdistetty”? Jos ei, tarkista shopId ja apiKey ja kirjoita /quickshop test, ja Velocityssä /quickshopv test.",
+          "Avaa kaupan ”Palvelimet”-sivu: se luettelee jokaisen palvelimen, jonka plugin kyselee, milloin kukin viimeksi otti yhteyttä ja sille odottavat tilaukset. Tilauksen omalla sivulla näkyy sen toimitushistoria (lähetetty, toimitettu, yritetty uudelleen tai merkitty käsin), uudemman pluginin viimeksi ilmoittama virhe ja tarvittaessa ”Yritä toimitusta uudelleen”.",
+          "Verkossa: vastaako tilauksen SERVER täsmälleen jonkin taustapalvelimen serverInternalIp-arvoa, samoilla isoilla ja pienillä kirjaimilla ja portilla? Taustapalvelin saa vain oman osoitteensa tilaukset, joten epäsuhta jättää tilauksen tilaan ”Odottaa” ilman yhtään lokirivia. Muodon osoitteen vaihtaminen siirtää sen odottavat tilaukset, joten aseta myös serverInternalIp uuteen osoitteeseen.",
           "Onko deliverToOfflinePlayers arvossa false ja ostaja offline? Tilaus toimitetaan, kun hän liittyy palvelimelle.",
-          "Onko tilaus tilassa ”Held”? Riidassa oleva maksu odottaa Stripeä.",
-          "Katso palvelimen lokia. Plugin kirjaa kerran lokiin sellaisen tilauksen ohittamisen, jonka nimimerkki on virheellinen tai joka on liian suuri API:lle (suorita sen komennot itse, sitten ”Mark as delivered”). Offline-ostajien pidätetyt tilaukset kirjataan lokiin vain asetuksella debug: true.",
-          "Sanooko tilaussivu ”Deliver by hand”? Tilaus kattaa useita palvelimia ja se tallennettiin ennen kuin tilausten jakaminen alkoi. Suorita sen komennot oikeilla palvelimilla, sitten ”Mark as delivered”.",
+          "Onko tilaus tilassa ”Pidätetty”? Riidassa oleva maksu odottaa Stripeä.",
+          "Katso palvelimen lokia. Plugin kirjaa kerran lokiin sellaisen tilauksen ohittamisen, jonka nimimerkki on virheellinen tai joka on liian suuri API:lle (suorita sen komennot itse, sitten ”Merkitse toimitetuksi”). Offline-ostajien pidätetyt tilaukset kirjataan lokiin vain asetuksella debug: true.",
+          "Sanooko tilaussivu ”TOIMITA KÄSIN”? Tilaus kattaa useita palvelimia ja se tallennettiin ennen kuin tilausten jakaminen alkoi. Suorita sen komennot oikeilla palvelimilla, sitten ”Merkitse toimitetuksi”.",
         ],
       },
       { type: "heading", text: "Viestit, jotka pelaajat näkevät" },
@@ -1864,7 +1864,7 @@ export const DOCS_FI = [
         columns: ["Viesti", "Miksi", "Mitä tehdä"],
         rows: [
           ["Tämä kauppa ei ole vielä auki", "Kaupalla ei ole vielä teemaa.", "Asenna sille teema."],
-          ["Tämä kauppa ei voi vielä ottaa vastaan maksuja", "Stripe ei ole yhdistetty tai ei ole valmis.", "Viimeistele Stripe ”Wallet”-sivulla."],
+          ["Tämä kauppa ei voi vielä ottaa vastaan maksuja", "Stripe ei ole yhdistetty tai ei ole valmis.", "Viimeistele Stripe ”Lompakko”-sivulla."],
           ["Tilauksen vähimmäisarvo on ...", "Alennuskoodien jälkeinen summa on pienempi kuin valuutan Stripe-vähimmäismäärä.", "Lisää tuotteita. Ilmaiset tuotteet toimivat 100 % koodilla tai lahjakoodilla."],
           [
             "Tämä tilaus on pienempi kuin pienin maksu, jonka kauppa voi ottaa vastaan",
@@ -1874,9 +1874,9 @@ export const DOCS_FI = [
           ["Tämä kauppa on suljettu", "Lahjakoodi kaupasta, jonka omistaja on poistanut tilinsä tai poistaa sitä parhaillaan.", "Ei tehtävää; kauppa ei enää toimita tuotteita."],
           ["Ei enää saatavilla, poistettu ostoskoristasi", "Tuote piilotettiin tai poistettiin sivun latauksen jälkeen.", "Ei mitään; loput voi edelleen ostaa."],
           ["Syötä pelinimesi: 3-16 kirjainta, numeroa tai alaviivaa", "Nimimerkki ei ole Java Editionin nimi.", "Käytä tarkkaa Minecraft-nimimerkkiä."],
-          ["Koodi ei ole kelvollinen / Koodi on käytetty loppuun", "Väärä koodi tai käyttökertoja ei ole jäljellä.", "Tarkista se ”Promo codes” -sivulla."],
+          ["Koodi ei ole kelvollinen / Koodi on käytetty loppuun", "Väärä koodi tai käyttökertoja ei ole jäljellä.", "Tarkista se ”Alennuskoodit” -sivulla."],
           ["Sinulla on jo avoin maksu tällä koodilla", "Käyttökerta on varattu keskeneräiselle maksulle.", "Viimeistele se tai odota noin 30 minuuttia."],
-          ["Lahjakoodi ei ole kelvollinen / Tämä lahjakoodi on jo lunastettu", "Väärä koodi tai jo aiemmin käytetty.", "Tarkista se ”Vouchers”-sivulla."],
+          ["Lahjakoodi ei ole kelvollinen / Tämä lahjakoodi on jo lunastettu", "Väärä koodi tai jo aiemmin käytetty.", "Tarkista se ”Lahjakoodit”-sivulla."],
           ["Maksun aloittaminen epäonnistui", "Stripe hylkäsi maksun.", "Yritä uudelleen tai tarkista Stripe-tilisi."],
           ["Too many requests (aina englanniksi)", "Liian monta yritystä minuutissa.", "Odota minuutti."],
         ],
@@ -1888,16 +1888,16 @@ export const DOCS_FI = [
         rows: [
           [
             "”Couldn't connect. Check your shopId and apiKey.” (pelissä)",
-            "Kopioi molemmat uudelleen kohdasta ”Settings”. Poistettu avain tai toiselle kaupalle käytetty kaupan avain ei myöskään toimi. Jos molemmat ovat oikein, quickshop vastasi virheellä: yritä uudelleen hieman myöhemmin.",
+            "Kopioi molemmat uudelleen kohdasta ”Asetukset”. Poistettu avain tai toiselle kaupalle käytetty kaupan avain ei myöskään toimi. Jos molemmat ovat oikein, quickshop vastasi virheellä: yritä uudelleen hieman myöhemmin.",
           ],
           ["”quickshop is rate limiting this shop right now. Try again in ...” (pelissä)", "Yli 20 testiä minuutissa tälle kaupalle. Odota ilmoitettu aika."],
-          ["”No plugin has connected yet”", "Mikään plugin ei ole vielä ottanut yhteyttä quickshopiin tämän kaupan osalta. Tarkista asetukset, lataa uudelleen ja testaa sitten."],
-          ["”... includes up to ... stores. ... raises the limit.”", "Pakettisi kauppojen enimmäismäärä. Kauppasi toimivat edelleen; poista kauppa, jota et enää tarvitse, tai siirry suurempaan pakettiin kohdassa ”Account”."],
-          ["”Today's exchange rate could not be loaded”", "Uuden valuutan tallentaminen vaatii kurssin. Yritä uudelleen muutaman minuutin kuluttua."],
+          ["”Mikään plugin ei ole vielä yhdistänyt”", "Mikään plugin ei ole vielä ottanut yhteyttä quickshopiin tämän kaupan osalta. Tarkista asetukset, lataa uudelleen ja testaa sitten."],
+          ["”... includes up to ... stores. ... raises the limit.”", "Pakettisi kauppojen enimmäismäärä. Kauppasi toimivat edelleen; poista kauppa, jota et enää tarvitse, tai siirry suurempaan pakettiin kohdassa ”Tili”."],
+          ["”Tämän päivän valuuttakurssia ei voitu ladata, joten mitään ei muutettu”", "Uuden valuutan tallentaminen vaatii kurssin. Yritä uudelleen muutaman minuutin kuluttua."],
           ["”... have an open Stripe dispute / are not delivered yet / are still open”", "Kauppaa ei voi vielä poistaa. Katso [Kaupan asetukset](#shop-settings)."],
-          ["”This theme comes with the Pro and Network plans”", "Premium-teemat vaativat Pro- tai Network-paketin kaupan omistajan tilillä."],
-          ["”Only the shop owner can change the theme”", "Pyydä omistajaa asentamaan se."],
-          ["”You can keep at most 10 credentials”", "Poista käyttämätön avain ”Account”-sivulla."],
+          ["”Tämä teema kuuluu Pro- ja Network-paketteihin”", "Premium-teemat vaativat Pro- tai Network-paketin kaupan omistajan tilillä."],
+          ["”Vain kaupan omistaja voi vaihtaa teeman”", "Pyydä omistajaa asentamaan se."],
+          ["”You can keep at most 10 credentials”", "Poista käyttämätön avain ”Tili”-sivulla."],
         ],
       },
       { type: "p", text: "Mikään ei lataudu? Tilasivu näyttää, toimivatko quickshop, sen API ja omat verkkotunnukset: https://status.kotelek.dev" },

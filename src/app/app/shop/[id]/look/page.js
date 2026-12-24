@@ -383,7 +383,7 @@ export default function ShopLook() {
           )}
           {canEdit && (
             <button type="button" className={primaryButton} disabled={!dirty || busy} onClick={save} title={t("Save (Ctrl+S)")}>
-              {/* Sized for its longest label in either language, so the row does not reflow under the color picker when the first change lands. */}
+              {/* Sized for its longest label in any language, so the row does not reflow under the color picker when the first change lands. */}
               <span className="grid justify-items-center">
                 {[t("Save changes"), t("Saving..."), t("Saved")].map((label) => (
                   <span key={label} className="invisible col-start-1 row-start-1" aria-hidden="true">

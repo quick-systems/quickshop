@@ -13,7 +13,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faAnglesLeft, faAnglesRight, faHome, faBars, faXmark, faShop, faUser, faPenRuler, faBox, faGear, faPalette, faTicket, faTag, faBagShopping, faChevronDown, faWallet, faLayerGroup, faBullhorn, faUsers, faChartColumn, faWandMagicSparkles, faNetworkWired, faServer, faLock } from "@fortawesome/free-solid-svg-icons";
 import { faDiscord } from "@fortawesome/free-brands-svg-icons";
 import { Badge, focusRing, labelClass } from "@/components/dash/ui";
-import LanguageToggle from "@/components/home/LanguageToggle";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { useT } from "@/components/i18n/I18nProvider";
 import { msg } from "@/lib/msg";
 import { planAllows } from "@/lib/plans";
@@ -239,7 +239,7 @@ export default function HeaderWrapper() {
             <span className={`truncate whitespace-nowrap ${labelClass}`} aria-hidden="true">
               {t("Language")}
             </span>
-            <LanguageToggle value={t.lang} label={t("Dashboard language")} className="shrink-0 [@media(pointer:coarse)]:[&>button]:h-10" />
+            <LanguagePicker value={t.lang} label={t("Dashboard language")} align="right" placement="top" />
           </div>
           <button
             onClick={handleLoginBtn}

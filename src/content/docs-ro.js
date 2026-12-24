@@ -1,6 +1,6 @@
 // Romanian documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Romanian ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Romanian versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Deschide „Settings” al magazinului, găsește „Custom domain”, scrie domeniul și apasă „Add domain”. Panoul îți arată unde gestionezi DNS-ul acelui domeniu, de exemplu în Cloudflare.",
+        "Deschide „Setări” al magazinului, găsește „Domeniu propriu”, scrie domeniul și apasă „Adaugă domeniul”. Panoul îți arată unde gestionezi DNS-ul acelui domeniu, de exemplu în Cloudflare.",
         DOMAIN_CONNECT
-          ? "Dacă panoul îți propune „Connect with Cloudflare”, apasă, autentifică-te în Cloudflare dacă e nevoie și aprobă modificarea. Cloudflare adaugă ambele înregistrări cu setarea „DNS only” și te trimite înapoi la „Settings”, unde DNS-ul se verifică singur. Altfel, sau dacă preferi, apasă „Add records by hand”."
+          ? "Dacă panoul îți propune „Conectează-te cu Cloudflare”, apasă, autentifică-te în Cloudflare dacă e nevoie și aprobă modificarea. Cloudflare adaugă ambele înregistrări cu setarea „DNS only” și te trimite înapoi la „Setări”, unde DNS-ul se verifică singur. Altfel, sau dacă preferi, apasă „Adaugă înregistrările manual”."
           : "Autentifică-te acolo unde gestionezi DNS-ul acelui domeniu (la registrar, în Cloudflare, OVH și așa mai departe).",
         `${DOMAIN_CONNECT ? "Ca să adaugi înregistrările manual, creează" : "Creează"} fiecare înregistrare exact ca în tabelul din panou: tip, nume, valoare și, în Cloudflare, „Proxy status” setat pe „DNS only”.`,
-        "Așteaptă câteva minute și apasă „Check DNS”. Când ambele teste trec, domeniul are starea „Live”.",
+        "Așteaptă câteva minute și apasă „Verifică DNS”. Când ambele teste trec, domeniul are starea „Live”.",
         "Deschide domeniul. Prima vizită poate dura câteva secunde, pentru că atunci se emite certificatul HTTPS.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "În Cloudflare, înregistrarea CNAME sau A trebuie să aibă „DNS only” (norul gri), niciodată „Proxied” (norul portocaliu). Norul portocaliu ascunde adresa quickshop, deci „Check DNS” nu trece, iar domeniul nu primește certificat HTTPS. Panoul scrie „DNS only” la fiecare înregistrare care are comutator de proxy.",
+      text: "În Cloudflare, înregistrarea CNAME sau A trebuie să aibă „DNS only” (norul gri), niciodată „Proxied” (norul portocaliu). Norul portocaliu ascunde adresa quickshop, deci „Verifică DNS” nu trece, iar domeniul nu primește certificat HTTPS. Panoul scrie „DNS only” la fiecare înregistrare care are comutator de proxy.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Cât durează" },
     {
       type: "p",
-      text: "Majoritatea furnizorilor publică înregistrările noi în câteva minute, unii în câteva ore, iar în cazuri rare durează până la 48 de ore. „Check DNS” verifică înregistrările de la zero de fiecare dată, așa că dacă testul nu trece încă, apasă-l mai târziu. O înregistrare modificată poate rămâne în cache cât a fost vechiul ei TTL, de aceea un TTL de 300 de secunde ajută pe durata configurării.",
+      text: "Majoritatea furnizorilor publică înregistrările noi în câteva minute, unii în câteva ore, iar în cazuri rare durează până la 48 de ore. „Verifică DNS” verifică înregistrările de la zero de fiecare dată, așa că dacă testul nu trece încă, apasă-l mai târziu. O înregistrare modificată poate rămâne în cache cât a fost vechiul ei TTL, de aceea un TTL de 300 de secunde ajută pe durata configurării.",
     },
     { type: "heading", text: "Planuri și echipă" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Doar proprietarul magazinului poate adăuga, conecta, verifica sau elimina domeniul. Autentificarea, panoul și documentele legale se deschid întotdeauna pe quickshop însuși." },
     { type: "heading", text: "Eliminarea domeniului" },
-    { type: "p", text: "Apasă „Remove” în „Settings”. Magazinul nu mai funcționează imediat pe acel domeniu; apoi șterge înregistrările la furnizorul tău DNS." },
+    { type: "p", text: "Apasă „Elimină” în „Setări”. Magazinul nu mai funcționează imediat pe acel domeniu; apoi șterge înregistrările la furnizorul tău DNS." },
     { type: "heading", text: "Depanare" },
     {
       type: "table",
       columns: ["Ce vezi", "Soluție"],
       rows: [
         ["„Not pointing to quickshop yet: No CNAME record / No A record”", "Înregistrarea lipsește sau nu e încă publicată. Verifică-i numele și așteaptă câteva minute."],
-        ["„Proxied by Cloudflare”", "Înregistrarea are „Proxied” (norul portocaliu). În Cloudflare, editează-o și setează „Proxy status” pe „DNS only” (norul gri)."],
-        ["„Points somewhere else”", "Înregistrarea CNAME sau A are altă valoare. Schimb-o cu valoarea din panou."],
-        ["„Another record is in the way”", "O înregistrare A în plus sau o înregistrare AAAA (IPv6) arată în altă parte, așa că o parte dintre vizitatori nu ajung la magazin. Șterge înregistrarea indicată în mesaj."],
-        ["„Ownership TXT not found yet”", "Creează înregistrarea TXT cu numele și valoarea din panou, apoi așteaptă câteva minute."],
-        ["„Ownership TXT has another value”", "Copiază din nou valoarea din panou, fără ghilimele și fără spații."],
+        ["„Prin proxy Cloudflare”", "Înregistrarea are „Proxied” (norul portocaliu). În Cloudflare, editează-o și setează „Proxy status” pe „DNS only” (norul gri)."],
+        ["„Indică în altă parte”", "Înregistrarea CNAME sau A are altă valoare. Schimb-o cu valoarea din panou."],
+        ["„Altă înregistrare stă în cale”", "O înregistrare A în plus sau o înregistrare AAAA (IPv6) arată în altă parte, așa că o parte dintre vizitatori nu ajung la magazin. Șterge înregistrarea indicată în mesaj."],
+        ["„TXT-ul de proprietate nu a fost găsit încă”", "Creează înregistrarea TXT cu numele și valoarea din panou, apoi așteaptă câteva minute."],
+        ["„TXT-ul de proprietate are altă valoare”", "Copiază din nou valoarea din panou, fără ghilimele și fără spații."],
         [
-          "„This domain is connected to another quickshop store”",
+          "„Acest domeniu este conectat la un alt magazin quickshop”",
           "Cineva l-a adăugat mai devreme. Dacă domeniul e al tău, adaugă înregistrarea TXT afișată, așteaptă câteva minute și adaugă din nou domeniul: se mută la magazinul tău.",
         ],
-        ["„Root domains are not available yet”", "Folosește un subdomeniu, de exemplu shop.example.com."],
+        ["„Domeniile rădăcină nu sunt încă disponibile”", "Folosește un subdomeniu, de exemplu shop.example.com."],
         [
           "Avertisment de certificat sau de confidențialitate în browser",
-          "Așteaptă un minut și reîncarcă pagina; certificatul se emite la prima vizită. Dacă avertismentul rămâne, apasă „Check DNS”: domeniul trebuie să aibă starea „Live”.",
+          "Așteaptă un minut și reîncarcă pagina; certificatul se emite la prima vizită. Dacă avertismentul rămâne, apasă „Verifică DNS”: domeniul trebuie să aibă starea „Live”.",
         ],
-        ["O pagină simplă „Not found” pe domeniu", "Domeniul nu are starea „Live”: nu e încă verificat, magazinul nu e încă deschis sau proprietarul nu are Pro ori Network."],
+        ["O pagină simplă „Nu a fost găsit” pe domeniu", "Domeniul nu are starea „Live”: nu e încă verificat, magazinul nu e încă deschis sau proprietarul nu are Pro ori Network."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_RO = [
       },
       {
         type: "note",
-        text: "Ai nevoie de un cont Discord pentru autentificare, de un cont Stripe care poate primi plăți în țara ta și de un server Minecraft pe care poți instala pluginuri. Panoul e în engleză, de aceea această documentație dă numele butoanelor în engleză, între ghilimele.",
+        text: "Ai nevoie de un cont Discord pentru autentificare, de un cont Stripe care poate primi plăți în țara ta și de un server Minecraft pe care poți instala pluginuri. Panoul este și în română; numele butoanelor apar aici între ghilimele.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_RO = [
     title: "Creează un magazin",
     summary: "Primul tău magazin se deschide într-un minut.",
     blocks: [
-      { type: "p", text: "Autentifică-te prin Discord, deschide panoul și apasă „New shop”. Asistentul te întreabă cinci lucruri, iar alături arată o previzualizare live a magazinului:" },
+      { type: "p", text: "Autentifică-te prin Discord, deschide panoul și apasă „Magazin nou”. Asistentul te întreabă cinci lucruri, iar alături arată o previzualizare live a magazinului:" },
       {
         type: "table",
         columns: ["Pas", "Ce alegi"],
         rows: [
           ["„Name”", `Numele afișat în antetul magazinului, până la ${MAX_SHOP_NAME} de caractere.`],
-          ["„Game”", "Minecraft. Alte jocuri vor veni mai târziu."],
-          ["„Currency”", "Moneda în care plătesc jucătorii. În ea îți stabilești prețurile produselor și în ea încasează Stripe. Vezi [Monede și limbi](#currencies-languages)."],
+          ["„Joc”", "Minecraft. Alte jocuri vor veni mai târziu."],
+          ["„Monedă”", "Moneda în care plătesc jucătorii. În ea îți stabilești prețurile produselor și în ea încasează Stripe. Vezi [Monede și limbi](#currencies-languages)."],
           [
-            "„Language”",
+            "„Limbă”",
             "Limba magazinului, a coșului, a mesajelor și a plății Stripe. La început e limba browserului tău, iar alegerea unei monede precum PLN sau JPY sugerează limba potrivită, până o alegi tu.",
           ],
-          ["„Review”", "Verifică totul și apasă „Create shop”. „Edit” te duce înapoi la orice pas."],
+          ["„Rezumat”", "Verifică totul și apasă „Creează magazinul”. „Editează” te duce înapoi la orice pas."],
         ],
       },
-      { type: "p", text: "Numele, moneda și limba le poți schimba mai târziu în „Settings” al magazinului." },
+      { type: "p", text: "Numele, moneda și limba le poți schimba mai târziu în „Setări” al magazinului." },
       { type: "heading", text: "După creare" },
       {
         type: "p",
-        text: "Ajungi pe pagina magazinului. Ea arată câștigul total, graficul vânzărilor, venitul din ultimele 24 de ore, 7 și 30 de zile și grila „Manage”: „Products”, „Server modes”, „Promo codes”, „Vouchers”, „Orders”, „Team”, „MOTD” și „Settings”. „Edit” deschide setările, iar „View” deschide pagina magazinului într-un tab nou.",
+        text: "Ajungi pe pagina magazinului. Ea arată câștigul total, graficul vânzărilor, venitul din ultimele 24 de ore, 7 și 30 de zile și grila „Gestionează”: „Produse”, „Moduri de server”, „Coduri de reducere”, „Vouchere”, „Comenzi”, „Echipă”, „MOTD” și „Setări”. „Editează” deschide setările, iar „Vezi” deschide pagina magazinului într-un tab nou.",
       },
       {
         type: "note",
-        text: "Un magazin nou nu e încă deschis. Pagina lui răspunde „not found”, iar plata e respinsă până când instalezi o temă. Bannerul „Finish setting up your shop” te duce acolo. Vezi [Lista dinaintea lansării](#go-live).",
+        text: "Un magazin nou nu e încă deschis. Pagina lui răspunde „not found”, iar plata e respinsă până când instalezi o temă. Bannerul „Alege o temă” te duce acolo. Vezi [Lista dinaintea lansării](#go-live).",
       },
       { type: "heading", text: "Câte magazine" },
       {
@@ -262,24 +262,24 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Deschide „Wallet” din meniul panoului și apasă „Connect Stripe”. Pe paginile lui, Stripe îți cere datele firmei și ale contului bancar, apoi te trimite înapoi. Fără asta nu poți vinde nimic, pentru că plățile ajung direct în contul tău.",
+        text: "Deschide „Portofel” din meniul panoului și apasă „Conectează Stripe”. Pe paginile lui, Stripe îți cere datele firmei și ale contului bancar, apoi te trimite înapoi. Fără asta nu poți vinde nimic, pentru că plățile ajung direct în contul tău.",
       },
       {
         type: "table",
         columns: ["Stare", "Ce înseamnă"],
         rows: [
-          ["„Not connected”", "Nu ai încă un cont Stripe. Apasă „Connect Stripe”."],
-          ["„Setup unfinished”", "Stripe mai are nevoie de date. Apasă „Finish Stripe setup”; pagina arată câte puncte mai așteaptă Stripe."],
+          ["„Neconectat”", "Nu ai încă un cont Stripe. Apasă „Conectează Stripe”."],
+          ["„Configurare neterminată”", "Stripe mai are nevoie de date. Apasă „Termină configurarea Stripe”; pagina arată câte puncte mai așteaptă Stripe."],
           [
-            "„In review”",
+            "„În verificare”",
             "Datele sunt trimise, iar Stripe le verifică. De obicei durează până la o zi și nu trebuie să faci nimic. Un cont în modul de test poate rămâne aici până îl treci în modul de producție.",
           ],
-          ["„Connected”", "Poți vinde. Pagina arată țara ta și moneda plăților către tine."],
+          ["„Conectat”", "Poți vinde. Pagina arată țara ta și moneda plăților către tine."],
         ],
       },
       {
         type: "p",
-        text: "Lista de sub stare urmărește „Business details sent”, „Card payments enabled” și „Payouts to your bank enabled”. „Stripe dashboard” deschide contul tău Stripe, unde vezi plăți, rambursări, dispute și viramente. După conectare, comutatorul „Invoices for buyers” de mai jos activează facturile Stripe pentru vânzările tale (vezi [Facturi și chitanțe](#invoices)).",
+        text: "Lista de sub stare urmărește „Datele firmei au fost trimise”, „Plăți cu cardul activate” și „Încasările în banca ta sunt activate”. „Panoul Stripe” deschide contul tău Stripe, unde vezi plăți, rambursări, dispute și viramente. După conectare, comutatorul „FACTURI PENTRU CUMPĂRĂTORI” de mai jos activează facturile Stripe pentru vânzările tale (vezi [Facturi și chitanțe](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_RO = [
       {
         type: "steps",
         items: [
-          "Pagina „Wallet” arată Stripe ca „Connected”.",
-          "Magazinul are o temă. Deschide „Themes”, alege o temă și instalează-o pe magazin - asta deschide magazinul.",
-          "Există cel puțin un produs cu comenzi și cu „Show in store” activ.",
+          "Pagina „Portofel” arată Stripe ca „Conectat”.",
+          "Magazinul are o temă. Deschide „Teme”, alege o temă și instalează-o pe magazin - asta deschide magazinul.",
+          "Există cel puțin un produs cu comenzi și cu „Arată în magazin” activ.",
           "Pluginul e instalat, ID-ul magazinului și cheia API sunt în configurarea lui, iar /quickshop test răspunde „Connected to the API successfully.”",
-          "„Settings” al magazinului arată „Plugin connected” în secțiunea „Connecting your server”.",
-          "Fă o livrare de probă: generează un singur voucher, revendică-l pe pagina magazinului cu numele tău și urmărește cum se execută comenzile. Nu costă nimic, iar în „Orders” apare ca o comandă gratuită.",
+          "„Setări” al magazinului arată „Plugin conectat” în secțiunea „CONECTAREA SERVERULUI”.",
+          "Fă o livrare de probă: generează un singur voucher, revendică-l pe pagina magazinului cu numele tău și urmărește cum se execută comenzile. Nu costă nimic, iar în „Comenzi” apare ca o comandă gratuită.",
         ],
       },
       {
         type: "p",
-        text: "Apoi distribuie linkul de la butonul „View” de pe pagina magazinului: https://quickshop.kotelek.dev/shop/<ID-ul magazinului tău>. Previzualizările linkului pe Discord și în alte locuri arată logoul și numele magazinului tău.",
+        text: "Apoi distribuie linkul de la butonul „Vezi” de pe pagina magazinului: https://quickshop.kotelek.dev/shop/<ID-ul magazinului tău>. Previzualizările linkului pe Discord și în alte locuri arată logoul și numele magazinului tău.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_RO = [
     section: "Magazinul tău",
     slug: "shop-settings",
     title: "Setările magazinului",
-    summary: "Fiecare opțiune de pe pagina Settings.",
+    summary: "Fiecare opțiune de pe pagina „Setări”.",
     blocks: [
       {
         type: "p",
-        text: "Deschide magazinul și apasă „Settings” (sau „Edit”). Modificările se adună într-o bară din josul ecranului: „Save changes” (sau Ctrl+S / Cmd+S) le salvează, „Discard” le anulează, iar dacă ieși din pagină cu modificări nesalvate, apare o întrebare.",
+        text: "Deschide magazinul și apasă „Setări” (sau „Editează”). Modificările se adună într-o bară din josul ecranului: „Salvează modificările” (sau Ctrl+S / Cmd+S) le salvează, „Renunță” le anulează, iar dacă ieși din pagină cu modificări nesalvate, apare o întrebare.",
       },
       {
         type: "table",
         columns: ["Opțiune", "Ce face", "Limite"],
         rows: [
-          ["„Shop name”", "Apare în antetul magazinului și în previzualizările linkului.", `Până la ${MAX_SHOP_NAME} de caractere.`],
+          ["„Numele magazinului”", "Apare în antetul magazinului și în previzualizările linkului.", `Până la ${MAX_SHOP_NAME} de caractere.`],
           ["„Logo”", "Apare în antetul magazinului și în previzualizările linkului.", "PNG, JPG, WEBP sau GIF, până la 2 MB."],
-          ["„Currency”", "Moneda în care plătesc jucătorii. Salvarea uneia noi recalculează prețurile tuturor produselor, detalii mai jos.", `Una dintre cele ${CURRENCIES.length} monede acceptate.`],
+          ["„Monedă”", "Moneda în care plătesc jucătorii. Salvarea uneia noi recalculează prețurile tuturor produselor, detalii mai jos.", `Una dintre cele ${CURRENCIES.length} monede acceptate.`],
           [
-            "„Store language”",
+            "„Limba magazinului”",
             "În această limbă văd jucătorii magazinul, coșul și plata Stripe. Numele și descrierile produselor rămân așa cum le scrii tu.",
             `Una dintre cele ${LOCALES.length} limbi acceptate.`,
           ],
           [
-            "„Network address”",
+            "„Adresa rețelei”",
             "Adresa publică la care intră jucătorii, de exemplu play.example.net. Magazinul arată atunci numărul de jucători în timp real și butonul „Copiază IP-ul”. Lasă gol ca să le ascunzi pe amândouă.",
             `Până la ${MAX_NETWORK_ADDRESS} de caractere.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_RO = [
       { type: "heading", text: "Tema" },
       {
         type: "p",
-        text: "Panoul „Theme” arată tema instalată. Dacă tema are mai multe palete de culori, proprietarul le poate comuta aici, iar magazinul folosește imediat noile culori. „Change theme” deschide magazinul de teme, iar „Customize look” deschide pagina Look a magazinului. Vezi [Teme](#themes) și [Look](#look).",
+        text: "Panoul „TEMĂ” arată tema instalată. Dacă tema are mai multe palete de culori, proprietarul le poate comuta aici, iar magazinul folosește imediat noile culori. „Schimbă tema” deschide magazinul de teme, iar „Personalizează aspectul” deschide pagina Look a magazinului. Vezi [Teme](#themes) și [Look](#look).",
       },
       { type: "heading", text: "Conectarea serverului" },
       {
         type: "p",
-        text: "Această secțiune te duce prin configurarea pluginului: „Create a key for this shop”, „Copy ID”, lipirea ambelor valori în configurarea pluginului și comanda /quickshop test. Starea de dedesubt se schimbă când pluginul se conectează la quickshop. Vezi [Instalarea pluginului](#install-plugin).",
+        text: "Această secțiune te duce prin configurarea pluginului: „Creează o cheie pentru acest magazin”, „Copiază ID-ul”, lipirea ambelor valori în configurarea pluginului și comanda /quickshop test. Starea de dedesubt se schimbă când pluginul se conectează la quickshop. Vezi [Instalarea pluginului](#install-plugin).",
       },
       { type: "heading", text: "Ștergerea magazinului" },
       {
         type: "p",
-        text: "Doar proprietarul vede „Danger zone”. „Delete shop” șterge definitiv magazinul împreună cu produsele, modurile de server, codurile promoționale, voucherele, comenzile și imaginile încărcate. Dacă vrei să păstrezi istoricul comenzilor, folosește mai întâi „Request your data” pe pagina „Account”. Ștergerea e respinsă atunci când:",
+        text: "Doar proprietarul vede „ZONĂ PERICULOASĂ”. „Șterge magazinul” șterge definitiv magazinul împreună cu produsele, modurile de server, codurile promoționale, voucherele, comenzile și imaginile încărcate. Dacă vrei să păstrezi istoricul comenzilor, folosește mai întâi „Cere-ți datele” pe pagina „Cont”. Ștergerea e respinsă atunci când:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_RO = [
         ],
       },
       { type: "heading", text: "Limbi" },
-      { type: "p", text: `Magazinul vorbește limba setată în „Settings”: ${LANGUAGE_LIST}. Jucătorii nu o pot schimba.` },
+      { type: "p", text: `Magazinul vorbește limba setată în „Setări”: ${LANGUAGE_LIST}. Jucătorii nu o pot schimba.` },
       {
         type: "p",
         text: "Se traduc: butoanele, coșul, mesajele și erorile, plus pagina de plată Stripe (pentru ucraineană, Stripe alege singur limba). Nu se traduc: tot ce scrii tu (numele magazinului, produsele, modurile de server, MOTD), e-mailurile de confirmare și previzualizările linkului. Documentele legale există în engleză și poloneză; celelalte limbi trimit la versiunea în engleză.",
@@ -417,15 +417,15 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: `Deschide magazinul și apasă „Team” (în meniul magazinului sau în grila „Manage”) ca să inviți pe cineva să te ajute. Inviți după adresa de e-mail sau după numele de utilizator Discord - cel cu @, cu care se face autentificarea, nu numele afișat. Locurile din echipă depind de planul proprietarului magazinului: niciunul în Free, până la ${PRO_LIMITS.teamMembers} persoane pe magazin în Pro și ${NETWORK_LIMITS.teamMembers} în Network, inclusiv invitațiile în așteptare. Cei care sunt deja în echipă rămân și după trecerea la un plan mai mic.`,
+        text: `Deschide magazinul și apasă „Echipă” (în meniul magazinului sau în grila „Gestionează”) ca să inviți pe cineva să te ajute. Inviți după adresa de e-mail sau după numele de utilizator Discord - cel cu @, cu care se face autentificarea, nu numele afișat. Locurile din echipă depind de planul proprietarului magazinului: niciunul în Free, până la ${PRO_LIMITS.teamMembers} persoane pe magazin în Pro și ${NETWORK_LIMITS.teamMembers} în Network, inclusiv invitațiile în așteptare. Cei care sunt deja în echipă rămân și după trecerea la un plan mai mic.`,
       },
       {
         type: "steps",
         items: [
-          "Deschide magazinul, apoi „Team”.",
-          "Scrie adresa de e-mail sau numele de utilizator Discord și apasă „Invite”.",
-          "Persoana invitată primește un e-mail cu un link. Dacă nu are o adresă la care se poate trimite e-mail, linkul ajunge în clipboardul tău și îl trimiți tu. „Pending invitations” arată fiecare link cu un buton de copiere.",
-          "Persoana se autentifică prin Discord și acceptă invitația. Magazinul apare atunci în panoul ei, cu eticheta „Shared with you”.",
+          "Deschide magazinul, apoi „Echipă”.",
+          "Scrie adresa de e-mail sau numele de utilizator Discord și apasă „Invită”.",
+          "Persoana invitată primește un e-mail cu un link. Dacă nu are o adresă la care se poate trimite e-mail, linkul ajunge în clipboardul tău și îl trimiți tu. „Invitații în așteptare” arată fiecare link cu un buton de copiere.",
+          "Persoana se autentifică prin Discord și acceptă invitația. Magazinul apare atunci în panoul ei, cu eticheta „Partajat cu tine”.",
         ],
       },
       {
@@ -438,7 +438,7 @@ export const DOCS_RO = [
       },
       {
         type: "note",
-        text: "Doar tu, proprietarul, poți șterge magazinul, schimba tema, paleta sau Look-ul lui, marca manual comenzile ca livrate și invita sau elimina oameni - planul tău, celelalte magazine ale tale și viramentele tale Stripe rămân ale tale. Când elimini pe cineva de pe pagina „Team”, accesul lui, inclusiv cheile lui API pentru acest magazin, se încheie imediat. Un membru al echipei poate și să părăsească singur magazinul.",
+        text: "Doar tu, proprietarul, poți șterge magazinul, schimba tema, paleta sau Look-ul lui, marca manual comenzile ca livrate și invita sau elimina oameni - planul tău, celelalte magazine ale tale și viramentele tale Stripe rămân ale tale. Când elimini pe cineva de pe pagina „Echipă”, accesul lui, inclusiv cheile lui API pentru acest magazin, se încheie imediat. Un membru al echipei poate și să părăsească singur magazinul.",
       },
       { type: "heading", text: "Când o invitație este respinsă" },
       {
@@ -447,8 +447,8 @@ export const DOCS_RO = [
         rows: [
           ["„This invitation was sent to ...”", "Persoana e autentificată cu alt cont Discord. Să se autentifice cu cel invitat."],
           ["„Sign out and sign in with Discord again ...”", "quickshop nu a putut citi numele ei actual de utilizator Discord. O nouă autentificare îl reîmprospătează."],
-          ["„More than one account matches this Discord username”", "Invită persoana prin adresa de e-mail."],
-          ["„This invitation is no longer valid”", "Invitația a expirat, a fost folosită sau a fost retrasă. Trimite una nouă."],
+          ["„Mai multe conturi se potrivesc cu acest nume de utilizator Discord”", "Invită persoana prin adresa de e-mail."],
+          ["„Această invitație nu mai este valabilă”", "Invitația a expirat, a fost folosită sau a fost retrasă. Trimite una nouă."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Deschide magazinul și apasă „MOTD”. Activează „Show on my store”, completează câmpurile de care ai nevoie și salvează (Ctrl+S / Cmd+S). Previzualizarea arată mesajul pe calculator și pe telefon. Nu se afișează nimic cât timp comutatorul e oprit sau toate câmpurile sunt goale.",
+        text: "Deschide magazinul și apasă „MOTD”. Activează „Arată în magazinul meu”, completează câmpurile de care ai nevoie și salvează (Ctrl+S / Cmd+S). Previzualizarea arată mesajul pe calculator și pe telefon. Nu se afișează nimic cât timp comutatorul e oprit sau toate câmpurile sunt goale.",
       },
       {
         type: "table",
         columns: ["Câmp", "Ce este", "Limită"],
         rows: [
-          ["„Highlight”", "O linie scurtă pe banner, cu un ton: „Info”, „Success”, „Warning” sau „Danger”.", `${MOTD_LIMITS.highlight} de caractere`],
-          ["„Title”", "Un titlu pe o singură linie.", `${MOTD_LIMITS.title} de caractere`],
+          ["„Evidențiere”", "O linie scurtă pe banner, cu un ton: „Info”, „Succes”, „Avertisment” sau „Pericol”.", `${MOTD_LIMITS.highlight} de caractere`],
+          ["„Titlu”", "Un titlu pe o singură linie.", `${MOTD_LIMITS.title} de caractere`],
           [
-            "„Message”",
+            "„MESAJ”",
             "Textul principal. Acceptă **bold**, *italic*, [etichetă](https://example.com) și întreruperi de rând; restul se afișează ca text simplu.",
             `${MOTD_LIMITS.body} de caractere`,
           ],
-          ["„Notice”", "O notă mai mică, de exemplu orele unei întreruperi tehnice. Acceptă bold, italic și linkuri.", `${MOTD_LIMITS.notice} de caractere`],
-          ["„Links”", "Butoane, de exemplu Discord sau Regulament.", `Până la ${MOTD_LIMITS.links}, etichete până la ${MOTD_LIMITS.linkLabel} de caractere`],
+          ["„ANUNȚ”", "O notă mai mică, de exemplu orele unei întreruperi tehnice. Acceptă bold, italic și linkuri.", `${MOTD_LIMITS.notice} de caractere`],
+          ["„Linkuri”", "Butoane, de exemplu Discord sau Regulament.", `Până la ${MOTD_LIMITS.links}, etichete până la ${MOTD_LIMITS.linkLabel} de caractere`],
         ],
       },
       { type: "note", text: "Se acceptă doar linkuri https://, fără nume de utilizator și parolă în adresă. Locul în care apare MOTD pe pagină depinde de temă." },
@@ -488,32 +488,32 @@ export const DOCS_RO = [
     title: "Adaugă produse",
     summary: "Creează obiectele pe care le pot cumpăra jucătorii.",
     blocks: [
-      { type: "p", text: `În magazin deschide „Products” și apasă „Add a product”. Un produs are nevoie de un nume, un preț și, de obicei, de comenzile care îl livrează. Free arată până la ${FREE_LIMITS.activeProductsPerShop} de produse într-un magazin, iar Pro până la ${PRO_LIMITS.activeProductsPerShop}; Network nu are limită de plan. Produsele ascunse nu se numără.` },
+      { type: "p", text: `În magazin deschide „Produse” și apasă „Adaugă un produs”. Un produs are nevoie de un nume, un preț și, de obicei, de comenzile care îl livrează. Free arată până la ${FREE_LIMITS.activeProductsPerShop} de produse într-un magazin, iar Pro până la ${PRO_LIMITS.activeProductsPerShop}; Network nu are limită de plan. Produsele ascunse nu se numără.` },
       {
         type: "table",
         columns: ["Câmp", "Ce face", "Limite"],
         rows: [
           ["„Name”", "Asta vede jucătorul, de ex. „Rang VIP”.", `Obligatoriu, până la ${PRODUCT_LIMITS.name} de caractere.`],
-          ["„Description”", "Apare sub nume în magazin. Întreruperile de rând se păstrează.", `Opțional, până la ${PRODUCT_LIMITS.description} de caractere.`],
-          ["„Product image”", "Apare lângă produs pe pagina magazinului.", "Opțional. PNG, JPG, WEBP sau GIF, până la 2 MB."],
+          ["„Descriere”", "Apare sub nume în magazin. Întreruperile de rând se păstrează.", `Opțional, până la ${PRODUCT_LIMITS.description} de caractere.`],
+          ["„Imaginea produsului”", "Apare lângă produs pe pagina magazinului.", "Opțional. PNG, JPG, WEBP sau GIF, până la 2 MB."],
           [
-            "„Server mode”",
-            "Apare când magazinul are moduri de server. Comenzile ajung pe serverul acelui mod. Implicit „No specific mode, shows in All”.",
+            "„Mod de server”",
+            "Apare când magazinul are moduri de server. Comenzile ajung pe serverul acelui mod. Implicit „Fără un mod anume, apare în Toate”.",
             "Vezi [Moduri de server și rețele](#server-modes).",
           ],
-          ["„Commands”", "Comenzile de consolă care livrează achiziția. Vezi [Comenzi și variabile](#commands).", `Până la ${PRODUCT_LIMITS.commands} de comenzi, în total ${PRODUCT_LIMITS.action} de caractere.`],
+          ["„Comenzi”", "Comenzile de consolă care livrează achiziția. Vezi [Comenzi și variabile](#commands).", `Până la ${PRODUCT_LIMITS.commands} de comenzi, în total ${PRODUCT_LIMITS.action} de caractere.`],
           [
-            "„Price”",
+            "„Preț”",
             "Prețul unei bucăți în moneda magazinului. Separă subunitățile cu punct, de ex. 9.99; JPY acceptă yeni întregi. Formularul avertizează când o bucată costă mai puțin decât cea mai mică comandă plătită.",
             "De la cea mai mică unitate până la aproximativ 100 000 de dolari americani în moneda ta, vezi [Monede și limbi](#currencies-languages).",
           ],
-          ["„Original price”", "Apare lângă preț, tăiat, la o promoție.", "Opțional, trebuie să fie mai mare decât prețul."],
+          ["„Preț inițial”", "Apare lângă preț, tăiat, la o promoție.", "Opțional, trebuie să fie mai mare decât prețul."],
           [
-            "„Limit per order”",
+            "„Limită per comandă”",
             "Cel mai mare număr de bucăți din acest produs într-o comandă. Pune 1 pentru ranguri de care jucătorul are nevoie o singură dată.",
             `Opțional, de la 1 la ${PRODUCT_LIMITS.maxPerOrder}. Câmpul gol permite 64.`,
           ],
-          ["„Show in store”", "Dezactivat, ascunde produsul: jucătorii nu îl pot vedea și nici cumpăra, dar voucherele lui continuă să funcționeze.", "Implicit activat."],
+          ["„Arată în magazin”", "Dezactivat, ascunde produsul: jucătorii nu îl pot vedea și nici cumpăra, dar voucherele lui continuă să funcționeze.", "Implicit activat."],
         ],
       },
       { type: "p", text: "Un produs fără comenzi se poate vinde, dar livrarea lui nu face nimic pe server - folosește asta doar pentru lucruri pe care le dai tu manual." },
@@ -521,8 +521,8 @@ export const DOCS_RO = [
       {
         type: "list",
         items: [
-          "Pagina „Products” arată fiecare produs cu preț, preț promoțional, prima comandă și etichetele „Hidden” și „Max” (limita pe comandă). Căutarea găsește produsele după nume sau comandă.",
-          "„Edit” deschide formularul. „Duplicate” din partea de sus a formularului deschide o copie cu câmpurile completate și cu „ (copy)” adăugat la nume; copia se creează abia după salvare.",
+          "Pagina „Produse” arată fiecare produs cu preț, preț promoțional, prima comandă și etichetele „Ascuns” și „Max” (limita pe comandă). Căutarea găsește produsele după nume sau comandă.",
+          "„Editează” deschide formularul. „Duplică” din partea de sus a formularului deschide o copie cu câmpurile completate și cu „ (copie)” adăugat la nume; copia se creează abia după salvare.",
           "O schimbare de preț ajunge imediat în magazin. Un jucător care are deja produsul în coș va plăti prețul nou pe pagina Stripe.",
           "Ascunderea sau ștergerea unui produs îl scoate imediat din vânzare. Un jucător care îl are în coș va vedea „Nu mai este disponibil și a fost scos din coșul tău” și poate plăti restul.",
           "Ștergerea unui produs șterge și voucherele lui. Comenzile plasate rămân, iar cele nelivrate vor fi livrate în continuare cu comenzile cu care au fost cumpărate.",
@@ -538,15 +538,15 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Te muți de la Tebex sau CraftingStore? Deschide „Products” în magazin și apasă „Import”. quickshop îți citește catalogul cu cheia ta, îți arată ce a găsit și copiază pachetele alese în magazin, ca produse ascunse.",
+        text: "Te muți de la Tebex sau CraftingStore? Deschide „Produse” în magazin și apasă „Importă”. quickshop îți citește catalogul cu cheia ta, îți arată ce a găsit și copiază pachetele alese în magazin, ca produse ascunse.",
       },
       {
         type: "steps",
         items: [
           "Alege Tebex sau CraftingStore și lipește cheia. La Tebex este „Public token” din panoul de creator, la „Developers”, „API keys”. La CraftingStore este tokenul unuia dintre serverele tale, la „Servers” în panoul lui.",
-          "Apasă „Load packages”. Lista arată numele, prețul, descrierea și imaginea fiecărui pachet, grupate pe categorii, împreună cu ceea ce quickshop nu poate copia.",
-          "Bifează pachetele dorite și apasă „Import”. Pachetele cu același nume ca un produs deja existent în magazin sunt debifate la început.",
-          "Pagina următoare arată de ce mai are nevoie fiecare produs. Deschide-le pe rând, adaugă comenzile, verifică prețul și activează „Show in store”.",
+          "Apasă „Încarcă pachetele”. Lista arată numele, prețul, descrierea și imaginea fiecărui pachet, grupate pe categorii, împreună cu ceea ce quickshop nu poate copia.",
+          "Bifează pachetele dorite și apasă „Importă”. Pachetele cu același nume ca un produs deja existent în magazin sunt debifate la început.",
+          "Pagina următoare arată de ce mai are nevoie fiecare produs. Deschide-le pe rând, adaugă comenzile, verifică prețul și activează „Arată în magazin”.",
         ],
       },
       { type: "heading", text: "Ce se copiază" },
@@ -579,7 +579,7 @@ export const DOCS_RO = [
       },
       {
         type: "note",
-        text: `Cheia servește doar acestui import. quickshop nu o salvează și nu o loghează și nu schimbă nimic în magazinul tău vechi. Produsele importate sunt ascunse până activezi „Show in store”, așa că jucătorii nu vor vedea niciodată un produs fără comenzi. Până la ${MAX_IMPORT_PACKAGES} de pachete la un import.`,
+        text: `Cheia servește doar acestui import. quickshop nu o salvează și nu o loghează și nu schimbă nimic în magazinul tău vechi. Produsele importate sunt ascunse până activezi „Arată în magazin”, așa că jucătorii nu vor vedea niciodată un produs fără comenzi. Până la ${MAX_IMPORT_PACKAGES} de pachete la un import.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_RO = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Variabile" },
-      { type: "p", text: "Scrie { într-o comandă sau deschide „Variables” ca să inserezi o variabilă. Sub fiecare comandă, editorul arată cum se va executa cu valori de exemplu." },
+      { type: "p", text: "Scrie { într-o comandă sau deschide „Variabile” ca să inserezi o variabilă. Sub fiecare comandă, editorul arată cum se va executa cu valori de exemplu." },
       {
         type: "table",
         columns: ["Variabilă", "Se înlocuiește cu", "Exemplu"],
@@ -608,7 +608,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Șabloane" },
       {
         type: "p",
-        text: "Șabloanele („Presets”) inserează o comandă gata făcută, cu selectată partea pe care o schimbi de obicei, așa că e de ajuns să începi să scrii. Necesită pe serverul tău pluginul indicat lângă ele. Numele sunt cele din panou.",
+        text: "Șabloanele („Presetări”) inserează o comandă gata făcută, cu selectată partea pe care o schimbi de obicei, așa că e de ajuns să începi să scrii. Necesită pe serverul tău pluginul indicat lângă ele. Numele sunt cele din panou.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_RO = [
     title: "Coduri promoționale",
     summary: "Oferă reduceri cu ajutorul codurilor.",
     blocks: [
-      { type: "p", text: "Deschide „Promo codes” în magazin. Completează „Code”, „Discount %” și, dacă vrei, „Max uses”, apoi creează codul. Funcționează imediat în magazin." },
+      { type: "p", text: "Deschide „Coduri de reducere” în magazin. Completează „Cod”, „Reducere %” și, dacă vrei, „Utilizări max.”, apoi creează codul. Funcționează imediat în magazin." },
       {
         type: "table",
         columns: ["Câmp", "Reguli"],
         rows: [
-          ["„Code”", `Până la ${MAX_CODE_LENGTH} de caractere, fără spații, unic în magazin. Se salvează cu majuscule; jucătorii îl pot scrie cu orice litere.`],
-          ["„Discount %”", "Un număr întreg de la 1 la 100."],
-          ["„Max uses”", `Gol înseamnă fără limită, altfel de la 1 la ${MAX_USES}. O utilizare se numără când pornește o plată cu codul și se întoarce dacă acea plată expiră neplătită.`],
+          ["„Cod”", `Până la ${MAX_CODE_LENGTH} de caractere, fără spații, unic în magazin. Se salvează cu majuscule; jucătorii îl pot scrie cu orice litere.`],
+          ["„Reducere %”", "Un număr întreg de la 1 la 100."],
+          ["„Utilizări max.”", `Gol înseamnă fără limită, altfel de la 1 la ${MAX_USES}. O utilizare se numără când pornește o plată cu codul și se întoarce dacă acea plată expiră neplătită.`],
         ],
       },
       {
         type: "p",
-        text: "Fiecare cod are starea „Active” sau „Used up” și o bară de utilizare. „Edit” schimbă reducerea și limita de utilizări; ștergerea dezactivează imediat codul. Un cod poate avea o dată de încheiere; dacă nu are, șterge-l când promoția s-a terminat.",
+        text: "Fiecare cod are starea „Activ” sau „Epuizat” și o bară de utilizare. „Editează” schimbă reducerea și limita de utilizări; ștergerea dezactivează imediat codul. Un cod poate avea o dată de încheiere; dacă nu are, șterge-l când promoția s-a terminat.",
       },
       { type: "heading", text: "La plată" },
       {
@@ -677,8 +677,8 @@ export const DOCS_RO = [
       {
         type: "steps",
         items: [
-          "Deschide „Vouchers” în magazin. Magazinul trebuie să aibă cel puțin un produs.",
-          "Alege „Product” și „How many”, până la 50 odată, și apasă „Generate”.",
+          "Deschide „Vouchere” în magazin. Magazinul trebuie să aibă cel puțin un produs.",
+          "Alege „Produs” și „Câte”, până la 50 odată, și apasă „Generează”.",
           "Copiază codul sau toate codurile noi odată și împarte-le. Codurile arată așa: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_RO = [
       {
         type: "list",
         items: [
-          "Fiecare cod funcționează o singură dată. Lista arată „Ready” sau „Redeemed” și de către cine; filtrează după „All”, „Not redeemed” sau „Redeemed”.",
+          "Fiecare cod funcționează o singură dată. Lista arată „Gata” sau „Revendicat” și de către cine; filtrează după „Toate”, „Nerevendicat” sau „Revendicat”.",
           "Voucherele funcționează și pentru produsele ascunse, deci recompensele pot rămâne în afara magazinului.",
           "Ștergerea unui voucher îl dezactivează imediat. Ștergerea unui produs șterge voucherele lui.",
           "Magazinul trebuie să fie deschis (are nevoie de o temă) ca voucherele să poată fi revendicate.",
@@ -714,7 +714,7 @@ export const DOCS_RO = [
           "Jucătorul adaugă produse în coș. Butonul + se oprește la limita pe comandă a produsului respectiv.",
           "În coș scrie numele din joc și, dacă are, un cod promoțional, apoi apasă „Plătește”.",
           "Plătește pe pagina de plată Stripe, în limba și moneda magazinului tău, prin [metodele de plată](#payment-methods) pe care i le propune Stripe.",
-          "La întoarcerea în magazin vede „Comanda e finalizată. Produsele vor fi livrate în joc după confirmarea plății.” Comanda se înregistrează când Stripe confirmă plata, chiar dacă jucătorul închide tabul, iar quickshop trimite cumpărătorului un e-mail de confirmare cu un link către chitanța Stripe (și către factură, când „Invoices for buyers” este activ).",
+          "La întoarcerea în magazin vede „Comanda e finalizată. Produsele vor fi livrate în joc după confirmarea plății.” Comanda se înregistrează când Stripe confirmă plata, chiar dacă jucătorul închide tabul, iar quickshop trimite cumpărătorului un e-mail de confirmare cu un link către chitanța Stripe (și către factură, când „FACTURI PENTRU CUMPĂRĂTORI” este activ).",
           "Pluginul livrează achiziția pe serverul tău, de obicei în câteva secunde. Vezi [Cum funcționează livrarea](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Deschide „Themes” din meniul panoului ca să răsfoiești magazinul de teme. Caută după nume, autor, descriere sau etichetă, filtrează după „All”, „Free”, „Premium”, „In use” sau etichetă și sortează după „Recommended”, „Name A to Z” sau „Newest version”.",
+        text: "Deschide „Teme” din meniul panoului ca să răsfoiești magazinul de teme. Caută după nume, autor, descriere sau etichetă, filtrează după „Toate”, „Gratuite”, „Premium”, „În uz” sau etichetă și sortează după „Recomandate”, „Nume de la A la Z” sau „Cea mai nouă versiune”.",
       },
       {
         type: "p",
-        text: "Deschide o temă ca să vezi capturile de ecran, previzualizarea live și comparația alăturată („Compare”). În „Install on a shop” alege magazinul și, dacă tema o are, paleta de culori, apoi confirmă. Magazinul se schimbă imediat; produsele, comenzile și setările rămân neschimbate.",
+        text: "Deschide o temă ca să vezi capturile de ecran, previzualizarea live și comparația alăturată („Compară una lângă alta”). În „INSTALEAZĂ ÎNTR-UN MAGAZIN” alege magazinul și, dacă tema o are, paleta de culori, apoi confirmă. Magazinul se schimbă imediat; produsele, comenzile și setările rămân neschimbate.",
       },
       {
         type: "list",
         items: [
           "Instalarea primei teme deschide magazinul nou pentru jucători.",
           "Doar proprietarul magazinului poate instala o temă sau schimba paleta. Membrii echipei pot vedea previzualizarea, dar nu pot instala.",
-          `O paletă este un alt set de culori pentru același aspect. O temă are o paletă implicită și până la ${MAX_PALETTES} suplimentare. Paletele le schimbi oricând în „Settings” al magazinului.`,
-          "O temă marcată „Retired” continuă să funcționeze unde e instalată, dar după ce treci la alta nu te mai poți întoarce la ea.",
+          `O paletă este un alt set de culori pentru același aspect. O temă are o paletă implicită și până la ${MAX_PALETTES} suplimentare. Paletele le schimbi oricând în „Setări” al magazinului.`,
+          "O temă marcată „Retrasă” continuă să funcționeze unde e instalată, dar după ce treci la alta nu te mai poți întoarce la ea.",
         ],
       },
       { type: "heading", text: "Teme premium" },
@@ -774,7 +774,7 @@ export const DOCS_RO = [
         type: "list",
         items: [
           "Conturile Free le pot deschide, pot vedea previzualizarea live și le pot compara, dar nu le pot instala.",
-          "Niciun plan nu permite folosirea unei teme premium ca punct de plecare în „Design your own”, iar o schiță începută de la o astfel de temă nu poate fi trimisă.",
+          "Niciun plan nu permite folosirea unei teme premium ca punct de plecare în „Proiectează-ți propria temă”, iar o schiță începută de la o astfel de temă nu poate fi trimisă.",
           "Look funcționează pe temele premium la fel ca pe oricare alta.",
           "Când planul plătit al proprietarului se încheie, magazinele lui păstrează tema premium, dar arată aspectul implicit până când proprietarul are din nou Pro sau Network.",
           "Același lucru se întâmplă când se încheie un Pro sau Network acordat.",
@@ -786,28 +786,28 @@ export const DOCS_RO = [
   {
     section: "Vânzări",
     slug: "look",
-    title: "Look",
+    title: "Aspect (Look)",
     summary: "Adaptează magazinul la gustul tău pe orice temă.",
     blocks: [
       {
         type: "p",
-        text: "Deschide „Look” din meniul magazinului sau „Customize look” în „Settings” al magazinului. Look schimbă acel unic magazin peste temă, fără să construiești o temă proprie, și funcționează cu orice temă, inclusiv premium, în orice plan. Îl poate modifica doar proprietarul magazinului; membrii echipei îl văd doar în citire.",
+        text: "Deschide „Aspect” din meniul magazinului sau „Personalizează aspectul” în „Setări” al magazinului. Look schimbă acel unic magazin peste temă, fără să construiești o temă proprie, și funcționează cu orice temă, inclusiv premium, în orice plan. Îl poate modifica doar proprietarul magazinului; membrii echipei îl văd doar în citire.",
       },
       {
         type: "list",
         items: [
-          "„Colors”: paletele temei și propriile tale culori de accent și de evidențiere. Lângă accent se vede cât de lizibil este pe fundalul paginii.",
-          "„Typography”: fonturile textului și ale titlurilor.",
-          "„Header”: stilul antetului, antetul fixat și stilul secțiunii de întâmpinare.",
-          "„Products”: aranjarea, numărul de coloane, stilul cardurilor, cardul produsului și insigna cu prețul.",
-          "„Navigation and buttons”: navigarea pe categorii, stilul și forma butoanelor.",
-          "„Sections”: ordinea secțiunilor magazinului.",
-          "„Footer and motion”: stilul subsolului și animațiile de intrare.",
+          "„Culori”: paletele temei și propriile tale culori de accent și de evidențiere. Lângă accent se vede cât de lizibil este pe fundalul paginii.",
+          "„Tipografie”: fonturile textului și ale titlurilor.",
+          "„Antet”: stilul antetului, antetul fixat și stilul secțiunii de întâmpinare.",
+          "„Produse”: aranjarea, numărul de coloane, stilul cardurilor, cardul produsului și insigna cu prețul.",
+          "„Navigare și butoane”: navigarea pe categorii, stilul și forma butoanelor.",
+          "„Secțiuni”: ordinea secțiunilor magazinului.",
+          "„Subsol și mișcare”: stilul subsolului și animațiile de intrare.",
         ],
       },
       {
         type: "p",
-        text: "Previzualizarea de lângă setări este magazinul tău real, cu produsele tale, pe calculator sau pe telefon. Modificările se văd acolo imediat, iar jucătorii le vor vedea abia după ce apeși „Save” (Ctrl+S). „Theme default” de lângă o setare readuce valoarea din temă; „Reset all” șterge toate modificările. Dacă ieși cu modificări nesalvate, apare o întrebare.",
+        text: "Previzualizarea de lângă setări este magazinul tău real, cu produsele tale, pe calculator sau pe telefon. Modificările se văd acolo imediat, iar jucătorii le vor vedea abia după ce apeși „Salvează” (Ctrl+S). „Implicit al temei” de lângă o setare readuce valoarea din temă; „Resetează tot” șterge toate modificările. Dacă ieși cu modificări nesalvate, apare o întrebare.",
       },
       { type: "note", text: "Look-ul tău rămâne după schimbarea paletei și după actualizarea temei. Se aplică temei pe care o folosește acum magazinul, așa că după schimbarea temei verifică Look din nou." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Apasă „Design your own” în magazinul de teme. Schițele le vezi doar tu și nu schimbă niciodată un magazin activ; poți avea până la 20. Începe de la „Blank” sau de la o temă gratuită. Temele premium nu pot fi punct de plecare în niciun plan, iar o schiță începută de la o astfel de temă nu poate fi trimisă.",
+        text: "Apasă „Proiectează-ți propria temă” în magazinul de teme. Schițele le vezi doar tu și nu schimbă niciodată un magazin activ; poți avea până la 20. Începe de la „Goală” sau de la o temă gratuită. Temele premium nu pot fi punct de plecare în niciun plan, iar o schiță începută de la o astfel de temă nu poate fi trimisă.",
       },
       {
         type: "p",
-        text: "Editorul grupează toate opțiunile: „Details” (nume, slug, descriere, versiune, etichete), „Colors”, „Palettes”, „Typography”, „Layout” (antet, secțiunea de întâmpinare, aranjarea și coloanele produselor, ordinea secțiunilor), „Components” (butoane, câmpuri, carduri, rotunjiri, mișcare), „Responsive” și „Custom CSS”. Previzualizarea de alături folosește produse de exemplu în lățimi de calculator, tabletă și telefon. Modificările se salvează singure, Ctrl+S / Cmd+S salvează imediat, iar „Reset to base” revine la tema de la care a pornit schița.",
+        text: "Editorul grupează toate opțiunile: „Detalii” (nume, slug, descriere, versiune, etichete), „Culori”, „Palete”, „Tipografie”, „Aspect” (antet, secțiunea de întâmpinare, aranjarea și coloanele produselor, ordinea secțiunilor), „Componente” (butoane, câmpuri, carduri, rotunjiri, mișcare), „Adaptiv” și „CSS propriu”. Previzualizarea de alături folosește produse de exemplu în lățimi de calculator, tabletă și telefon. Modificările se salvează singure, Ctrl+S / Cmd+S salvează imediat, iar „Resetează la baza” revine la tema de la care a pornit schița.",
       },
       { type: "heading", text: "Regulile pentru CSS propriu" },
       {
@@ -839,11 +839,11 @@ export const DOCS_RO = [
       { type: "heading", text: "Cum ajungi în magazinul de teme" },
       {
         type: "p",
-        text: "O schiță nu poate fi instalată direct pe un magazin. Conectează GitHub („Connect GitHub”), apoi „Submit for review”: quickshop deschide un pull request în depozitul public quickshop-themes, sub numele tău de pe GitHub. Tema trece prin „Submitted”, „In review”, „Approved” și „Published”; o respingere vine cu o notă și deblochează schița pentru modificări. După publicare este o temă gratuită din magazin, pe care o poate instala oricine, inclusiv tu. „Refresh status” din „My submissions” verifică pull requestul; închiderea lui pe GitHub retrage trimiterea.",
+        text: "O schiță nu poate fi instalată direct pe un magazin. Conectează GitHub („Conectează GitHub”), apoi „Trimite spre revizuire”: quickshop deschide un pull request în depozitul public quickshop-themes, sub numele tău de pe GitHub. Tema trece prin „Trimisă”, „În verificare”, „Aprobată” și „Publicată”; o respingere vine cu o notă și deblochează schița pentru modificări. După publicare este o temă gratuită din magazin, pe care o poate instala oricine, inclusiv tu. „Reîmprospătează starea” din „Trimiterile mele” verifică pull requestul; închiderea lui pe GitHub retrage trimiterea.",
       },
       {
         type: "p",
-        text: "Ca să retragi o temă, șterge-o din schițe sau folosește „Request deletion” în „My submissions”. O temă publicată dispare imediat din magazinul de teme și este ștearsă după confirmarea unui administrator; magazinele care o folosesc trec la aspectul implicit.",
+        text: "Ca să retragi o temă, șterge-o din schițe sau folosește „Solicită ștergerea” în „Trimiterile mele”. O temă publicată dispare imediat din magazinul de teme și este ștearsă după confirmarea unui administrator; magazinele care o folosesc trec la aspectul implicit.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Pluginul rulează pe serverul tău, întreabă regulat quickshop de comenzile plătite și execută comenzile lor. Un singur fișier JAR funcționează pe Spigot, Paper și forkurile lor de la Minecraft 1.8.8, pe Folia de la 1.20.1 și pe proxy-ul Velocity (construit pentru API-ul Velocity 3.4, Java 17). La BungeeCord și Waterfall îl instalezi pe serverele backend, nu pe proxy (vezi [Platforme acceptate](#platforms)). Îl descarci cu butonul „Download” de pe pagina magazinului sau din versiunile pluginului de pe GitHub.",
+        text: "Pluginul rulează pe serverul tău, întreabă regulat quickshop de comenzile plătite și execută comenzile lor. Un singur fișier JAR funcționează pe Spigot, Paper și forkurile lor de la Minecraft 1.8.8, pe Folia de la 1.20.1 și pe proxy-ul Velocity (construit pentru API-ul Velocity 3.4, Java 17). La BungeeCord și Waterfall îl instalezi pe serverele backend, nu pe proxy (vezi [Platforme acceptate](#platforms)). Îl descarci cu butonul „Descarcă” de pe pagina magazinului sau din versiunile pluginului de pe GitHub.",
       },
       {
         type: "steps",
         items: [
           "Pune fișierul JAR în folderul plugins al serverului și pornește serverul o dată, ca să creeze plugins/quickshop/config.yml.",
-          "Creează o cheie API: „Create a key for this shop” pe pagina „Settings” a magazinului (funcționează doar pentru acel magazin) sau „New credential” pe pagina „Account” (funcționează pentru fiecare magazin pe care îl ai sau pe care îl ajuți să-l conduci). Copiază-o imediat - se arată o singură dată.",
-          "Copiază ID-ul magazinului cu butonul „Copy ID” de pe aceeași pagină „Settings”.",
+          "Creează o cheie API: „Creează o cheie pentru acest magazin” pe pagina „Setări” a magazinului (funcționează doar pentru acel magazin) sau „Cheie nouă” pe pagina „Cont” (funcționează pentru fiecare magazin pe care îl ai sau pe care îl ajuți să-l conduci). Copiază-o imediat - se arată o singură dată.",
+          "Copiază ID-ul magazinului cu butonul „Copiază ID-ul” de pe aceeași pagină „Setări”.",
           "Lipește-le pe amândouă în config.yml, ca shopId și apiKey.",
           "Scrie /quickshop reload sau repornește serverul.",
           "Scrie /quickshop test. Răspunsul „Connected to the API successfully.” înseamnă că e gata.",
@@ -921,11 +921,11 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "„Settings” și pagina „Account” arată când s-a conectat ultima dată pluginul la quickshop: „Plugin connected, last seen ...”, „Last contact ...” (acum mai bine de o zi, deci serverul e probabil oprit) sau „No plugin has connected yet”. O cheie cu eticheta „Never used” nu a ajuns niciodată la quickshop.",
+        text: "„Setări” și pagina „Cont” arată când s-a conectat ultima dată pluginul la quickshop: „Plugin connected, last seen ...”, „Last contact ...” (acum mai bine de o zi, deci serverul e probabil oprit) sau „Niciun plugin nu s-a conectat încă”. O cheie cu eticheta „Nefolosită niciodată” nu a ajuns niciodată la quickshop.",
       },
       {
         type: "note",
-        text: "Ține cheia API secretă. quickshop păstrează doar amprenta ei, de aceea cheia completă se vede o singură dată. Dacă o pierzi, șterge-o pe pagina „Account” și creează una nouă.",
+        text: "Ține cheia API secretă. quickshop păstrează doar amprenta ei, de aceea cheia completă se vede o singură dată. Dacă o pierzi, șterge-o pe pagina „Cont” și creează una nouă.",
       },
       { type: "heading", text: "Pe proxy-ul Velocity" },
       {
@@ -961,7 +961,7 @@ export const DOCS_RO = [
         type: "table",
         columns: ["Cheie", "Ce face", "Implicit"],
         rows: [
-          ["shopId", "Magazinul pentru care acest server livrează comenzi. Copiază-l din „Settings” al magazinului.", "gol"],
+          ["shopId", "Magazinul pentru care acest server livrează comenzi. Copiază-l din „Setări” al magazinului.", "gol"],
           ["apiKey", "Cheia API a acelui magazin. Cât timp una dintre ele e goală, pluginul nu întreabă nimic.", "gol"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_RO = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, setarea implicită, execută comenzile chiar și când cumpărătorul nu e online. O comandă care cere un jucător în joc, de exemplu give, nu va merge când e offline, deci folosește comenzi care merg pentru jucători offline, de exemplu comenzile LuckPerms.",
-          "Cu false, pluginul verifică asta înainte de preluare: comanda unui cumpărător offline rămâne în quickshop ca „Waiting” și este verificată la următoarele interogări, iar livrată când pluginul dă de ea cât cumpărătorul e online.",
+          "Cu false, pluginul verifică asta înainte de preluare: comanda unui cumpărător offline rămâne în quickshop ca „În așteptare” și este verificată la următoarele interogări, iar livrată când pluginul dă de ea cât cumpărătorul e online.",
           "Pe Spigot, Paper și Folia, online înseamnă pe acest server, deci într-o rețea cumpărătorul trebuie să fie pe backendul care livrează comanda. Pe proxy-ul Velocity înseamnă pe orice server al rețelei.",
           "Această setare e separată pentru fiecare server, în config.yml-ul lui, și cuprinde fiecare comandă pe care o livrează acel server. Nu se poate seta pentru un singur produs.",
-          "Dacă cumpărătorul iese între preluare și executarea comenzilor, comanda așteaptă în jurnalul de livrări al pluginului, deși panoul arată deja „Delivered”, și se execută când se întoarce. Când 256 de astfel de comenzi umplu jurnalul, cele mai vechi sunt livrate oricum, cu un avertisment în consolă.",
+          "Dacă cumpărătorul iese între preluare și executarea comenzilor, comanda așteaptă în jurnalul de livrări al pluginului, deși panoul arată deja „Livrată”, și se execută când se întoarce. Când 256 de astfel de comenzi umplu jurnalul, cele mai vechi sunt livrate oricum, cu un avertisment în consolă.",
         ],
       },
       { type: "heading", text: "Preluate o singură dată" },
@@ -1048,9 +1048,9 @@ export const DOCS_RO = [
       },
       {
         type: "note",
-        text: "Pluginul citește comenzile pe pagini de cel mult 50 de bucăți și cel mult 512 KiB. O comandă prea mare pentru o pagină este listată fără comenzi și nu este preluată niciodată: execută-i singur comenzile, apoi folosește „Mark as delivered” în comandă. Comenzile de după ea se livrează normal.",
+        text: "Pluginul citește comenzile pe pagini de cel mult 50 de bucăți și cel mult 512 KiB. O comandă prea mare pentru o pagină este listată fără comenzi și nu este preluată niciodată: execută-i singur comenzile, apoi folosește „Marchează ca livrată” în comandă. Comenzile de după ea se livrează normal.",
       },
-      { type: "p", text: "Pagina comenzii din panou arată „Delivered” cu ora sau „Not delivered”, serverul spre care e îndreptată comanda și exact comenzile pe care le conține." },
+      { type: "p", text: "Pagina comenzii din panou arată „Livrată” cu ora sau „Nelivrată”, serverul spre care e îndreptată comanda și exact comenzile pe care le conține." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Ai o rețea cu mai multe servere backend - SkyBlock, BedWars și așa mai departe - în spatele BungeeCord, Waterfall sau Velocity? Deschide „Server modes” în magazin („Modes” în meniul magazinului) și adaugă un mod pentru fiecare: logo, „Mode name” și „Internal address” al acelui server backend.",
+        text: "Ai o rețea cu mai multe servere backend - SkyBlock, BedWars și așa mai departe - în spatele BungeeCord, Waterfall sau Velocity? Deschide „Moduri de server” în magazin și adaugă un mod pentru fiecare: logo, „Numele modului” și „Adresă internă” al acelui server backend.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_RO = [
           "Adaugă un mod pentru fiecare server backend, fiecare cu adresa lui internă, de exemplu 10.0.0.5:25565.",
           "Instalează pluginul pe fiecare server backend, cu același shopId.",
           "În configurarea fiecărui server setează serverInternalIp la adresa acelui server. Trebuie să se potrivească exact cu modul - același text, aceleași majuscule, același port.",
-          "Atribuie fiecărui produs un „Server mode”.",
+          "Atribuie fiecărui produs un „Mod de server”.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Dacă un mod se schimbă în mijlocul plății, o comandă plătită poate conține produse pentru mai multe servere. quickshop o împarte atunci: fiecare server primește doar comenzile produselor lui, ca livrare separată, iar comanda are starea „Delivered” când fiecare parte a fost livrată. Pagina comenzii listează părțile la „Deliveries”. Funcționează cu orice versiune de plugin.",
+        text: "Dacă un mod se schimbă în mijlocul plății, o comandă plătită poate conține produse pentru mai multe servere. quickshop o împarte atunci: fiecare server primește doar comenzile produselor lui, ca livrare separată, iar comanda are starea „Livrată” când fiecare parte a fost livrată. Pagina comenzii listează părțile la „LIVRĂRI”. Funcționează cu orice versiune de plugin.",
       },
       { type: "heading", text: "Livrarea pe proxy-ul Velocity" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_RO = [
       {
         type: "list",
         items: [
-          "Un produs fără mod („No specific mode, shows in All”) nu are adresă. Comenzile lui ajung la backendul care le preia primul. Într-o rețea, atribuie fiecărui produs un mod, afară de cazul în care îl poate livra orice server.",
+          "Un produs fără mod („Fără un mod anume, apare în Toate”) nu are adresă. Comenzile lui ajung la backendul care le preia primul. Într-o rețea, atribuie fiecărui produs un mod, afară de cazul în care îl poate livra orice server.",
           "Un backend cu serverInternalIp gol execută fiecare comandă, inclusiv pe cele îndreptate spre alte servere. Într-o rețea, setează-l pe fiecare backend.",
           "Un mod fără adresă internă se comportă ca lipsa unui mod: comenzile lui le livrează orice server. Folosește asta ca să grupezi produsele în magazin fără să îndrepți comenzile.",
           "Schimbarea adresei unui mod mută comenzile lui în așteptare la noua adresă, iar panoul spune câte au fost. Comenzile pe care pluginul le-a preluat deja rămân unde s-au executat. Setează și serverInternalIp pe server la noua adresă. Dacă un alt mod folosește încă vechea adresă, se mută doar comenzile formate exclusiv din produsele acelui mod.",
-          "Ștergerea unui mod îi mută produsele la „All”, fără mod.",
+          "Ștergerea unui mod îi mută produsele la „Toate”, fără mod.",
           "Până la 30 de moduri pe magazin, nume până la 40 de caractere, adrese până la 100.",
         ],
       },
-      { type: "note", text: "Un singur server nu are nevoie de nimic din asta - lasă „Server modes” gol și serverInternalIp gol, iar fiecare comandă va fi livrată pe acel unic server." },
+      { type: "note", text: "Un singur server nu are nevoie de nimic din asta - lasă „Moduri de server” gol și serverInternalIp gol, iar fiecare comandă va fi livrată pe acel unic server." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "În „Settings” al magazinului setează „Network address” - adresa publică la care intră jucătorii (într-o rețea, proxy-ul tău, de exemplu play.serverultau.ro). Pagina magazinului va arăta atunci câți jucători sunt online și butonul „Copiază IP-ul”. Lasă gol ca să le ascunzi pe amândouă.",
+        text: "În „Setări” al magazinului setează „Adresa rețelei” - adresa publică la care intră jucătorii (într-o rețea, proxy-ul tău, de exemplu play.serverultau.ro). Pagina magazinului va arăta atunci câți jucători sunt online și butonul „Copiază IP-ul”. Lasă gol ca să le ascunzi pe amândouă.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_RO = [
         type: "table",
         columns: ["Cheie", "Unde", "Funcționează pentru"],
         rows: [
-          ["Cheia magazinului", "„Settings” al magazinului, „Create a key for this shop”", "Doar acel magazin."],
-          ["Cheia contului", "„Account”, „Credentials”, „New credential”", "Fiecare magazin pe care îl ai sau pe care îl ajuți să-l conduci, acum și în viitor."],
+          ["Cheia magazinului", "„Setări” al magazinului, „Creează o cheie pentru acest magazin”", "Doar acel magazin."],
+          ["Cheia contului", "„Cont”, „Chei API”, „Cheie nouă”", "Fiecare magazin pe care îl ai sau pe care îl ajuți să-l conduci, acum și în viitor."],
         ],
       },
       {
         type: "list",
         items: [
           "Poți avea până la 10 chei și poți crea până la 10 pe oră. O cheie are 64 de caractere; quickshop păstrează doar amprenta ei și primele 8 caractere, de aceea o vezi în întregime o singură dată.",
-          "Pagina „Account” listează fiecare cheie cu domeniul ei („All your shops” sau „Only” și numele magazinului) și data ultimei folosiri. O cheie ștearsă acolo nu mai funcționează imediat.",
+          "Pagina „Cont” listează fiecare cheie cu domeniul ei („Toate magazinele tale” sau „Doar” și numele magazinului) și data ultimei folosiri. O cheie ștearsă acolo nu mai funcționează imediat.",
           "O cheie poate doar să listeze comenzile nelivrate, să le preia, să raporteze o comandă de consolă eșuată și să testeze conexiunea. Nu schimbă produse, nu face rambursări și nu vede viramentele.",
           "Accesul se verifică la fiecare cerere: o cheie nu mai funcționează pentru un magazin pe care îl părăsești. Cheile se șterg odată cu contul, iar cheile magazinului odată cu magazinul.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_RO = [
         text: "Erori: 400 pentru shop_id, order_id sau claim_token lipsă sau greșit, 401 Missing API key sau Invalid API key, 404 No shop with that id for this key și 429 cu antetul Retry-After (în secunde), când magazinul întreabă prea des: 20 de teste, 180 de liste de comenzi și 300 de preluări pe minut, în comun pentru toate serverele magazinului. Ultima folosire și ultimul contact se schimbă doar pentru cererile care trec de verificarea cheii și a limitei.",
       },
       { type: "heading", text: "Rapoarte de la pluginurile mai noi" },
-      { type: "p", text: "Versiunile mai noi ale pluginului pot transmite quickshop ceva mai multe informații. Totul este opțional: versiunile pluginului mai vechi de 1.10.0 nu trimit nimic din acestea și funcționează neschimbat. Interogarea comenzilor poate adăuga acești parametri, pe care quickshop îi salvează cel mult o dată pe minut pentru fiecare server și îi afișează pe pagina „Servers” a magazinului. O valoare pe care nu o poate citi este ignorată, iar interogarea răspunde ca de obicei." },
+      { type: "p", text: "Versiunile mai noi ale pluginului pot transmite quickshop ceva mai multe informații. Totul este opțional: versiunile pluginului mai vechi de 1.10.0 nu trimit nimic din acestea și funcționează neschimbat. Interogarea comenzilor poate adăuga acești parametri, pe care quickshop îi salvează cel mult o dată pe minut pentru fiecare server și îi afișează pe pagina „Servere” a magazinului. O valoare pe care nu o poate citi este ignorată, iar interogarea răspunde ca de obicei." },
       {
         type: "table",
         columns: ["Parametru", "Valoare"],
@@ -1181,7 +1181,7 @@ export const DOCS_RO = [
           ["version", "Versiunea pluginului: până la 32 de litere, cifre și . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail raportează că rularea unei comenzi a eșuat: JSON { shop_id, order_id, claim_token, error }, unde order_id poate fi o intrare <order id>~<part>. Cu tokenul preluării unei comenzi sau a unei părți, comanda revine la nelivrată, cu eroarea, și nu mai este rulată până când vânzătorul reîncearcă livrarea sau o marchează ca livrată. Fără token, o comandă care nu a fost încă preluată rămâne în așteptare, așa că pluginul o încearcă din nou la o interogare ulterioară. Vânzătorul vede eroarea pe pagina comenzii ca „LAST ERROR” și în istoricul ei. Aceeași eroare raportată din nou este înregistrată o singură dată. Răspunde recorded: true sau false, 409 already_delivered, refunded sau disputed ori 404 Order not found și permite 120 de rapoarte pe minut pentru fiecare magazin." },
+      { type: "p", text: "POST /api/plugin/orders/fail raportează că rularea unei comenzi a eșuat: JSON { shop_id, order_id, claim_token, error }, unde order_id poate fi o intrare <order id>~<part>. Cu tokenul preluării unei comenzi sau a unei părți, comanda revine la nelivrată, cu eroarea, și nu mai este rulată până când vânzătorul reîncearcă livrarea sau o marchează ca livrată. Fără token, o comandă care nu a fost încă preluată rămâne în așteptare, așa că pluginul o încearcă din nou la o interogare ulterioară. Vânzătorul vede eroarea pe pagina comenzii ca „ULTIMA EROARE” și în istoricul ei. Aceeași eroare raportată din nou este înregistrată o singură dată. Răspunde recorded: true sau false, 409 already_delivered, refunded sau disputed ori 404 Order not found și permite 120 de rapoarte pe minut pentru fiecare magazin." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Deschide „Orders” în magazin ca să vezi comenzile lui, începând cu cele mai noi, sau „Last orders” pe pagina principală a panoului pentru toate magazinele tale. Se încarcă 100 odată; „Load older orders” de la sfârșitul listei aduce încă 100. Caută după produs, jucător sau ID-ul comenzii și filtrează după stare, în cadrul comenzilor încărcate. Casetele numără comenzile din listă, iar „Kept revenue in this list” le însumează pe cele nerambursate, separat pentru fiecare monedă.",
+        text: "Deschide „Comenzi” în magazin ca să vezi comenzile lui, începând cu cele mai noi, sau „Ultimele comenzi” pe pagina principală a panoului pentru toate magazinele tale. Se încarcă 100 odată; „Încarcă comenzi mai vechi” de la sfârșitul listei aduce încă 100. Caută după produs, jucător sau ID-ul comenzii și filtrează după stare, în cadrul comenzilor încărcate. Casetele numără comenzile din listă, iar „Venit păstrat în această listă” le însumează pe cele nerambursate, separat pentru fiecare monedă.",
       },
       {
         type: "table",
         columns: ["Stare", "Semnificație"],
         rows: [
-          ["„Waiting”", "Plătită, așteaptă să fie livrată de plugin."],
-          ["„Delivered”", "Pluginul a preluat comanda și îi execută comenzile în joc."],
-          ["„Failed”", "O comandă de consolă a eșuat pe server. Remediază cauza, apoi folosește „Retry delivery” sau marchează comanda ca livrată."],
-          ["„Held”", "Oprită, pentru că plata este în dispută. Pluginul n-o va livra până când Stripe închide disputa."],
-          ["„Refunded”", "Banii s-au întors la cumpărător. Nu intră în totaluri și nu va fi livrată niciodată."],
+          ["„În așteptare”", "Plătită, așteaptă să fie livrată de plugin."],
+          ["„Livrată”", "Pluginul a preluat comanda și îi execută comenzile în joc."],
+          ["„Eșuată”", "O comandă de consolă a eșuat pe server. Remediază cauza, apoi folosește „Reia livrarea” sau marchează comanda ca livrată."],
+          ["„Blocată”", "Oprită, pentru că plata este în dispută. Pluginul n-o va livra până când Stripe închide disputa."],
+          ["„Rambursată”", "Banii s-au întors la cumpărător. Nu intră în totaluri și nu va fi livrată niciodată."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_RO = [
       { type: "heading", text: "Marchează ca livrată" },
       {
         type: "p",
-        text: "Proprietarul magazinului poate închide manual o comandă în așteptare: când a dat el însuși obiectele sau când pluginul nu o poate livra (prea mare pentru plugin sau o comandă pe mai multe servere de dinainte ca împărțirea comenzilor să existe). „Mark as delivered” cere confirmare, apoi salvează comanda ca „Delivered by hand”, cu data și persoana. Pluginul nu o va executa niciodată după aceea, chiar dacă o avea deja în coadă, iar comanda nu mai blochează ștergerea magazinului. Nu se poate anula, iar comenzile rambursate și cele cu dispută deschisă nu pot fi marcate așa.",
+        text: "Proprietarul magazinului poate închide manual o comandă în așteptare: când a dat el însuși obiectele sau când pluginul nu o poate livra (prea mare pentru plugin sau o comandă pe mai multe servere de dinainte ca împărțirea comenzilor să existe). „Marchează ca livrată” cere confirmare, apoi salvează comanda ca „Livrată manual”, cu data și persoana. Pluginul nu o va executa niciodată după aceea, chiar dacă o avea deja în coadă, iar comanda nu mai blochează ștergerea magazinului. Nu se poate anula, iar comenzile rambursate și cele cu dispută deschisă nu pot fi marcate așa.",
       },
-      { type: "note", text: "O comandă blocată ca „Waiting” are o secțiune dedicată în [Depanare](#troubleshooting)." },
+      { type: "note", text: "O comandă blocată ca „În așteptare” are o secțiune dedicată în [Depanare](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Pe pagina comenzii, „Refund order” returnează cumpărătorului întreaga sumă din contul tău Stripe, iar quickshop îți restituie comisionul lui din acea sumă. Nu se poate anula. O comandă nelivrată nu va mai fi livrată niciodată; obiectele deja date în joc nu se retrag automat, așa că, dacă e nevoie, scoate-le singur.",
+        text: "Pe pagina comenzii, „Rambursează comanda” returnează cumpărătorului întreaga sumă din contul tău Stripe, iar quickshop îți restituie comisionul lui din acea sumă. Nu se poate anula. O comandă nelivrată nu va mai fi livrată niciodată; obiectele deja date în joc nu se retrag automat, așa că, dacă e nevoie, scoate-le singur.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Dispute" },
       {
         type: "p",
-        text: "Când un cumpărător contestă plata la banca lui, comanda are starea „Disputed” și, dacă nu a fost încă livrată, este oprită ca nimic să nu fie dat cât timp banii sunt în dispută. Răspunde în panoul Stripe înainte de termenul Stripe. Câștigarea sau închiderea ca simplă întrebare deblochează comanda oprită și o livrează; pierderea face ca ea să conteze ca rambursată. O comandă livrată rămâne livrată în ambele cazuri.",
+        text: "Când un cumpărător contestă plata la banca lui, comanda are starea „Disputată” și, dacă nu a fost încă livrată, este oprită ca nimic să nu fie dat cât timp banii sunt în dispută. Răspunde în panoul Stripe înainte de termenul Stripe. Câștigarea sau închiderea ca simplă întrebare deblochează comanda oprită și o livrează; pierderea face ca ea să conteze ca rambursată. O comandă livrată rămâne livrată în ambele cazuri.",
       },
       { type: "note", text: "Tu ești vânzătorul a tot ce vinde magazinul tău, deci rambursările și retragerile de fonduri le gestionezi singur, în propriul tău cont Stripe." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: `Deschiderea unui magazin e gratuită. quickshop ia din fiecare vânzare un comision al platformei, în funcție de planul proprietarului magazinului: ${FEE} în Free, ${PRO_FEE} în Pro și ${PLANS.NETWORK.feePercent === 0 ? "niciunul" : NETWORK_FEE} în Network. Stripe adaugă propriul comision de procesare, luat din soldul tău Stripe. Pagina „Wallet” arată comisionul care ți se aplică, inclusiv o rată individuală, dacă s-a convenit una cu tine.`,
+        text: `Deschiderea unui magazin e gratuită. quickshop ia din fiecare vânzare un comision al platformei, în funcție de planul proprietarului magazinului: ${FEE} în Free, ${PRO_FEE} în Pro și ${PLANS.NETWORK.feePercent === 0 ? "niciunul" : NETWORK_FEE} în Network. Stripe adaugă propriul comision de procesare, luat din soldul tău Stripe. Pagina „Portofel” arată comisionul care ți se aplică, inclusiv o rată individuală, dacă s-a convenit una cu tine.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Stripe virează automat soldul în contul tău bancar, după programul lui obișnuit. Nu există cereri de viramente și nu aștepți după quickshop. „Wallet” arată câștigul tău în fiecare monedă după rambursări și ultimele tale 30 de zile.",
+        text: "Stripe virează automat soldul în contul tău bancar, după programul lui obișnuit. Nu există cereri de viramente și nu aștepți după quickshop. „Portofel” arată câștigul tău în fiecare monedă după rambursări și ultimele tale 30 de zile.",
       },
       { type: "note", text: "Tu ești vânzătorul a tot ce vinde magazinul tău, deci impozitele, rambursările și retragerile de fonduri le rezolvi tu, în panoul tău Stripe." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_RO = [
         ],
       },
       { type: "heading", text: "Facturi pentru cumpărători" },
-      { type: "p", text: "Implicit dezactivat. Activează „Invoices for buyers” pe pagina „Wallet”, iar Stripe emite din contul tău Stripe o factură plătită pentru fiecare plată." },
+      { type: "p", text: "Implicit dezactivat. Activează „FACTURI PENTRU CUMPĂRĂTORI” pe pagina „Portofel”, iar Stripe emite din contul tău Stripe o factură plătită pentru fiecare plată." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_RO = [
       {
         type: "list",
         items: [
-          "Fiecare plată pentru Pro sau Network primește o factură în moneda aleasă la plată: PLN, EUR sau USD. „Account”, „Invoices” le listează cu PDF și cu un link către pagina facturii Stripe, plus o factură corectivă pentru fiecare sumă rambursată, inclusiv parțială.",
+          "Fiecare plată pentru Pro sau Network primește o factură în moneda aleasă la plată: PLN, EUR sau USD. „Cont”, „Facturi” le listează cu PDF și cu un link către pagina facturii Stripe, plus o factură corectivă pentru fiecare sumă rambursată, inclusiv parțială.",
           "Trecerea între Pro și Network este calculată proporțional de Stripe, iar factura arată asta.",
-          "Plata cere numele și prenumele și adresa de facturare. Numele firmei și codul fiscal sunt opționale: ca persoană fizică le lași goale, iar documentele arată doar numele, prenumele și adresa ta. „Billing details” deschide pagina de facturare Stripe, unde le modifici pentru documentele următoare.",
+          "Plata cere numele și prenumele și adresa de facturare. Numele firmei și codul fiscal sunt opționale: ca persoană fizică le lași goale, iar documentele arată doar numele, prenumele și adresa ta. „Date de facturare” deschide pagina de facturare Stripe, unde le modifici pentru documentele următoare.",
         ],
       },
       { type: "heading", text: "Documente cu comisioanele platformei" },
@@ -1320,7 +1320,7 @@ export const DOCS_RO = [
           "În a doua zi a fiecărei luni, fiecare vânzător care a plătit comisioane în luna precedentă primește un document care le listează separat pentru fiecare aplicație, quickshop și quickpay, și pentru fiecare monedă.",
           "Comisioanele au fost deja reținute din fiecare vânzare, deci documentul este emis ca plătit. Nu e nimic de plătit.",
           "Un document Stripe cuprinde o singură monedă, deci la vânzări în mai multe monede primești câte un document pentru fiecare.",
-          "Le vezi în „Invoices” pe pagina „Account”, sub facturile pentru plan, cu PDF.",
+          "Le vezi în „Facturi” pe pagina „Cont”, sub facturile pentru plan, cu PDF.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Pagina „Wallet” listează metodele active în contul tău și pe cele activate, dar care încă așteaptă Stripe. „Turn on more in Stripe” deschide panoul Stripe la „Settings”, „Payment methods”. Unele metode cer de la tine date suplimentare înainte ca Stripe să le activeze.",
+        text: "Pagina „Portofel” listează metodele active în contul tău și pe cele activate, dar care încă așteaptă Stripe. „Activează mai multe în Stripe” deschide panoul Stripe la „Settings”, „Payment methods”. Unele metode cer de la tine date suplimentare înainte ca Stripe să le activeze.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_RO = [
           "Produse clare. Scrie exact ce dă un pachet, pe ce server și pentru cât timp. „VIP pe 30 de zile pe Survival: /hat și nume auriu” e mai bine decât „VIP”.",
           "Regulile de rambursare. Pune-le în magazin și în regulamentul serverului și respectă-le. Vezi [Minori și rambursări](#minors-and-refunds).",
           "Evidența livrărilor. Fiecare comandă păstrează numele jucătorului, e-mailul cumpărătorului, ora livrării și comenzile executate. Păstrează și logurile serverului. Acestea sunt dovezile tale când o plată ajunge în dispută.",
-          "Răspunde-i lui Stripe. Când Stripe cere documente sau date, răspunde repede. Pagina „Wallet” arată când așteaptă Stripe ceva.",
+          "Răspunde-i lui Stripe. Când Stripe cere documente sau date, răspunde repede. Pagina „Portofel” arată când așteaptă Stripe ceva.",
           "Menține disputele rare. Organizațiile de carduri supun firmele cu multe dispute unor programe de monitorizare. Rambursează banii pentru o greșeală cinstită înainte ca cumpărătorul să meargă la bancă.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Cumpărătorii pot de obicei deschide o dispută până la aproximativ 120 de zile după plată. quickshop marchează comanda ca „Disputed” și, dacă nu a fost încă livrată, o oprește până când Stripe închide disputa.",
+        text: "Cumpărătorii pot de obicei deschide o dispută până la aproximativ 120 de zile după plată. quickshop marchează comanda ca „Disputată” și, dacă nu a fost încă livrată, o oprește până când Stripe închide disputa.",
       },
       { type: "heading", text: "Cum răspunzi la o dispută" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_RO = [
           "Scrie regulile de rambursare și arată-le în magazin și în regulamentul serverului. Spune când returnezi banii, de exemplu pentru o plată fără acordul proprietarului cardului, pentru o comandă care n-a ajuns niciodată sau pentru un duplicat.",
           "Spune că jucătorii sub 18 ani au nevoie, înainte să cumpere, de acordul unui părinte sau tutore.",
           "Când un părinte îți spune de o achiziție la care nu și-a dat acordul, rambursează comanda, apoi scoate obiectele din joc. O rambursare rapidă oprește de obicei disputa.",
-          "Răspunde rapid la cererile de rambursare, prin e-mail. Ghidurile Mojang cer și ca cumpărătorii să aibă acces la istoricul plăților și al achizițiilor lor; pagina „Orders” găsește fiecare comandă a unui jucător după nume.",
+          "Răspunde rapid la cererile de rambursare, prin e-mail. Ghidurile Mojang cer și ca cumpărătorii să aibă acces la istoricul plăților și al achizițiilor lor; pagina „Comenzi” găsește fiecare comandă a unui jucător după nume.",
           "În unele țări, consumatorii au dreptul să se retragă dintr-o achiziție online, cu reguli speciale pentru conținutul digital livrat imediat. Ce se aplică depinde de locul unde ești tu și unde sunt cumpărătorii tăi, așa că verifică legislația locală privind consumatorii.",
         ],
       },
       {
         type: "note",
-        text: "„Refund order” pe pagina comenzii returnează cumpărătorului întreaga sumă, iar quickshop îți restituie comisionul lui. Nu se poate anula, iar obiectele deja livrate rămân în joc, dacă nu le scoți.",
+        text: "„Rambursează comanda” pe pagina comenzii returnează cumpărătorului întreaga sumă, iar quickshop îți restituie comisionul lui. Nu se poate anula, iar obiectele deja livrate rămân în joc, dacă nu le scoți.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_RO = [
           "O mențiune de tipul „NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT” în magazin, pe site și în anunțuri. Magazinul quickshop o arată în subsol; adaug-o și pe paginile tale.",
           "Cine conduce serverul și vinde obiectele și cum poate fi contactat pentru achiziții. Un link către un chat sau un forum nu ajunge, deci dă un e-mail.",
           "Tot conținutul și toate prețurile, înainte ca jucătorul să intre pe server sau să se înregistreze.",
-          "Istoricul plăților și al achizițiilor pentru oricine ți-a plătit. E-mailurile de confirmare și pagina ta „Orders” asigură asta.",
+          "Istoricul plăților și al achizițiilor pentru oricine ți-a plătit. E-mailurile de confirmare și pagina ta „Comenzi” asigură asta.",
           "Că răspunzi de datele și de confidențialitatea jucătorilor tăi.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_RO = [
         type: "list",
         items: [
           "Dacă vânzarea regulată te face întreprinzător acolo unde locuiești și dacă trebuie să te înregistrezi.",
-          "Cum sunt impozitate câștigurile tale și ce evidență trebuie să ții. Te ajută rapoartele Stripe și pagina ta „Orders”.",
+          "Cum sunt impozitate câștigurile tale și ce evidență trebuie să ții. Te ajută rapoartele Stripe și pagina ta „Comenzi”.",
           "Dacă trebuie să calculezi TVA, GST sau un impozit pe vânzări, de la ce sumă și pentru ce cumpărători.",
-          "Dacă cumpărătorii trebuie să primească o factură sau o chitanță într-o anumită formă. „Invoices for buyers” de pe pagina „Wallet” face ca facturile să fie emise în locul tău de Stripe.",
+          "Dacă cumpărătorii trebuie să primească o factură sau o chitanță într-o anumită formă. „FACTURI PENTRU CUMPĂRĂTORI” de pe pagina „Portofel” face ca facturile să fie emise în locul tău de Stripe.",
           "Dacă ai sub 18 ani, vorbește mai întâi cu un părinte sau tutore. Dacă poți avea un cont Stripe sau desfășura o activitate depinde de termenii Stripe și de legea locală.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Ce include fiecare plan" },
       {
         type: "p",
-        text: `Free deschide ${FREE_LIMITS.shops} magazin cu ${FREE_LIMITS.serversPerShop} server și până la ${FREE_LIMITS.activeProductsPerShop} de produse vizibile. Vinzi ranguri, kituri și chei pe care le livrează pluginul, oferi coduri de reducere cu procent, limită de utilizări și dată de sfârșit, folosești temele standard, bara de anunțuri și widgetul de comunitate și vezi grafice de vânzări pe ${ANALYTICS_DAYS.BASIC} de zile. Fiecare plan are pagina „Servers” și, la fiecare comandă, o cronologie a livrării, de la plată până la serverul care a executat-o. Doar tu administrezi magazinul.`,
+        text: `Free deschide ${FREE_LIMITS.shops} magazin cu ${FREE_LIMITS.serversPerShop} server și până la ${FREE_LIMITS.activeProductsPerShop} de produse vizibile. Vinzi ranguri, kituri și chei pe care le livrează pluginul, oferi coduri de reducere cu procent, limită de utilizări și dată de sfârșit, folosești temele standard, bara de anunțuri și widgetul de comunitate și vezi grafice de vânzări pe ${ANALYTICS_DAYS.BASIC} de zile. Fiecare plan are pagina „Servere” și, la fiecare comandă, o cronologie a livrării, de la plată până la serverul care a executat-o. Doar tu administrezi magazinul.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Un administrator poate acorda unui cont și Pro sau Network, cu dată de încheiere sau fără. Pagina „Account” arată atunci planul ca acordat și până când; primești planul mai mare dintre cel pe care îl plătești și cel acordat, iar când acordarea se încheie, se aplică din nou planul pe care îl plătești.",
+        text: "Un administrator poate acorda unui cont și Pro sau Network, cu dată de încheiere sau fără. Pagina „Cont” arată atunci planul ca acordat și până când; primești planul mai mare dintre cel pe care îl plătești și cel acordat, iar când acordarea se încheie, se aplică din nou planul pe care îl plătești.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_RO = [
       { type: "heading", text: "Schimbarea planului" },
       {
         type: "p",
-        text: "Deschide „Account”, apoi „See plans” sau „Manage plan”. Din Free, alegerea Pro sau Network deschide o plată Stripe care cere o adresă de facturare; numele firmei și codul fiscal sunt opționale. Planul se schimbă după confirmarea plății și se reînnoiește lunar până îl anulezi.",
+        text: "Deschide „Cont”, apoi „Vezi planurile” sau „Gestionează planul”. Din Free, alegerea Pro sau Network deschide o plată Stripe care cere o adresă de facturare; numele firmei și codul fiscal sunt opționale. Planul se schimbă după confirmarea plății și se reînnoiește lunar până îl anulezi.",
       },
       {
         type: "p",
-        text: "Pe un plan plătit, „Switch to Pro” sau „Switch to Network” deschide o pagină Stripe care, înainte de confirmare, arată suma proporțională cu restul perioadei de facturare. Abonamentul își păstrează moneda; ca să plătești în alta, anulează planul și începe unul nou când cel vechi se încheie.",
+        text: "Pe un plan plătit, „Treci la Pro” sau „Treci la Network” deschide o pagină Stripe care, înainte de confirmare, arată suma proporțională cu restul perioadei de facturare. Abonamentul își păstrează moneda; ca să plătești în alta, anulează planul și începe unul nou când cel vechi se încheie.",
       },
-      { type: "p", text: "„Switch to Free” deschide pagina de facturare Stripe, unde anulezi planul. Planul funcționează până la sfârșitul perioadei plătite, iar pagina „Account” arată până când." },
-      { type: "p", text: "Fiecare plată primește o factură, vizibilă în „Invoices” pe pagina „Account”, cu PDF. Vezi [Facturi și chitanțe](#invoices)." },
+      { type: "p", text: "„Treci la Free” deschide pagina de facturare Stripe, unde anulezi planul. Planul funcționează până la sfârșitul perioadei plătite, iar pagina „Cont” arată până când." },
+      { type: "p", text: "Fiecare plată primește o factură, vizibilă în „Facturi” pe pagina „Cont”, cu PDF. Vezi [Facturi și chitanțe](#invoices)." },
       {
         type: "p",
         text: `Trecerea la un plan mai mic nu șterge nimic. Magazinele, serverele, produsele și membrii echipei peste noile limite continuă să funcționeze; doar nu mai poți adăuga altele cât timp ești peste o limită. După revenirea la Free, vânzările noi au comisionul ${FEE}, graficele de vânzări mai lungi se blochează${DOMAINS && !DOMAINS_ON_BASIC ? ", domeniile proprii nu mai deschid magazinul, dar rămân salvate" : ""}, magazinele cu temă premium trec la aspectul implicit, iar CSS-ul personalizat nu se mai aplică. Promoțiile programate pe care le-ai setat deja rulează în continuare.`,
@@ -1737,7 +1737,7 @@ export const DOCS_RO = [
     blocks: [
       { type: "p", text: "Planul Network include un API REST doar pentru citire pentru magazinele pe care le deții. Folosește-l pentru un bot de Discord, un tabel sau propriul tău panou. Nu modifică niciodată nimic în magazinele tale." },
       { type: "heading", text: "Chei API" },
-      { type: "p", text: `Deschide „Account” în panou și găsește „Network API”. Alege „All your stores” sau un singur magazin, apoi apasă „New API key”. Cheia începe cu qsa_ și este afișată complet o singură dată, așa că copiaz-o imediat. Poți păstra până la ${MAX_API_KEYS} chei API, poți vedea când a fost folosită ultima dată fiecare și poți revoca oricare dintre ele.` },
+      { type: "p", text: `Deschide „Cont” în panou și găsește „API Network”. Alege „Toate magazinele tale” sau un singur magazin, apoi apasă „Cheie API nouă”. Cheia începe cu qsa_ și este afișată complet o singură dată, așa că copiaz-o imediat. Poți păstra până la ${MAX_API_KEYS} chei API, poți vedea când a fost folosită ultima dată fiecare și poți revoca oricare dintre ele.` },
       { type: "note", text: "Cheile API și cheile pluginului sunt separate. O cheie de plugin nu funcționează niciodată în API-ul REST, iar o cheie API nu funcționează niciodată în plugin. Păstrează cheile API ca pe niște parole." },
       { type: "p", text: "Doar proprietarul unui magazin poate crea o cheie pentru el. Magazinele la care doar ajuți ca membru al echipei nu fac parte din API. Cheia verifică planul tău la fiecare cerere: dacă planul nu mai include acces la API, cererile sunt refuzate cu 403 și codul plan_feature până revii la Network. Revocarea unei chei funcționează pe orice plan." },
       { type: "heading", text: "Cum trimiți cereri" },
@@ -1785,17 +1785,17 @@ export const DOCS_RO = [
     blocks: [
       {
         type: "p",
-        text: "Te autentifici prin Discord; nu există parolă. Pagina „Account” conține planul tău, facturile pentru plan, documentele cu comisioane și facturile corective la „Invoices”, cheile API la „Credentials”, „Request your data” și „Delete account”.",
+        text: "Te autentifici prin Discord; nu există parolă. Pagina „Cont” conține planul tău, facturile pentru plan, documentele cu comisioane și facturile corective la „Facturi”, cheile API la „Chei API”, „Cere-ți datele” și „Șterge contul”.",
       },
       { type: "heading", text: "Facturi" },
       {
         type: "p",
-        text: "„Invoices” listează cele mai noi documente ale tale, până la 24 de facturi și 24 de facturi corective: facturile pentru plan cu număr, dată, total și stare („Paid”, „Due”, „Void” sau „Unpaid”), documentele lunare de la „Platform fees” și, sub ele, facturile corective, fiecare cu PDF. „Billing details” deschide pagina de facturare Stripe, unde îți schimbi numele sau denumirea, adresa, codul fiscal ori e-mailul pentru documentele următoare; numele firmei și codul fiscal sunt opționale. Butonul apare când ai deja un profil de facturare, adică după prima plată pentru plan sau după primul document cu comisioane.",
+        text: "„Facturi” listează cele mai noi documente ale tale, până la 24 de facturi și 24 de facturi corective: facturile pentru plan cu număr, dată, total și stare („Plătită”, „De plată”, „Anulată” sau „Neplătită”), documentele lunare de la „COMISIOANELE PLATFORMEI” și, sub ele, facturile corective, fiecare cu PDF. „Date de facturare” deschide pagina de facturare Stripe, unde îți schimbi numele sau denumirea, adresa, codul fiscal ori e-mailul pentru documentele următoare; numele firmei și codul fiscal sunt opționale. Butonul apare când ai deja un profil de facturare, adică după prima plată pentru plan sau după primul document cu comisioane.",
       },
       { type: "heading", text: "Descarcă-ți datele" },
       {
         type: "p",
-        text: "„Email me my data” trimite la e-mailul tău din Discord un fișier cu tot ce este salvat despre contul tău în quickshop și quickpay - magazine, produse, comenzi, servere, pagini, vânzări și achiziții. Poți cere asta de două ori pe oră.",
+        text: "„Trimite-mi datele pe email” trimite la e-mailul tău din Discord un fișier cu tot ce este salvat despre contul tău în quickshop și quickpay - magazine, produse, comenzi, servere, pagini, vânzări și achiziții. Poți cere asta de două ori pe oră.",
       },
       { type: "heading", text: "Ștergerea contului" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_RO = [
       { type: "p", text: "Tu ești vânzătorul: cumpărătorii tăi cumpără de la tine, iar quickshop se ocupă de plata din contul tău Stripe. Magazinul le spune asta cumpărătorilor lângă butonul de plată." },
       {
         type: "p",
-        text: "quickshop folosește cookie-uri esențiale ca autentificarea să funcționeze. Numărarea vizitelor prin Vercel Analytics se pornește abia după ce apeși „Accept analytics”; „Reject analytics” o lasă oprită. Alegerea o schimbi oricând cu butonul „Cookie settings” de pe pagina Politicii de cookie-uri.",
+        text: "quickshop folosește cookie-uri esențiale ca autentificarea să funcționeze. Numărarea vizitelor prin Vercel Analytics se pornește abia după ce apeși „Acceptă analiza”; „Refuză analiza” o lasă oprită. Alegerea o schimbi oricând cu butonul „Cookie settings” de pe pagina Politicii de cookie-uri.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_RO = [
     title: "Depanare",
     summary: "Probleme frecvente și ce faci cu ele.",
     blocks: [
-      { type: "heading", text: "Comanda stă ca „Waiting”" },
+      { type: "heading", text: "Comanda stă ca „În așteptare”" },
       {
         type: "list",
         items: [
-          "Serverul rulează, iar „Settings” al magazinului arată „Plugin connected”? Dacă nu, verifică shopId și apiKey și scrie /quickshop test, iar pe Velocity /quickshopv test.",
-          "Deschide pagina „Servers” a magazinului: arată fiecare server al cărui plugin interoghează quickshop, când a dat ultima dată semn de viață fiecare și comenzile care îl așteaptă. Pagina comenzii arată istoricul livrării (trimisă, livrată, reîncercată sau marcată manual), ultima eroare raportată de un plugin mai nou și, când se aplică, „Retry delivery”.",
-          "Într-o rețea: SERVER-ul comenzii se potrivește exact cu serverInternalIp al unui backend, cu aceleași majuscule și același port? Un backend primește doar comenzile pentru adresa lui, deci o nepotrivire lasă comanda ca „Waiting”, fără nicio linie în log. Schimbarea adresei unui mod îi mută comenzile în așteptare, așa că setează și serverInternalIp la noua adresă.",
+          "Serverul rulează, iar „Setări” al magazinului arată „Plugin conectat”? Dacă nu, verifică shopId și apiKey și scrie /quickshop test, iar pe Velocity /quickshopv test.",
+          "Deschide pagina „Servere” a magazinului: arată fiecare server al cărui plugin interoghează quickshop, când a dat ultima dată semn de viață fiecare și comenzile care îl așteaptă. Pagina comenzii arată istoricul livrării (trimisă, livrată, reîncercată sau marcată manual), ultima eroare raportată de un plugin mai nou și, când se aplică, „Reia livrarea”.",
+          "Într-o rețea: SERVER-ul comenzii se potrivește exact cu serverInternalIp al unui backend, cu aceleași majuscule și același port? Un backend primește doar comenzile pentru adresa lui, deci o nepotrivire lasă comanda ca „În așteptare”, fără nicio linie în log. Schimbarea adresei unui mod îi mută comenzile în așteptare, așa că setează și serverInternalIp la noua adresă.",
           "deliverToOfflinePlayers are valoarea false, iar cumpărătorul e offline? Comanda va fi livrată când intră pe server.",
-          "Comanda este „Held”? Plata în dispută așteaptă Stripe.",
-          "Uită-te în logul serverului. Pluginul scrie o singură dată în log omiterea unei comenzi cu nume invalid sau prea mare pentru API (execută-i singur comenzile, apoi „Mark as delivered”). Comenzile oprite pentru cumpărători offline ajung în log doar cu debug: true.",
-          "Pagina comenzii spune „Deliver by hand”? Comanda cuprinde mai multe servere și a fost înregistrată înainte ca împărțirea comenzilor să existe. Execută-i comenzile pe serverele potrivite, apoi „Mark as delivered”.",
+          "Comanda este „Blocată”? Plata în dispută așteaptă Stripe.",
+          "Uită-te în logul serverului. Pluginul scrie o singură dată în log omiterea unei comenzi cu nume invalid sau prea mare pentru API (execută-i singur comenzile, apoi „Marchează ca livrată”). Comenzile oprite pentru cumpărători offline ajung în log doar cu debug: true.",
+          "Pagina comenzii spune „LIVREAZĂ MANUAL”? Comanda cuprinde mai multe servere și a fost înregistrată înainte ca împărțirea comenzilor să existe. Execută-i comenzile pe serverele potrivite, apoi „Marchează ca livrată”.",
         ],
       },
       { type: "heading", text: "Mesajele pe care le văd jucătorii" },
@@ -1864,7 +1864,7 @@ export const DOCS_RO = [
         columns: ["Mesaj", "De ce", "Ce faci"],
         rows: [
           ["Acest magazin nu este deschis încă", "Magazinul nu are încă o temă.", "Instalează o temă pe el."],
-          ["Acest magazin nu poate primi plăți încă", "Stripe nu e conectat sau nu e gata.", "Termină configurarea Stripe pe pagina „Wallet”."],
+          ["Acest magazin nu poate primi plăți încă", "Stripe nu e conectat sau nu e gata.", "Termină configurarea Stripe pe pagina „Portofel”."],
           ["Valoarea minimă a comenzii este ...", "Totalul după codurile promoționale e sub minimul Stripe pentru monedă.", "Adaugă produse. Obiectele gratuite se dau printr-un cod de 100% sau un voucher."],
           [
             "Această comandă este sub cea mai mică plată pe care o poate accepta acest magazin",
@@ -1874,9 +1874,9 @@ export const DOCS_RO = [
           ["Acest magazin este închis", "Voucherul unui magazin al cărui proprietar și-a șters contul sau îl șterge chiar acum.", "Nu e nimic de făcut; magazinul nu mai livrează obiecte."],
           ["Nu mai este disponibil și a fost scos din coșul tău", "Un produs a fost ascuns sau șters după încărcarea paginii.", "Nimic; restul se poate cumpăra în continuare."],
           ["Introdu numele din joc: 3-16 litere, cifre sau caractere de subliniere", "Numele nu este un nume din Java Edition.", "Folosește numele exact din Minecraft."],
-          ["Codul nu este valid / Codul a fost folosit de numărul maxim de ori", "Cod greșit sau nu mai are utilizări.", "Verifică-l pe pagina „Promo codes”."],
+          ["Codul nu este valid / Codul a fost folosit de numărul maxim de ori", "Cod greșit sau nu mai are utilizări.", "Verifică-l pe pagina „Coduri de reducere”."],
           ["Ai deja o plată deschisă cu acest cod", "Utilizarea e ținută pentru o plată neterminată.", "Finalizează-o sau așteaptă aproximativ 30 de minute."],
-          ["Codul voucherului nu este valid / Acest voucher a fost deja revendicat", "Cod greșit sau folosit mai devreme.", "Verifică-l pe pagina „Vouchers”."],
+          ["Codul voucherului nu este valid / Acest voucher a fost deja revendicat", "Cod greșit sau folosit mai devreme.", "Verifică-l pe pagina „Vouchere”."],
           ["Nu am putut porni plata", "Stripe a respins plata.", "Încearcă din nou sau verifică-ți contul Stripe."],
           ["Too many requests (întotdeauna în engleză)", "Prea multe încercări într-un minut.", "Așteaptă un minut."],
         ],
@@ -1888,16 +1888,16 @@ export const DOCS_RO = [
         rows: [
           [
             "„Couldn't connect. Check your shopId and apiKey.” (în joc)",
-            "Copiază-le din nou pe amândouă din „Settings”. O cheie ștearsă sau o cheie a unui magazin folosită pentru alt magazin nu va merge nici ea. Dacă ambele sunt corecte, quickshop a răspuns cu o eroare: încearcă din nou puțin mai târziu.",
+            "Copiază-le din nou pe amândouă din „Setări”. O cheie ștearsă sau o cheie a unui magazin folosită pentru alt magazin nu va merge nici ea. Dacă ambele sunt corecte, quickshop a răspuns cu o eroare: încearcă din nou puțin mai târziu.",
           ],
           ["„quickshop is rate limiting this shop right now. Try again in ...” (în joc)", "Peste 20 de teste pe minut pentru acest magazin. Așteaptă cât se indică."],
-          ["„No plugin has connected yet”", "Niciun plugin nu s-a conectat încă la quickshop pentru acest magazin. Verifică configurarea, dă reload, apoi testează."],
-          ["„... includes up to ... stores. ... raises the limit.”", "Limita de magazine a planului tău. Magazinele tale continuă să funcționeze; șterge unul de care nu mai ai nevoie sau treci la un plan mai mare din „Account”."],
-          ["„Today's exchange rate could not be loaded”", "Salvarea unei monede noi cere cursul. Încearcă din nou peste câteva minute."],
+          ["„Niciun plugin nu s-a conectat încă”", "Niciun plugin nu s-a conectat încă la quickshop pentru acest magazin. Verifică configurarea, dă reload, apoi testează."],
+          ["„... includes up to ... stores. ... raises the limit.”", "Limita de magazine a planului tău. Magazinele tale continuă să funcționeze; șterge unul de care nu mai ai nevoie sau treci la un plan mai mare din „Cont”."],
+          ["„Cursul de azi nu a putut fi încărcat, așa că nu s-a schimbat nimic”", "Salvarea unei monede noi cere cursul. Încearcă din nou peste câteva minute."],
           ["„... have an open Stripe dispute / are not delivered yet / are still open”", "Magazinul nu poate fi încă șters. Vezi [Setările magazinului](#shop-settings)."],
-          ["„This theme comes with the Pro and Network plans”", "Temele premium cer Pro sau Network în contul proprietarului magazinului."],
-          ["„Only the shop owner can change the theme”", "Roagă proprietarul să o instaleze."],
-          ["„You can keep at most 10 credentials”", "Șterge o cheie nefolosită pe pagina „Account”."],
+          ["„Această temă vine cu planurile Pro și Network”", "Temele premium cer Pro sau Network în contul proprietarului magazinului."],
+          ["„Doar proprietarul magazinului poate schimba tema”", "Roagă proprietarul să o instaleze."],
+          ["„You can keep at most 10 credentials”", "Șterge o cheie nefolosită pe pagina „Cont”."],
         ],
       },
       { type: "p", text: "Nu se încarcă nimic? Pagina de stare arată dacă quickshop, API-ul lui și domeniile proprii funcționează: https://status.kotelek.dev" },

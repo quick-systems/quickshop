@@ -1,6 +1,6 @@
 // Italian documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Italian ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Italian versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Apri «Settings» del negozio, trova «Custom domain», inserisci il dominio e clicca «Add domain». Il pannello mostra dove gestisci il DNS di quel dominio, per esempio su Cloudflare.",
+        "Apri «Impostazioni» del negozio, trova «Dominio personalizzato», inserisci il dominio e clicca «Aggiungi dominio». Il pannello mostra dove gestisci il DNS di quel dominio, per esempio su Cloudflare.",
         DOMAIN_CONNECT
-          ? "Se il pannello propone «Connect with Cloudflare», clicca, accedi a Cloudflare se serve e conferma la modifica. Cloudflare aggiunge entrambi i record con l'impostazione «DNS only» e ti rimanda a «Settings», dove il DNS si controlla da solo. Altrimenti, o se preferisci, clicca «Add records by hand»."
+          ? "Se il pannello propone «Collega con Cloudflare», clicca, accedi a Cloudflare se serve e conferma la modifica. Cloudflare aggiunge entrambi i record con l'impostazione «DNS only» e ti rimanda a «Impostazioni», dove il DNS si controlla da solo. Altrimenti, o se preferisci, clicca «Aggiungi i record a mano»."
           : "Accedi dove gestisci il DNS di quel dominio (presso il registrar, su Cloudflare, OVH e così via).",
         `${DOMAIN_CONNECT ? "Per aggiungere i record a mano, crea" : "Crea"} ciascuno esattamente come nella tabella del pannello: tipo, nome, valore e, su Cloudflare, «Proxy status» impostato su «DNS only».`,
-        "Aspetta qualche minuto e clicca «Check DNS». Quando entrambi i controlli passano, il dominio ha lo stato «Live».",
+        "Aspetta qualche minuto e clicca «Controlla DNS». Quando entrambi i controlli passano, il dominio ha lo stato «Live».",
         "Apri il dominio. La prima visita può richiedere qualche secondo, perché in quel momento viene emesso il certificato HTTPS.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "Su Cloudflare il record CNAME o A deve essere «DNS only» (nuvola grigia), mai «Proxied» (nuvola arancione). La nuvola arancione nasconde l'indirizzo di quickshop, quindi «Check DNS» non passa e il dominio non riceve il certificato HTTPS. Il pannello scrive «DNS only» su ogni record che ha l'interruttore del proxy.",
+      text: "Su Cloudflare il record CNAME o A deve essere «DNS only» (nuvola grigia), mai «Proxied» (nuvola arancione). La nuvola arancione nasconde l'indirizzo di quickshop, quindi «Controlla DNS» non passa e il dominio non riceve il certificato HTTPS. Il pannello scrive «DNS only» su ogni record che ha l'interruttore del proxy.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Quanto ci vuole" },
     {
       type: "p",
-      text: "La maggior parte dei provider pubblica i nuovi record in pochi minuti, alcuni in qualche ora e, in rari casi, ci vogliono fino a 48 ore. «Check DNS» ricontrolla i record ogni volta, quindi se un controllo non passa ancora, riprova più tardi. Un record modificato può restare nella cache per quanto durava il suo vecchio TTL, perciò durante la configurazione aiuta un TTL di 300 secondi.",
+      text: "La maggior parte dei provider pubblica i nuovi record in pochi minuti, alcuni in qualche ora e, in rari casi, ci vogliono fino a 48 ore. «Controlla DNS» ricontrolla i record ogni volta, quindi se un controllo non passa ancora, riprova più tardi. Un record modificato può restare nella cache per quanto durava il suo vecchio TTL, perciò durante la configurazione aiuta un TTL di 300 secondi.",
     },
     { type: "heading", text: "Piani e team" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Solo il proprietario del negozio può aggiungere, collegare, controllare o rimuovere il dominio. Accesso, pannello e documenti legali si aprono sempre su quickshop stesso." },
     { type: "heading", text: "Rimuovere il dominio" },
-    { type: "p", text: "Clicca «Remove» in «Settings». Il negozio smette subito di funzionare su quel dominio; poi elimina i record presso il tuo provider DNS." },
+    { type: "p", text: "Clicca «Rimuovi» in «Impostazioni». Il negozio smette subito di funzionare su quel dominio; poi elimina i record presso il tuo provider DNS." },
     { type: "heading", text: "Risoluzione dei problemi" },
     {
       type: "table",
       columns: ["Cosa vedi", "Soluzione"],
       rows: [
         ["«Not pointing to quickshop yet: No CNAME record / No A record»", "Il record manca o non è ancora pubblicato. Controlla il suo nome e aspetta qualche minuto."],
-        ["«Proxied by Cloudflare»", "Il record è «Proxied» (nuvola arancione). Su Cloudflare modificalo e imposta «Proxy status» su «DNS only» (nuvola grigia)."],
-        ["«Points somewhere else»", "Il record CNAME o A ha un altro valore. Cambialo con quello del pannello."],
-        ["«Another record is in the way»", "Un record A aggiuntivo o un record AAAA (IPv6) punta altrove, quindi una parte dei visitatori non arriva al negozio. Elimina il record indicato nel messaggio."],
-        ["«Ownership TXT not found yet»", "Crea il record TXT con il nome e il valore del pannello, poi aspetta qualche minuto."],
-        ["«Ownership TXT has another value»", "Copia di nuovo il valore dal pannello, senza virgolette e spazi."],
+        ["«Tramite proxy di Cloudflare»", "Il record è «Proxied» (nuvola arancione). Su Cloudflare modificalo e imposta «Proxy status» su «DNS only» (nuvola grigia)."],
+        ["«Punta altrove»", "Il record CNAME o A ha un altro valore. Cambialo con quello del pannello."],
+        ["«Un altro record è d'intralcio»", "Un record A aggiuntivo o un record AAAA (IPv6) punta altrove, quindi una parte dei visitatori non arriva al negozio. Elimina il record indicato nel messaggio."],
+        ["«TXT di proprietà non ancora trovato»", "Crea il record TXT con il nome e il valore del pannello, poi aspetta qualche minuto."],
+        ["«Il TXT di proprietà ha un altro valore»", "Copia di nuovo il valore dal pannello, senza virgolette e spazi."],
         [
-          "«This domain is connected to another quickshop store»",
+          "«Questo dominio è collegato a un altro negozio quickshop»",
           "Qualcuno l'ha aggiunto prima. Se il dominio è tuo, aggiungi il record TXT mostrato, aspetta qualche minuto e aggiungi di nuovo il dominio: passerà al tuo negozio.",
         ],
-        ["«Root domains are not available yet»", "Usa un sottodominio, per esempio shop.example.com."],
+        ["«I domini radice non sono ancora disponibili»", "Usa un sottodominio, per esempio shop.example.com."],
         [
           "Avviso del browser su certificato o privacy",
-          "Aspetta un minuto e ricarica la pagina; il certificato viene emesso alla prima visita. Se l'avviso resta, clicca «Check DNS»: il dominio deve avere lo stato «Live».",
+          "Aspetta un minuto e ricarica la pagina; il certificato viene emesso alla prima visita. Se l'avviso resta, clicca «Controlla DNS»: il dominio deve avere lo stato «Live».",
         ],
-        ["Una semplice pagina «Not found» sul dominio", "Il dominio non è «Live»: non è ancora verificato, il negozio non è ancora aperto oppure il proprietario non ha Pro né Network."],
+        ["Una semplice pagina «Non trovato» sul dominio", "Il dominio non è «Live»: non è ancora verificato, il negozio non è ancora aperto oppure il proprietario non ha Pro né Network."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_IT = [
       },
       {
         type: "note",
-        text: "Ti servono un account Discord per accedere, un account Stripe che possa ricevere pagamenti nel tuo paese e un server Minecraft su cui puoi installare plugin. Il pannello è in inglese, perciò questa documentazione riporta i nomi dei pulsanti in inglese, tra virgolette.",
+        text: "Ti servono un account Discord per accedere, un account Stripe che possa ricevere pagamenti nel tuo paese e un server Minecraft su cui puoi installare plugin. Il pannello è disponibile anche in italiano; qui i nomi dei pulsanti sono tra virgolette.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_IT = [
     title: "Crea un negozio",
     summary: "Apri il tuo primo negozio in un minuto.",
     blocks: [
-      { type: "p", text: "Accedi con Discord, apri il pannello e clicca «New shop». La procedura guidata ti chiede cinque cose e accanto mostra l'anteprima dal vivo del negozio:" },
+      { type: "p", text: "Accedi con Discord, apri il pannello e clicca «Nuovo negozio». La procedura guidata ti chiede cinque cose e accanto mostra l'anteprima dal vivo del negozio:" },
       {
         type: "table",
         columns: ["Passo", "Cosa scegliere"],
         rows: [
           ["«Name»", `Il nome visibile nell'intestazione del negozio, fino a ${MAX_SHOP_NAME} caratteri.`],
-          ["«Game»", "Minecraft. Altri giochi arriveranno più avanti."],
-          ["«Currency»", "La valuta in cui pagano i giocatori. Con quella imposti i prezzi dei prodotti e con quella addebita Stripe. Vedi [Valute e lingue](#currencies-languages)."],
+          ["«Gioco»", "Minecraft. Altri giochi arriveranno più avanti."],
+          ["«Valuta»", "La valuta in cui pagano i giocatori. Con quella imposti i prezzi dei prodotti e con quella addebita Stripe. Vedi [Valute e lingue](#currencies-languages)."],
           [
-            "«Language»",
+            "«Lingua»",
             "La lingua del negozio, del carrello, dei messaggi e del pagamento Stripe. All'inizio è la lingua del tuo browser, e scegliere una valuta come PLN o JPY suggerisce la lingua corrispondente, finché non ne scegli una tu.",
           ],
-          ["«Review»", "Controlla tutto e clicca «Create shop». «Edit» torna a un passo qualsiasi."],
+          ["«Riepilogo»", "Controlla tutto e clicca «Crea negozio». «Modifica» torna a un passo qualsiasi."],
         ],
       },
-      { type: "p", text: "Nome, valuta e lingua si possono cambiare più tardi in «Settings» del negozio." },
+      { type: "p", text: "Nome, valuta e lingua si possono cambiare più tardi in «Impostazioni» del negozio." },
       { type: "heading", text: "Dopo la creazione" },
       {
         type: "p",
-        text: "Arrivi sulla pagina del negozio. Mostra il guadagno totale, il grafico delle vendite, il ricavo delle ultime 24 ore, di 7 e di 30 giorni e la griglia «Manage»: «Products», «Server modes», «Promo codes», «Vouchers», «Orders», «Team», «MOTD» e «Settings». «Edit» apre le impostazioni e «View» apre la pagina del negozio in una nuova scheda.",
+        text: "Arrivi sulla pagina del negozio. Mostra il guadagno totale, il grafico delle vendite, il ricavo delle ultime 24 ore, di 7 e di 30 giorni e la griglia «Gestisci»: «Prodotti», «Modalità del server», «Codici sconto», «Voucher», «Ordini», «Team», «MOTD» e «Impostazioni». «Modifica» apre le impostazioni e «Vedi» apre la pagina del negozio in una nuova scheda.",
       },
       {
         type: "note",
-        text: "Un negozio nuovo non è ancora aperto. La sua pagina risponde «not found» e il pagamento viene rifiutato finché non installi un tema. Ci porta il banner «Finish setting up your shop». Vedi [Checklist prima del lancio](#go-live).",
+        text: "Un negozio nuovo non è ancora aperto. La sua pagina risponde «not found» e il pagamento viene rifiutato finché non installi un tema. Ci porta il banner «Scegli un tema». Vedi [Checklist prima del lancio](#go-live).",
       },
       { type: "heading", text: "Quanti negozi" },
       {
@@ -262,24 +262,24 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Apri «Wallet» nel menu del pannello e clicca «Connect Stripe». Sulle sue pagine Stripe ti chiede i dati dell'attività e del conto bancario, poi ti riporta qui. Senza questo non vendi nulla, perché i pagamenti arrivano direttamente sul tuo account.",
+        text: "Apri «Portafoglio» nel menu del pannello e clicca «Collega Stripe». Sulle sue pagine Stripe ti chiede i dati dell'attività e del conto bancario, poi ti riporta qui. Senza questo non vendi nulla, perché i pagamenti arrivano direttamente sul tuo account.",
       },
       {
         type: "table",
         columns: ["Stato", "Cosa significa"],
         rows: [
-          ["«Not connected»", "Non hai ancora un account Stripe. Clicca «Connect Stripe»."],
-          ["«Setup unfinished»", "Stripe ha ancora bisogno di dati. Clicca «Finish Stripe setup»; la pagina mostra quante voci Stripe sta aspettando."],
+          ["«Non collegato»", "Non hai ancora un account Stripe. Clicca «Collega Stripe»."],
+          ["«Configurazione incompleta»", "Stripe ha ancora bisogno di dati. Clicca «Completa la configurazione di Stripe»; la pagina mostra quante voci Stripe sta aspettando."],
           [
-            "«In review»",
+            "«In verifica»",
             "I dati sono stati inviati e Stripe li sta verificando. Di solito ci vuole al massimo un giorno e non devi fare nulla. Un account in modalità test può restare qui finché non lo passi alla modalità live.",
           ],
-          ["«Connected»", "Puoi vendere. La pagina mostra il tuo paese e la valuta dei pagamenti."],
+          ["«Collegato»", "Puoi vendere. La pagina mostra il tuo paese e la valuta dei pagamenti."],
         ],
       },
       {
         type: "p",
-        text: "L'elenco sotto lo stato segue «Business details sent», «Card payments enabled» e «Payouts to your bank enabled». «Stripe dashboard» apre il tuo account Stripe, dove vedi pagamenti, rimborsi, contestazioni e bonifici. Dopo il collegamento, l'interruttore «Invoices for buyers» qui sotto attiva le fatture Stripe per le tue vendite (vedi [Fatture e ricevute](#invoices)).",
+        text: "L'elenco sotto lo stato segue «Dati aziendali inviati», «Pagamenti con carta attivi» e «Bonifici sulla tua banca attivi». «Dashboard di Stripe» apre il tuo account Stripe, dove vedi pagamenti, rimborsi, contestazioni e bonifici. Dopo il collegamento, l'interruttore «FATTURE PER GLI ACQUIRENTI» qui sotto attiva le fatture Stripe per le tue vendite (vedi [Fatture e ricevute](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_IT = [
       {
         type: "steps",
         items: [
-          "La pagina «Wallet» mostra Stripe come «Connected».",
-          "Il negozio ha un tema. Apri «Themes», scegli un tema e installalo sul negozio: è questo che apre il negozio.",
-          "C'è almeno un prodotto con comandi e con «Show in store» attivo.",
+          "La pagina «Portafoglio» mostra Stripe come «Collegato».",
+          "Il negozio ha un tema. Apri «Temi», scegli un tema e installalo sul negozio: è questo che apre il negozio.",
+          "C'è almeno un prodotto con comandi e con «Mostra nel negozio» attivo.",
           "Il plugin è installato, l'ID del negozio e la chiave API sono nella sua configurazione e /quickshop test risponde «Connected to the API successfully.»",
-          "«Settings» del negozio mostra «Plugin connected» nella sezione «Connecting your server».",
-          "Fai una consegna di prova: genera un voucher, riscattalo sulla pagina del negozio con il tuo nickname e guarda i comandi che vengono eseguiti. Non costa nulla e in «Orders» comparirà come ordine gratuito.",
+          "«Impostazioni» del negozio mostra «Plugin collegato» nella sezione «COLLEGAMENTO DEL SERVER».",
+          "Fai una consegna di prova: genera un voucher, riscattalo sulla pagina del negozio con il tuo nickname e guarda i comandi che vengono eseguiti. Non costa nulla e in «Ordini» comparirà come ordine gratuito.",
         ],
       },
       {
         type: "p",
-        text: "Poi condividi il link del pulsante «View» sulla pagina del negozio: https://quickshop.kotelek.dev/shop/<ID del tuo negozio>. Le anteprime dei link su Discord e altrove mostrano il tuo logo e il nome del negozio.",
+        text: "Poi condividi il link del pulsante «Vedi» sulla pagina del negozio: https://quickshop.kotelek.dev/shop/<ID del tuo negozio>. Le anteprime dei link su Discord e altrove mostrano il tuo logo e il nome del negozio.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_IT = [
     section: "Il tuo negozio",
     slug: "shop-settings",
     title: "Impostazioni del negozio",
-    summary: "Ogni opzione della pagina Settings.",
+    summary: "Ogni opzione della pagina «Impostazioni».",
     blocks: [
       {
         type: "p",
-        text: "Apri il negozio e clicca «Settings» (o «Edit»). Le modifiche si raccolgono nella barra in fondo allo schermo: «Save changes» (o Ctrl+S / Cmd+S) le salva, «Discard» le scarta e, se lasci la pagina con modifiche non salvate, ti viene chiesta conferma.",
+        text: "Apri il negozio e clicca «Impostazioni» (o «Modifica»). Le modifiche si raccolgono nella barra in fondo allo schermo: «Salva le modifiche» (o Ctrl+S / Cmd+S) le salva, «Scarta» le scarta e, se lasci la pagina con modifiche non salvate, ti viene chiesta conferma.",
       },
       {
         type: "table",
         columns: ["Opzione", "Cosa fa", "Limiti"],
         rows: [
-          ["«Shop name»", "Compare nell'intestazione del negozio e nelle anteprime dei link.", `Fino a ${MAX_SHOP_NAME} caratteri.`],
+          ["«Nome del negozio»", "Compare nell'intestazione del negozio e nelle anteprime dei link.", `Fino a ${MAX_SHOP_NAME} caratteri.`],
           ["«Logo»", "Compare nell'intestazione del negozio e nelle anteprime dei link.", "PNG, JPG, WEBP o GIF, fino a 2 MB."],
-          ["«Currency»", "La valuta in cui pagano i giocatori. Salvarne una nuova ricalcola i prezzi di tutti i prodotti, dettagli sotto.", `Una delle ${CURRENCIES.length} valute supportate.`],
+          ["«Valuta»", "La valuta in cui pagano i giocatori. Salvarne una nuova ricalcola i prezzi di tutti i prodotti, dettagli sotto.", `Una delle ${CURRENCIES.length} valute supportate.`],
           [
-            "«Store language»",
+            "«Lingua del negozio»",
             "In questa lingua i giocatori vedono il negozio, il carrello e il pagamento Stripe. Nomi e descrizioni dei prodotti restano come li scrivi tu.",
             `Una delle ${LOCALES.length} lingue supportate.`,
           ],
           [
-            "«Network address»",
+            "«Indirizzo del network»",
             "L'indirizzo pubblico con cui i giocatori entrano, per esempio play.example.net. Il negozio mostra allora il numero di giocatori in tempo reale e il pulsante «Copia IP». Lascia vuoto per nascondere entrambi.",
             `Fino a ${MAX_NETWORK_ADDRESS} caratteri.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_IT = [
       { type: "heading", text: "Tema" },
       {
         type: "p",
-        text: "Il pannello «Theme» mostra il tema installato. Se il tema ha più di una palette di colori, il proprietario può cambiarla qui e il negozio usa subito i nuovi colori. «Change theme» apre il negozio dei temi e «Customize look» apre la pagina Look del negozio. Vedi [Temi](#themes) e [Look](#look).",
+        text: "Il pannello «TEMA» mostra il tema installato. Se il tema ha più di una palette di colori, il proprietario può cambiarla qui e il negozio usa subito i nuovi colori. «Cambia tema» apre il negozio dei temi e «Personalizza l'aspetto» apre la pagina Look del negozio. Vedi [Temi](#themes) e [Look](#look).",
       },
       { type: "heading", text: "Collegare il server" },
       {
         type: "p",
-        text: "Questa sezione ti guida nella configurazione del plugin: «Create a key for this shop», «Copy ID», incolla i due valori nella configurazione del plugin e il comando /quickshop test. Lo stato sotto cambia quando il plugin si collega a quickshop. Vedi [Installazione del plugin](#install-plugin).",
+        text: "Questa sezione ti guida nella configurazione del plugin: «Crea una chiave per questo negozio», «Copia ID», incolla i due valori nella configurazione del plugin e il comando /quickshop test. Lo stato sotto cambia quando il plugin si collega a quickshop. Vedi [Installazione del plugin](#install-plugin).",
       },
       { type: "heading", text: "Eliminare il negozio" },
       {
         type: "p",
-        text: "Solo il proprietario vede «Danger zone». «Delete shop» elimina definitivamente il negozio insieme a prodotti, modalità server, codici promozionali, voucher, ordini e immagini caricate. Se vuoi conservare lo storico degli ordini, usa prima «Request your data» nella pagina «Account». L'eliminazione viene rifiutata quando:",
+        text: "Solo il proprietario vede «ZONA PERICOLOSA». «Elimina negozio» elimina definitivamente il negozio insieme a prodotti, modalità server, codici promozionali, voucher, ordini e immagini caricate. Se vuoi conservare lo storico degli ordini, usa prima «Richiedi i tuoi dati» nella pagina «Account». L'eliminazione viene rifiutata quando:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_IT = [
         ],
       },
       { type: "heading", text: "Lingue" },
-      { type: "p", text: `Il negozio parla la lingua impostata in «Settings»: ${LANGUAGE_LIST}. I giocatori non possono cambiarla.` },
+      { type: "p", text: `Il negozio parla la lingua impostata in «Impostazioni»: ${LANGUAGE_LIST}. I giocatori non possono cambiarla.` },
       {
         type: "p",
         text: "Vengono tradotti: pulsanti, carrello, messaggi ed errori e la pagina di pagamento Stripe (per l'ucraino Stripe sceglie la lingua da sé). Non vengono tradotti: tutto ciò che scrivi tu (nome del negozio, prodotti, modalità server, MOTD), le e-mail di conferma e le anteprime dei link. I documenti legali esistono in inglese e in polacco; le altre lingue rimandano alla versione inglese.",
@@ -417,15 +417,15 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: `Apri il negozio e clicca «Team» (nel menu del negozio o nella griglia «Manage») per invitare qualcuno ad aiutarti. Inviti con un indirizzo e-mail o con il nome utente Discord - quello con la @ con cui si accede, non il nome visualizzato. I posti nel team dipendono dal piano del proprietario del negozio: nessuno con Free, fino a ${PRO_LIMITS.teamMembers} persone per negozio con Pro e ${NETWORK_LIMITS.teamMembers} con Network, inviti in sospeso compresi. Chi è già nel team resta anche se passi a un piano inferiore.`,
+        text: `Apri il negozio e clicca «Team» (nel menu del negozio o nella griglia «Gestisci») per invitare qualcuno ad aiutarti. Inviti con un indirizzo e-mail o con il nome utente Discord - quello con la @ con cui si accede, non il nome visualizzato. I posti nel team dipendono dal piano del proprietario del negozio: nessuno con Free, fino a ${PRO_LIMITS.teamMembers} persone per negozio con Pro e ${NETWORK_LIMITS.teamMembers} con Network, inviti in sospeso compresi. Chi è già nel team resta anche se passi a un piano inferiore.`,
       },
       {
         type: "steps",
         items: [
           "Apri il negozio, poi «Team».",
-          "Inserisci l'indirizzo e-mail o il nome utente Discord e clicca «Invite».",
-          "La persona invitata riceve un'e-mail con un link. Se non c'è un indirizzo a cui inviare l'e-mail, il link finisce negli appunti e lo mandi tu. «Pending invitations» mostra ogni link con un pulsante per copiarlo.",
-          "La persona accede con Discord e accetta l'invito. Il negozio compare allora nel suo pannello con l'etichetta «Shared with you».",
+          "Inserisci l'indirizzo e-mail o il nome utente Discord e clicca «Invita».",
+          "La persona invitata riceve un'e-mail con un link. Se non c'è un indirizzo a cui inviare l'e-mail, il link finisce negli appunti e lo mandi tu. «Inviti in sospeso» mostra ogni link con un pulsante per copiarlo.",
+          "La persona accede con Discord e accetta l'invito. Il negozio compare allora nel suo pannello con l'etichetta «Condiviso con te».",
         ],
       },
       {
@@ -447,8 +447,8 @@ export const DOCS_IT = [
         rows: [
           ["«This invitation was sent to ...»", "La persona ha effettuato l'accesso con un altro account Discord. Deve accedere con quello invitato."],
           ["«Sign out and sign in with Discord again ...»", "quickshop non è riuscito a leggere il suo nome utente Discord attuale. Accedere di nuovo lo aggiorna."],
-          ["«More than one account matches this Discord username»", "Invita questa persona con l'indirizzo e-mail."],
-          ["«This invitation is no longer valid»", "L'invito è scaduto, è stato usato o è stato revocato. Inviane uno nuovo."],
+          ["«Più di un account corrisponde a questo nome utente Discord»", "Invita questa persona con l'indirizzo e-mail."],
+          ["«Questo invito non è più valido»", "L'invito è scaduto, è stato usato o è stato revocato. Inviane uno nuovo."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Apri il negozio e clicca «MOTD». Attiva «Show on my store», compila i campi che ti servono e salva (Ctrl+S / Cmd+S). L'anteprima mostra il messaggio su computer e telefono. Non viene mostrato nulla quando l'interruttore è spento o tutti i campi sono vuoti.",
+        text: "Apri il negozio e clicca «MOTD». Attiva «Mostra nel mio negozio», compila i campi che ti servono e salva (Ctrl+S / Cmd+S). L'anteprima mostra il messaggio su computer e telefono. Non viene mostrato nulla quando l'interruttore è spento o tutti i campi sono vuoti.",
       },
       {
         type: "table",
         columns: ["Campo", "Cos'è", "Limite"],
         rows: [
-          ["«Highlight»", "Una riga breve nel banner con un tono: «Info», «Success», «Warning» o «Danger».", `${MOTD_LIMITS.highlight} caratteri`],
-          ["«Title»", "Un titolo su una sola riga.", `${MOTD_LIMITS.title} caratteri`],
+          ["«Evidenziazione»", "Una riga breve nel banner con un tono: «Info», «Successo», «Avviso» o «Pericolo».", `${MOTD_LIMITS.highlight} caratteri`],
+          ["«Titolo»", "Un titolo su una sola riga.", `${MOTD_LIMITS.title} caratteri`],
           [
-            "«Message»",
+            "«MESSAGGIO»",
             "Il testo principale. Supporta **grassetto**, *corsivo*, [etichetta](https://example.com) e a capo; tutto il resto appare come testo semplice.",
             `${MOTD_LIMITS.body} caratteri`,
           ],
-          ["«Notice»", "Una nota più piccola, per esempio gli orari di una manutenzione. Supporta grassetto, corsivo e link.", `${MOTD_LIMITS.notice} caratteri`],
-          ["«Links»", "Pulsanti, per esempio Discord o Regolamento.", `Fino a ${MOTD_LIMITS.links}, etichette fino a ${MOTD_LIMITS.linkLabel} caratteri`],
+          ["«AVVISO»", "Una nota più piccola, per esempio gli orari di una manutenzione. Supporta grassetto, corsivo e link.", `${MOTD_LIMITS.notice} caratteri`],
+          ["«Link»", "Pulsanti, per esempio Discord o Regolamento.", `Fino a ${MOTD_LIMITS.links}, etichette fino a ${MOTD_LIMITS.linkLabel} caratteri`],
         ],
       },
       { type: "note", text: "Sono accettati solo link https://, senza nome utente e password nell'indirizzo. Dove il MOTD compare nella pagina dipende dal tema." },
@@ -488,32 +488,32 @@ export const DOCS_IT = [
     title: "Aggiungi prodotti",
     summary: "Crea gli oggetti che i giocatori possono comprare.",
     blocks: [
-      { type: "p", text: `Nel negozio apri «Products» e clicca «Add a product». Un prodotto ha bisogno di un nome, di un prezzo e di solito dei comandi che lo consegnano. Free mostra fino a ${FREE_LIMITS.activeProductsPerShop} prodotti in un negozio e Pro fino a ${PRO_LIMITS.activeProductsPerShop}; Network non ha limiti di piano. I prodotti nascosti non contano.` },
+      { type: "p", text: `Nel negozio apri «Prodotti» e clicca «Aggiungi un prodotto». Un prodotto ha bisogno di un nome, di un prezzo e di solito dei comandi che lo consegnano. Free mostra fino a ${FREE_LIMITS.activeProductsPerShop} prodotti in un negozio e Pro fino a ${PRO_LIMITS.activeProductsPerShop}; Network non ha limiti di piano. I prodotti nascosti non contano.` },
       {
         type: "table",
         columns: ["Campo", "Cosa fa", "Limiti"],
         rows: [
           ["«Name»", "È ciò che vede il giocatore, per esempio «Rango VIP».", `Obbligatorio, fino a ${PRODUCT_LIMITS.name} caratteri.`],
-          ["«Description»", "Visibile sotto il nome nel negozio. Gli a capo vengono mantenuti.", `Facoltativa, fino a ${PRODUCT_LIMITS.description} caratteri.`],
-          ["«Product image»", "Visibile accanto al prodotto nella pagina del negozio.", "Facoltativa. PNG, JPG, WEBP o GIF, fino a 2 MB."],
+          ["«Descrizione»", "Visibile sotto il nome nel negozio. Gli a capo vengono mantenuti.", `Facoltativa, fino a ${PRODUCT_LIMITS.description} caratteri.`],
+          ["«Immagine del prodotto»", "Visibile accanto al prodotto nella pagina del negozio.", "Facoltativa. PNG, JPG, WEBP o GIF, fino a 2 MB."],
           [
-            "«Server mode»",
-            "Compare quando il negozio ha modalità server. Gli ordini vanno al server di quella modalità. Per impostazione predefinita «No specific mode, shows in All».",
+            "«Modalità del server»",
+            "Compare quando il negozio ha modalità server. Gli ordini vanno al server di quella modalità. Per impostazione predefinita «Nessuna modalità specifica, compare in Tutti».",
             "Vedi [Modalità server e reti](#server-modes).",
           ],
-          ["«Commands»", "I comandi della console che consegnano l'acquisto. Vedi [Comandi e variabili](#commands).", `Fino a ${PRODUCT_LIMITS.commands} comandi, ${PRODUCT_LIMITS.action} caratteri in totale.`],
+          ["«Comandi»", "I comandi della console che consegnano l'acquisto. Vedi [Comandi e variabili](#commands).", `Fino a ${PRODUCT_LIMITS.commands} comandi, ${PRODUCT_LIMITS.action} caratteri in totale.`],
           [
-            "«Price»",
+            "«Prezzo»",
             "Il prezzo di una unità nella valuta del negozio. Separa i centesimi con un punto, per esempio 9.99; JPY accetta yen interi. Il modulo avvisa quando una unità costa meno del più piccolo ordine a pagamento.",
             "Dall'unità minima a circa 100.000 dollari statunitensi nella tua valuta, vedi [Valute e lingue](#currencies-languages).",
           ],
-          ["«Original price»", "Mostrato accanto al prezzo, barrato, durante una promozione.", "Facoltativo, deve essere più alto del prezzo."],
+          ["«Prezzo originale»", "Mostrato accanto al prezzo, barrato, durante una promozione.", "Facoltativo, deve essere più alto del prezzo."],
           [
-            "«Limit per order»",
+            "«Limite per ordine»",
             "Il massimo di unità di questo prodotto in un solo ordine. Inserisci 1 per i rank di cui il giocatore ha bisogno una volta sola.",
             `Facoltativo, da 1 a ${PRODUCT_LIMITS.maxPerOrder}. Se è vuoto, ne sono ammesse 64.`,
           ],
-          ["«Show in store»", "Se è spento, nasconde il prodotto: i giocatori non possono né vederlo né comprarlo, ma i suoi voucher funzionano ancora.", "Attivo per impostazione predefinita."],
+          ["«Mostra nel negozio»", "Se è spento, nasconde il prodotto: i giocatori non possono né vederlo né comprarlo, ma i suoi voucher funzionano ancora.", "Attivo per impostazione predefinita."],
         ],
       },
       { type: "p", text: "Un prodotto senza comandi si può vendere, ma consegnarlo non fa nulla sul server - usalo solo per ciò che consegni tu a mano." },
@@ -521,8 +521,8 @@ export const DOCS_IT = [
       {
         type: "list",
         items: [
-          "La pagina «Products» mostra ogni prodotto con prezzo, prezzo promozionale, primo comando e le etichette «Hidden» e «Max» (limite per ordine). La ricerca trova i prodotti per nome o per comando.",
-          "«Edit» apre il modulo. «Duplicate» in cima al modulo apre una copia con i campi compilati e con « (copy)» aggiunto al nome; la copia nasce solo dopo il salvataggio.",
+          "La pagina «Prodotti» mostra ogni prodotto con prezzo, prezzo promozionale, primo comando e le etichette «Nascosto» e «Max» (limite per ordine). La ricerca trova i prodotti per nome o per comando.",
+          "«Modifica» apre il modulo. «Duplica» in cima al modulo apre una copia con i campi compilati e con « (copia)» aggiunto al nome; la copia nasce solo dopo il salvataggio.",
           "Un cambio di prezzo arriva subito nel negozio. Un giocatore che ha già l'oggetto nel carrello pagherà il nuovo prezzo sulla pagina di Stripe.",
           "Nascondere o eliminare un prodotto lo ritira subito dalla vendita. Un giocatore che lo ha nel carrello vedrà «Non più disponibile, rimosso dal tuo carrello» e potrà pagare il resto.",
           "Eliminare un prodotto elimina anche i suoi voucher. Gli ordini già fatti restano, e quelli non consegnati verranno comunque consegnati con i comandi con cui sono stati acquistati.",
@@ -538,15 +538,15 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Vieni da Tebex o CraftingStore? Apri «Products» nel negozio e clicca «Import». quickshop legge il tuo catalogo con la tua chiave, mostra cosa ha trovato e copia i pacchetti scelti nel negozio come prodotti nascosti.",
+        text: "Vieni da Tebex o CraftingStore? Apri «Prodotti» nel negozio e clicca «Importa». quickshop legge il tuo catalogo con la tua chiave, mostra cosa ha trovato e copia i pacchetti scelti nel negozio come prodotti nascosti.",
       },
       {
         type: "steps",
         items: [
           "Scegli Tebex o CraftingStore e incolla la chiave. In Tebex è il «Public token» nel pannello del creatore, in «Developers», «API keys». In CraftingStore è il token di uno dei tuoi server, in «Servers» nel suo pannello.",
-          "Clicca «Load packages». L'elenco mostra nome, prezzo, descrizione e immagine di ogni pacchetto, raggruppati per categoria, insieme a ciò che quickshop non può copiare.",
-          "Seleziona i pacchetti che vuoi e clicca «Import». I pacchetti con lo stesso nome di un prodotto già presente nel negozio sono deselezionati in partenza.",
-          "La pagina successiva mostra cosa serve ancora a ogni prodotto. Aprili uno a uno, aggiungi i comandi, controlla il prezzo e attiva «Show in store».",
+          "Clicca «Carica i pacchetti». L'elenco mostra nome, prezzo, descrizione e immagine di ogni pacchetto, raggruppati per categoria, insieme a ciò che quickshop non può copiare.",
+          "Seleziona i pacchetti che vuoi e clicca «Importa». I pacchetti con lo stesso nome di un prodotto già presente nel negozio sono deselezionati in partenza.",
+          "La pagina successiva mostra cosa serve ancora a ogni prodotto. Aprili uno a uno, aggiungi i comandi, controlla il prezzo e attiva «Mostra nel negozio».",
         ],
       },
       { type: "heading", text: "Cosa viene copiato" },
@@ -579,7 +579,7 @@ export const DOCS_IT = [
       },
       {
         type: "note",
-        text: `La chiave serve solo per questa importazione. quickshop non la salva né la registra nei log e non cambia nulla nel tuo vecchio negozio. I prodotti importati restano nascosti finché non attivi «Show in store», quindi i giocatori non vedranno mai un prodotto senza comandi. Fino a ${MAX_IMPORT_PACKAGES} pacchetti per importazione.`,
+        text: `La chiave serve solo per questa importazione. quickshop non la salva né la registra nei log e non cambia nulla nel tuo vecchio negozio. I prodotti importati restano nascosti finché non attivi «Mostra nel negozio», quindi i giocatori non vedranno mai un prodotto senza comandi. Fino a ${MAX_IMPORT_PACKAGES} pacchetti per importazione.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_IT = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Variabili" },
-      { type: "p", text: "Scrivi { in un comando o apri «Variables» per inserire una variabile. Sotto ogni comando l'editor mostra come verrà eseguito con valori di esempio." },
+      { type: "p", text: "Scrivi { in un comando o apri «Variabili» per inserire una variabile. Sotto ogni comando l'editor mostra come verrà eseguito con valori di esempio." },
       {
         type: "table",
         columns: ["Variabile", "Si sostituisce con", "Esempio"],
@@ -608,7 +608,7 @@ export const DOCS_IT = [
       { type: "heading", text: "Preset" },
       {
         type: "p",
-        text: "I preset («Presets») inseriscono un comando già pronto con selezionata la parte che di solito cambi, così basta iniziare a scrivere. Richiedono sul tuo server il plugin indicato accanto. I nomi sono quelli del pannello.",
+        text: "I preset («Preimpostati») inseriscono un comando già pronto con selezionata la parte che di solito cambi, così basta iniziare a scrivere. Richiedono sul tuo server il plugin indicato accanto. I nomi sono quelli del pannello.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_IT = [
     title: "Codici promozionali",
     summary: "Offri sconti con i codici.",
     blocks: [
-      { type: "p", text: "Apri «Promo codes» nel negozio. Compila «Code», «Discount %» e, se vuoi, «Max uses», poi crea il codice. Funziona subito nel negozio." },
+      { type: "p", text: "Apri «Codici sconto» nel negozio. Compila «Codice», «Sconto %» e, se vuoi, «Utilizzi max», poi crea il codice. Funziona subito nel negozio." },
       {
         type: "table",
         columns: ["Campo", "Regole"],
         rows: [
-          ["«Code»", `Fino a ${MAX_CODE_LENGTH} caratteri, senza spazi, univoco nel negozio. Salvato in maiuscolo; i giocatori possono scriverlo con qualsiasi combinazione di maiuscole e minuscole.`],
-          ["«Discount %»", "Un numero intero da 1 a 100."],
-          ["«Max uses»", `Vuoto significa nessun limite, altrimenti da 1 a ${MAX_USES}. Un utilizzo conta quando parte un pagamento con il codice e torna indietro se quel pagamento scade non pagato.`],
+          ["«Codice»", `Fino a ${MAX_CODE_LENGTH} caratteri, senza spazi, univoco nel negozio. Salvato in maiuscolo; i giocatori possono scriverlo con qualsiasi combinazione di maiuscole e minuscole.`],
+          ["«Sconto %»", "Un numero intero da 1 a 100."],
+          ["«Utilizzi max»", `Vuoto significa nessun limite, altrimenti da 1 a ${MAX_USES}. Un utilizzo conta quando parte un pagamento con il codice e torna indietro se quel pagamento scade non pagato.`],
         ],
       },
       {
         type: "p",
-        text: "Ogni codice ha uno stato «Active» o «Used up» e una barra di utilizzo. «Edit» cambia lo sconto e il limite di utilizzi; eliminarlo disattiva subito il codice. Un codice può avere una data di scadenza; se non ce l'ha, eliminalo quando la promozione finisce.",
+        text: "Ogni codice ha uno stato «Attivo» o «Esaurito» e una barra di utilizzo. «Modifica» cambia lo sconto e il limite di utilizzi; eliminarlo disattiva subito il codice. Un codice può avere una data di scadenza; se non ce l'ha, eliminalo quando la promozione finisce.",
       },
       { type: "heading", text: "Al pagamento" },
       {
@@ -677,8 +677,8 @@ export const DOCS_IT = [
       {
         type: "steps",
         items: [
-          "Apri «Vouchers» nel negozio. Il negozio deve avere almeno un prodotto.",
-          "Scegli «Product» e «How many», fino a 50 alla volta, e clicca «Generate».",
+          "Apri «Voucher» nel negozio. Il negozio deve avere almeno un prodotto.",
+          "Scegli «Prodotto» e «Quanti», fino a 50 alla volta, e clicca «Genera».",
           "Copia il codice, o tutti i nuovi codici insieme, e distribuiscili. I codici hanno questo aspetto: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_IT = [
       {
         type: "list",
         items: [
-          "Ogni codice funziona una volta. L'elenco mostra «Ready» o «Redeemed» e da chi; filtra per «All», «Not redeemed» o «Redeemed».",
+          "Ogni codice funziona una volta. L'elenco mostra «Pronto» o «Riscattato» e da chi; filtra per «Tutti», «Non riscattato» o «Riscattato».",
           "I voucher funzionano anche per i prodotti nascosti, quindi i premi possono restare fuori dal negozio.",
           "Eliminare un voucher lo disattiva subito. Eliminare un prodotto elimina i suoi voucher.",
           "Il negozio deve essere aperto (serve un tema) perché si possano riscattare i voucher.",
@@ -714,7 +714,7 @@ export const DOCS_IT = [
           "Il giocatore aggiunge i prodotti al carrello. Il pulsante + si ferma al limite per ordine di quel prodotto.",
           "Nel carrello inserisce il nickname del gioco e, se ce l'ha, un codice promozionale, poi clicca «Vai alla cassa».",
           "Paga sulla pagina di pagamento di Stripe, nella lingua e nella valuta del tuo negozio, con i [metodi di pagamento](#payment-methods) che Stripe gli propone.",
-          "Quando torna nel negozio vede «Ordine completato. Gli articoli verranno consegnati nel gioco dopo la conferma del pagamento.» L'ordine viene registrato quando Stripe conferma il pagamento, anche se il giocatore chiude la scheda, e quickshop invia all'acquirente un'e-mail di conferma con il link alla ricevuta di Stripe (e alla fattura, quando «Invoices for buyers» è attivo).",
+          "Quando torna nel negozio vede «Ordine completato. Gli articoli verranno consegnati nel gioco dopo la conferma del pagamento.» L'ordine viene registrato quando Stripe conferma il pagamento, anche se il giocatore chiude la scheda, e quickshop invia all'acquirente un'e-mail di conferma con il link alla ricevuta di Stripe (e alla fattura, quando «FATTURE PER GLI ACQUIRENTI» è attivo).",
           "Il plugin consegna l'acquisto sul tuo server, di solito in pochi secondi. Vedi [Come funziona la consegna](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Apri «Themes» nel menu del pannello per sfogliare il negozio dei temi. Cerca per nome, autore, descrizione o tag, filtra per «All», «Free», «Premium», «In use» o tag e ordina per «Recommended», «Name A to Z» o «Newest version».",
+        text: "Apri «Temi» nel menu del pannello per sfogliare il negozio dei temi. Cerca per nome, autore, descrizione o tag, filtra per «Tutti», «Gratuiti», «Premium», «In uso» o tag e ordina per «Consigliati», «Nome dalla A alla Z» o «Versione più recente».",
       },
       {
         type: "p",
-        text: "Apri un tema per vedere gli screenshot, l'anteprima dal vivo e il confronto affiancato («Compare»). In «Install on a shop» scegli il negozio e, se il tema ce l'ha, la palette di colori, poi conferma. Il negozio cambia subito; prodotti, ordini e impostazioni restano invariati.",
+        text: "Apri un tema per vedere gli screenshot, l'anteprima dal vivo e il confronto affiancato («Confronta affiancati»). In «INSTALLA SU UN NEGOZIO» scegli il negozio e, se il tema ce l'ha, la palette di colori, poi conferma. Il negozio cambia subito; prodotti, ordini e impostazioni restano invariati.",
       },
       {
         type: "list",
         items: [
           "Installare il primo tema apre il nuovo negozio ai giocatori.",
           "Solo il proprietario del negozio può installare un tema o cambiare la palette. I membri del team possono guardare l'anteprima ma non installare.",
-          `Una palette è un altro insieme di colori per lo stesso layout. Un tema ha una palette predefinita e fino a ${MAX_PALETTES} aggiuntive. Cambi palette in qualsiasi momento in «Settings» del negozio.`,
-          "Un tema segnato «Retired» continua a funzionare dove è installato, ma dopo essere passati a un altro non si può tornare a esso.",
+          `Una palette è un altro insieme di colori per lo stesso layout. Un tema ha una palette predefinita e fino a ${MAX_PALETTES} aggiuntive. Cambi palette in qualsiasi momento in «Impostazioni» del negozio.`,
+          "Un tema segnato «Ritirato» continua a funzionare dove è installato, ma dopo essere passati a un altro non si può tornare a esso.",
         ],
       },
       { type: "heading", text: "Temi premium" },
@@ -774,7 +774,7 @@ export const DOCS_IT = [
         type: "list",
         items: [
           "Gli account Free possono aprirli, vedere l'anteprima dal vivo e confrontarli, ma non possono installarli.",
-          "Nessun piano permette di usare un tema premium come punto di partenza in «Design your own», e una bozza iniziata da un tema simile non si può inviare.",
+          "Nessun piano permette di usare un tema premium come punto di partenza in «Progetta il tuo», e una bozza iniziata da un tema simile non si può inviare.",
           "Look funziona sui temi premium come su ogni altro.",
           "Quando il piano a pagamento del proprietario finisce, i suoi negozi conservano il tema premium ma mostrano l'aspetto predefinito finché il proprietario non ha di nuovo Pro o Network.",
           "Lo stesso vale quando finisce un Pro o Network assegnato.",
@@ -786,28 +786,28 @@ export const DOCS_IT = [
   {
     section: "Vendite",
     slug: "look",
-    title: "Look",
+    title: "Aspetto (Look)",
     summary: "Adatta il negozio a te su qualsiasi tema.",
     blocks: [
       {
         type: "p",
-        text: "Apri «Look» nel menu del negozio o «Customize look» in «Settings» del negozio. Look cambia questo solo negozio sopra il tema, senza dover costruire un tema tuo, e funziona con qualsiasi tema, anche premium, con qualsiasi piano. Può cambiarlo solo il proprietario del negozio; i membri del team lo vedono in sola lettura.",
+        text: "Apri «Aspetto» nel menu del negozio o «Personalizza l'aspetto» in «Impostazioni» del negozio. Look cambia questo solo negozio sopra il tema, senza dover costruire un tema tuo, e funziona con qualsiasi tema, anche premium, con qualsiasi piano. Può cambiarlo solo il proprietario del negozio; i membri del team lo vedono in sola lettura.",
       },
       {
         type: "list",
         items: [
-          "«Colors»: le palette del tema e i tuoi colori di accento ed evidenziazione. Accanto all'accento vedi quanto è leggibile sullo sfondo della pagina.",
-          "«Typography»: i font del testo e dei titoli.",
-          "«Header»: lo stile dell'intestazione, l'intestazione fissa e lo stile della sezione iniziale.",
-          "«Products»: layout, numero di colonne, stile delle schede, scheda prodotto e etichetta del prezzo.",
-          "«Navigation and buttons»: la navigazione per categorie, lo stile e la forma dei pulsanti.",
-          "«Sections»: l'ordine delle sezioni del negozio.",
-          "«Footer and motion»: lo stile del piè di pagina e le animazioni di ingresso.",
+          "«Colori»: le palette del tema e i tuoi colori di accento ed evidenziazione. Accanto all'accento vedi quanto è leggibile sullo sfondo della pagina.",
+          "«Tipografia»: i font del testo e dei titoli.",
+          "«Intestazione»: lo stile dell'intestazione, l'intestazione fissa e lo stile della sezione iniziale.",
+          "«Prodotti»: layout, numero di colonne, stile delle schede, scheda prodotto e etichetta del prezzo.",
+          "«Navigazione e pulsanti»: la navigazione per categorie, lo stile e la forma dei pulsanti.",
+          "«Sezioni»: l'ordine delle sezioni del negozio.",
+          "«Piè di pagina e movimento»: lo stile del piè di pagina e le animazioni di ingresso.",
         ],
       },
       {
         type: "p",
-        text: "L'anteprima accanto alle impostazioni è il tuo vero negozio con i tuoi prodotti, su computer o telefono. Le modifiche si vedono lì subito, e i giocatori le vedranno solo dopo che clicchi «Save» (Ctrl+S). «Theme default» accanto a un'impostazione ripristina il valore del tema; «Reset all» cancella tutte le modifiche. Se esci con modifiche non salvate ti viene chiesta conferma.",
+        text: "L'anteprima accanto alle impostazioni è il tuo vero negozio con i tuoi prodotti, su computer o telefono. Le modifiche si vedono lì subito, e i giocatori le vedranno solo dopo che clicchi «Salva» (Ctrl+S). «Predefinito del tema» accanto a un'impostazione ripristina il valore del tema; «Reimposta tutto» cancella tutte le modifiche. Se esci con modifiche non salvate ti viene chiesta conferma.",
       },
       { type: "note", text: "Il tuo Look resta dopo un cambio di palette e dopo un aggiornamento del tema. Vale per il tema che il negozio usa in quel momento, quindi dopo un cambio di tema controlla di nuovo Look." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Clicca «Design your own» nel negozio dei temi. Le bozze le vedi solo tu e non cambiano mai il negozio in funzione; puoi averne fino a 20. Parti da «Blank» o da un tema gratuito. I temi premium non possono essere un punto di partenza con nessun piano, e una bozza iniziata da un tema simile non si può inviare.",
+        text: "Clicca «Progetta il tuo» nel negozio dei temi. Le bozze le vedi solo tu e non cambiano mai il negozio in funzione; puoi averne fino a 20. Parti da «Vuoto» o da un tema gratuito. I temi premium non possono essere un punto di partenza con nessun piano, e una bozza iniziata da un tema simile non si può inviare.",
       },
       {
         type: "p",
-        text: "L'editor raggruppa tutte le opzioni: «Details» (nome, slug, descrizione, versione, tag), «Colors», «Palettes», «Typography», «Layout» (intestazione, sezione iniziale, layout e colonne dei prodotti, ordine delle sezioni), «Components» (pulsanti, campi, schede, arrotondamenti, movimento), «Responsive» e «Custom CSS». L'anteprima accanto usa prodotti di esempio nelle larghezze di computer, tablet e telefono. Le modifiche si salvano da sole, Ctrl+S / Cmd+S salva subito e «Reset to base» torna al tema da cui è partita la bozza.",
+        text: "L'editor raggruppa tutte le opzioni: «Dettagli» (nome, slug, descrizione, versione, tag), «Colori», «Palette», «Tipografia», «Layout» (intestazione, sezione iniziale, layout e colonne dei prodotti, ordine delle sezioni), «Componenti» (pulsanti, campi, schede, arrotondamenti, movimento), «Responsive» e «CSS personalizzato». L'anteprima accanto usa prodotti di esempio nelle larghezze di computer, tablet e telefono. Le modifiche si salvano da sole, Ctrl+S / Cmd+S salva subito e «Torna alla base» torna al tema da cui è partita la bozza.",
       },
       { type: "heading", text: "Regole del CSS personalizzato" },
       {
@@ -839,11 +839,11 @@ export const DOCS_IT = [
       { type: "heading", text: "Come arrivare al negozio dei temi" },
       {
         type: "p",
-        text: "Una bozza non si può installare direttamente su un negozio. Collega GitHub («Connect GitHub»), poi «Submit for review»: quickshop apre una pull request nel repository pubblico quickshop-themes con il tuo nome su GitHub. Il tema passa per «Submitted», «In review», «Approved» e «Published»; un rifiuto arriva con una nota e sblocca la bozza per le modifiche. Dopo la pubblicazione è un tema gratuito nel negozio, che chiunque, anche tu, può installare. «Refresh status» in «My submissions» controlla la pull request; chiuderla su GitHub ritira l'invio.",
+        text: "Una bozza non si può installare direttamente su un negozio. Collega GitHub («Collega GitHub»), poi «Invia per la revisione»: quickshop apre una pull request nel repository pubblico quickshop-themes con il tuo nome su GitHub. Il tema passa per «Inviato», «In verifica», «Approvato» e «Pubblicato»; un rifiuto arriva con una nota e sblocca la bozza per le modifiche. Dopo la pubblicazione è un tema gratuito nel negozio, che chiunque, anche tu, può installare. «Aggiorna lo stato» in «I miei invii» controlla la pull request; chiuderla su GitHub ritira l'invio.",
       },
       {
         type: "p",
-        text: "Per ritirare un tema, eliminalo dalle bozze o usa «Request deletion» in «My submissions». Un tema pubblicato sparisce subito dal negozio dei temi e viene eliminato dopo la conferma di un amministratore; i negozi che lo usano passano all'aspetto predefinito.",
+        text: "Per ritirare un tema, eliminalo dalle bozze o usa «Richiedi l'eliminazione» in «I miei invii». Un tema pubblicato sparisce subito dal negozio dei temi e viene eliminato dopo la conferma di un amministratore; i negozi che lo usano passano all'aspetto predefinito.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Il plugin gira sul tuo server, chiede a intervalli regolari a quickshop gli ordini pagati ed esegue i loro comandi. Un solo file JAR funziona su Spigot, Paper e i loro fork da Minecraft 1.8.8, su Folia dalla 1.20.1 e sul proxy Velocity (compilato per l'API Velocity 3.4, Java 17). Con BungeeCord e Waterfall installalo sui server backend, non sul proxy (vedi [Piattaforme supportate](#platforms)). Lo scarichi con il pulsante «Download» sulla pagina del negozio o dalle release del plugin su GitHub.",
+        text: "Il plugin gira sul tuo server, chiede a intervalli regolari a quickshop gli ordini pagati ed esegue i loro comandi. Un solo file JAR funziona su Spigot, Paper e i loro fork da Minecraft 1.8.8, su Folia dalla 1.20.1 e sul proxy Velocity (compilato per l'API Velocity 3.4, Java 17). Con BungeeCord e Waterfall installalo sui server backend, non sul proxy (vedi [Piattaforme supportate](#platforms)). Lo scarichi con il pulsante «Scarica» sulla pagina del negozio o dalle release del plugin su GitHub.",
       },
       {
         type: "steps",
         items: [
           "Metti il file JAR nella cartella plugins del server e avvia il server una volta, così crea plugins/quickshop/config.yml.",
-          "Crea una chiave API: «Create a key for this shop» nella pagina «Settings» del negozio (funziona solo per quel negozio) oppure «New credential» nella pagina «Account» (funziona per ogni negozio che possiedi o che aiuti a gestire). Copiala subito - viene mostrata una sola volta.",
-          "Copia l'ID del negozio con il pulsante «Copy ID» nella stessa pagina «Settings».",
+          "Crea una chiave API: «Crea una chiave per questo negozio» nella pagina «Impostazioni» del negozio (funziona solo per quel negozio) oppure «Nuova chiave» nella pagina «Account» (funziona per ogni negozio che possiedi o che aiuti a gestire). Copiala subito - viene mostrata una sola volta.",
+          "Copia l'ID del negozio con il pulsante «Copia ID» nella stessa pagina «Impostazioni».",
           "Incolla entrambi in config.yml come shopId e apiKey.",
           "Digita /quickshop reload o riavvia il server.",
           "Digita /quickshop test. La risposta «Connected to the API successfully.» significa che è tutto pronto.",
@@ -921,7 +921,7 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "«Settings» e la pagina «Account» mostrano quando il plugin si è collegato l'ultima volta a quickshop: «Plugin connected, last seen ...», «Last contact ...» (più di un giorno fa, quindi il server è probabilmente spento) oppure «No plugin has connected yet». Una chiave con la scritta «Never used» non ha mai raggiunto quickshop.",
+        text: "«Impostazioni» e la pagina «Account» mostrano quando il plugin si è collegato l'ultima volta a quickshop: «Plugin connected, last seen ...», «Last contact ...» (più di un giorno fa, quindi il server è probabilmente spento) oppure «Nessun plugin si è ancora collegato». Una chiave con la scritta «Mai usata» non ha mai raggiunto quickshop.",
       },
       {
         type: "note",
@@ -961,7 +961,7 @@ export const DOCS_IT = [
         type: "table",
         columns: ["Chiave", "Cosa fa", "Predefinito"],
         rows: [
-          ["shopId", "Il negozio per cui questo server consegna gli ordini. Copialo da «Settings» del negozio.", "vuoto"],
+          ["shopId", "Il negozio per cui questo server consegna gli ordini. Copialo da «Impostazioni» del negozio.", "vuoto"],
           ["apiKey", "La chiave API di questo negozio. Finché uno dei due è vuoto, il plugin non chiede nulla.", "vuoto"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_IT = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, l'impostazione predefinita, esegue i comandi anche quando l'acquirente non è online. Un comando che richiede un giocatore nel gioco, per esempio give, non funziona se è offline, quindi usa comandi che funzionano per giocatori offline, per esempio quelli di LuckPerms.",
-          "Con false il plugin lo controlla prima di prendere in carico: l'ordine di un acquirente offline resta in quickshop come «Waiting» e viene riesaminato alle richieste successive, e consegnato quando il plugin lo incontra mentre l'acquirente è online.",
+          "Con false il plugin lo controlla prima di prendere in carico: l'ordine di un acquirente offline resta in quickshop come «In attesa» e viene riesaminato alle richieste successive, e consegnato quando il plugin lo incontra mentre l'acquirente è online.",
           "Su Spigot, Paper e Folia online significa su quel server, quindi in una rete l'acquirente deve essere sul backend che consegna l'ordine. Sul proxy Velocity significa su qualsiasi server della rete.",
           "Questa impostazione è separata per ogni server, nel suo config.yml, e riguarda ogni ordine che quel server consegna. Non si può impostare per un singolo prodotto.",
-          "Se l'acquirente esce tra la presa in carico e l'esecuzione dei comandi, l'ordine aspetta nel registro delle consegne del plugin, anche se il pannello mostra già «Delivered», e viene eseguito quando torna. Quando 256 ordini simili riempiono il registro, i più vecchi vengono consegnati comunque, con un avviso nella console.",
+          "Se l'acquirente esce tra la presa in carico e l'esecuzione dei comandi, l'ordine aspetta nel registro delle consegne del plugin, anche se il pannello mostra già «Consegnato», e viene eseguito quando torna. Quando 256 ordini simili riempiono il registro, i più vecchi vengono consegnati comunque, con un avviso nella console.",
         ],
       },
       { type: "heading", text: "Presa in carico una sola volta" },
@@ -1048,9 +1048,9 @@ export const DOCS_IT = [
       },
       {
         type: "note",
-        text: "Il plugin legge gli ordini a pagine di al massimo 50 elementi e al massimo 512 KiB. Un ordine troppo grande per una pagina viene elencato senza comandi e non viene mai preso in carico: esegui tu i suoi comandi, poi usa «Mark as delivered» nell'ordine. Gli ordini dopo di lui vengono consegnati normalmente.",
+        text: "Il plugin legge gli ordini a pagine di al massimo 50 elementi e al massimo 512 KiB. Un ordine troppo grande per una pagina viene elencato senza comandi e non viene mai preso in carico: esegui tu i suoi comandi, poi usa «Segna come consegnato» nell'ordine. Gli ordini dopo di lui vengono consegnati normalmente.",
       },
-      { type: "p", text: "La pagina dell'ordine nel pannello mostra «Delivered» con l'ora oppure «Not delivered», il server a cui l'ordine è destinato e i comandi esatti che contiene." },
+      { type: "p", text: "La pagina dell'ordine nel pannello mostra «Consegnato» con l'ora oppure «Non consegnato», il server a cui l'ordine è destinato e i comandi esatti che contiene." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Hai una rete con più server backend - SkyBlock, BedWars e così via - dietro BungeeCord, Waterfall o Velocity? Apri «Server modes» nel negozio («Modes» nel menu del negozio) e aggiungi una modalità per ciascuno: logo, «Mode name» e «Internal address» di quel server backend.",
+        text: "Hai una rete con più server backend - SkyBlock, BedWars e così via - dietro BungeeCord, Waterfall o Velocity? Apri «Modalità del server» nel negozio e aggiungi una modalità per ciascuno: logo, «Nome della modalità» e «Indirizzo interno» di quel server backend.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_IT = [
           "Aggiungi una modalità per server backend, ognuna con il suo indirizzo interno, per esempio 10.0.0.5:25565.",
           "Installa il plugin su ogni server backend, con lo stesso shopId.",
           "Nella configurazione di ogni server imposta serverInternalIp sull'indirizzo di quel server. Deve corrispondere esattamente alla modalità - stesso testo, stesse maiuscole e minuscole, stessa porta.",
-          "Assegna a ogni prodotto un «Server mode».",
+          "Assegna a ogni prodotto un «Modalità del server».",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "Se una modalità cambia durante un pagamento, un ordine pagato può contenere prodotti per più server. quickshop lo divide allora: ogni server riceve solo i comandi dei suoi prodotti, come consegna separata, e l'ordine ha lo stato «Delivered» quando ogni parte è stata consegnata. La pagina dell'ordine elenca le parti in «Deliveries». Funziona con qualsiasi versione del plugin.",
+        text: "Se una modalità cambia durante un pagamento, un ordine pagato può contenere prodotti per più server. quickshop lo divide allora: ogni server riceve solo i comandi dei suoi prodotti, come consegna separata, e l'ordine ha lo stato «Consegnato» quando ogni parte è stata consegnata. La pagina dell'ordine elenca le parti in «CONSEGNE». Funziona con qualsiasi versione del plugin.",
       },
       { type: "heading", text: "Consegna sul proxy Velocity" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_IT = [
       {
         type: "list",
         items: [
-          "Un prodotto senza modalità («No specific mode, shows in All») non ha un indirizzo. I suoi ordini vanno al backend che li prende in carico per primo. In una rete assegna una modalità a ogni prodotto, a meno che possa consegnarlo qualsiasi server.",
+          "Un prodotto senza modalità («Nessuna modalità specifica, compare in Tutti») non ha un indirizzo. I suoi ordini vanno al backend che li prende in carico per primo. In una rete assegna una modalità a ogni prodotto, a meno che possa consegnarlo qualsiasi server.",
           "Un backend con serverInternalIp vuoto esegue ogni ordine, anche quelli instradati ad altri server. In una rete impostalo su ogni backend.",
           "Una modalità senza indirizzo interno funziona come nessuna modalità: i suoi ordini li consegna qualsiasi server. Usala per raggruppare i prodotti nel negozio senza instradare gli ordini.",
           "Cambiare l'indirizzo di una modalità sposta i suoi ordini in attesa al nuovo indirizzo, e il pannello dice quanti erano. Gli ordini che il plugin ha già preso in carico restano dove sono stati eseguiti. Imposta anche serverInternalIp sul server al nuovo indirizzo. Se un'altra modalità usa ancora il vecchio indirizzo, si spostano solo gli ordini composti esclusivamente da prodotti di quella modalità.",
-          "Eliminare una modalità sposta i suoi prodotti in «All», senza modalità.",
+          "Eliminare una modalità sposta i suoi prodotti in «Tutti», senza modalità.",
           "Fino a 30 modalità per negozio, nomi fino a 40 caratteri, indirizzi fino a 100.",
         ],
       },
-      { type: "note", text: "Un server singolo non ha bisogno di nulla di tutto questo - lascia vuoto «Server modes» e serverInternalIp, e ogni ordine verrà consegnato su quell'unico server." },
+      { type: "note", text: "Un server singolo non ha bisogno di nulla di tutto questo - lascia vuoto «Modalità del server» e serverInternalIp, e ogni ordine verrà consegnato su quell'unico server." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "In «Settings» del negozio imposta «Network address» - l'indirizzo pubblico con cui i giocatori entrano (in una rete il tuo proxy, per esempio play.tuoserver.it). La pagina del negozio mostrerà allora quanti giocatori sono online e il pulsante «Copia IP». Lascia vuoto per nascondere entrambi.",
+        text: "In «Impostazioni» del negozio imposta «Indirizzo del network» - l'indirizzo pubblico con cui i giocatori entrano (in una rete il tuo proxy, per esempio play.tuoserver.it). La pagina del negozio mostrerà allora quanti giocatori sono online e il pulsante «Copia IP». Lascia vuoto per nascondere entrambi.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_IT = [
         type: "table",
         columns: ["Chiave", "Dove", "Funziona per"],
         rows: [
-          ["Chiave del negozio", "«Settings» del negozio, «Create a key for this shop»", "Solo quel negozio."],
-          ["Chiave dell'account", "«Account», «Credentials», «New credential»", "Ogni negozio che possiedi o che aiuti a gestire, ora e in futuro."],
+          ["Chiave del negozio", "«Impostazioni» del negozio, «Crea una chiave per questo negozio»", "Solo quel negozio."],
+          ["Chiave dell'account", "«Account», «Chiavi API», «Nuova chiave»", "Ogni negozio che possiedi o che aiuti a gestire, ora e in futuro."],
         ],
       },
       {
         type: "list",
         items: [
           "Puoi avere fino a 10 chiavi e crearne fino a 10 all'ora. Una chiave ha 64 caratteri; quickshop conserva solo la sua impronta e i primi 8 caratteri, per questo la si vede per intero una sola volta.",
-          "La pagina «Account» elenca ogni chiave con l'ambito («All your shops» oppure «Only» e il nome del negozio) e la data dell'ultimo utilizzo. Una chiave eliminata lì smette subito di funzionare.",
+          "La pagina «Account» elenca ogni chiave con l'ambito («Tutti i tuoi negozi» oppure «Solo» e il nome del negozio) e la data dell'ultimo utilizzo. Una chiave eliminata lì smette subito di funzionare.",
           "Una chiave può solo elencare gli ordini non consegnati, prenderli in carico, segnalare un comando non riuscito e testare la connessione. Non cambia prodotti, non fa rimborsi e non vede i bonifici.",
           "L'accesso viene verificato a ogni richiesta: la chiave smette di funzionare per un negozio che lasci. Le chiavi vengono eliminate insieme all'account e le chiavi del negozio insieme al negozio.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_IT = [
         text: "Errori: 400 per shop_id, order_id o claim_token mancante o errato, 401 Missing API key o Invalid API key, 404 No shop with that id for this key e 429 con l'header Retry-After (in secondi) quando un negozio chiede troppo spesso: 20 test, 180 elenchi di ordini e 300 prese in carico al minuto, in comune per tutti i server del negozio. Ultimo utilizzo e ultimo contatto cambiano solo per le richieste che superano il controllo della chiave e del limite.",
       },
       { type: "heading", text: "Segnalazioni dai plugin più recenti" },
-      { type: "p", text: "Le versioni più recenti del plugin possono comunicare a quickshop qualcosa in più. È tutto facoltativo: le versioni del plugin precedenti alla 1.10.0 non inviano nulla di tutto ciò e funzionano come prima. La richiesta degli ordini può aggiungere questi parametri, che quickshop salva al massimo una volta al minuto per server e mostra nella pagina «Servers» del negozio. Un valore che non riesce a leggere viene scartato e la richiesta risponde come al solito." },
+      { type: "p", text: "Le versioni più recenti del plugin possono comunicare a quickshop qualcosa in più. È tutto facoltativo: le versioni del plugin precedenti alla 1.10.0 non inviano nulla di tutto ciò e funzionano come prima. La richiesta degli ordini può aggiungere questi parametri, che quickshop salva al massimo una volta al minuto per server e mostra nella pagina «Server» del negozio. Un valore che non riesce a leggere viene scartato e la richiesta risponde come al solito." },
       {
         type: "table",
         columns: ["Parametro", "Valore"],
@@ -1181,7 +1181,7 @@ export const DOCS_IT = [
           ["version", "La versione del plugin: fino a 32 lettere, cifre e . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail segnala che l'esecuzione di un ordine non è riuscita: JSON { shop_id, order_id, claim_token, error }, dove order_id può essere una voce <order id>~<part>. Con il token della presa in carico di un ordine o di una parte, l'ordine torna non consegnato con l'errore e non viene eseguito di nuovo finché il venditore non ritenta la consegna o non lo segna come consegnato. Senza token, un ordine non ancora preso in carico resta in attesa, quindi il plugin lo riprova a una richiesta successiva. Il venditore vede l'errore nella pagina dell'ordine come «LAST ERROR» e nella sua cronologia. Lo stesso errore segnalato di nuovo viene registrato una sola volta. Risponde recorded: true o false, 409 already_delivered, refunded o disputed, oppure 404 Order not found, e accetta 120 segnalazioni al minuto per negozio." },
+      { type: "p", text: "POST /api/plugin/orders/fail segnala che l'esecuzione di un ordine non è riuscita: JSON { shop_id, order_id, claim_token, error }, dove order_id può essere una voce <order id>~<part>. Con il token della presa in carico di un ordine o di una parte, l'ordine torna non consegnato con l'errore e non viene eseguito di nuovo finché il venditore non ritenta la consegna o non lo segna come consegnato. Senza token, un ordine non ancora preso in carico resta in attesa, quindi il plugin lo riprova a una richiesta successiva. Il venditore vede l'errore nella pagina dell'ordine come «ULTIMO ERRORE» e nella sua cronologia. Lo stesso errore segnalato di nuovo viene registrato una sola volta. Risponde recorded: true o false, 409 already_delivered, refunded o disputed, oppure 404 Order not found, e accetta 120 segnalazioni al minuto per negozio." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Apri «Orders» nel negozio per vedere i suoi ordini dal più recente, oppure «Last orders» nella home del pannello per tutti i tuoi negozi. Se ne caricano 100 alla volta; «Load older orders» in fondo all'elenco ne carica altri 100. Cerca per prodotto, giocatore o ID dell'ordine e filtra per stato, tra gli ordini caricati. I riquadri contano gli ordini dell'elenco e «Kept revenue in this list» somma quelli non rimborsati, separatamente per ogni valuta.",
+        text: "Apri «Ordini» nel negozio per vedere i suoi ordini dal più recente, oppure «Ultimi ordini» nella home del pannello per tutti i tuoi negozi. Se ne caricano 100 alla volta; «Carica ordini più vecchi» in fondo all'elenco ne carica altri 100. Cerca per prodotto, giocatore o ID dell'ordine e filtra per stato, tra gli ordini caricati. I riquadri contano gli ordini dell'elenco e «Ricavi trattenuti in questo elenco» somma quelli non rimborsati, separatamente per ogni valuta.",
       },
       {
         type: "table",
         columns: ["Stato", "Significato"],
         rows: [
-          ["«Waiting»", "Pagato, in attesa che il plugin lo consegni."],
-          ["«Delivered»", "Il plugin ha preso in carico l'ordine ed esegue i suoi comandi nel gioco."],
-          ["«Failed»", "Un comando non è riuscito sul server. Risolvi la causa, poi usa «Retry delivery» o segna l'ordine come consegnato."],
-          ["«Held»", "Trattenuto perché il pagamento è contestato. Il plugin non lo consegna finché Stripe non chiude la contestazione."],
-          ["«Refunded»", "I soldi sono tornati all'acquirente. Non entra nei totali e non verrà mai consegnato."],
+          ["«In attesa»", "Pagato, in attesa che il plugin lo consegni."],
+          ["«Consegnato»", "Il plugin ha preso in carico l'ordine ed esegue i suoi comandi nel gioco."],
+          ["«Non riuscito»", "Un comando non è riuscito sul server. Risolvi la causa, poi usa «Ritenta la consegna» o segna l'ordine come consegnato."],
+          ["«Trattenuto»", "Trattenuto perché il pagamento è contestato. Il plugin non lo consegna finché Stripe non chiude la contestazione."],
+          ["«Rimborsato»", "I soldi sono tornati all'acquirente. Non entra nei totali e non verrà mai consegnato."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_IT = [
       { type: "heading", text: "Segna come consegnato" },
       {
         type: "p",
-        text: "Il proprietario del negozio può chiudere a mano un ordine in attesa: quando ha consegnato lui stesso gli oggetti o quando il plugin non può consegnarlo (troppo grande per il plugin, oppure un ordine per più server precedente alla divisione degli ordini). «Mark as delivered» chiede conferma, poi registra l'ordine come «Delivered by hand», con data e persona. Il plugin non lo eseguirà mai in seguito, anche se lo aveva già in coda, e l'ordine smette di bloccare l'eliminazione del negozio. Non si può annullare, e gli ordini rimborsati e quelli con una contestazione aperta non si possono segnare così.",
+        text: "Il proprietario del negozio può chiudere a mano un ordine in attesa: quando ha consegnato lui stesso gli oggetti o quando il plugin non può consegnarlo (troppo grande per il plugin, oppure un ordine per più server precedente alla divisione degli ordini). «Segna come consegnato» chiede conferma, poi registra l'ordine come «Consegnato a mano», con data e persona. Il plugin non lo eseguirà mai in seguito, anche se lo aveva già in coda, e l'ordine smette di bloccare l'eliminazione del negozio. Non si può annullare, e gli ordini rimborsati e quelli con una contestazione aperta non si possono segnare così.",
       },
-      { type: "note", text: "A un ordine rimasto bloccato come «Waiting» è dedicata una sezione in [Risoluzione dei problemi](#troubleshooting)." },
+      { type: "note", text: "A un ordine rimasto bloccato come «In attesa» è dedicata una sezione in [Risoluzione dei problemi](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Nella pagina dell'ordine «Refund order» restituisce all'acquirente l'intero importo dal tuo account Stripe, e quickshop ti restituisce la sua commissione su quell'importo. Non si può annullare. Un ordine non consegnato non verrà più consegnato; gli oggetti già consegnati nel gioco non vengono ritirati automaticamente, quindi toglili tu se serve.",
+        text: "Nella pagina dell'ordine «Rimborsa l'ordine» restituisce all'acquirente l'intero importo dal tuo account Stripe, e quickshop ti restituisce la sua commissione su quell'importo. Non si può annullare. Un ordine non consegnato non verrà più consegnato; gli oggetti già consegnati nel gioco non vengono ritirati automaticamente, quindi toglili tu se serve.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_IT = [
       { type: "heading", text: "Contestazioni" },
       {
         type: "p",
-        text: "Quando un acquirente contesta il pagamento presso la sua banca, l'ordine ha lo stato «Disputed» e, se non era ancora stato consegnato, viene trattenuto, così non viene consegnato nulla finché i soldi sono contestati. Rispondi nella dashboard di Stripe prima della scadenza di Stripe. Vincere, o chiudere come richiesta di informazioni, libera l'ordine trattenuto e lo consegna; perdere fa sì che l'ordine conti come rimborsato. Un ordine consegnato resta consegnato in entrambi i casi.",
+        text: "Quando un acquirente contesta il pagamento presso la sua banca, l'ordine ha lo stato «Contestato» e, se non era ancora stato consegnato, viene trattenuto, così non viene consegnato nulla finché i soldi sono contestati. Rispondi nella dashboard di Stripe prima della scadenza di Stripe. Vincere, o chiudere come richiesta di informazioni, libera l'ordine trattenuto e lo consegna; perdere fa sì che l'ordine conti come rimborsato. Un ordine consegnato resta consegnato in entrambi i casi.",
       },
       { type: "note", text: "Sei tu il venditore di tutto ciò che vende il tuo negozio, quindi rimborsi e storni li gestisci da solo, sul tuo account Stripe." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: `Aprire un negozio è gratis. quickshop trattiene su ogni vendita una commissione della piattaforma che dipende dal piano del proprietario del negozio: ${FEE} con Free, ${PRO_FEE} con Pro e ${PLANS.NETWORK.feePercent === 0 ? "nessuna" : NETWORK_FEE} con Network. Stripe aggiunge la sua commissione di elaborazione, addebitata sul tuo saldo Stripe. La pagina «Wallet» mostra la commissione che vale per te, anche una tariffa individuale, se ne è stata concordata una con te.`,
+        text: `Aprire un negozio è gratis. quickshop trattiene su ogni vendita una commissione della piattaforma che dipende dal piano del proprietario del negozio: ${FEE} con Free, ${PRO_FEE} con Pro e ${PLANS.NETWORK.feePercent === 0 ? "nessuna" : NETWORK_FEE} con Network. Stripe aggiunge la sua commissione di elaborazione, addebitata sul tuo saldo Stripe. La pagina «Portafoglio» mostra la commissione che vale per te, anche una tariffa individuale, se ne è stata concordata una con te.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "Stripe versa automaticamente il saldo sul tuo conto bancario secondo il suo normale calendario. Non ci sono richieste di bonifico né attese di quickshop. «Wallet» mostra il tuo guadagno in ogni valuta dopo i rimborsi e i tuoi ultimi 30 giorni.",
+        text: "Stripe versa automaticamente il saldo sul tuo conto bancario secondo il suo normale calendario. Non ci sono richieste di bonifico né attese di quickshop. «Portafoglio» mostra il tuo guadagno in ogni valuta dopo i rimborsi e i tuoi ultimi 30 giorni.",
       },
       { type: "note", text: "Sei tu il venditore di tutto ciò che vende il tuo negozio, quindi imposte, rimborsi e storni li gestisci da parte tua e nella tua dashboard di Stripe." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_IT = [
         ],
       },
       { type: "heading", text: "Fatture per gli acquirenti" },
-      { type: "p", text: "Disattivate per impostazione predefinita. Attiva «Invoices for buyers» nella pagina «Wallet» e Stripe emetterà dal tuo account Stripe una fattura pagata per ogni pagamento." },
+      { type: "p", text: "Disattivate per impostazione predefinita. Attiva «FATTURE PER GLI ACQUIRENTI» nella pagina «Portafoglio» e Stripe emetterà dal tuo account Stripe una fattura pagata per ogni pagamento." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_IT = [
       {
         type: "list",
         items: [
-          "Ogni pagamento di Pro o Network riceve una fattura nella valuta scelta al pagamento: PLN, EUR o USD. «Account», «Invoices» le elenca con il PDF e il link alla pagina della fattura di Stripe, e in più una nota di credito per ogni importo rimborsato, anche parziale.",
+          "Ogni pagamento di Pro o Network riceve una fattura nella valuta scelta al pagamento: PLN, EUR o USD. «Account», «Fatture» le elenca con il PDF e il link alla pagina della fattura di Stripe, e in più una nota di credito per ogni importo rimborsato, anche parziale.",
           "Il passaggio tra Pro e Network Stripe lo calcola in proporzione, e la fattura lo mostra.",
-          "Il pagamento chiede nome e cognome e indirizzo di fatturazione. Ragione sociale e codice fiscale sono facoltativi: come privato li lasci vuoti e i documenti mostrano solo nome, cognome e indirizzo. «Billing details» apre la pagina di fatturazione di Stripe, dove li cambi per i documenti successivi.",
+          "Il pagamento chiede nome e cognome e indirizzo di fatturazione. Ragione sociale e codice fiscale sono facoltativi: come privato li lasci vuoti e i documenti mostrano solo nome, cognome e indirizzo. «Dati di fatturazione» apre la pagina di fatturazione di Stripe, dove li cambi per i documenti successivi.",
         ],
       },
       { type: "heading", text: "Documenti con le commissioni della piattaforma" },
@@ -1320,7 +1320,7 @@ export const DOCS_IT = [
           "Il secondo giorno di ogni mese ogni venditore che nel mese precedente ha pagato commissioni riceve un documento che le elenca separatamente per ogni app, quickshop e quickpay, e per ogni valuta.",
           "Le commissioni sono già state trattenute da ogni vendita, quindi il documento viene emesso come pagato. Non c'è nulla da pagare.",
           "Un documento di Stripe riguarda una sola valuta, quindi se vendi in più valute ricevi un documento per ciascuna.",
-          "Li vedi in «Invoices» nella pagina «Account», sotto le fatture del piano, con il PDF.",
+          "Li vedi in «Fatture» nella pagina «Account», sotto le fatture del piano, con il PDF.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "La pagina «Wallet» elenca i metodi attivi sul tuo account e quelli attivati ma ancora in attesa di Stripe. «Turn on more in Stripe» apre la dashboard di Stripe in «Settings», «Payment methods». Alcuni metodi richiedono da te dati aggiuntivi prima che Stripe li attivi.",
+        text: "La pagina «Portafoglio» elenca i metodi attivi sul tuo account e quelli attivati ma ancora in attesa di Stripe. «Attiva altri su Stripe» apre la dashboard di Stripe in «Settings», «Payment methods». Alcuni metodi richiedono da te dati aggiuntivi prima che Stripe li attivi.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_IT = [
           "Prodotti chiari. Scrivi con precisione cosa dà il pacchetto, su quale server e per quanto tempo. «VIP per 30 giorni su Survival: /hat e nickname dorato» è meglio di «VIP».",
           "Regole di rimborso. Mettile nel negozio e nel regolamento del server e rispettale. Vedi [Minorenni e rimborsi](#minors-and-refunds).",
           "Registro delle consegne. Ogni ordine conserva il nickname del giocatore, l'e-mail dell'acquirente, l'ora della consegna e i comandi eseguiti. Conserva anche i log del server. Sono le tue prove quando un pagamento finisce in contestazione.",
-          "Rispondi a Stripe. Quando Stripe chiede documenti o dati, rispondi in fretta. La pagina «Wallet» mostra quando Stripe sta aspettando qualcosa.",
+          "Rispondi a Stripe. Quando Stripe chiede documenti o dati, rispondi in fretta. La pagina «Portafoglio» mostra quando Stripe sta aspettando qualcosa.",
           "Tieni basse le contestazioni. I circuiti delle carte includono le attività con molte contestazioni in programmi di monitoraggio. Rimborsa un errore in buona fede prima che l'acquirente vada in banca.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "Gli acquirenti di solito possono aprire una contestazione fino a circa 120 giorni dopo il pagamento. quickshop segna l'ordine come «Disputed» e, se non era ancora stato consegnato, lo trattiene finché Stripe non chiude la contestazione.",
+        text: "Gli acquirenti di solito possono aprire una contestazione fino a circa 120 giorni dopo il pagamento. quickshop segna l'ordine come «Contestato» e, se non era ancora stato consegnato, lo trattiene finché Stripe non chiude la contestazione.",
       },
       { type: "heading", text: "Come rispondere a una contestazione" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_IT = [
           "Scrivi le regole di rimborso e mostrale nel negozio e nel regolamento del server. Scrivi quando rimborsi, per esempio per un pagamento senza il consenso del titolare della carta, per un ordine che non è mai arrivato o per un duplicato.",
           "Scrivi che i giocatori sotto i 18 anni, prima di comprare, hanno bisogno del consenso di un genitore o di chi ne fa le veci.",
           "Quando un genitore ti segnala un acquisto che non ha approvato, rimborsa l'ordine, poi togli gli oggetti nel gioco. Un rimborso rapido di solito ferma la contestazione.",
-          "Rispondi in fretta alle richieste di rimborso, per e-mail. Le linee guida di Mojang richiedono anche che gli acquirenti abbiano accesso allo storico dei loro pagamenti e acquisti; la pagina «Orders» trova ogni ordine di un giocatore dal nickname.",
+          "Rispondi in fretta alle richieste di rimborso, per e-mail. Le linee guida di Mojang richiedono anche che gli acquirenti abbiano accesso allo storico dei loro pagamenti e acquisti; la pagina «Ordini» trova ogni ordine di un giocatore dal nickname.",
           "In alcuni paesi i consumatori hanno il diritto di recedere da un acquisto online, con regole particolari per i contenuti digitali consegnati subito. Cosa vale dipende da dove ti trovi tu e dove si trovano i tuoi acquirenti, quindi verifica le norme locali sui consumatori.",
         ],
       },
       {
         type: "note",
-        text: "«Refund order» nella pagina dell'ordine restituisce all'acquirente l'intero importo, e quickshop ti restituisce la sua commissione. Non si può annullare, e gli oggetti già consegnati restano nel gioco, a meno che tu non li tolga.",
+        text: "«Rimborsa l'ordine» nella pagina dell'ordine restituisce all'acquirente l'intero importo, e quickshop ti restituisce la sua commissione. Non si può annullare, e gli oggetti già consegnati restano nel gioco, a meno che tu non li tolga.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_IT = [
           "Un avviso del tipo «NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT» nel negozio, sul sito e negli annunci. Il negozio quickshop lo mostra nel piè di pagina; aggiungilo anche sulle tue pagine.",
           "Chi gestisce il server e vende gli oggetti e come contattarti per gli acquisti. Il link a una chat o a un forum non basta, quindi indica un'e-mail.",
           "Tutti i contenuti e i prezzi, prima che il giocatore entri nel server o si registri.",
-          "Lo storico dei pagamenti e degli acquisti per chiunque ti abbia pagato. Lo garantiscono le e-mail di conferma e la tua pagina «Orders».",
+          "Lo storico dei pagamenti e degli acquisti per chiunque ti abbia pagato. Lo garantiscono le e-mail di conferma e la tua pagina «Ordini».",
           "Che sei responsabile dei dati e della privacy dei tuoi giocatori.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_IT = [
         type: "list",
         items: [
           "Se vendere con regolarità ti rende un imprenditore dove vivi e se devi registrarti.",
-          "Come vengono tassati i tuoi guadagni e quale contabilità devi tenere. Aiutano i report di Stripe e la tua pagina «Orders».",
+          "Come vengono tassati i tuoi guadagni e quale contabilità devi tenere. Aiutano i report di Stripe e la tua pagina «Ordini».",
           "Se devi applicare IVA, GST o imposta sulle vendite, da quale importo e per quali acquirenti.",
-          "Se gli acquirenti devono ricevere una fattura o uno scontrino in una forma precisa. «Invoices for buyers» nella pagina «Wallet» fa emettere le fatture a Stripe per te.",
+          "Se gli acquirenti devono ricevere una fattura o uno scontrino in una forma precisa. «FATTURE PER GLI ACQUIRENTI» nella pagina «Portafoglio» fa emettere le fatture a Stripe per te.",
           "Se hai meno di 18 anni, parlane prima con un genitore o con chi ne fa le veci. Se puoi avere un account Stripe o svolgere un'attività dipende dai termini di Stripe e dalla legge locale.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_IT = [
       { type: "heading", text: "Cosa include ogni piano" },
       {
         type: "p",
-        text: `Con Free apri ${FREE_LIMITS.shops} negozio con ${FREE_LIMITS.serversPerShop} server e fino a ${FREE_LIMITS.activeProductsPerShop} prodotti visibili. Vendi ranghi, kit e chiavi consegnati dal plugin, offri codici sconto con una percentuale, un limite di utilizzi e una data di fine, usi i temi standard, una barra degli annunci e un widget della community, e vedi grafici delle vendite di ${ANALYTICS_DAYS.BASIC} giorni. Ogni piano ha la pagina «Servers» e, su ogni ordine, una cronologia della consegna, dal pagamento fino al server che l'ha eseguita. Solo tu gestisci il negozio.`,
+        text: `Con Free apri ${FREE_LIMITS.shops} negozio con ${FREE_LIMITS.serversPerShop} server e fino a ${FREE_LIMITS.activeProductsPerShop} prodotti visibili. Vendi ranghi, kit e chiavi consegnati dal plugin, offri codici sconto con una percentuale, un limite di utilizzi e una data di fine, usi i temi standard, una barra degli annunci e un widget della community, e vedi grafici delle vendite di ${ANALYTICS_DAYS.BASIC} giorni. Ogni piano ha la pagina «Server» e, su ogni ordine, una cronologia della consegna, dal pagamento fino al server che l'ha eseguita. Solo tu gestisci il negozio.`,
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_IT = [
       { type: "heading", text: "Cambiare piano" },
       {
         type: "p",
-        text: "Apri «Account», poi «See plans» o «Manage plan». Da Free, scegliere Pro o Network apre un pagamento Stripe che chiede un indirizzo di fatturazione; ragione sociale e codice fiscale sono facoltativi. Il piano cambia dopo la conferma del pagamento e si rinnova ogni mese finché non lo annulli.",
+        text: "Apri «Account», poi «Vedi i piani» o «Gestisci il piano». Da Free, scegliere Pro o Network apre un pagamento Stripe che chiede un indirizzo di fatturazione; ragione sociale e codice fiscale sono facoltativi. Il piano cambia dopo la conferma del pagamento e si rinnova ogni mese finché non lo annulli.",
       },
       {
         type: "p",
-        text: "Con un piano a pagamento «Switch to Pro» o «Switch to Network» apre una pagina di Stripe che, prima della conferma, mostra l'importo proporzionale al resto del periodo di fatturazione. L'abbonamento mantiene la sua valuta; per pagare in un'altra, annulla il piano e iniziane uno nuovo quando il vecchio è finito.",
+        text: "Con un piano a pagamento «Passa a Pro» o «Passa a Network» apre una pagina di Stripe che, prima della conferma, mostra l'importo proporzionale al resto del periodo di fatturazione. L'abbonamento mantiene la sua valuta; per pagare in un'altra, annulla il piano e iniziane uno nuovo quando il vecchio è finito.",
       },
-      { type: "p", text: "«Switch to Free» apre la pagina di fatturazione di Stripe, dove annulli il piano. Il piano resta attivo fino alla fine del periodo pagato, e la pagina «Account» mostra fino a quando." },
-      { type: "p", text: "Ogni pagamento riceve una fattura, visibile in «Invoices» nella pagina «Account» con il PDF. Vedi [Fatture e ricevute](#invoices)." },
+      { type: "p", text: "«Passa a Free» apre la pagina di fatturazione di Stripe, dove annulli il piano. Il piano resta attivo fino alla fine del periodo pagato, e la pagina «Account» mostra fino a quando." },
+      { type: "p", text: "Ogni pagamento riceve una fattura, visibile in «Fatture» nella pagina «Account» con il PDF. Vedi [Fatture e ricevute](#invoices)." },
       {
         type: "p",
         text: `Passare a un piano inferiore non cancella nulla. Negozi, server, prodotti e membri del team oltre i nuovi limiti continuano a funzionare; semplicemente non puoi aggiungerne altri finché sei oltre un limite. Tornando a Free, le nuove vendite hanno la commissione ${FEE}, i grafici delle vendite più lunghi si bloccano${DOMAINS && !DOMAINS_ON_BASIC ? ", i domini personalizzati smettono di aprire il negozio ma restano salvati" : ""}, i negozi con un tema premium passano all'aspetto predefinito e il CSS personalizzato non viene più applicato. Le promozioni programmate che hai già impostato continuano a funzionare.`,
@@ -1737,7 +1737,7 @@ export const DOCS_IT = [
     blocks: [
       { type: "p", text: "Il piano Network include un'API REST in sola lettura per i negozi di cui sei proprietario. Usala per alimentare un bot Discord, un foglio di calcolo o la tua dashboard. Non modifica mai nulla nei tuoi negozi." },
       { type: "heading", text: "Chiavi API" },
-      { type: "p", text: `Apri «Account» nella dashboard e cerca «Network API». Scegli «All your stores» o un solo negozio, poi fai clic su «New API key». La chiave inizia con qsa_ e viene mostrata per intero una sola volta, quindi copiala subito. Puoi tenere fino a ${MAX_API_KEYS} chiavi API, vedere quando ciascuna è stata usata l'ultima volta e revocarne una qualsiasi.` },
+      { type: "p", text: `Apri «Account» nella dashboard e cerca «API Network». Scegli «Tutti i tuoi negozi» o un solo negozio, poi fai clic su «Nuova chiave API». La chiave inizia con qsa_ e viene mostrata per intero una sola volta, quindi copiala subito. Puoi tenere fino a ${MAX_API_KEYS} chiavi API, vedere quando ciascuna è stata usata l'ultima volta e revocarne una qualsiasi.` },
       { type: "note", text: "Le chiavi API e le chiavi del plugin sono separate. Una chiave del plugin non funziona mai con l'API REST e una chiave API non funziona mai nel plugin. Tratta le chiavi API come password." },
       { type: "p", text: "Solo il proprietario di un negozio può creare una chiave per quel negozio. I negozi che aiuti solo a gestire come membro del team non fanno parte dell'API. La chiave controlla il tuo piano a ogni richiesta: se il piano non include più l'accesso all'API, le richieste vengono rifiutate con 403 e il codice plan_feature finché non torni a Network. La revoca di una chiave funziona con qualsiasi piano." },
       { type: "heading", text: "Inviare richieste" },
@@ -1785,17 +1785,17 @@ export const DOCS_IT = [
     blocks: [
       {
         type: "p",
-        text: "Accedi con Discord; non c'è una password. La pagina «Account» contiene il tuo piano, le fatture del piano, i documenti con le commissioni e le note di credito in «Invoices», le chiavi API in «Credentials», «Request your data» e «Delete account».",
+        text: "Accedi con Discord; non c'è una password. La pagina «Account» contiene il tuo piano, le fatture del piano, i documenti con le commissioni e le note di credito in «Fatture», le chiavi API in «Chiavi API», «Richiedi i tuoi dati» e «Elimina account».",
       },
       { type: "heading", text: "Fatture" },
       {
         type: "p",
-        text: "«Invoices» elenca i tuoi documenti più recenti, fino a 24 fatture e 24 note di credito: le fatture del piano con numero, data, totale e stato («Paid», «Due», «Void» o «Unpaid»), i documenti mensili in «Platform fees» e sotto di essi le note di credito, ognuno con il PDF. «Billing details» apre la pagina di fatturazione di Stripe, dove cambi nome e cognome o ragione sociale, indirizzo, codice fiscale o e-mail sui documenti successivi; ragione sociale e codice fiscale sono facoltativi. Il pulsante compare quando hai già un profilo di fatturazione, cioè dopo il primo pagamento del piano o il primo documento con le commissioni.",
+        text: "«Fatture» elenca i tuoi documenti più recenti, fino a 24 fatture e 24 note di credito: le fatture del piano con numero, data, totale e stato («Pagata», «Da pagare», «Annullata» o «Non pagata»), i documenti mensili in «COMMISSIONI DELLA PIATTAFORMA» e sotto di essi le note di credito, ognuno con il PDF. «Dati di fatturazione» apre la pagina di fatturazione di Stripe, dove cambi nome e cognome o ragione sociale, indirizzo, codice fiscale o e-mail sui documenti successivi; ragione sociale e codice fiscale sono facoltativi. Il pulsante compare quando hai già un profilo di fatturazione, cioè dopo il primo pagamento del piano o il primo documento con le commissioni.",
       },
       { type: "heading", text: "Scarica i tuoi dati" },
       {
         type: "p",
-        text: "«Email me my data» invia alla tua e-mail di Discord un file con tutto ciò che è registrato sul tuo account in quickshop e quickpay - negozi, prodotti, ordini, server, pagine, vendite e acquisti. Puoi chiederlo due volte all'ora.",
+        text: "«Inviami i miei dati via email» invia alla tua e-mail di Discord un file con tutto ciò che è registrato sul tuo account in quickshop e quickpay - negozi, prodotti, ordini, server, pagine, vendite e acquisti. Puoi chiederlo due volte all'ora.",
       },
       { type: "heading", text: "Eliminare l'account" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_IT = [
       { type: "p", text: "Il venditore sei tu: i tuoi acquirenti comprano da te e quickshop gestisce il pagamento sul tuo account Stripe. Il negozio lo dice agli acquirenti accanto al pulsante di pagamento." },
       {
         type: "p",
-        text: "quickshop usa cookie essenziali per far funzionare l'accesso. Il conteggio delle visite con Vercel Analytics si attiva solo dopo che clicchi «Accept analytics»; «Reject analytics» lo lascia spento. Puoi cambiare la scelta in qualsiasi momento con «Cookie settings» nella pagina dell'Informativa sui cookie.",
+        text: "quickshop usa cookie essenziali per far funzionare l'accesso. Il conteggio delle visite con Vercel Analytics si attiva solo dopo che clicchi «Accetta le statistiche»; «Rifiuta le statistiche» lo lascia spento. Puoi cambiare la scelta in qualsiasi momento con «Cookie settings» nella pagina dell'Informativa sui cookie.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_IT = [
     title: "Risoluzione dei problemi",
     summary: "Problemi comuni e cosa farne.",
     blocks: [
-      { type: "heading", text: "L'ordine resta «Waiting»" },
+      { type: "heading", text: "L'ordine resta «In attesa»" },
       {
         type: "list",
         items: [
-          "Il server è acceso e «Settings» del negozio mostra «Plugin connected»? Se no, controlla shopId e apiKey e digita /quickshop test, e su Velocity /quickshopv test.",
-          "Apri la pagina «Servers» del negozio: elenca ogni server il cui plugin interroga quickshop, quando ciascuno si è fatto sentire l'ultima volta e gli ordini che lo aspettano. La pagina dell'ordine mostra la cronologia della consegna (inviato, consegnato, riprovato o segnato a mano), l'ultimo errore segnalato da un plugin più recente e, quando serve, «Retry delivery».",
-          "In una rete: il SERVER dell'ordine corrisponde esattamente al serverInternalIp di un backend, con le stesse maiuscole e minuscole e la stessa porta? Un backend riceve solo gli ordini per il suo indirizzo, quindi una mancata corrispondenza lascia l'ordine come «Waiting» senza alcuna riga nel log. Cambiare l'indirizzo di una modalità sposta i suoi ordini in attesa, quindi imposta anche serverInternalIp al nuovo indirizzo.",
+          "Il server è acceso e «Impostazioni» del negozio mostra «Plugin collegato»? Se no, controlla shopId e apiKey e digita /quickshop test, e su Velocity /quickshopv test.",
+          "Apri la pagina «Server» del negozio: elenca ogni server il cui plugin interroga quickshop, quando ciascuno si è fatto sentire l'ultima volta e gli ordini che lo aspettano. La pagina dell'ordine mostra la cronologia della consegna (inviato, consegnato, riprovato o segnato a mano), l'ultimo errore segnalato da un plugin più recente e, quando serve, «Ritenta la consegna».",
+          "In una rete: il SERVER dell'ordine corrisponde esattamente al serverInternalIp di un backend, con le stesse maiuscole e minuscole e la stessa porta? Un backend riceve solo gli ordini per il suo indirizzo, quindi una mancata corrispondenza lascia l'ordine come «In attesa» senza alcuna riga nel log. Cambiare l'indirizzo di una modalità sposta i suoi ordini in attesa, quindi imposta anche serverInternalIp al nuovo indirizzo.",
           "deliverToOfflinePlayers è false e l'acquirente è offline? L'ordine verrà consegnato quando entra nel server.",
-          "L'ordine è «Held»? Un pagamento contestato aspetta Stripe.",
-          "Guarda il log del server. Il plugin scrive nel log una volta quando salta un ordine con un nickname non valido o troppo grande per l'API (esegui tu i suoi comandi, poi «Mark as delivered»). Gli ordini trattenuti per gli acquirenti offline finiscono nel log solo con debug: true.",
-          "La pagina dell'ordine dice «Deliver by hand»? L'ordine riguarda più server ed è stato registrato prima che gli ordini venissero divisi. Esegui i suoi comandi sui server giusti, poi «Mark as delivered».",
+          "L'ordine è «Trattenuto»? Un pagamento contestato aspetta Stripe.",
+          "Guarda il log del server. Il plugin scrive nel log una volta quando salta un ordine con un nickname non valido o troppo grande per l'API (esegui tu i suoi comandi, poi «Segna come consegnato»). Gli ordini trattenuti per gli acquirenti offline finiscono nel log solo con debug: true.",
+          "La pagina dell'ordine dice «CONSEGNA A MANO»? L'ordine riguarda più server ed è stato registrato prima che gli ordini venissero divisi. Esegui i suoi comandi sui server giusti, poi «Segna come consegnato».",
         ],
       },
       { type: "heading", text: "Messaggi che vedono i giocatori" },
@@ -1864,7 +1864,7 @@ export const DOCS_IT = [
         columns: ["Messaggio", "Perché", "Cosa fare"],
         rows: [
           ["Questo negozio non è ancora aperto", "Il negozio non ha ancora un tema.", "Installa un tema sul negozio."],
-          ["Questo negozio non può ancora ricevere pagamenti", "Stripe non è collegato oppure non è pronto.", "Completa Stripe nella pagina «Wallet»."],
+          ["Questo negozio non può ancora ricevere pagamenti", "Stripe non è collegato oppure non è pronto.", "Completa Stripe nella pagina «Portafoglio»."],
           ["L'importo minimo dell'ordine è ...", "Il totale dopo i codici promozionali è inferiore al minimo di Stripe per la valuta.", "Aggiungi articoli. Gli articoli gratuiti funzionano con un codice 100% o un voucher."],
           [
             "Questo ordine è inferiore al pagamento minimo che questo negozio può accettare",
@@ -1874,9 +1874,9 @@ export const DOCS_IT = [
           ["Questo negozio è chiuso", "Il voucher di un negozio il cui proprietario ha eliminato l'account o lo sta eliminando.", "Non c'è nulla da fare; il negozio non consegna più oggetti."],
           ["Non più disponibile, rimosso dal tuo carrello", "Un prodotto è stato nascosto o eliminato dopo il caricamento della pagina.", "Nulla; il resto si può comprare ancora."],
           ["Inserisci il tuo nome nel gioco: da 3 a 16 lettere, cifre o trattini bassi", "Il nickname non è un nome di Java Edition.", "Usa il nickname esatto di Minecraft."],
-          ["Questo codice non è valido / Questo codice è esaurito", "Codice errato oppure senza utilizzi rimasti.", "Controllalo nella pagina «Promo codes»."],
+          ["Questo codice non è valido / Questo codice è esaurito", "Codice errato oppure senza utilizzi rimasti.", "Controllalo nella pagina «Codici sconto»."],
           ["Hai già un pagamento aperto con questo codice", "Un utilizzo è riservato a un pagamento non completato.", "Completalo oppure aspetta circa 30 minuti."],
-          ["Questo codice buono non è valido / Questo buono è già stato riscattato", "Codice errato oppure già usato.", "Controllalo nella pagina «Vouchers»."],
+          ["Questo codice buono non è valido / Questo buono è già stato riscattato", "Codice errato oppure già usato.", "Controllalo nella pagina «Voucher»."],
           ["Impossibile avviare il pagamento", "Stripe ha rifiutato il pagamento.", "Riprova oppure controlla il tuo account Stripe."],
           ["Too many requests (sempre in inglese)", "Troppi tentativi in un minuto.", "Aspetta un minuto."],
         ],
@@ -1888,15 +1888,15 @@ export const DOCS_IT = [
         rows: [
           [
             "«Couldn't connect. Check your shopId and apiKey.» (nel gioco)",
-            "Copia di nuovo entrambi da «Settings». Neanche una chiave eliminata o una chiave di un negozio usata per un altro negozio funziona. Se entrambi sono corretti, quickshop ha risposto con un errore: riprova un po' più tardi.",
+            "Copia di nuovo entrambi da «Impostazioni». Neanche una chiave eliminata o una chiave di un negozio usata per un altro negozio funziona. Se entrambi sono corretti, quickshop ha risposto con un errore: riprova un po' più tardi.",
           ],
           ["«quickshop is rate limiting this shop right now. Try again in ...» (nel gioco)", "Oltre 20 test al minuto per questo negozio. Aspetta quanto indicato."],
-          ["«No plugin has connected yet»", "Nessun plugin si è ancora collegato a quickshop per questo negozio. Controlla la configurazione, ricarica, poi prova."],
+          ["«Nessun plugin si è ancora collegato»", "Nessun plugin si è ancora collegato a quickshop per questo negozio. Controlla la configurazione, ricarica, poi prova."],
           ["«... includes up to ... stores. ... raises the limit.»", "Il limite di negozi del tuo piano. I tuoi negozi continuano a funzionare; elimina un negozio che non ti serve più oppure passa a un piano superiore in «Account»."],
-          ["«Today's exchange rate could not be loaded»", "Salvare una nuova valuta richiede il cambio. Riprova tra qualche minuto."],
+          ["«Impossibile caricare il tasso di cambio di oggi, quindi non è stato cambiato nulla»", "Salvare una nuova valuta richiede il cambio. Riprova tra qualche minuto."],
           ["«... have an open Stripe dispute / are not delivered yet / are still open»", "Il negozio non si può ancora eliminare. Vedi [Impostazioni del negozio](#shop-settings)."],
-          ["«This theme comes with the Pro and Network plans»", "I temi premium richiedono Pro o Network sull'account del proprietario del negozio."],
-          ["«Only the shop owner can change the theme»", "Chiedi al proprietario di installarlo."],
+          ["«Questo tema è incluso nei piani Pro e Network»", "I temi premium richiedono Pro o Network sull'account del proprietario del negozio."],
+          ["«Solo il proprietario del negozio può cambiare il tema»", "Chiedi al proprietario di installarlo."],
           ["«You can keep at most 10 credentials»", "Elimina una chiave inutilizzata nella pagina «Account»."],
         ],
       },

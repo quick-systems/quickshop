@@ -1,6 +1,6 @@
 // Czech documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-i18n.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Czech ones.
+// tests/docs-i18n.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Czech versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Otevři „Settings“ obchodu, najdi „Custom domain“, zadej doménu a klikni na „Add domain“. Panel ukáže, kde spravuješ DNS té domény, například v Cloudflare.",
+        "Otevři „Nastavení“ obchodu, najdi „Vlastní doména“, zadej doménu a klikni na „Přidat doménu“. Panel ukáže, kde spravuješ DNS té domény, například v Cloudflare.",
         DOMAIN_CONNECT
-          ? "Pokud panel nabízí „Connect with Cloudflare“, klikni, v případě potřeby se přihlas do Cloudflare a potvrď změnu. Cloudflare přidá oba záznamy s nastavením „DNS only“ a vrátí tě do „Settings“, kde se DNS ověří samo. Jinak, nebo pokud chceš, klikni na „Add records by hand“."
+          ? "Pokud panel nabízí „Připojit přes Cloudflare“, klikni, v případě potřeby se přihlas do Cloudflare a potvrď změnu. Cloudflare přidá oba záznamy s nastavením „DNS only“ a vrátí tě do „Nastavení“, kde se DNS ověří samo. Jinak, nebo pokud chceš, klikni na „Přidat záznamy ručně“."
           : "Přihlas se tam, kde spravuješ DNS té domény (u registrátora, v Cloudflare, OVH a podobně).",
         `${DOMAIN_CONNECT ? "Pro ruční přidání vytvoř" : "Vytvoř"} každý záznam přesně podle tabulky v panelu: typ, název, hodnota a v Cloudflare „Proxy status“ nastavený na „DNS only“.`,
-        "Počkej pár minut a klikni na „Check DNS“. Když projdou oba testy, doména má stav „Live“.",
+        "Počkej pár minut a klikni na „Zkontrolovat DNS“. Když projdou oba testy, doména má stav „Live“.",
         "Otevři doménu. První návštěva může trvat několik sekund, protože se tehdy vystavuje certifikát HTTPS.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "V Cloudflare musí mít záznam CNAME nebo A nastaveno „DNS only“ (šedý obláček), nikdy „Proxied“ (oranžový obláček). Oranžový obláček skrývá adresu quickshop, takže „Check DNS“ neprojde a doména nedostane certifikát HTTPS. Panel píše „DNS only“ u každého záznamu, který má přepínač proxy.",
+      text: "V Cloudflare musí mít záznam CNAME nebo A nastaveno „DNS only“ (šedý obláček), nikdy „Proxied“ (oranžový obláček). Oranžový obláček skrývá adresu quickshop, takže „Zkontrolovat DNS“ neprojde a doména nedostane certifikát HTTPS. Panel píše „DNS only“ u každého záznamu, který má přepínač proxy.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Jak dlouho to trvá" },
     {
       type: "p",
-      text: "Většina poskytovatelů zveřejní nové záznamy za pár minut, někteří za několik hodin a ve vzácných případech to trvá až 48 hodin. „Check DNS“ pokaždé ověřuje záznamy znovu, takže pokud test ještě neprochází, klikni na něj později. Změněný záznam může zůstat v mezipaměti tak dlouho, jak byla dlouhá jeho stará TTL, proto při nastavování pomáhá TTL 300 sekund.",
+      text: "Většina poskytovatelů zveřejní nové záznamy za pár minut, někteří za několik hodin a ve vzácných případech to trvá až 48 hodin. „Zkontrolovat DNS“ pokaždé ověřuje záznamy znovu, takže pokud test ještě neprochází, klikni na něj později. Změněný záznam může zůstat v mezipaměti tak dlouho, jak byla dlouhá jeho stará TTL, proto při nastavování pomáhá TTL 300 sekund.",
     },
     { type: "heading", text: "Plány a tým" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Pouze majitel obchodu může doménu přidat, připojit, ověřit nebo odebrat. Přihlášení, panel a právní dokumenty se vždy otevírají na samotném quickshop." },
     { type: "heading", text: "Odebrání domény" },
-    { type: "p", text: "Klikni na „Remove“ v „Settings“. Obchod okamžitě přestane na té doméně fungovat; potom smaž záznamy u svého poskytovatele DNS." },
+    { type: "p", text: "Klikni na „Odebrat“ v „Nastavení“. Obchod okamžitě přestane na té doméně fungovat; potom smaž záznamy u svého poskytovatele DNS." },
     { type: "heading", text: "Řešení problémů" },
     {
       type: "table",
       columns: ["Co vidíš", "Řešení"],
       rows: [
         ["„Not pointing to quickshop yet: No CNAME record / No A record“", "Záznam chybí nebo ještě není zveřejněný. Zkontroluj jeho název a počkej pár minut."],
-        ["„Proxied by Cloudflare“", "Záznam má „Proxied“ (oranžový obláček). V Cloudflare ho uprav a nastav „Proxy status“ na „DNS only“ (šedý obláček)."],
-        ["„Points somewhere else“", "Záznam CNAME nebo A má jinou hodnotu. Změň ji na hodnotu z panelu."],
-        ["„Another record is in the way“", "Další záznam A nebo záznam AAAA (IPv6) ukazuje jinam, takže část návštěvníků se do obchodu nedostane. Smaž záznam uvedený ve zprávě."],
-        ["„Ownership TXT not found yet“", "Vytvoř záznam TXT s názvem a hodnotou z panelu a pak počkej pár minut."],
-        ["„Ownership TXT has another value“", "Zkopíruj hodnotu z panelu znovu, bez uvozovek a mezer."],
+        ["„Přes proxy Cloudflare“", "Záznam má „Proxied“ (oranžový obláček). V Cloudflare ho uprav a nastav „Proxy status“ na „DNS only“ (šedý obláček)."],
+        ["„Ukazuje jinam“", "Záznam CNAME nebo A má jinou hodnotu. Změň ji na hodnotu z panelu."],
+        ["„Překáží jiný záznam“", "Další záznam A nebo záznam AAAA (IPv6) ukazuje jinam, takže část návštěvníků se do obchodu nedostane. Smaž záznam uvedený ve zprávě."],
+        ["„TXT vlastnictví zatím nenalezen“", "Vytvoř záznam TXT s názvem a hodnotou z panelu a pak počkej pár minut."],
+        ["„TXT vlastnictví má jinou hodnotu“", "Zkopíruj hodnotu z panelu znovu, bez uvozovek a mezer."],
         [
-          "„This domain is connected to another quickshop store“",
+          "„Tato doména je připojena k jinému obchodu quickshop“",
           "Někdo ji přidal dříve. Pokud je doména tvoje, přidej zobrazený záznam TXT, počkej pár minut a přidej doménu znovu: přejde na tvůj obchod.",
         ],
-        ["„Root domains are not available yet“", "Použij subdoménu, například shop.example.com."],
+        ["„Hlavní domény zatím nejsou k dispozici“", "Použij subdoménu, například shop.example.com."],
         [
           "Varování o certifikátu nebo soukromí v prohlížeči",
-          "Počkej minutu a obnov stránku; certifikát se vystavuje při první návštěvě. Pokud varování zůstává, klikni na „Check DNS“: doména musí mít stav „Live“.",
+          "Počkej minutu a obnov stránku; certifikát se vystavuje při první návštěvě. Pokud varování zůstává, klikni na „Zkontrolovat DNS“: doména musí mít stav „Live“.",
         ],
-        ["Obyčejná stránka „Not found“ na doméně", "Doména nemá stav „Live“: ještě není ověřená, obchod ještě není otevřený, nebo majitel nemá Pro ani Network."],
+        ["Obyčejná stránka „Nenalezeno“ na doméně", "Doména nemá stav „Live“: ještě není ověřená, obchod ještě není otevřený, nebo majitel nemá Pro ani Network."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_CS = [
       },
       {
         type: "note",
-        text: "Potřebuješ účet Discord pro přihlášení, účet Stripe, který může přijímat platby ve tvé zemi, a server Minecraft, na který můžeš instalovat pluginy. Panel je v angličtině, proto tato dokumentace uvádí názvy tlačítek anglicky, v uvozovkách.",
+        text: "Potřebuješ účet Discord pro přihlášení, účet Stripe, který může přijímat platby ve tvé zemi, a server Minecraft, na který můžeš instalovat pluginy. Panel je i v češtině; názvy tlačítek zde uvádíme v uvozovkách.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_CS = [
     title: "Založ obchod",
     summary: "První obchod otevřeš za minutu.",
     blocks: [
-      { type: "p", text: "Přihlas se přes Discord, otevři panel a klikni na „New shop“. Průvodce se zeptá na pět věcí a vedle ukáže živý náhled obchodu:" },
+      { type: "p", text: "Přihlas se přes Discord, otevři panel a klikni na „Nový obchod“. Průvodce se zeptá na pět věcí a vedle ukáže živý náhled obchodu:" },
       {
         type: "table",
         columns: ["Krok", "Co zvolit"],
         rows: [
           ["„Name“", `Název zobrazený v hlavičce obchodu, až ${MAX_SHOP_NAME} znaků.`],
-          ["„Game“", "Minecraft. Další hry přijdou později."],
-          ["„Currency“", "Měna, ve které hráči platí. V ní nastavuješ ceny produktů a v ní účtuje Stripe. Viz [Měny a jazyky](#currencies-languages)."],
+          ["„Hra“", "Minecraft. Další hry přijdou později."],
+          ["„Měna“", "Měna, ve které hráči platí. V ní nastavuješ ceny produktů a v ní účtuje Stripe. Viz [Měny a jazyky](#currencies-languages)."],
           [
-            "„Language“",
+            "„Jazyk“",
             "Jazyk obchodu, košíku, zpráv a plateb Stripe. Na začátku je to jazyk tvého prohlížeče a výběr měny, jako je PLN nebo JPY, navrhne odpovídající jazyk, dokud nějaký sám nevybereš.",
           ],
-          ["„Review“", "Zkontroluj vše a klikni na „Create shop“. „Edit“ vrací na libovolný krok."],
+          ["„Shrnutí“", "Zkontroluj vše a klikni na „Vytvořit obchod“. „Upravit“ vrací na libovolný krok."],
         ],
       },
-      { type: "p", text: "Název, měnu a jazyk můžeš později změnit v „Settings“ obchodu." },
+      { type: "p", text: "Název, měnu a jazyk můžeš později změnit v „Nastavení“ obchodu." },
       { type: "heading", text: "Po založení" },
       {
         type: "p",
-        text: "Dostaneš se na stránku obchodu. Vidíš na ní celkový výdělek, graf prodejů, příjem za posledních 24 hodin, 7 a 30 dní a mřížku „Manage“: „Products“, „Server modes“, „Promo codes“, „Vouchers“, „Orders“, „Team“, „MOTD“ a „Settings“. „Edit“ otevře nastavení a „View“ otevře stránku obchodu v nové kartě.",
+        text: "Dostaneš se na stránku obchodu. Vidíš na ní celkový výdělek, graf prodejů, příjem za posledních 24 hodin, 7 a 30 dní a mřížku „Spravovat“: „Produkty“, „Režimy serveru“, „Slevové kódy“, „Vouchery“, „Objednávky“, „Tým“, „MOTD“ a „Nastavení“. „Upravit“ otevře nastavení a „Zobrazit“ otevře stránku obchodu v nové kartě.",
       },
       {
         type: "note",
-        text: "Nový obchod ještě není otevřený. Jeho stránka odpovídá „not found“ a platba se odmítá, dokud nenainstaluješ motiv. Vede tam banner „Finish setting up your shop“. Viz [Kontrolní seznam před startem](#go-live).",
+        text: "Nový obchod ještě není otevřený. Jeho stránka odpovídá „not found“ a platba se odmítá, dokud nenainstaluješ motiv. Vede tam banner „Vyber motiv“. Viz [Kontrolní seznam před startem](#go-live).",
       },
       { type: "heading", text: "Kolik obchodů" },
       {
@@ -262,24 +262,24 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Otevři „Wallet“ v menu panelu a klikni na „Connect Stripe“. Stripe na svých stránkách požádá o údaje o firmě a bankovním účtu a pak tě pošle zpět. Bez toho nic neprodáš, protože platby jdou přímo na tvůj účet.",
+        text: "Otevři „Peněženka“ v menu panelu a klikni na „Připojit Stripe“. Stripe na svých stránkách požádá o údaje o firmě a bankovním účtu a pak tě pošle zpět. Bez toho nic neprodáš, protože platby jdou přímo na tvůj účet.",
       },
       {
         type: "table",
         columns: ["Stav", "Co znamená"],
         rows: [
-          ["„Not connected“", "Ještě nemáš účet Stripe. Klikni na „Connect Stripe“."],
-          ["„Setup unfinished“", "Stripe ještě potřebuje údaje. Klikni na „Finish Stripe setup“; stránka ukazuje, kolik položek Stripe čeká."],
+          ["„Nepřipojeno“", "Ještě nemáš účet Stripe. Klikni na „Připojit Stripe“."],
+          ["„Nastavení nedokončeno“", "Stripe ještě potřebuje údaje. Klikni na „Dokončit nastavení Stripe“; stránka ukazuje, kolik položek Stripe čeká."],
           [
-            "„In review“",
+            "„V kontrole“",
             "Údaje jsou odeslané a Stripe je kontroluje. Obvykle to trvá až jeden den a nemusíš nic dělat. Účet v testovacím režimu tu může zůstat, dokud ho nepřepneš do ostrého režimu.",
           ],
-          ["„Connected“", "Můžeš prodávat. Stránka ukazuje tvou zemi a měnu výplat."],
+          ["„Připojeno“", "Můžeš prodávat. Stránka ukazuje tvou zemi a měnu výplat."],
         ],
       },
       {
         type: "p",
-        text: "Seznam pod stavem sleduje „Business details sent“, „Card payments enabled“ a „Payouts to your bank enabled“. „Stripe dashboard“ otevře tvůj účet Stripe, kde vidíš platby, vratky, spory a výplaty. Po připojení přepínač „Invoices for buyers“ níže zapíná faktury Stripe pro tvůj prodej (viz [Faktury a potvrzení](#invoices)).",
+        text: "Seznam pod stavem sleduje „Firemní údaje odeslány“, „Platby kartou zapnuty“ a „Výplaty na tvůj bankovní účet zapnuty“. „Panel Stripe“ otevře tvůj účet Stripe, kde vidíš platby, vratky, spory a výplaty. Po připojení přepínač „FAKTURY PRO KUPUJÍCÍ“ níže zapíná faktury Stripe pro tvůj prodej (viz [Faktury a potvrzení](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_CS = [
       {
         type: "steps",
         items: [
-          "Stránka „Wallet“ ukazuje Stripe jako „Connected“.",
-          "Obchod má motiv. Otevři „Themes“, vyber motiv a nainstaluj ho na obchod - právě to obchod otevírá.",
-          "Je tam alespoň jeden produkt s příkazy a zapnutým „Show in store“.",
+          "Stránka „Peněženka“ ukazuje Stripe jako „Připojeno“.",
+          "Obchod má motiv. Otevři „Motivy“, vyber motiv a nainstaluj ho na obchod - právě to obchod otevírá.",
+          "Je tam alespoň jeden produkt s příkazy a zapnutým „Zobrazit v obchodě“.",
           "Plugin je nainstalovaný, ID obchodu a klíč API jsou v jeho konfiguraci a /quickshop test odpovídá „Connected to the API successfully.“",
-          "„Settings“ obchodu ukazují „Plugin connected“ v sekci „Connecting your server“.",
-          "Udělej zkušební doručení: vygeneruj jeden voucher, uplatni ho na stránce obchodu se svým herním jménem a sleduj, jak se spouštějí příkazy. Nic to nestojí a v „Orders“ se objeví jako zdarma objednávka.",
+          "„Nastavení“ obchodu ukazují „Plugin připojen“ v sekci „PŘIPOJENÍ SERVERU“.",
+          "Udělej zkušební doručení: vygeneruj jeden voucher, uplatni ho na stránce obchodu se svým herním jménem a sleduj, jak se spouštějí příkazy. Nic to nestojí a v „Objednávky“ se objeví jako zdarma objednávka.",
         ],
       },
       {
         type: "p",
-        text: "Pak sdílej odkaz z tlačítka „View“ na stránce obchodu: https://quickshop.kotelek.dev/shop/<ID tvého obchodu>. Náhledy odkazů na Discordu a jinde ukazují tvé logo a název obchodu.",
+        text: "Pak sdílej odkaz z tlačítka „Zobrazit“ na stránce obchodu: https://quickshop.kotelek.dev/shop/<ID tvého obchodu>. Náhledy odkazů na Discordu a jinde ukazují tvé logo a název obchodu.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_CS = [
     section: "Tvůj obchod",
     slug: "shop-settings",
     title: "Nastavení obchodu",
-    summary: "Každá volba na stránce Settings.",
+    summary: "Každá volba na stránce „Nastavení“.",
     blocks: [
       {
         type: "p",
-        text: "Otevři obchod a klikni na „Settings“ (nebo „Edit“). Změny se sbírají v liště dole na obrazovce: „Save changes“ (nebo Ctrl+S / Cmd+S) je uloží, „Discard“ je zahodí a při odchodu ze stránky s neuloženými změnami se objeví dotaz.",
+        text: "Otevři obchod a klikni na „Nastavení“ (nebo „Upravit“). Změny se sbírají v liště dole na obrazovce: „Uložit změny“ (nebo Ctrl+S / Cmd+S) je uloží, „Zahodit“ je zahodí a při odchodu ze stránky s neuloženými změnami se objeví dotaz.",
       },
       {
         type: "table",
         columns: ["Volba", "Co dělá", "Limity"],
         rows: [
-          ["„Shop name“", "Zobrazuje se v hlavičce obchodu a v náhledech odkazů.", `Až ${MAX_SHOP_NAME} znaků.`],
+          ["„Název obchodu“", "Zobrazuje se v hlavičce obchodu a v náhledech odkazů.", `Až ${MAX_SHOP_NAME} znaků.`],
           ["„Logo“", "Zobrazuje se v hlavičce obchodu a v náhledech odkazů.", "PNG, JPG, WEBP nebo GIF, do 2 MB."],
-          ["„Currency“", "Měna, ve které hráči platí. Uložení nové přepočítá ceny všech produktů, podrobnosti níže.", `Jedna z ${CURRENCIES.length} podporovaných měn.`],
+          ["„Měna“", "Měna, ve které hráči platí. Uložení nové přepočítá ceny všech produktů, podrobnosti níže.", `Jedna z ${CURRENCIES.length} podporovaných měn.`],
           [
-            "„Store language“",
+            "„Jazyk obchodu“",
             "V tomto jazyce hráči vidí obchod, košík a platbu Stripe. Názvy a popisy produktů zůstávají takové, jaké je napíšeš.",
             `Jeden z ${LOCALES.length} podporovaných jazyků.`,
           ],
           [
-            "„Network address“",
+            "„Adresa sítě“",
             "Veřejná adresa, na kterou hráči vstupují, například play.example.net. Obchod pak ukazuje živý počet hráčů a tlačítko „Kopírovat IP“. Nech prázdné, pokud chceš skrýt obojí.",
             `Až ${MAX_NETWORK_ADDRESS} znaků.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_CS = [
       { type: "heading", text: "Motiv" },
       {
         type: "p",
-        text: "Panel „Theme“ ukazuje nainstalovaný motiv. Pokud má motiv víc než jednu barevnou paletu, majitel tu může palety přepínat a obchod hned používá nové barvy. „Change theme“ otevře obchod s motivy a „Customize look“ otevře stránku Look obchodu. Viz [Motivy](#themes) a [Look](#look).",
+        text: "Panel „MOTIV“ ukazuje nainstalovaný motiv. Pokud má motiv víc než jednu barevnou paletu, majitel tu může palety přepínat a obchod hned používá nové barvy. „Změnit motiv“ otevře obchod s motivy a „Upravit vzhled“ otevře stránku Look obchodu. Viz [Motivy](#themes) a [Look](#look).",
       },
       { type: "heading", text: "Připojení serveru" },
       {
         type: "p",
-        text: "Tato sekce tě provede nastavením pluginu: „Create a key for this shop“, „Copy ID“, vložení obou hodnot do konfigurace pluginu a příkaz /quickshop test. Stav pod ní se změní, jakmile se plugin spojí s quickshop. Viz [Instalace pluginu](#install-plugin).",
+        text: "Tato sekce tě provede nastavením pluginu: „Vytvořit klíč pro tento obchod“, „Kopírovat ID“, vložení obou hodnot do konfigurace pluginu a příkaz /quickshop test. Stav pod ní se změní, jakmile se plugin spojí s quickshop. Viz [Instalace pluginu](#install-plugin).",
       },
       { type: "heading", text: "Smazání obchodu" },
       {
         type: "p",
-        text: "„Danger zone“ vidí jen majitel. „Delete shop“ trvale smaže obchod včetně produktů, režimů serveru, slevových kódů, voucherů, objednávek a nahraných obrázků. Pokud chceš zachovat historii objednávek, nejdřív použij „Request your data“ na stránce „Account“. Smazání se odmítne, když:",
+        text: "„NEBEZPEČNÁ ZÓNA“ vidí jen majitel. „Smazat obchod“ trvale smaže obchod včetně produktů, režimů serveru, slevových kódů, voucherů, objednávek a nahraných obrázků. Pokud chceš zachovat historii objednávek, nejdřív použij „Vyžádat svá data“ na stránce „Účet“. Smazání se odmítne, když:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_CS = [
         ],
       },
       { type: "heading", text: "Jazyky" },
-      { type: "p", text: `Obchod mluví jazykem nastaveným v „Settings“: ${LANGUAGE_LIST}. Hráči ho nemohou změnit.` },
+      { type: "p", text: `Obchod mluví jazykem nastaveným v „Nastavení“: ${LANGUAGE_LIST}. Hráči ho nemohou změnit.` },
       {
         type: "p",
         text: "Překládají se: tlačítka, košík, zprávy a chyby a platební stránka Stripe (pro ukrajinštinu si Stripe jazyk vybírá sám). Nepřekládá se: vše, co píšeš sám (název obchodu, produkty, režimy serveru, MOTD), potvrzovací e-maily a náhledy odkazů. Právní dokumenty existují v angličtině a polštině; ostatní jazyky odkazují na anglickou verzi.",
@@ -417,15 +417,15 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: `Otevři obchod a klikni na „Team“ (v menu obchodu nebo v mřížce „Manage“), abys někoho pozval na pomoc. Zveš podle e-mailové adresy nebo uživatelského jména na Discordu - toho s @, kterým se přihlašuje, ne zobrazovaného jména. Místa v týmu se řídí plánem vlastníka obchodu: ve Free žádná, v Pro až ${PRO_LIMITS.teamMembers} na obchod a v Network ${NETWORK_LIMITS.teamMembers}, včetně čekajících pozvání. Lidé, kteří už v týmu jsou, v něm zůstanou i po přechodu na menší plán.`,
+        text: `Otevři obchod a klikni na „Tým“ (v menu obchodu nebo v mřížce „Spravovat“), abys někoho pozval na pomoc. Zveš podle e-mailové adresy nebo uživatelského jména na Discordu - toho s @, kterým se přihlašuje, ne zobrazovaného jména. Místa v týmu se řídí plánem vlastníka obchodu: ve Free žádná, v Pro až ${PRO_LIMITS.teamMembers} na obchod a v Network ${NETWORK_LIMITS.teamMembers}, včetně čekajících pozvání. Lidé, kteří už v týmu jsou, v něm zůstanou i po přechodu na menší plán.`,
       },
       {
         type: "steps",
         items: [
-          "Otevři obchod, pak „Team“.",
-          "Zadej e-mailovou adresu nebo uživatelské jméno na Discordu a klikni na „Invite“.",
-          "Pozvaný dostane e-mail s odkazem. Pokud nemá adresu, na kterou jde poslat e-mail, odkaz se zkopíruje do tvé schránky a pošleš ho sám. „Pending invitations“ ukazuje každý odkaz s tlačítkem kopírování.",
-          "Dotyčný se přihlásí přes Discord a pozvání přijme. Obchod se mu pak objeví v panelu s označením „Shared with you“.",
+          "Otevři obchod, pak „Tým“.",
+          "Zadej e-mailovou adresu nebo uživatelské jméno na Discordu a klikni na „Pozvat“.",
+          "Pozvaný dostane e-mail s odkazem. Pokud nemá adresu, na kterou jde poslat e-mail, odkaz se zkopíruje do tvé schránky a pošleš ho sám. „Čekající pozvánky“ ukazuje každý odkaz s tlačítkem kopírování.",
+          "Dotyčný se přihlásí přes Discord a pozvání přijme. Obchod se mu pak objeví v panelu s označením „Sdíleno s tebou“.",
         ],
       },
       {
@@ -438,7 +438,7 @@ export const DOCS_CS = [
       },
       {
         type: "note",
-        text: "Jen ty, majitel, můžeš obchod smazat, změnit jeho motiv, paletu nebo Look, ručně označovat objednávky jako doručené a zvát a odebírat lidi - tvůj plán, tvé ostatní obchody a tvé výplaty Stripe zůstávají tvé. Když někoho odebereš na stránce „Team“, jeho přístup, včetně jeho klíčů API k tomuto obchodu, hned končí. Člen týmu může obchod také sám opustit.",
+        text: "Jen ty, majitel, můžeš obchod smazat, změnit jeho motiv, paletu nebo Look, ručně označovat objednávky jako doručené a zvát a odebírat lidi - tvůj plán, tvé ostatní obchody a tvé výplaty Stripe zůstávají tvé. Když někoho odebereš na stránce „Tým“, jeho přístup, včetně jeho klíčů API k tomuto obchodu, hned končí. Člen týmu může obchod také sám opustit.",
       },
       { type: "heading", text: "Když je pozvání odmítnuto" },
       {
@@ -447,8 +447,8 @@ export const DOCS_CS = [
         rows: [
           ["„This invitation was sent to ...“", "Dotyčný je přihlášený na jiném účtu Discord. Ať se přihlásí na ten, který byl pozván."],
           ["„Sign out and sign in with Discord again ...“", "quickshop nemohl přečíst jeho aktuální uživatelské jméno na Discordu. Nové přihlášení ho obnoví."],
-          ["„More than one account matches this Discord username“", "Pozvi tuto osobu podle e-mailové adresy."],
-          ["„This invitation is no longer valid“", "Pozvání vypršelo, bylo použito nebo staženo. Pošli nové."],
+          ["„Tomuto uživatelskému jménu na Discordu odpovídá více než jeden účet“", "Pozvi tuto osobu podle e-mailové adresy."],
+          ["„Tato pozvánka už není platná“", "Pozvání vypršelo, bylo použito nebo staženo. Pošli nové."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Otevři obchod a klikni na „MOTD“. Zapni „Show on my store“, vyplň potřebná pole a ulož (Ctrl+S / Cmd+S). Náhled ukazuje zprávu na počítači i telefonu. Nic se nezobrazí, když je přepínač vypnutý nebo jsou všechna pole prázdná.",
+        text: "Otevři obchod a klikni na „MOTD“. Zapni „Zobrazit v mém obchodě“, vyplň potřebná pole a ulož (Ctrl+S / Cmd+S). Náhled ukazuje zprávu na počítači i telefonu. Nic se nezobrazí, když je přepínač vypnutý nebo jsou všechna pole prázdná.",
       },
       {
         type: "table",
         columns: ["Pole", "Co to je", "Limit"],
         rows: [
-          ["„Highlight“", "Krátký řádek na banneru s tónem: „Info“, „Success“, „Warning“ nebo „Danger“.", `${MOTD_LIMITS.highlight} znaků`],
-          ["„Title“", "Nadpis na jednom řádku.", `${MOTD_LIMITS.title} znaků`],
+          ["„Zvýraznění“", "Krátký řádek na banneru s tónem: „Info“, „Úspěch“, „Varování“ nebo „Nebezpečí“.", `${MOTD_LIMITS.highlight} znaků`],
+          ["„Titulek“", "Nadpis na jednom řádku.", `${MOTD_LIMITS.title} znaků`],
           [
-            "„Message“",
+            "„ZPRÁVA“",
             "Hlavní text. Podporuje **tučné písmo**, *kurzívu*, [popisek](https://example.com) a zalomení řádků; vše ostatní se zobrazí jako obyčejný text.",
             `${MOTD_LIMITS.body} znaků`,
           ],
-          ["„Notice“", "Menší poznámka, například hodiny technické odstávky. Podporuje tučné písmo, kurzívu a odkazy.", `${MOTD_LIMITS.notice} znaků`],
-          ["„Links“", "Tlačítka, například Discord nebo Pravidla.", `Až ${MOTD_LIMITS.links}, popisky až ${MOTD_LIMITS.linkLabel} znaků`],
+          ["„OZNÁMENÍ“", "Menší poznámka, například hodiny technické odstávky. Podporuje tučné písmo, kurzívu a odkazy.", `${MOTD_LIMITS.notice} znaků`],
+          ["„Odkazy“", "Tlačítka, například Discord nebo Pravidla.", `Až ${MOTD_LIMITS.links}, popisky až ${MOTD_LIMITS.linkLabel} znaků`],
         ],
       },
       { type: "note", text: "Přijímají se jen odkazy https://, bez uživatelského jména a hesla v adrese. Kde se MOTD na stránce objeví, závisí na motivu." },
@@ -488,32 +488,32 @@ export const DOCS_CS = [
     title: "Přidej produkty",
     summary: "Vytvoř předměty, které mohou hráči koupit.",
     blocks: [
-      { type: "p", text: `V obchodě otevři „Products“ a klikni na „Add a product“. Produkt potřebuje název, cenu a obvykle příkazy, které ho vydávají. Free ukazuje v obchodě až ${FREE_LIMITS.activeProductsPerShop} produktů a Pro až ${PRO_LIMITS.activeProductsPerShop}; Network nemá limit plánu. Skryté produkty se nepočítají.` },
+      { type: "p", text: `V obchodě otevři „Produkty“ a klikni na „Přidat produkt“. Produkt potřebuje název, cenu a obvykle příkazy, které ho vydávají. Free ukazuje v obchodě až ${FREE_LIMITS.activeProductsPerShop} produktů a Pro až ${PRO_LIMITS.activeProductsPerShop}; Network nemá limit plánu. Skryté produkty se nepočítají.` },
       {
         type: "table",
         columns: ["Pole", "Co dělá", "Limity"],
         rows: [
           ["„Name“", "To vidí hráč, např. „Rank VIP“.", `Povinné, až ${PRODUCT_LIMITS.name} znaků.`],
-          ["„Description“", "Zobrazuje se pod názvem v obchodě. Zalomení řádků zůstávají.", `Nepovinné, až ${PRODUCT_LIMITS.description} znaků.`],
-          ["„Product image“", "Zobrazuje se vedle produktu na stránce obchodu.", "Nepovinné. PNG, JPG, WEBP nebo GIF, do 2 MB."],
+          ["„Popis“", "Zobrazuje se pod názvem v obchodě. Zalomení řádků zůstávají.", `Nepovinné, až ${PRODUCT_LIMITS.description} znaků.`],
+          ["„Obrázek produktu“", "Zobrazuje se vedle produktu na stránce obchodu.", "Nepovinné. PNG, JPG, WEBP nebo GIF, do 2 MB."],
           [
-            "„Server mode“",
-            "Objeví se, když má obchod režimy serveru. Objednávky jdou na server toho režimu. Výchozí je „No specific mode, shows in All“.",
+            "„Režim serveru“",
+            "Objeví se, když má obchod režimy serveru. Objednávky jdou na server toho režimu. Výchozí je „Žádný konkrétní režim, zobrazí se ve „Vše““.",
             "Viz [Režimy serveru a sítě](#server-modes).",
           ],
-          ["„Commands“", "Příkazy konzole, které vydávají nákup. Viz [Příkazy a proměnné](#commands).", `Až ${PRODUCT_LIMITS.commands} příkazů, dohromady ${PRODUCT_LIMITS.action} znaků.`],
+          ["„Příkazy“", "Příkazy konzole, které vydávají nákup. Viz [Příkazy a proměnné](#commands).", `Až ${PRODUCT_LIMITS.commands} příkazů, dohromady ${PRODUCT_LIMITS.action} znaků.`],
           [
-            "„Price“",
+            "„Cena“",
             "Cena jednoho kusu v měně obchodu. Haléře odděl tečkou, např. 9.99; JPY přijímá celé jeny. Formulář varuje, když jeden kus stojí méně než nejmenší placená objednávka.",
             "Od nejmenší jednotky do zhruba 100 000 amerických dolarů ve tvé měně, viz [Měny a jazyky](#currencies-languages).",
           ],
-          ["„Original price“", "Zobrazuje se vedle ceny jako přeškrtnutá, při akci.", "Nepovinné, musí být vyšší než cena."],
+          ["„Původní cena“", "Zobrazuje se vedle ceny jako přeškrtnutá, při akci.", "Nepovinné, musí být vyšší než cena."],
           [
-            "„Limit per order“",
+            "„Limit na objednávku“",
             "Nejvíc kusů tohoto produktu v jedné objednávce. Zadej 1 pro ranky, které hráč potřebuje jen jednou.",
             `Nepovinné, od 1 do ${PRODUCT_LIMITS.maxPerOrder}. Prázdné pole povoluje 64.`,
           ],
-          ["„Show in store“", "Vypnutí produkt skryje: hráči ho nemohou vidět ani koupit, ale jeho vouchery dál fungují.", "Ve výchozím stavu zapnuto."],
+          ["„Zobrazit v obchodě“", "Vypnutí produkt skryje: hráči ho nemohou vidět ani koupit, ale jeho vouchery dál fungují.", "Ve výchozím stavu zapnuto."],
         ],
       },
       { type: "p", text: "Produkt bez příkazů lze prodat, ale jeho doručení na serveru nic neudělá - používej to jen pro věci, které vydáváš sám." },
@@ -521,8 +521,8 @@ export const DOCS_CS = [
       {
         type: "list",
         items: [
-          "Stránka „Products“ ukazuje každý produkt s cenou, akční cenou, prvním příkazem a štítky „Hidden“ a „Max“ (limit na objednávku). Vyhledávání najde produkty podle názvu nebo příkazu.",
-          "„Edit“ otevře formulář. „Duplicate“ nahoře ve formuláři otevře kopii s vyplněnými poli a dodatkem „ (copy)“ v názvu; kopie vznikne až po uložení.",
+          "Stránka „Produkty“ ukazuje každý produkt s cenou, akční cenou, prvním příkazem a štítky „Skryté“ a „Max“ (limit na objednávku). Vyhledávání najde produkty podle názvu nebo příkazu.",
+          "„Upravit“ otevře formulář. „Duplikovat“ nahoře ve formuláři otevře kopii s vyplněnými poli a dodatkem „ (kopie)“ v názvu; kopie vznikne až po uložení.",
           "Změna ceny se hned projeví v obchodě. Hráč, který už má předmět v košíku, zaplatí novou cenu na stránce Stripe.",
           "Skrytí nebo smazání produktu ho hned stáhne z prodeje. Hráč, který ho má v košíku, uvidí „Už není k dispozici, odebráno z košíku“ a může zaplatit zbytek.",
           "Smazání produktu smaže i jeho vouchery. Podané objednávky zůstávají a nedoručené se stále doručí s příkazy, se kterými byly koupeny.",
@@ -538,15 +538,15 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Přecházíš z Tebex nebo CraftingStore? Otevři „Products“ v obchodě a klikni na „Import“. quickshop přečte tvůj katalog pomocí tvého klíče, ukáže, co našel, a zkopíruje vybrané balíčky do obchodu jako skryté produkty.",
+        text: "Přecházíš z Tebex nebo CraftingStore? Otevři „Produkty“ v obchodě a klikni na „Importovat“. quickshop přečte tvůj katalog pomocí tvého klíče, ukáže, co našel, a zkopíruje vybrané balíčky do obchodu jako skryté produkty.",
       },
       {
         type: "steps",
         items: [
           "Vyber Tebex nebo CraftingStore a vlož klíč. V Tebex je to „Public token“ v panelu tvůrce, v „Developers“, „API keys“. V CraftingStore je to token jednoho z tvých serverů, v „Servers“ v jeho panelu.",
-          "Klikni na „Load packages“. Seznam ukazuje název, cenu, popis a obrázek každého balíčku, seskupené podle kategorií, spolu s tím, co quickshop nemůže zkopírovat.",
-          "Zaškrtni balíčky, které chceš, a klikni na „Import“. Balíčky se stejným názvem jako produkt, který už v obchodě je, jsou na začátku odškrtnuté.",
-          "Další stránka ukazuje, co každý produkt ještě potřebuje. Otevři každý z nich, přidej příkazy, zkontroluj cenu a zapni „Show in store“.",
+          "Klikni na „Načíst balíčky“. Seznam ukazuje název, cenu, popis a obrázek každého balíčku, seskupené podle kategorií, spolu s tím, co quickshop nemůže zkopírovat.",
+          "Zaškrtni balíčky, které chceš, a klikni na „Importovat“. Balíčky se stejným názvem jako produkt, který už v obchodě je, jsou na začátku odškrtnuté.",
+          "Další stránka ukazuje, co každý produkt ještě potřebuje. Otevři každý z nich, přidej příkazy, zkontroluj cenu a zapni „Zobrazit v obchodě“.",
         ],
       },
       { type: "heading", text: "Co se kopíruje" },
@@ -579,7 +579,7 @@ export const DOCS_CS = [
       },
       {
         type: "note",
-        text: `Klíč slouží jen k tomuto importu. quickshop ho neukládá ani nelogguje a nic nemění ve tvém starém obchodě. Importované produkty jsou skryté, dokud nezapneš „Show in store“, takže hráči nikdy neuvidí produkt bez příkazů. Až ${MAX_IMPORT_PACKAGES} balíčků na jeden import.`,
+        text: `Klíč slouží jen k tomuto importu. quickshop ho neukládá ani nelogguje a nic nemění ve tvém starém obchodě. Importované produkty jsou skryté, dokud nezapneš „Zobrazit v obchodě“, takže hráči nikdy neuvidí produkt bez příkazů. Až ${MAX_IMPORT_PACKAGES} balíčků na jeden import.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_CS = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Proměnné" },
-      { type: "p", text: "Napiš { do příkazu nebo otevři „Variables“ a vlož proměnnou. Pod každým příkazem editor ukazuje, jak se spustí s ukázkovými hodnotami." },
+      { type: "p", text: "Napiš { do příkazu nebo otevři „Proměnné“ a vlož proměnnou. Pod každým příkazem editor ukazuje, jak se spustí s ukázkovými hodnotami." },
       {
         type: "table",
         columns: ["Proměnná", "Nahradí se", "Příklad"],
@@ -608,7 +608,7 @@ export const DOCS_CS = [
       { type: "heading", text: "Šablony" },
       {
         type: "p",
-        text: "Šablony („Presets“) vloží hotový příkaz s označenou částí, kterou obvykle měníš, takže stačí začít psát. Vyžadují plugin uvedený vedle nich na tvém serveru. Názvy jsou takové jako v panelu.",
+        text: "Šablony („Předvolby“) vloží hotový příkaz s označenou částí, kterou obvykle měníš, takže stačí začít psát. Vyžadují plugin uvedený vedle nich na tvém serveru. Názvy jsou takové jako v panelu.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_CS = [
     title: "Slevové kódy",
     summary: "Dávej slevy pomocí kódů.",
     blocks: [
-      { type: "p", text: "Otevři „Promo codes“ v obchodě. Vyplň „Code“, „Discount %“ a případně „Max uses“ a pak kód vytvoř. Hned funguje v obchodě." },
+      { type: "p", text: "Otevři „Slevové kódy“ v obchodě. Vyplň „Kód“, „Sleva v %“ a případně „Max. použití“ a pak kód vytvoř. Hned funguje v obchodě." },
       {
         type: "table",
         columns: ["Pole", "Pravidla"],
         rows: [
-          ["„Code“", `Až ${MAX_CODE_LENGTH} znaků, bez mezer, jedinečný v obchodě. Ukládá se velkými písmeny; hráči ho mohou zadat s libovolnou velikostí písmen.`],
-          ["„Discount %“", "Celé číslo od 1 do 100."],
-          ["„Max uses“", `Prázdné znamená bez limitu, jinak od 1 do ${MAX_USES}. Použití se počítá, když se spustí platba s kódem, a vrací se, pokud ta platba vyprší nezaplacená.`],
+          ["„Kód“", `Až ${MAX_CODE_LENGTH} znaků, bez mezer, jedinečný v obchodě. Ukládá se velkými písmeny; hráči ho mohou zadat s libovolnou velikostí písmen.`],
+          ["„Sleva v %“", "Celé číslo od 1 do 100."],
+          ["„Max. použití“", `Prázdné znamená bez limitu, jinak od 1 do ${MAX_USES}. Použití se počítá, když se spustí platba s kódem, a vrací se, pokud ta platba vyprší nezaplacená.`],
         ],
       },
       {
         type: "p",
-        text: "Každý kód má stav „Active“ nebo „Used up“ a ukazatel využití. „Edit“ mění slevu a limit použití; smazání kód okamžitě vypne. Kód může mít datum konce; pokud ho nemá, smaž ho, když akce skončí.",
+        text: "Každý kód má stav „Aktivní“ nebo „Vyčerpáno“ a ukazatel využití. „Upravit“ mění slevu a limit použití; smazání kód okamžitě vypne. Kód může mít datum konce; pokud ho nemá, smaž ho, když akce skončí.",
       },
       { type: "heading", text: "Při platbě" },
       {
@@ -677,8 +677,8 @@ export const DOCS_CS = [
       {
         type: "steps",
         items: [
-          "Otevři „Vouchers“ v obchodě. Obchod musí mít alespoň jeden produkt.",
-          "Vyber „Product“ a „How many“, až 50 najednou, a klikni na „Generate“.",
+          "Otevři „Vouchery“ v obchodě. Obchod musí mít alespoň jeden produkt.",
+          "Vyber „Produkt“ a „Kolik“, až 50 najednou, a klikni na „Generovat“.",
           "Zkopíruj kód nebo všechny nové kódy najednou a rozdej je. Kódy vypadají takto: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_CS = [
       {
         type: "list",
         items: [
-          "Každý kód funguje jednou. Seznam ukazuje „Ready“ nebo „Redeemed“ a kým; filtruj podle „All“, „Not redeemed“ nebo „Redeemed“.",
+          "Každý kód funguje jednou. Seznam ukazuje „Připraveno“ nebo „Uplatněno“ a kým; filtruj podle „Vše“, „Neuplatněno“ nebo „Uplatněno“.",
           "Vouchery fungují i pro skryté produkty, takže odměny mohou zůstat mimo obchod.",
           "Smazání voucheru ho okamžitě vypne. Smazání produktu smaže jeho vouchery.",
           "Obchod musí být otevřený (potřebuje motiv), aby šlo vouchery uplatňovat.",
@@ -714,7 +714,7 @@ export const DOCS_CS = [
           "Hráč přidá produkty do košíku. Tlačítko + se zastaví na limitu na objednávku daného produktu.",
           "V košíku zadá herní jméno a případně slevový kód a pak klikne na „K pokladně“.",
           "Zaplatí na platební stránce Stripe, v jazyce a měně tvého obchodu, [platebními metodami](#payment-methods), které mu Stripe nabídne.",
-          "Po návratu do obchodu vidí „Objednávka dokončena. Položky budou doručeny do hry po potvrzení platby.“ Objednávka se zapíše, když Stripe platbu potvrdí, i když hráč zavře kartu, a quickshop posílá kupujícímu potvrzovací e-mail s odkazem na potvrzení Stripe (a na fakturu, když je zapnuto „Invoices for buyers“).",
+          "Po návratu do obchodu vidí „Objednávka dokončena. Položky budou doručeny do hry po potvrzení platby.“ Objednávka se zapíše, když Stripe platbu potvrdí, i když hráč zavře kartu, a quickshop posílá kupujícímu potvrzovací e-mail s odkazem na potvrzení Stripe (a na fakturu, když je zapnuto „FAKTURY PRO KUPUJÍCÍ“).",
           "Plugin nákup doručí na tvém serveru, obvykle za pár sekund. Viz [Jak funguje doručování](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Otevři „Themes“ v menu panelu a prohlížej obchod s motivy. Hledej podle názvu, autora, popisu nebo štítku, filtruj podle „All“, „Free“, „Premium“, „In use“ nebo štítku a řaď podle „Recommended“, „Name A to Z“ nebo „Newest version“.",
+        text: "Otevři „Motivy“ v menu panelu a prohlížej obchod s motivy. Hledej podle názvu, autora, popisu nebo štítku, filtruj podle „Vše“, „Free“, „Premium“, „Používá se“ nebo štítku a řaď podle „Doporučené“, „Název A až Z“ nebo „Nejnovější verze“.",
       },
       {
         type: "p",
-        text: "Otevři motiv a uvidíš snímky obrazovky, živý náhled a srovnání vedle sebe („Compare“). V „Install on a shop“ vyber obchod a, pokud ji motiv má, barevnou paletu a pak potvrď. Obchod se změní hned; produkty, objednávky a nastavení zůstávají beze změny.",
+        text: "Otevři motiv a uvidíš snímky obrazovky, živý náhled a srovnání vedle sebe („Porovnat vedle sebe“). V „INSTALOVAT NA OBCHOD“ vyber obchod a, pokud ji motiv má, barevnou paletu a pak potvrď. Obchod se změní hned; produkty, objednávky a nastavení zůstávají beze změny.",
       },
       {
         type: "list",
         items: [
           "Instalace prvního motivu otevře nový obchod pro hráče.",
           "Motiv nainstalovat nebo změnit paletu může jen majitel obchodu. Členové týmu mohou prohlížet náhled, ale instalovat ne.",
-          `Paleta je jiná sada barev pro stejné rozložení. Motiv má výchozí paletu a až ${MAX_PALETTES} dalších. Palety přepínáš kdykoli v „Settings“ obchodu.`,
-          "Motiv označený „Retired“ dál funguje tam, kde je nainstalovaný, ale po přechodu na jiný se k němu nelze vrátit.",
+          `Paleta je jiná sada barev pro stejné rozložení. Motiv má výchozí paletu a až ${MAX_PALETTES} dalších. Palety přepínáš kdykoli v „Nastavení“ obchodu.`,
+          "Motiv označený „Vyřazen“ dál funguje tam, kde je nainstalovaný, ale po přechodu na jiný se k němu nelze vrátit.",
         ],
       },
       { type: "heading", text: "Prémiové motivy" },
@@ -774,7 +774,7 @@ export const DOCS_CS = [
         type: "list",
         items: [
           "Účty Free je mohou otevřít, prohlédnout si živý náhled a porovnat, ale nemohou je nainstalovat.",
-          "Žádný plán neumožňuje použít prémiový motiv jako výchozí bod v „Design your own“ a koncept začatý z takového motivu nelze odeslat.",
+          "Žádný plán neumožňuje použít prémiový motiv jako výchozí bod v „Navrhni si vlastní“ a koncept začatý z takového motivu nelze odeslat.",
           "Look funguje na prémiových motivech stejně jako na každém jiném.",
           "Když placený plán majitele skončí, jeho obchody si prémiový motiv ponechají, ale ukazují výchozí vzhled, dokud majitel znovu nemá Pro nebo Network.",
           "Totéž platí, když skončí udělené Pro nebo Network.",
@@ -786,28 +786,28 @@ export const DOCS_CS = [
   {
     section: "Prodej",
     slug: "look",
-    title: "Look",
+    title: "Vzhled (Look)",
     summary: "Přizpůsob obchod sobě na libovolném motivu.",
     blocks: [
       {
         type: "p",
-        text: "Otevři „Look“ v menu obchodu nebo „Customize look“ v „Settings“ obchodu. Look mění tento jeden obchod nad motivem, bez tvorby vlastního motivu, a funguje s každým motivem, i prémiovým, v každém plánu. Měnit ho může jen majitel obchodu; členové týmu ho vidí jen pro čtení.",
+        text: "Otevři „Vzhled“ v menu obchodu nebo „Upravit vzhled“ v „Nastavení“ obchodu. Look mění tento jeden obchod nad motivem, bez tvorby vlastního motivu, a funguje s každým motivem, i prémiovým, v každém plánu. Měnit ho může jen majitel obchodu; členové týmu ho vidí jen pro čtení.",
       },
       {
         type: "list",
         items: [
-          "„Colors“: palety motivu a tvé vlastní barvy akcentu a zvýraznění. U akcentu je vidět, jak čitelný je na pozadí stránky.",
-          "„Typography“: písma textu a nadpisů.",
-          "„Header“: styl hlavičky, přilepená hlavička a styl úvodní sekce.",
-          "„Products“: rozložení, počet sloupců, styl karet, karta produktu a štítek s cenou.",
-          "„Navigation and buttons“: navigace po kategoriích, styl a tvar tlačítek.",
-          "„Sections“: pořadí sekcí obchodu.",
-          "„Footer and motion“: styl patičky a vstupní animace.",
+          "„Barvy“: palety motivu a tvé vlastní barvy akcentu a zvýraznění. U akcentu je vidět, jak čitelný je na pozadí stránky.",
+          "„Typografie“: písma textu a nadpisů.",
+          "„Hlavička“: styl hlavičky, přilepená hlavička a styl úvodní sekce.",
+          "„Produkty“: rozložení, počet sloupců, styl karet, karta produktu a štítek s cenou.",
+          "„Navigace a tlačítka“: navigace po kategoriích, styl a tvar tlačítek.",
+          "„Sekce“: pořadí sekcí obchodu.",
+          "„Patička a pohyb“: styl patičky a vstupní animace.",
         ],
       },
       {
         type: "p",
-        text: "Náhled vedle nastavení je tvůj skutečný obchod s tvými produkty, na počítači nebo telefonu. Změny tam vidíš hned a hráči je uvidí až po kliknutí na „Save“ (Ctrl+S). „Theme default“ u nastavení vrací hodnotu z motivu; „Reset all“ vymaže všechny změny. Při odchodu s neuloženými změnami se objeví dotaz.",
+        text: "Náhled vedle nastavení je tvůj skutečný obchod s tvými produkty, na počítači nebo telefonu. Změny tam vidíš hned a hráči je uvidí až po kliknutí na „Uložit“ (Ctrl+S). „Výchozí z motivu“ u nastavení vrací hodnotu z motivu; „Obnovit vše“ vymaže všechny změny. Při odchodu s neuloženými změnami se objeví dotaz.",
       },
       { type: "note", text: "Tvůj Look zůstane po změně palety i po aktualizaci motivu. Týká se motivu, který obchod právě používá, takže po změně motivu se na Look podívej znovu." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Klikni na „Design your own“ v obchodě s motivy. Koncepty vidíš jen ty a nikdy nemění běžící obchod; můžeš jich mít až 20. Začni od „Blank“ nebo od motivu zdarma. Prémiové motivy nemohou být výchozím bodem v žádném plánu a koncept začatý z takového motivu nelze odeslat.",
+        text: "Klikni na „Navrhni si vlastní“ v obchodě s motivy. Koncepty vidíš jen ty a nikdy nemění běžící obchod; můžeš jich mít až 20. Začni od „Prázdný“ nebo od motivu zdarma. Prémiové motivy nemohou být výchozím bodem v žádném plánu a koncept začatý z takového motivu nelze odeslat.",
       },
       {
         type: "p",
-        text: "Editor seskupuje všechny volby: „Details“ (název, slug, popis, verze, štítky), „Colors“, „Palettes“, „Typography“, „Layout“ (hlavička, úvodní sekce, rozložení a sloupce produktů, pořadí sekcí), „Components“ (tlačítka, pole, karty, zaoblení, pohyb), „Responsive“ a „Custom CSS“. Náhled vedle používá ukázkové produkty v šířkách počítače, tabletu a telefonu. Změny se ukládají samy, Ctrl+S / Cmd+S uloží hned a „Reset to base“ vrací k motivu, od kterého koncept vznikl.",
+        text: "Editor seskupuje všechny volby: „Podrobnosti“ (název, slug, popis, verze, štítky), „Barvy“, „Palety“, „Typografie“, „Rozvržení“ (hlavička, úvodní sekce, rozložení a sloupce produktů, pořadí sekcí), „Komponenty“ (tlačítka, pole, karty, zaoblení, pohyb), „Responzivita“ a „Vlastní CSS“. Náhled vedle používá ukázkové produkty v šířkách počítače, tabletu a telefonu. Změny se ukládají samy, Ctrl+S / Cmd+S uloží hned a „Obnovit základ“ vrací k motivu, od kterého koncept vznikl.",
       },
       { type: "heading", text: "Pravidla vlastního CSS" },
       {
@@ -839,11 +839,11 @@ export const DOCS_CS = [
       { type: "heading", text: "Jak se dostat do obchodu s motivy" },
       {
         type: "p",
-        text: "Koncept nelze nainstalovat přímo na obchod. Připoj GitHub („Connect GitHub“), pak „Submit for review“: quickshop otevře pull request do veřejného repozitáře quickshop-themes pod tvým jménem na GitHubu. Motiv projde stavy „Submitted“, „In review“, „Approved“ a „Published“; zamítnutí přijde s poznámkou a odemkne koncept pro úpravy. Po zveřejnění je to motiv zdarma v obchodě, který může nainstalovat kdokoli, i ty. „Refresh status“ v „My submissions“ zkontroluje pull request; jeho zavření na GitHubu odeslání stáhne.",
+        text: "Koncept nelze nainstalovat přímo na obchod. Připoj GitHub („Připojit GitHub“), pak „Odeslat ke kontrole“: quickshop otevře pull request do veřejného repozitáře quickshop-themes pod tvým jménem na GitHubu. Motiv projde stavy „Odesláno“, „V kontrole“, „Schváleno“ a „Publikováno“; zamítnutí přijde s poznámkou a odemkne koncept pro úpravy. Po zveřejnění je to motiv zdarma v obchodě, který může nainstalovat kdokoli, i ty. „Obnovit stav“ v „Moje odeslání“ zkontroluje pull request; jeho zavření na GitHubu odeslání stáhne.",
       },
       {
         type: "p",
-        text: "Chceš-li motiv stáhnout, smaž ho z konceptů nebo použij „Request deletion“ v „My submissions“. Zveřejněný motiv hned zmizí z obchodu s motivy a po potvrzení správcem se smaže; obchody, které ho používají, přejdou na výchozí vzhled.",
+        text: "Chceš-li motiv stáhnout, smaž ho z konceptů nebo použij „Vyžádat smazání“ v „Moje odeslání“. Zveřejněný motiv hned zmizí z obchodu s motivy a po potvrzení správcem se smaže; obchody, které ho používají, přejdou na výchozí vzhled.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Plugin běží na tvém serveru, pravidelně se ptá quickshop na zaplacené objednávky a spouští jejich příkazy. Jeden soubor JAR funguje na Spigot, Paper a jejich forcích od Minecraft 1.8.8, na Folii od 1.20.1 a na proxy Velocity (sestaveno pro API Velocity 3.4, Java 17). U BungeeCord a Waterfall ho instaluj na backendové servery, ne na proxy (viz [Podporované platformy](#platforms)). Stáhneš ho tlačítkem „Download“ na stránce obchodu nebo z vydání pluginu na GitHubu.",
+        text: "Plugin běží na tvém serveru, pravidelně se ptá quickshop na zaplacené objednávky a spouští jejich příkazy. Jeden soubor JAR funguje na Spigot, Paper a jejich forcích od Minecraft 1.8.8, na Folii od 1.20.1 a na proxy Velocity (sestaveno pro API Velocity 3.4, Java 17). U BungeeCord a Waterfall ho instaluj na backendové servery, ne na proxy (viz [Podporované platformy](#platforms)). Stáhneš ho tlačítkem „Stáhnout“ na stránce obchodu nebo z vydání pluginu na GitHubu.",
       },
       {
         type: "steps",
         items: [
           "Nahraj soubor JAR do složky plugins serveru a jednou server spusť, aby vytvořil plugins/quickshop/config.yml.",
-          "Vytvoř klíč API: „Create a key for this shop“ na stránce „Settings“ obchodu (funguje jen pro tento obchod) nebo „New credential“ na stránce „Account“ (funguje pro každý obchod, který vlastníš nebo pomáháš spravovat). Hned ho zkopíruj - zobrazí se jen jednou.",
-          "Zkopíruj ID obchodu tlačítkem „Copy ID“ na stejné stránce „Settings“.",
+          "Vytvoř klíč API: „Vytvořit klíč pro tento obchod“ na stránce „Nastavení“ obchodu (funguje jen pro tento obchod) nebo „Nový klíč“ na stránce „Účet“ (funguje pro každý obchod, který vlastníš nebo pomáháš spravovat). Hned ho zkopíruj - zobrazí se jen jednou.",
+          "Zkopíruj ID obchodu tlačítkem „Kopírovat ID“ na stejné stránce „Nastavení“.",
           "Vlož obojí do config.yml jako shopId a apiKey.",
           "Napiš /quickshop reload nebo restartuj server.",
           "Napiš /quickshop test. Odpověď „Connected to the API successfully.“ znamená, že je hotovo.",
@@ -921,11 +921,11 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "„Settings“ a stránka „Account“ ukazují, kdy se plugin naposledy spojil s quickshop: „Plugin connected, last seen ...“, „Last contact ...“ (před více než dnem, takže server je nejspíš vypnutý) nebo „No plugin has connected yet“. Klíč s popiskem „Never used“ se k quickshop nikdy nedostal.",
+        text: "„Nastavení“ a stránka „Účet“ ukazují, kdy se plugin naposledy spojil s quickshop: „Plugin connected, last seen ...“, „Last contact ...“ (před více než dnem, takže server je nejspíš vypnutý) nebo „Žádný plugin se zatím nepřipojil“. Klíč s popiskem „Nikdy nepoužit“ se k quickshop nikdy nedostal.",
       },
       {
         type: "note",
-        text: "Klíč API drž v tajnosti. quickshop ukládá jen jeho otisk, proto je celý klíč vidět jen jednou. Pokud ho ztratíš, smaž ho na stránce „Account“ a vytvoř nový.",
+        text: "Klíč API drž v tajnosti. quickshop ukládá jen jeho otisk, proto je celý klíč vidět jen jednou. Pokud ho ztratíš, smaž ho na stránce „Účet“ a vytvoř nový.",
       },
       { type: "heading", text: "Na proxy Velocity" },
       {
@@ -961,7 +961,7 @@ export const DOCS_CS = [
         type: "table",
         columns: ["Klíč", "Co dělá", "Výchozí"],
         rows: [
-          ["shopId", "Obchod, pro který tento server doručuje objednávky. Zkopíruj ho z „Settings“ obchodu.", "prázdné"],
+          ["shopId", "Obchod, pro který tento server doručuje objednávky. Zkopíruj ho z „Nastavení“ obchodu.", "prázdné"],
           ["apiKey", "Klíč API tohoto obchodu. Dokud je kterékoli z nich prázdné, plugin se na nic neptá.", "prázdné"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_CS = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, výchozí nastavení, spouští příkazy i tehdy, když kupující není online. Příkaz, který vyžaduje hráče ve hře, například give, nezafunguje, když je offline, proto používej příkazy fungující pro offline hráče, například příkazy LuckPerms.",
-          "Při false plugin kontroluje před převzetím: objednávka offline kupujícího zůstává v quickshop jako „Waiting“ a kontroluje se při dalších dotazech, doručí se, až na ni plugin narazí, když je kupující online.",
+          "Při false plugin kontroluje před převzetím: objednávka offline kupujícího zůstává v quickshop jako „Čeká“ a kontroluje se při dalších dotazech, doručí se, až na ni plugin narazí, když je kupující online.",
           "Na Spigot, Paper a Folii online znamená na tomto serveru, takže v síti musí být kupující na backendu, který objednávku doručuje. Na proxy Velocity to znamená na libovolném serveru sítě.",
           "Toto nastavení je zvlášť pro každý server, v jeho config.yml, a týká se každé objednávky, kterou tento server doručuje. Nelze ho nastavit pro jednotlivý produkt.",
-          "Pokud kupující odejde mezi převzetím a spuštěním příkazů, objednávka čeká v deníku doručení pluginu, přestože panel už ukazuje „Delivered“, a provede se, až se vrátí. Když 256 takových objednávek zaplní deník, nejstarší se přesto doručí, s varováním v konzoli.",
+          "Pokud kupující odejde mezi převzetím a spuštěním příkazů, objednávka čeká v deníku doručení pluginu, přestože panel už ukazuje „Doručeno“, a provede se, až se vrátí. Když 256 takových objednávek zaplní deník, nejstarší se přesto doručí, s varováním v konzoli.",
         ],
       },
       { type: "heading", text: "Převzetí jen jednou" },
@@ -1048,9 +1048,9 @@ export const DOCS_CS = [
       },
       {
         type: "note",
-        text: "Plugin čte objednávky po stránkách po nejvýš 50 kusech a nejvýš 512 KiB. Objednávka příliš velká na jednu stránku se vypíše bez příkazů a nikdy se nepřevezme: proveď její příkazy sám a pak v objednávce použij „Mark as delivered“. Objednávky za ní se doručují normálně.",
+        text: "Plugin čte objednávky po stránkách po nejvýš 50 kusech a nejvýš 512 KiB. Objednávka příliš velká na jednu stránku se vypíše bez příkazů a nikdy se nepřevezme: proveď její příkazy sám a pak v objednávce použij „Označit jako doručené“. Objednávky za ní se doručují normálně.",
       },
-      { type: "p", text: "Stránka objednávky v panelu ukazuje „Delivered“ s časem nebo „Not delivered“, server, na který je objednávka směrována, a přesné příkazy, které obsahuje." },
+      { type: "p", text: "Stránka objednávky v panelu ukazuje „Doručeno“ s časem nebo „Nedoručeno“, server, na který je objednávka směrována, a přesné příkazy, které obsahuje." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Máš síť s několika backendovými servery - SkyBlock, BedWars a podobně - za BungeeCord, Waterfall nebo Velocity? Otevři „Server modes“ v obchodě („Modes“ v menu obchodu) a přidej režim pro každý z nich: logo, „Mode name“ a „Internal address“ toho backendového serveru.",
+        text: "Máš síť s několika backendovými servery - SkyBlock, BedWars a podobně - za BungeeCord, Waterfall nebo Velocity? Otevři „Režimy serveru“ v obchodě a přidej režim pro každý z nich: logo, „Název režimu“ a „Interní adresa“ toho backendového serveru.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_CS = [
           "Přidej jeden režim na backendový server, každý s jeho interní adresou, například 10.0.0.5:25565.",
           "Nainstaluj plugin na každý backendový server, se stejným shopId.",
           "V konfiguraci každého serveru nastav serverInternalIp na adresu toho serveru. Musí přesně odpovídat režimu - stejný text, stejná velikost písmen, stejný port.",
-          "Přiřaď každému produktu „Server mode“.",
+          "Přiřaď každému produktu „Režim serveru“.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Pokud se režim změní během platby, zaplacená objednávka může obsahovat produkty pro několik serverů. quickshop ji pak rozdělí: každý server dostane jen příkazy svých produktů, jako samostatné doručení, a objednávka má stav „Delivered“, když byla doručena každá část. Stránka objednávky vypisuje části v „Deliveries“. Funguje to s každou verzí pluginu.",
+        text: "Pokud se režim změní během platby, zaplacená objednávka může obsahovat produkty pro několik serverů. quickshop ji pak rozdělí: každý server dostane jen příkazy svých produktů, jako samostatné doručení, a objednávka má stav „Doručeno“, když byla doručena každá část. Stránka objednávky vypisuje části v „DORUČENÍ“. Funguje to s každou verzí pluginu.",
       },
       { type: "heading", text: "Doručování na proxy Velocity" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_CS = [
       {
         type: "list",
         items: [
-          "Produkt bez režimu („No specific mode, shows in All“) nemá adresu. Jeho objednávky jdou na backend, který je převezme první. V síti přiřaď režim každému produktu, pokud ho nemůže doručit libovolný server.",
+          "Produkt bez režimu („Žádný konkrétní režim, zobrazí se ve „Vše““) nemá adresu. Jeho objednávky jdou na backend, který je převezme první. V síti přiřaď režim každému produktu, pokud ho nemůže doručit libovolný server.",
           "Backend s prázdným serverInternalIp provádí každou objednávku, i ty směrované na jiné servery. V síti ho nastav na každém backendu.",
           "Režim bez interní adresy funguje jako žádný režim: jeho objednávky doručuje libovolný server. Použij to k seskupení produktů v obchodě bez směrování objednávek.",
           "Změna adresy režimu přesune jeho čekající objednávky na novou adresu a panel uvede, kolik jich bylo. Objednávky, které plugin už převzal, zůstanou tam, kde se provedly. Nastav také serverInternalIp na serveru na novou adresu. Pokud jiný režim stále používá starou adresu, přesunou se jen objednávky složené výhradně z produktů tohoto režimu.",
-          "Smazání režimu přesune jeho produkty do „All“, bez režimu.",
+          "Smazání režimu přesune jeho produkty do „Vše“, bez režimu.",
           "Až 30 režimů na obchod, názvy až 40 znaků, adresy až 100.",
         ],
       },
-      { type: "note", text: "Jednotlivý server nic z toho nepotřebuje - nech „Server modes“ prázdné a serverInternalIp prázdné a každá objednávka se doručí na tom jediném serveru." },
+      { type: "note", text: "Jednotlivý server nic z toho nepotřebuje - nech „Režimy serveru“ prázdné a serverInternalIp prázdné a každá objednávka se doručí na tom jediném serveru." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "V „Settings“ obchodu nastav „Network address“ - veřejnou adresu, na kterou hráči vstupují (v síti tvoje proxy, například play.tvujserver.cz). Stránka obchodu pak ukáže, kolik hráčů je online, a tlačítko „Kopírovat IP“. Nech prázdné, pokud chceš skrýt obojí.",
+        text: "V „Nastavení“ obchodu nastav „Adresa sítě“ - veřejnou adresu, na kterou hráči vstupují (v síti tvoje proxy, například play.tvujserver.cz). Stránka obchodu pak ukáže, kolik hráčů je online, a tlačítko „Kopírovat IP“. Nech prázdné, pokud chceš skrýt obojí.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_CS = [
         type: "table",
         columns: ["Klíč", "Kde", "Funguje pro"],
         rows: [
-          ["Klíč obchodu", "„Settings“ obchodu, „Create a key for this shop“", "Jen tento obchod."],
-          ["Klíč účtu", "„Account“, „Credentials“, „New credential“", "Každý obchod, který vlastníš nebo pomáháš spravovat, teď i v budoucnu."],
+          ["Klíč obchodu", "„Nastavení“ obchodu, „Vytvořit klíč pro tento obchod“", "Jen tento obchod."],
+          ["Klíč účtu", "„Účet“, „API klíče“, „Nový klíč“", "Každý obchod, který vlastníš nebo pomáháš spravovat, teď i v budoucnu."],
         ],
       },
       {
         type: "list",
         items: [
           "Můžeš mít až 10 klíčů a vytvářet až 10 za hodinu. Klíč má 64 znaků; quickshop ukládá jen jeho otisk a prvních 8 znaků, proto je celý vidět jen jednou.",
-          "Stránka „Account“ vypisuje každý klíč s rozsahem („All your shops“ nebo „Only“ a název obchodu) a datem posledního použití. Klíč tam smazaný okamžitě přestane fungovat.",
+          "Stránka „Účet“ vypisuje každý klíč s rozsahem („Všechny tvé obchody“ nebo „Jen“ a název obchodu) a datem posledního použití. Klíč tam smazaný okamžitě přestane fungovat.",
           "Klíč může jen vypisovat nedoručené objednávky, přebírat je, hlásit neúspěšný příkaz a testovat spojení. Nezmění produkty, neudělá vratku a neuvidí výplaty.",
           "Přístup se kontroluje při každém dotazu: klíč přestane fungovat pro obchod, který opustíš. Klíče se mažou spolu s účtem a klíče obchodu spolu s obchodem.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_CS = [
         text: "Chyby: 400 pro chybějící nebo chybné shop_id, order_id nebo claim_token, 401 Missing API key nebo Invalid API key, 404 No shop with that id for this key a 429 s hlavičkou Retry-After (v sekundách), když se obchod ptá příliš často: 20 testů, 180 výpisů objednávek a 300 převzetí za minutu, společně pro všechny servery obchodu. Poslední použití a poslední kontakt se mění jen u dotazů, které projdou kontrolou klíče a limitu.",
       },
       { type: "heading", text: "Hlášení novějších pluginů" },
-      { type: "p", text: "Novější verze pluginu mohou quickshopu říct o něco víc. Všechno je to volitelné: verze pluginu starší než 1.10.0 nic z toho neposílají a fungují beze změny. Dotaz na objednávky může přidat tyto parametry, které quickshop ukládá nejvýš jednou za minutu pro každý server a ukazuje na stránce „Servers“ obchodu. Hodnota, kterou nedokáže přečíst, se zahodí a dotaz odpoví jako obvykle." },
+      { type: "p", text: "Novější verze pluginu mohou quickshopu říct o něco víc. Všechno je to volitelné: verze pluginu starší než 1.10.0 nic z toho neposílají a fungují beze změny. Dotaz na objednávky může přidat tyto parametry, které quickshop ukládá nejvýš jednou za minutu pro každý server a ukazuje na stránce „Servery“ obchodu. Hodnota, kterou nedokáže přečíst, se zahodí a dotaz odpoví jako obvykle." },
       {
         type: "table",
         columns: ["Parametr", "Hodnota"],
@@ -1181,7 +1181,7 @@ export const DOCS_CS = [
           ["version", "Verze pluginu: až 32 písmen, číslic a znaků . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail hlásí, že provedení objednávky selhalo: JSON { shop_id, order_id, claim_token, error }, kde order_id může být záznam <order id>~<part>. S tokenem převzetí objednávky nebo její části se objednávka vrátí mezi nedoručené i s chybou a znovu se nespustí, dokud prodejce doručení nezopakuje nebo objednávku neoznačí jako doručenou. Bez tokenu zůstane nepřevzatá objednávka čekat, takže ji plugin zkusí znovu při některém dalším dotazu. Prodejce vidí chybu na stránce objednávky jako „LAST ERROR“ a v její historii. Stejná chyba nahlášená znovu se zaznamená jen jednou. Odpoví recorded: true nebo false, 409 already_delivered, refunded nebo disputed, nebo 404 Order not found, a povolí 120 hlášení za minutu na obchod." },
+      { type: "p", text: "POST /api/plugin/orders/fail hlásí, že provedení objednávky selhalo: JSON { shop_id, order_id, claim_token, error }, kde order_id může být záznam <order id>~<part>. S tokenem převzetí objednávky nebo její části se objednávka vrátí mezi nedoručené i s chybou a znovu se nespustí, dokud prodejce doručení nezopakuje nebo objednávku neoznačí jako doručenou. Bez tokenu zůstane nepřevzatá objednávka čekat, takže ji plugin zkusí znovu při některém dalším dotazu. Prodejce vidí chybu na stránce objednávky jako „POSLEDNÍ CHYBA“ a v její historii. Stejná chyba nahlášená znovu se zaznamená jen jednou. Odpoví recorded: true nebo false, 409 already_delivered, refunded nebo disputed, nebo 404 Order not found, a povolí 120 hlášení za minutu na obchod." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Otevři „Orders“ v obchodě a uvidíš jeho objednávky od nejnovějších, nebo „Last orders“ na úvodní stránce panelu pro všechny své obchody. Načítá se 100 najednou; „Load older orders“ na konci seznamu načte dalších 100. Hledej podle produktu, hráče nebo ID objednávky a filtruj podle stavu, v rámci načtených objednávek. Dlaždice počítají objednávky ze seznamu a „Kept revenue in this list“ sečte ty nevrácené, zvlášť pro každou měnu.",
+        text: "Otevři „Objednávky“ v obchodě a uvidíš jeho objednávky od nejnovějších, nebo „Poslední objednávky“ na úvodní stránce panelu pro všechny své obchody. Načítá se 100 najednou; „Načíst starší objednávky“ na konci seznamu načte dalších 100. Hledej podle produktu, hráče nebo ID objednávky a filtruj podle stavu, v rámci načtených objednávek. Dlaždice počítají objednávky ze seznamu a „Zachované tržby v tomto seznamu“ sečte ty nevrácené, zvlášť pro každou měnu.",
       },
       {
         type: "table",
         columns: ["Stav", "Význam"],
         rows: [
-          ["„Waiting“", "Zaplaceno, čeká na doručení pluginem."],
-          ["„Delivered“", "Plugin objednávku převzal a spouští její příkazy ve hře."],
-          ["„Failed“", "Příkaz na serveru selhal. Odstraň příčinu a pak použij „Retry delivery“ nebo objednávku označ jako doručenou."],
-          ["„Held“", "Pozdrženo, protože platba je ve sporu. Plugin ji nedoručí, dokud Stripe spor neuzavře."],
-          ["„Refunded“", "Peníze se vrátily kupujícímu. Nezapočítává se do součtů a nikdy nebude doručeno."],
+          ["„Čeká“", "Zaplaceno, čeká na doručení pluginem."],
+          ["„Doručeno“", "Plugin objednávku převzal a spouští její příkazy ve hře."],
+          ["„Selhalo“", "Příkaz na serveru selhal. Odstraň příčinu a pak použij „Zopakovat doručení“ nebo objednávku označ jako doručenou."],
+          ["„Pozastaveno“", "Pozdrženo, protože platba je ve sporu. Plugin ji nedoručí, dokud Stripe spor neuzavře."],
+          ["„Vráceno“", "Peníze se vrátily kupujícímu. Nezapočítává se do součtů a nikdy nebude doručeno."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_CS = [
       { type: "heading", text: "Označit jako doručené" },
       {
         type: "p",
-        text: "Majitel obchodu může čekající objednávku vyřídit ručně: když předměty vydal sám nebo ji plugin nemůže doručit (příliš velká pro plugin nebo objednávka na více serverů z doby před dělením objednávek). „Mark as delivered“ požádá o potvrzení a pak objednávku zapíše jako „Delivered by hand“, s datem a osobou. Plugin ji potom nikdy neprovede, i kdyby ji už měl ve frontě, a objednávka přestane blokovat smazání obchodu. Nelze to vrátit a vrácené objednávky ani objednávky s otevřeným sporem takto označit nejde.",
+        text: "Majitel obchodu může čekající objednávku vyřídit ručně: když předměty vydal sám nebo ji plugin nemůže doručit (příliš velká pro plugin nebo objednávka na více serverů z doby před dělením objednávek). „Označit jako doručené“ požádá o potvrzení a pak objednávku zapíše jako „Doručeno ručně“, s datem a osobou. Plugin ji potom nikdy neprovede, i kdyby ji už měl ve frontě, a objednávka přestane blokovat smazání obchodu. Nelze to vrátit a vrácené objednávky ani objednávky s otevřeným sporem takto označit nejde.",
       },
-      { type: "note", text: "Objednávce, která uvízla jako „Waiting“, je věnována sekce v [Řešení problémů](#troubleshooting)." },
+      { type: "note", text: "Objednávce, která uvízla jako „Čeká“, je věnována sekce v [Řešení problémů](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Na stránce objednávky „Refund order“ vrátí kupujícímu celou částku z tvého účtu Stripe a quickshop ti vrátí svou provizi z této částky. Nelze to vrátit zpět. Nedoručená objednávka už nikdy nebude doručena; předměty vydané ve hře se automaticky neodebírají, takže je v případě potřeby odeber sám.",
+        text: "Na stránce objednávky „Vrátit peníze za objednávku“ vrátí kupujícímu celou částku z tvého účtu Stripe a quickshop ti vrátí svou provizi z této částky. Nelze to vrátit zpět. Nedoručená objednávka už nikdy nebude doručena; předměty vydané ve hře se automaticky neodebírají, takže je v případě potřeby odeber sám.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_CS = [
       { type: "heading", text: "Spory" },
       {
         type: "p",
-        text: "Když kupující zpochybní platbu ve své bance, objednávka má stav „Disputed“ a pokud ještě nebyla doručena, je pozdržena, aby se nic nevydalo, dokud jsou peníze ve sporu. Odpověz v panelu Stripe před termínem Stripe. Výhra nebo uzavření jako dotaz uvolní pozdrženou objednávku a doručí ji; prohra způsobí, že se objednávka počítá jako vrácená. Doručená objednávka zůstane v obou případech doručená.",
+        text: "Když kupující zpochybní platbu ve své bance, objednávka má stav „Ve sporu“ a pokud ještě nebyla doručena, je pozdržena, aby se nic nevydalo, dokud jsou peníze ve sporu. Odpověz v panelu Stripe před termínem Stripe. Výhra nebo uzavření jako dotaz uvolní pozdrženou objednávku a doručí ji; prohra způsobí, že se objednávka počítá jako vrácená. Doručená objednávka zůstane v obou případech doručená.",
       },
       { type: "note", text: "Ty jsi prodávající všeho, co tvůj obchod prodává, takže vratky a zpětná stržení plateb řešíš sám, na svém účtu Stripe." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: `Otevření obchodu je zdarma. quickshop z každého prodeje strhává provizi platformy podle plánu majitele obchodu: ${FEE} ve Free, ${PRO_FEE} v Pro a ${PLANS.NETWORK.feePercent === 0 ? "žádnou" : NETWORK_FEE} v Network. Stripe připočítává svůj poplatek za zpracování, strhávaný z tvého zůstatku Stripe. Stránka „Wallet“ ukazuje provizi, která se na tebe vztahuje, i individuální sazbu, pokud byla s tebou dohodnuta.`,
+        text: `Otevření obchodu je zdarma. quickshop z každého prodeje strhává provizi platformy podle plánu majitele obchodu: ${FEE} ve Free, ${PRO_FEE} v Pro a ${PLANS.NETWORK.feePercent === 0 ? "žádnou" : NETWORK_FEE} v Network. Stripe připočítává svůj poplatek za zpracování, strhávaný z tvého zůstatku Stripe. Stránka „Peněženka“ ukazuje provizi, která se na tebe vztahuje, i individuální sazbu, pokud byla s tebou dohodnuta.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Stripe automaticky vyplácí zůstatek na tvůj bankovní účet podle svého běžného harmonogramu. Nejsou žádosti o výplatu ani čekání na quickshop. „Wallet“ ukazuje tvůj výdělek v každé měně po vratkách a tvých posledních 30 dní.",
+        text: "Stripe automaticky vyplácí zůstatek na tvůj bankovní účet podle svého běžného harmonogramu. Nejsou žádosti o výplatu ani čekání na quickshop. „Peněženka“ ukazuje tvůj výdělek v každé měně po vratkách a tvých posledních 30 dní.",
       },
       { type: "note", text: "Ty jsi prodávající všeho, co tvůj obchod prodává, takže daně, vratky a zpětná stržení plateb řešíš na své straně a ve svém panelu Stripe." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_CS = [
         ],
       },
       { type: "heading", text: "Faktury pro kupující" },
-      { type: "p", text: "Ve výchozím stavu vypnuto. Zapni „Invoices for buyers“ na stránce „Wallet“ a Stripe vystaví z tvého účtu Stripe zaplacenou fakturu ke každé platbě." },
+      { type: "p", text: "Ve výchozím stavu vypnuto. Zapni „FAKTURY PRO KUPUJÍCÍ“ na stránce „Peněženka“ a Stripe vystaví z tvého účtu Stripe zaplacenou fakturu ke každé platbě." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_CS = [
       {
         type: "list",
         items: [
-          "Každá platba za Pro nebo Network dostane fakturu v měně zvolené při platbě: PLN, EUR nebo USD. „Account“, „Invoices“ je vypisuje s PDF a odkazem na stránku faktury Stripe, a k tomu opravnou fakturu ke každé vrácené částce, i částečné.",
+          "Každá platba za Pro nebo Network dostane fakturu v měně zvolené při platbě: PLN, EUR nebo USD. „Účet“, „Faktury“ je vypisuje s PDF a odkazem na stránku faktury Stripe, a k tomu opravnou fakturu ke každé vrácené částce, i částečné.",
           "Přechod mezi Pro a Network Stripe vyúčtuje poměrně a faktura to ukazuje.",
-          "Platba žádá o jméno a příjmení a fakturační adresu. Název firmy a daňové číslo jsou nepovinné: jako soukromá osoba je nech prázdné a dokumenty ukážou jen tvé jméno, příjmení a adresu. „Billing details“ otevře stránku fakturace Stripe, kde je pro další dokumenty změníš.",
+          "Platba žádá o jméno a příjmení a fakturační adresu. Název firmy a daňové číslo jsou nepovinné: jako soukromá osoba je nech prázdné a dokumenty ukážou jen tvé jméno, příjmení a adresu. „Fakturační údaje“ otevře stránku fakturace Stripe, kde je pro další dokumenty změníš.",
         ],
       },
       { type: "heading", text: "Dokumenty s provizemi platformy" },
@@ -1320,7 +1320,7 @@ export const DOCS_CS = [
           "Druhého dne každého měsíce dostane každý prodejce, který v předchozím měsíci zaplatil provize, dokument, který je vypisuje zvlášť pro každou aplikaci, quickshop a quickpay, a každou měnu.",
           "Provize už byly z každého prodeje strženy, takže dokument se vystavuje jako zaplacený. Není co platit.",
           "Dokument Stripe zahrnuje jednu měnu, takže při prodeji ve více měnách dostaneš jeden dokument na každou.",
-          "Vidíš je v „Invoices“ na stránce „Account“, pod fakturami za plán, s PDF.",
+          "Vidíš je v „Faktury“ na stránce „Účet“, pod fakturami za plán, s PDF.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Stránka „Wallet“ vypisuje metody aktivní na tvém účtu a ty zapnuté, ale stále čekající na Stripe. „Turn on more in Stripe“ otevře panel Stripe v „Settings“, „Payment methods“. Některé metody vyžadují od tebe další údaje, než je Stripe aktivuje.",
+        text: "Stránka „Peněženka“ vypisuje metody aktivní na tvém účtu a ty zapnuté, ale stále čekající na Stripe. „Zapnout další ve Stripe“ otevře panel Stripe v „Settings“, „Payment methods“. Některé metody vyžadují od tebe další údaje, než je Stripe aktivuje.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_CS = [
           "Jasné produkty. Napiš přesně, co balíček dává, na kterém serveru a na jak dlouho. „VIP na 30 dní na Survivalu: /hat a zlaté jméno“ je lepší než „VIP“.",
           "Pravidla vratek. Uveď je v obchodě i v pravidlech serveru a drž se jich. Viz [Nezletilí a vratky](#minors-and-refunds).",
           "Záznam o doručení. Každá objednávka uchovává herní jméno hráče, e-mail kupujícího, čas doručení a spuštěné příkazy. Uchovávej i logy serveru. To jsou tvé důkazy, když platba skončí ve sporu.",
-          "Odpovídej Stripe. Když Stripe žádá o dokumenty nebo údaje, odpovídej rychle. Stránka „Wallet“ ukazuje, kdy na něco Stripe čeká.",
+          "Odpovídej Stripe. Když Stripe žádá o dokumenty nebo údaje, odpovídej rychle. Stránka „Peněženka“ ukazuje, kdy na něco Stripe čeká.",
           "Udržuj spory vzácné. Karetní organizace dávají firmám s mnoha spory do programů sledování. Vrať peníze za poctivý omyl dřív, než kupující půjde do banky.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Kupující obvykle mohou spor zahájit do zhruba 120 dnů po zaplacení. quickshop označí objednávku jako „Disputed“ a pokud ještě nebyla doručena, pozdrží ji, dokud Stripe spor neuzavře.",
+        text: "Kupující obvykle mohou spor zahájit do zhruba 120 dnů po zaplacení. quickshop označí objednávku jako „Ve sporu“ a pokud ještě nebyla doručena, pozdrží ji, dokud Stripe spor neuzavře.",
       },
       { type: "heading", text: "Jak odpovědět na spor" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_CS = [
           "Sepiš pravidla vratek a ukaž je v obchodě i v pravidlech serveru. Napiš, kdy peníze vracíš, například za platbu bez souhlasu majitele karty, za objednávku, která nikdy nedorazila, nebo za duplikát.",
           "Napiš, že hráči mladší 18 let potřebují před nákupem souhlas rodiče nebo zákonného zástupce.",
           "Když ti rodič řekne o nákupu, se kterým nesouhlasil, vrať peníze za objednávku a pak odeber předměty ve hře. Rychlá vratka obvykle spor zastaví.",
-          "Na žádosti o vratku odpovídej rychle, e-mailem. Pokyny Mojangu také vyžadují, aby kupující měli přístup k historii svých plateb a nákupů; stránka „Orders“ najde každou objednávku hráče podle herního jména.",
+          "Na žádosti o vratku odpovídej rychle, e-mailem. Pokyny Mojangu také vyžadují, aby kupující měli přístup k historii svých plateb a nákupů; stránka „Objednávky“ najde každou objednávku hráče podle herního jména.",
           "V některých zemích mají spotřebitelé právo od online nákupu odstoupit, se zvláštními pravidly pro digitální obsah doručený okamžitě. Co platí, závisí na tom, kde jsi ty a tvoji kupující, takže si ověř místní spotřebitelské předpisy.",
         ],
       },
       {
         type: "note",
-        text: "„Refund order“ na stránce objednávky vrátí kupujícímu celou částku a quickshop ti vrátí svou provizi. Nelze to vrátit zpět a už doručené předměty zůstanou ve hře, pokud je neodebereš.",
+        text: "„Vrátit peníze za objednávku“ na stránce objednávky vrátí kupujícímu celou částku a quickshop ti vrátí svou provizi. Nelze to vrátit zpět a už doručené předměty zůstanou ve hře, pokud je neodebereš.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_CS = [
           "Upozornění typu „NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT“ v obchodě, na webu a v oznámeních. Obchod quickshop ho ukazuje v patičce; přidej ho i na své stránky.",
           "Kdo server provozuje a prodává předměty a jak se s tebou spojit kvůli nákupům. Odkaz na chat nebo fórum nestačí, takže uveď e-mail.",
           "Veškerý obsah a ceny, než hráč vstoupí na server nebo se zaregistruje.",
-          "Historii plateb a nákupů pro každého, kdo ti zaplatil. To zajišťují potvrzovací e-maily a tvá stránka „Orders“.",
+          "Historii plateb a nákupů pro každého, kdo ti zaplatil. To zajišťují potvrzovací e-maily a tvá stránka „Objednávky“.",
           "Že odpovídáš za data a soukromí svých hráčů.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_CS = [
         type: "list",
         items: [
           "Zda tě pravidelný prodej činí podnikatelem tam, kde bydlíš, a zda se musíš registrovat.",
-          "Jak jsou zdaněny tvé výdělky a jakou evidenci musíš vést. V tom pomáhají reporty Stripe a tvá stránka „Orders“.",
+          "Jak jsou zdaněny tvé výdělky a jakou evidenci musíš vést. V tom pomáhají reporty Stripe a tvá stránka „Objednávky“.",
           "Zda musíš účtovat DPH, GST nebo daň z prodeje, od jaké částky a pro které kupující.",
-          "Zda musí kupující dostat fakturu nebo účtenku v určité podobě. „Invoices for buyers“ na stránce „Wallet“ způsobí, že faktury místo tebe vystavuje Stripe.",
+          "Zda musí kupující dostat fakturu nebo účtenku v určité podobě. „FAKTURY PRO KUPUJÍCÍ“ na stránce „Peněženka“ způsobí, že faktury místo tebe vystavuje Stripe.",
           "Pokud je ti méně než 18 let, nejdřív si promluv s rodičem nebo zákonným zástupcem. To, zda můžeš mít účet Stripe nebo podnikat, závisí na podmínkách Stripe a místním právu.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_CS = [
       { type: "heading", text: "Co který plán obsahuje" },
       {
         type: "p",
-        text: `Free otevře ${FREE_LIMITS.shops} obchod s ${FREE_LIMITS.serversPerShop} serverem a až ${FREE_LIMITS.activeProductsPerShop} viditelnými produkty. Prodáváš hodnosti, kity a klíče, které doručí plugin, dáváš slevové kódy s procentní slevou, limitem použití a datem konce, používáš standardní motivy, oznamovací lištu a komunitní widget a vidíš grafy prodejů za ${ANALYTICS_DAYS.BASIC} dní. Každý plán má stránku „Servers“ a u každé objednávky časovou osu doručení, od platby po server, který ji provedl. Obchod spravuješ jen ty.`,
+        text: `Free otevře ${FREE_LIMITS.shops} obchod s ${FREE_LIMITS.serversPerShop} serverem a až ${FREE_LIMITS.activeProductsPerShop} viditelnými produkty. Prodáváš hodnosti, kity a klíče, které doručí plugin, dáváš slevové kódy s procentní slevou, limitem použití a datem konce, používáš standardní motivy, oznamovací lištu a komunitní widget a vidíš grafy prodejů za ${ANALYTICS_DAYS.BASIC} dní. Každý plán má stránku „Servery“ a u každé objednávky časovou osu doručení, od platby po server, který ji provedl. Obchod spravuješ jen ty.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Správce může účtu také udělit Pro nebo Network, s datem konce nebo bez. Stránka „Account“ pak ukazuje plán jako udělený a do kdy; dostaneš vyšší z plánu, který platíš, a uděleného, a když udělení skončí, znovu platí plán, který platíš.",
+        text: "Správce může účtu také udělit Pro nebo Network, s datem konce nebo bez. Stránka „Účet“ pak ukazuje plán jako udělený a do kdy; dostaneš vyšší z plánu, který platíš, a uděleného, a když udělení skončí, znovu platí plán, který platíš.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_CS = [
       { type: "heading", text: "Změna plánu" },
       {
         type: "p",
-        text: "Otevři „Account“, pak „See plans“ nebo „Manage plan“. Z Free výběr Pro nebo Network otevře platbu Stripe, která žádá o fakturační adresu; název firmy a daňové číslo jsou nepovinné. Plán se změní po potvrzení platby a obnovuje se každý měsíc, dokud ho nezrušíš.",
+        text: "Otevři „Účet“, pak „Zobrazit plány“ nebo „Spravovat plán“. Z Free výběr Pro nebo Network otevře platbu Stripe, která žádá o fakturační adresu; název firmy a daňové číslo jsou nepovinné. Plán se změní po potvrzení platby a obnovuje se každý měsíc, dokud ho nezrušíš.",
       },
       {
         type: "p",
-        text: "V placeném plánu „Switch to Pro“ nebo „Switch to Network“ otevře stránku Stripe, která před potvrzením ukáže částku úměrnou zbytku fakturačního období. Předplatné si ponechává svou měnu; chceš-li platit v jiné, zruš plán a začni nový, až ten starý skončí.",
+        text: "V placeném plánu „Přepnout na Pro“ nebo „Přepnout na Network“ otevře stránku Stripe, která před potvrzením ukáže částku úměrnou zbytku fakturačního období. Předplatné si ponechává svou měnu; chceš-li platit v jiné, zruš plán a začni nový, až ten starý skončí.",
       },
-      { type: "p", text: "„Switch to Free“ otevře stránku fakturace Stripe, kde plán zrušíš. Plán funguje do konce zaplaceného období a stránka „Account“ ukazuje, do kdy." },
-      { type: "p", text: "Každá platba dostane fakturu, viditelnou v „Invoices“ na stránce „Account“ s PDF. Viz [Faktury a potvrzení](#invoices)." },
+      { type: "p", text: "„Přepnout na Free“ otevře stránku fakturace Stripe, kde plán zrušíš. Plán funguje do konce zaplaceného období a stránka „Účet“ ukazuje, do kdy." },
+      { type: "p", text: "Každá platba dostane fakturu, viditelnou v „Faktury“ na stránce „Účet“ s PDF. Viz [Faktury a potvrzení](#invoices)." },
       {
         type: "p",
         text: `Přechod na menší plán nic nemaže. Obchody, servery, produkty a členové týmu nad novými limity dál fungují; jen nepřidáš další, dokud jsi nad limitem. Po návratu na Free má nový prodej provizi ${FEE}, delší grafy prodejů se zamknou${DOMAINS && !DOMAINS_ON_BASIC ? ", vlastní domény přestanou obchod otevírat, ale zůstanou uložené" : ""}, obchody s prémiovým motivem přejdou na výchozí vzhled a vlastní CSS se přestane uplatňovat. Akce, které už máš naplánované, proběhnou normálně.`,
@@ -1737,7 +1737,7 @@ export const DOCS_CS = [
     blocks: [
       { type: "p", text: "Plán Network obsahuje REST API jen pro čtení pro obchody, které vlastníš. Použij ho pro Discord bota, tabulku nebo vlastní přehled. Nikdy ve tvých obchodech nic nezmění." },
       { type: "heading", text: "Klíče API" },
-      { type: "p", text: `V panelu otevři „Account“ a najdi „Network API“. Vyber „All your stores“ nebo jeden obchod a klikni na „New API key“. Klíč začíná qsa_ a celý se ukáže jen jednou, tak si ho hned zkopíruj. Můžeš mít až ${MAX_API_KEYS} klíčů API, vidět, kdy byl každý naposledy použit, a kterýkoli z nich zrušit.` },
+      { type: "p", text: `V panelu otevři „Účet“ a najdi „API pro Network“. Vyber „Všechny tvé obchody“ nebo jeden obchod a klikni na „Nový API klíč“. Klíč začíná qsa_ a celý se ukáže jen jednou, tak si ho hned zkopíruj. Můžeš mít až ${MAX_API_KEYS} klíčů API, vidět, kdy byl každý naposledy použit, a kterýkoli z nich zrušit.` },
       { type: "note", text: "Klíče API a klíče pluginu jsou oddělené. Klíč pluginu nikdy nefunguje v REST API a klíč API nikdy nefunguje v pluginu. Zacházej s klíči API jako s hesly." },
       { type: "p", text: "Klíč pro obchod může vytvořit jen jeho vlastník. Obchody, které jen pomáháš spravovat jako člen týmu, do API nepatří. Klíč při každém dotazu kontroluje tvůj plán: pokud tvůj plán už nezahrnuje přístup k API, dotazy se odmítnou s 403 a kódem plan_feature, dokud nebudeš zase na Network. Zrušit klíč jde v jakémkoli plánu." },
       { type: "heading", text: "Posílání dotazů" },
@@ -1785,17 +1785,17 @@ export const DOCS_CS = [
     blocks: [
       {
         type: "p",
-        text: "Přihlašuješ se přes Discord; není tu heslo. Stránka „Account“ obsahuje tvůj plán, faktury za plán, dokumenty s provizemi a opravné faktury v „Invoices“, klíče API v „Credentials“, „Request your data“ a „Delete account“.",
+        text: "Přihlašuješ se přes Discord; není tu heslo. Stránka „Účet“ obsahuje tvůj plán, faktury za plán, dokumenty s provizemi a opravné faktury v „Faktury“, klíče API v „API klíče“, „Vyžádat svá data“ a „Smazat účet“.",
       },
       { type: "heading", text: "Faktury" },
       {
         type: "p",
-        text: "„Invoices“ vypisuje tvé nejnovější dokumenty, až 24 faktur a 24 opravných faktur: faktury za plán s číslem, datem, součtem a stavem („Paid“, „Due“, „Void“ nebo „Unpaid“), měsíční dokumenty v „Platform fees“ a pod nimi opravné faktury, každý s PDF. „Billing details“ otevře stránku fakturace Stripe, kde změníš jméno a příjmení nebo název, adresu, daňové číslo či e-mail na dalších dokumentech; název firmy a daňové číslo jsou nepovinné. Tlačítko se objeví, když už máš fakturační profil, tedy po první platbě za plán nebo prvním dokumentu s provizemi.",
+        text: "„Faktury“ vypisuje tvé nejnovější dokumenty, až 24 faktur a 24 opravných faktur: faktury za plán s číslem, datem, součtem a stavem („Zaplaceno“, „Splatné“, „Neplatná“ nebo „Nezaplaceno“), měsíční dokumenty v „POPLATKY PLATFORMY“ a pod nimi opravné faktury, každý s PDF. „Fakturační údaje“ otevře stránku fakturace Stripe, kde změníš jméno a příjmení nebo název, adresu, daňové číslo či e-mail na dalších dokumentech; název firmy a daňové číslo jsou nepovinné. Tlačítko se objeví, když už máš fakturační profil, tedy po první platbě za plán nebo prvním dokumentu s provizemi.",
       },
       { type: "heading", text: "Stáhni si svá data" },
       {
         type: "p",
-        text: "„Email me my data“ pošle na tvůj e-mail z Discordu soubor se vším, co je o tvém účtu v quickshop a quickpay uloženo - obchody, produkty, objednávky, servery, stránky, prodeje a nákupy. Můžeš o to požádat dvakrát za hodinu.",
+        text: "„Poslat mi moje data e-mailem“ pošle na tvůj e-mail z Discordu soubor se vším, co je o tvém účtu v quickshop a quickpay uloženo - obchody, produkty, objednávky, servery, stránky, prodeje a nákupy. Můžeš o to požádat dvakrát za hodinu.",
       },
       { type: "heading", text: "Smazání účtu" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_CS = [
       { type: "p", text: "Prodávající jsi ty: tvoji kupující nakupují od tebe a quickshop zajišťuje platbu na tvém účtu Stripe. Obchod to kupujícím říká u tlačítka platby." },
       {
         type: "p",
-        text: "quickshop používá nezbytné soubory cookie, aby fungovalo přihlášení. Počítání návštěv přes Vercel Analytics se zapne až po kliknutí na „Accept analytics“; „Reject analytics“ ho nechá vypnuté. Volbu můžeš kdykoli změnit tlačítkem „Cookie settings“ na stránce Zásad cookies. Lišta cookies a tyto zásady se v českém obchodě zobrazují anglicky.",
+        text: "quickshop používá nezbytné soubory cookie, aby fungovalo přihlášení. Počítání návštěv přes Vercel Analytics se zapne až po kliknutí na „Povolit analytiku“; „Odmítnout analytiku“ ho nechá vypnuté. Volbu můžeš kdykoli změnit tlačítkem „Cookie settings“ na stránce Zásad cookies. Tyto zásady jsou anglicky a polsky.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_CS = [
     title: "Řešení problémů",
     summary: "Časté problémy a co s nimi dělat.",
     blocks: [
-      { type: "heading", text: "Objednávka stojí jako „Waiting“" },
+      { type: "heading", text: "Objednávka stojí jako „Čeká“" },
       {
         type: "list",
         items: [
-          "Běží server a „Settings“ obchodu ukazují „Plugin connected“? Pokud ne, zkontroluj shopId a apiKey a napiš /quickshop test, na Velocity /quickshopv test.",
-          "Otevři stránku „Servers“ obchodu: vypisuje každý server, jehož plugin se dotazuje, kdy se každý naposledy ozval, a objednávky, které na něj čekají. Vlastní stránka objednávky ukazuje historii doručení (odesláno, doručeno, zopakováno nebo označeno ručně), poslední chybu nahlášenou novějším pluginem a, pokud to jde, „Retry delivery“.",
-          "V síti: odpovídá SERVER objednávky přesně serverInternalIp některého backendu, se stejnou velikostí písmen a portem? Backend dostává jen objednávky pro svou adresu, takže nesoulad nechá objednávku jako „Waiting“ bez jakéhokoli řádku v logu. Změna adresy režimu přesune jeho čekající objednávky, takže nastav i serverInternalIp na novou adresu.",
+          "Běží server a „Nastavení“ obchodu ukazují „Plugin připojen“? Pokud ne, zkontroluj shopId a apiKey a napiš /quickshop test, na Velocity /quickshopv test.",
+          "Otevři stránku „Servery“ obchodu: vypisuje každý server, jehož plugin se dotazuje, kdy se každý naposledy ozval, a objednávky, které na něj čekají. Vlastní stránka objednávky ukazuje historii doručení (odesláno, doručeno, zopakováno nebo označeno ručně), poslední chybu nahlášenou novějším pluginem a, pokud to jde, „Zopakovat doručení“.",
+          "V síti: odpovídá SERVER objednávky přesně serverInternalIp některého backendu, se stejnou velikostí písmen a portem? Backend dostává jen objednávky pro svou adresu, takže nesoulad nechá objednávku jako „Čeká“ bez jakéhokoli řádku v logu. Změna adresy režimu přesune jeho čekající objednávky, takže nastav i serverInternalIp na novou adresu.",
           "Má deliverToOfflinePlayers hodnotu false a kupující je offline? Objednávka se doručí, až vstoupí na server.",
-          "Je objednávka „Held“? Platba ve sporu čeká na Stripe.",
-          "Podívej se do logu serveru. Plugin jednou zapíše do logu přeskočení objednávky s neplatným herním jménem nebo příliš velké pro API (proveď její příkazy sám, pak „Mark as delivered“). Objednávky pozdržené pro offline kupující se do logu dostanou jen s debug: true.",
-          "Říká stránka objednávky „Deliver by hand“? Objednávka zahrnuje více serverů a byla zapsána dřív, než se objednávky začaly dělit. Proveď její příkazy na správných serverech, pak „Mark as delivered“.",
+          "Je objednávka „Pozastaveno“? Platba ve sporu čeká na Stripe.",
+          "Podívej se do logu serveru. Plugin jednou zapíše do logu přeskočení objednávky s neplatným herním jménem nebo příliš velké pro API (proveď její příkazy sám, pak „Označit jako doručené“). Objednávky pozdržené pro offline kupující se do logu dostanou jen s debug: true.",
+          "Říká stránka objednávky „DORUČIT RUČNĚ“? Objednávka zahrnuje více serverů a byla zapsána dřív, než se objednávky začaly dělit. Proveď její příkazy na správných serverech, pak „Označit jako doručené“.",
         ],
       },
       { type: "heading", text: "Zprávy, které vidí hráči" },
@@ -1864,7 +1864,7 @@ export const DOCS_CS = [
         columns: ["Zpráva", "Proč", "Co dělat"],
         rows: [
           ["Tento obchod ještě není otevřený", "Obchod ještě nemá motiv.", "Nainstaluj na něj motiv."],
-          ["Tento obchod zatím nemůže přijímat platby", "Stripe není připojený nebo není připravený.", "Dokonči Stripe na stránce „Wallet“."],
+          ["Tento obchod zatím nemůže přijímat platby", "Stripe není připojený nebo není připravený.", "Dokonči Stripe na stránce „Peněženka“."],
           ["Minimální hodnota objednávky je ...", "Součet po slevových kódech je nižší než minimum Stripe pro měnu.", "Přidej předměty. Předměty zdarma fungují přes kód 100 % nebo voucher."],
           [
             "Tato objednávka je nižší než nejmenší platba, kterou tento obchod může přijmout",
@@ -1874,9 +1874,9 @@ export const DOCS_CS = [
           ["Tento obchod je zavřený", "Voucher obchodu, jehož majitel smazal účet nebo ho právě maže.", "Není co dělat; obchod už předměty nevydává."],
           ["Už není k dispozici, odebráno z košíku", "Produkt byl skryt nebo smazán po načtení stránky.", "Nic; zbytek lze stále koupit."],
           ["Zadej své herní jméno: 3 až 16 písmen, číslic nebo podtržítek", "Jméno není jménem z Java Edition.", "Použij přesné jméno z Minecraftu."],
-          ["Tento kód není platný / Tento kód je už vyčerpaný", "Chybný kód nebo žádná zbývající použití.", "Zkontroluj ho na stránce „Promo codes“."],
+          ["Tento kód není platný / Tento kód je už vyčerpaný", "Chybný kód nebo žádná zbývající použití.", "Zkontroluj ho na stránce „Slevové kódy“."],
           ["S tímto kódem už máš otevřenou platbu", "Použití se drží pro nedokončenou platbu.", "Dokonči ji nebo počkej asi 30 minut."],
-          ["Tento kód voucheru není platný / Tento voucher už byl uplatněn", "Chybný kód nebo dříve použitý.", "Zkontroluj ho na stránce „Vouchers“."],
+          ["Tento kód voucheru není platný / Tento voucher už byl uplatněn", "Chybný kód nebo dříve použitý.", "Zkontroluj ho na stránce „Vouchery“."],
           ["Platbu se nepodařilo zahájit", "Stripe platbu odmítl.", "Zkus to znovu nebo zkontroluj svůj účet Stripe."],
           ["Too many requests (vždy anglicky)", "Příliš mnoho pokusů za minutu.", "Počkej minutu."],
         ],
@@ -1888,16 +1888,16 @@ export const DOCS_CS = [
         rows: [
           [
             "„Couldn't connect. Check your shopId and apiKey.“ (ve hře)",
-            "Zkopíruj obojí znovu ze „Settings“. Smazaný klíč nebo klíč obchodu použitý pro jiný obchod také nebude fungovat. Pokud jsou obě hodnoty správné, quickshop odpověděl chybou: zkus to znovu o něco později.",
+            "Zkopíruj obojí znovu ze „Nastavení“. Smazaný klíč nebo klíč obchodu použitý pro jiný obchod také nebude fungovat. Pokud jsou obě hodnoty správné, quickshop odpověděl chybou: zkus to znovu o něco později.",
           ],
           ["„quickshop is rate limiting this shop right now. Try again in ...“ (ve hře)", "Víc než 20 testů za minutu pro tento obchod. Počkej, jak dlouho je uvedeno."],
-          ["„No plugin has connected yet“", "Žádný plugin se ještě s quickshop pro tento obchod nespojil. Zkontroluj konfiguraci, načti ji znovu a pak otestuj."],
-          ["„... includes up to ... stores. ... raises the limit.“", "Limit obchodů tvého plánu. Tvé obchody dál fungují; smaž ten, který už nepotřebuješ, nebo přejdi na vyšší plán v „Account“."],
-          ["„Today's exchange rate could not be loaded“", "Uložení nové měny vyžaduje kurz. Zkus to znovu za pár minut."],
+          ["„Žádný plugin se zatím nepřipojil“", "Žádný plugin se ještě s quickshop pro tento obchod nespojil. Zkontroluj konfiguraci, načti ji znovu a pak otestuj."],
+          ["„... includes up to ... stores. ... raises the limit.“", "Limit obchodů tvého plánu. Tvé obchody dál fungují; smaž ten, který už nepotřebuješ, nebo přejdi na vyšší plán v „Účet“."],
+          ["„Dnešní směnný kurz se nepodařilo načíst, takže se nic nezměnilo“", "Uložení nové měny vyžaduje kurz. Zkus to znovu za pár minut."],
           ["„... have an open Stripe dispute / are not delivered yet / are still open“", "Obchod zatím nejde smazat. Viz [Nastavení obchodu](#shop-settings)."],
-          ["„This theme comes with the Pro and Network plans“", "Prémiové motivy vyžadují Pro nebo Network na účtu majitele obchodu."],
-          ["„Only the shop owner can change the theme“", "Požádej majitele, aby ho nainstaloval."],
-          ["„You can keep at most 10 credentials“", "Smaž nepoužívaný klíč na stránce „Account“."],
+          ["„Tento motiv je součástí plánů Pro a Network“", "Prémiové motivy vyžadují Pro nebo Network na účtu majitele obchodu."],
+          ["„Motiv může změnit jen majitel obchodu“", "Požádej majitele, aby ho nainstaloval."],
+          ["„You can keep at most 10 credentials“", "Smaž nepoužívaný klíč na stránce „Účet“."],
         ],
       },
       { type: "p", text: "Nic se nenačítá? Stránka stavu ukazuje, zda běží quickshop, jeho API a vlastní domény: https://status.kotelek.dev" },

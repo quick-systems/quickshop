@@ -10,6 +10,7 @@ import { useToast } from "@/components/ToastContext";
 import { useT } from "@/components/i18n/I18nProvider";
 import { PlanLock, UpgradePrompt, isPlanDenial } from "@/components/dash/UpgradePrompt";
 import { Switch, dangerButton, fieldLabel, inputBase, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { cssMessage } from "@/lib/css-message";
 import { msg } from "@/lib/msg";
 
 const panel = "rounded-2xl border border-white/[0.08] qs-surface p-5";
@@ -56,7 +57,7 @@ export default function LookBranding({ shopId }) {
       if (isPlanDenial(data)) setDenial(data);
       else if (data.error) {
         setIssues(Array.isArray(data.issues) ? data.issues : []);
-        toast(t("Couldn't save"), t.api(data.message), { type: "error" });
+        toast(t("Couldn't save"), cssMessage(t, data.message), { type: "error" });
       } else {
         setInfo(data);
         setCss(data.customCss ?? "");
@@ -159,7 +160,7 @@ export default function LookBranding({ shopId }) {
             {issues.length > 0 && (
               <ul className="flex flex-col gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-200" role="alert">
                 {issues.slice(0, 8).map((issue, index) => (
-                  <li key={index}>{t("Line {line}: {message}", { line: issue.line ?? "?", message: issue.message })}</li>
+                  <li key={index}>{t("Line {line}: {message}", { line: issue.line ?? "?", message: cssMessage(t, issue.message) })}</li>
                 ))}
               </ul>
             )}

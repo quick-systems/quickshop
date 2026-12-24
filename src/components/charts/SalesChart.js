@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useT } from "@/components/i18n/I18nProvider";
+import { intlLocale } from "@/lib/i18n";
 import { CURRENCIES, formatMoney } from "@/lib/currencies";
 
 const WIDE = 720;
@@ -282,10 +283,11 @@ export default function SalesChart({ series = [], currency = "PLN" }) {
 }
 
 function Legend({ swatch, label, value }) {
+  const t = useT();
   return (
     <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-white/35">
       {swatch}
-      {label.toUpperCase()}
+      {label.toLocaleUpperCase(intlLocale(t.lang))}
       {value && <span className="tracking-normal text-white/45">· {value}</span>}
     </span>
   );

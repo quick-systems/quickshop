@@ -1,6 +1,6 @@
 // Norwegian (Bokmål) documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Norwegian ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Norwegian versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Åpne «Settings» i butikken, finn «Custom domain», skriv inn domenet og klikk «Add domain». Dashbordet viser hvor du styrer DNS for domenet, for eksempel i Cloudflare.",
+        "Åpne «Innstillinger» i butikken, finn «Eget domene», skriv inn domenet og klikk «Legg til domene». Dashbordet viser hvor du styrer DNS for domenet, for eksempel i Cloudflare.",
         DOMAIN_CONNECT
-          ? "Hvis dashbordet tilbyr «Connect with Cloudflare», klikk på den, logg inn på Cloudflare om nødvendig og godkjenn endringen. Cloudflare legger til begge postene med «DNS only» og sender deg tilbake til «Settings», der DNS sjekker seg selv. Ellers, eller hvis du foretrekker det, klikk «Add records by hand»."
+          ? "Hvis dashbordet tilbyr «Koble til med Cloudflare», klikk på den, logg inn på Cloudflare om nødvendig og godkjenn endringen. Cloudflare legger til begge postene med «DNS only» og sender deg tilbake til «Innstillinger», der DNS sjekker seg selv. Ellers, eller hvis du foretrekker det, klikk «Legg til oppføringer for hånd»."
           : "Logg inn der du styrer DNS for domenet (hos registraren, i Cloudflare, OVH og så videre).",
         `${DOMAIN_CONNECT ? "For å legge til postene manuelt, opprett" : "Opprett"} hver av dem nøyaktig slik tabellen i dashbordet viser: type, navn, verdi og, i Cloudflare, «Proxy status» satt til «DNS only».`,
-        "Vent noen minutter og klikk «Check DNS». Når begge testene består, får domenet statusen «Live».",
+        "Vent noen minutter og klikk «Sjekk DNS». Når begge testene består, får domenet statusen «Live».",
         "Åpne domenet. Det første besøket kan ta noen sekunder, fordi HTTPS-sertifikatet utstedes da.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "I Cloudflare må CNAME- eller A-posten ha «DNS only» (grå sky), aldri «Proxied» (oransje sky). Den oransje skyen skjuler quickshop-adressen, så «Check DNS» består ikke og domenet får ikke HTTPS-sertifikat. Dashbordet skriver «DNS only» ved hver post som har en proxy-bryter.",
+      text: "I Cloudflare må CNAME- eller A-posten ha «DNS only» (grå sky), aldri «Proxied» (oransje sky). Den oransje skyen skjuler quickshop-adressen, så «Sjekk DNS» består ikke og domenet får ikke HTTPS-sertifikat. Dashbordet skriver «DNS only» ved hver post som har en proxy-bryter.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Hvor lang tid det tar" },
     {
       type: "p",
-      text: "De fleste leverandører publiserer nye poster i løpet av noen minutter, noen bruker noen timer, og i sjeldne tilfeller tar det opptil 48 timer. «Check DNS» sjekker postene på nytt hver gang, så hvis en test ikke består ennå, klikker du på den igjen litt senere. En endret post kan bli liggende i hurtigbufferen så lenge den gamle TTL-en varte, så en TTL på 300 sekunder hjelper mens du setter opp.",
+      text: "De fleste leverandører publiserer nye poster i løpet av noen minutter, noen bruker noen timer, og i sjeldne tilfeller tar det opptil 48 timer. «Sjekk DNS» sjekker postene på nytt hver gang, så hvis en test ikke består ennå, klikker du på den igjen litt senere. En endret post kan bli liggende i hurtigbufferen så lenge den gamle TTL-en varte, så en TTL på 300 sekunder hjelper mens du setter opp.",
     },
     { type: "heading", text: "Planer og team" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Bare eieren av butikken kan legge til, koble til, sjekke eller fjerne et domene. Innlogging, dashbordet og juridiske dokumenter åpnes alltid på selve quickshop." },
     { type: "heading", text: "Fjerne et domene" },
-    { type: "p", text: "Klikk «Remove» i «Settings». Butikken slutter med en gang å fungere på det domenet; fjern deretter postene hos DNS-leverandøren din." },
+    { type: "p", text: "Klikk «Fjern» i «Innstillinger». Butikken slutter med en gang å fungere på det domenet; fjern deretter postene hos DNS-leverandøren din." },
     { type: "heading", text: "Feilsøking" },
     {
       type: "table",
       columns: ["Det du ser", "Løsning"],
       rows: [
         ["«Not pointing to quickshop yet: No CNAME record / No A record»", "Posten mangler eller er ikke publisert ennå. Sjekk navnet og vent noen minutter."],
-        ["«Proxied by Cloudflare»", "Posten har «Proxied» (oransje sky). Rediger den i Cloudflare og sett «Proxy status» til «DNS only» (grå sky)."],
-        ["«Points somewhere else»", "CNAME- eller A-posten har en annen verdi. Endre den til verdien fra dashbordet."],
-        ["«Another record is in the way»", "En ekstra A-post eller en AAAA-post (IPv6) peker et annet sted, så noen besøkende kommer ikke til butikken. Fjern posten som meldingen peker ut."],
-        ["«Ownership TXT not found yet»", "Opprett TXT-posten med navnet og verdien fra dashbordet, og vent noen minutter."],
-        ["«Ownership TXT has another value»", "Kopier verdien fra dashbordet på nytt, uten anførselstegn og mellomrom."],
+        ["«Via Cloudflare-proxy»", "Posten har «Proxied» (oransje sky). Rediger den i Cloudflare og sett «Proxy status» til «DNS only» (grå sky)."],
+        ["«Peker et annet sted»", "CNAME- eller A-posten har en annen verdi. Endre den til verdien fra dashbordet."],
+        ["«En annen oppføring er i veien»", "En ekstra A-post eller en AAAA-post (IPv6) peker et annet sted, så noen besøkende kommer ikke til butikken. Fjern posten som meldingen peker ut."],
+        ["«TXT for eierskap er ikke funnet ennå»", "Opprett TXT-posten med navnet og verdien fra dashbordet, og vent noen minutter."],
+        ["«TXT for eierskap har en annen verdi»", "Kopier verdien fra dashbordet på nytt, uten anførselstegn og mellomrom."],
         [
-          "«This domain is connected to another quickshop store»",
+          "«Dette domenet er koblet til en annen quickshop-butikk»",
           "Noen la det til tidligere. Hvis domenet er ditt, legger du til TXT-posten som vises, venter noen minutter og legger til domenet på nytt: det flyttes til butikken din.",
         ],
-        ["«Root domains are not available yet»", "Bruk et underdomene, for eksempel shop.example.com."],
+        ["«Rotdomener er ikke tilgjengelige ennå»", "Bruk et underdomene, for eksempel shop.example.com."],
         [
           "Sertifikat- eller personvernadvarsel i nettleseren",
-          "Vent et minutt og last siden på nytt; sertifikatet utstedes ved det første besøket. Hvis advarselen blir stående, klikker du «Check DNS»: domenet må ha statusen «Live».",
+          "Vent et minutt og last siden på nytt; sertifikatet utstedes ved det første besøket. Hvis advarselen blir stående, klikker du «Sjekk DNS»: domenet må ha statusen «Live».",
         ],
-        ["En vanlig «Not found»-side på domenet", "Domenet har ikke statusen «Live»: det er ikke verifisert ennå, butikken er ikke åpnet ennå, eller eieren har verken Pro eller Network."],
+        ["En vanlig «Ikke funnet»-side på domenet", "Domenet har ikke statusen «Live»: det er ikke verifisert ennå, butikken er ikke åpnet ennå, eller eieren har verken Pro eller Network."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_NB = [
       },
       {
         type: "note",
-        text: "Du trenger en Discord-konto for å logge inn, en Stripe-konto som kan ta imot betalinger i landet ditt, og en Minecraft-server der du kan installere plugins. Dashbordet er på engelsk, så denne dokumentasjonen oppgir knappenavn på engelsk, i anførselstegn.",
+        text: "Du trenger en Discord-konto for å logge inn, en Stripe-konto som kan ta imot betalinger i landet ditt, og en Minecraft-server der du kan installere plugins. Dashbordet finnes også på norsk; knappenavn står her i anførselstegn.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_NB = [
     title: "Opprett en butikk",
     summary: "Du åpner den første butikken på et minutt.",
     blocks: [
-      { type: "p", text: "Logg inn med Discord, åpne dashbordet og klikk «New shop». Veiviseren spør om fem ting og viser en levende forhåndsvisning av butikken ved siden av:" },
+      { type: "p", text: "Logg inn med Discord, åpne dashbordet og klikk «Ny butikk». Veiviseren spør om fem ting og viser en levende forhåndsvisning av butikken ved siden av:" },
       {
         type: "table",
         columns: ["Trinn", "Hva du velger"],
         rows: [
           ["«Name»", `Navnet som vises i butikkens topp, opptil ${MAX_SHOP_NAME} tegn.`],
-          ["«Game»", "Minecraft. Flere spill kommer senere."],
-          ["«Currency»", "Valutaen spillerne betaler i. Du setter produktprisene i den, og Stripe belaster i den. Se [Valutaer og språk](#currencies-languages)."],
+          ["«Spill»", "Minecraft. Flere spill kommer senere."],
+          ["«Valuta»", "Valutaen spillerne betaler i. Du setter produktprisene i den, og Stripe belaster i den. Se [Valutaer og språk](#currencies-languages)."],
           [
-            "«Language»",
+            "«Språk»",
             "Språket i butikken, handlekurven, meldingene og Stripe-betalingen. Til å begynne med er det nettleserens språk, og når du velger en valuta som PLN eller JPY, foreslås et passende språk helt til du velger selv.",
           ],
-          ["«Review»", "Se over alt og klikk «Create shop». «Edit» tar deg tilbake til et hvilket som helst trinn."],
+          ["«Oppsummering»", "Se over alt og klikk «Opprett butikk». «Rediger» tar deg tilbake til et hvilket som helst trinn."],
         ],
       },
-      { type: "p", text: "Navn, valuta og språk kan du endre senere i «Settings» for butikken." },
+      { type: "p", text: "Navn, valuta og språk kan du endre senere i «Innstillinger» for butikken." },
       { type: "heading", text: "Etter opprettelsen" },
       {
         type: "p",
-        text: "Du kommer til butikksiden. Der ser du total inntekt, et salgsdiagram, inntekt for de siste 24 timene, 7 og 30 dagene, og «Manage»-rutenettet: «Products», «Server modes», «Promo codes», «Vouchers», «Orders», «Team», «MOTD» og «Settings». «Edit» åpner innstillingene, og «View» åpner butikksiden i en ny fane.",
+        text: "Du kommer til butikksiden. Der ser du total inntekt, et salgsdiagram, inntekt for de siste 24 timene, 7 og 30 dagene, og «Administrer»-rutenettet: «Produkter», «Servermoduser», «Rabattkoder», «Kuponger», «Bestillinger», «Team», «MOTD» og «Innstillinger». «Rediger» åpner innstillingene, og «Vis» åpner butikksiden i en ny fane.",
       },
       {
         type: "note",
-        text: "En ny butikk er ikke åpen ennå. Siden svarer «not found», og betalingen avvises helt til du installerer et tema. Banneret «Finish setting up your shop» leder deg dit. Se [Sjekkliste før lansering](#go-live).",
+        text: "En ny butikk er ikke åpen ennå. Siden svarer «not found», og betalingen avvises helt til du installerer et tema. Banneret «Velg et tema» leder deg dit. Se [Sjekkliste før lansering](#go-live).",
       },
       { type: "heading", text: "Hvor mange butikker" },
       {
@@ -262,24 +262,24 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Åpne «Wallet» i dashbordmenyen og klikk «Connect Stripe». På sine egne sider ber Stripe om opplysninger om virksomheten og bankkontoen din, og sender deg så tilbake. Uten dette kan du ikke selge noe, for betalingene går rett til kontoen din.",
+        text: "Åpne «Lommebok» i dashbordmenyen og klikk «Koble til Stripe». På sine egne sider ber Stripe om opplysninger om virksomheten og bankkontoen din, og sender deg så tilbake. Uten dette kan du ikke selge noe, for betalingene går rett til kontoen din.",
       },
       {
         type: "table",
         columns: ["Status", "Hva det betyr"],
         rows: [
-          ["«Not connected»", "Du har ikke en Stripe-konto ennå. Klikk «Connect Stripe»."],
-          ["«Setup unfinished»", "Stripe trenger fortsatt opplysninger. Klikk «Finish Stripe setup»; siden viser hvor mange punkter Stripe venter på."],
+          ["«Ikke tilkoblet»", "Du har ikke en Stripe-konto ennå. Klikk «Koble til Stripe»."],
+          ["«Oppsettet er ikke ferdig»", "Stripe trenger fortsatt opplysninger. Klikk «Fullfør Stripe-oppsettet»; siden viser hvor mange punkter Stripe venter på."],
           [
-            "«In review»",
+            "«Til gjennomgang»",
             "Opplysningene er sendt inn, og Stripe sjekker dem. Det tar vanligvis opptil én dag, og du trenger ikke gjøre noe. En konto i testmodus kan bli stående her helt til du bytter den til produksjonsmodus.",
           ],
-          ["«Connected»", "Du kan selge. Siden viser landet ditt og utbetalingsvalutaen."],
+          ["«Tilkoblet»", "Du kan selge. Siden viser landet ditt og utbetalingsvalutaen."],
         ],
       },
       {
         type: "p",
-        text: "Listen under statusen følger «Business details sent», «Card payments enabled» og «Payouts to your bank enabled». «Stripe dashboard» åpner Stripe-kontoen din, der du ser betalinger, refusjoner, tvister og utbetalinger. Etter tilkoblingen slår bryteren «Invoices for buyers» nedenfor på Stripe-fakturaer for salget ditt (se [Fakturaer og kvitteringer](#invoices)).",
+        text: "Listen under statusen følger «Virksomhetsopplysninger sendt», «Kortbetalinger slått på» og «Utbetalinger til banken din slått på». «Stripe-dashbord» åpner Stripe-kontoen din, der du ser betalinger, refusjoner, tvister og utbetalinger. Etter tilkoblingen slår bryteren «FAKTURAER TIL KJØPERE» nedenfor på Stripe-fakturaer for salget ditt (se [Fakturaer og kvitteringer](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_NB = [
       {
         type: "steps",
         items: [
-          "Siden «Wallet» viser Stripe som «Connected».",
-          "Butikken har et tema. Åpne «Themes», velg et tema og installer det i butikken - det er dette som åpner butikken.",
-          "Det finnes minst ett produkt med kommandoer og «Show in store» slått på.",
+          "Siden «Lommebok» viser Stripe som «Tilkoblet».",
+          "Butikken har et tema. Åpne «Temaer», velg et tema og installer det i butikken - det er dette som åpner butikken.",
+          "Det finnes minst ett produkt med kommandoer og «Vis i butikken» slått på.",
           "Pluginen er installert, butikk-ID-en og API-nøkkelen står i konfigurasjonen, og /quickshop test svarer «Connected to the API successfully.»",
-          "«Settings» for butikken viser «Plugin connected» under «Connecting your server».",
-          "Gjør en prøvelevering: generer én kupong, løs den inn på butikksiden med brukernavnet ditt og se kommandoene kjøre. Det koster ingenting, og i «Orders» dukker den opp som en gratis bestilling.",
+          "«Innstillinger» for butikken viser «Plugin tilkoblet» under «KOBLE TIL SERVEREN DIN».",
+          "Gjør en prøvelevering: generer én kupong, løs den inn på butikksiden med brukernavnet ditt og se kommandoene kjøre. Det koster ingenting, og i «Bestillinger» dukker den opp som en gratis bestilling.",
         ],
       },
       {
         type: "p",
-        text: "Del deretter lenken fra «View»-knappen på butikksiden: https://quickshop.kotelek.dev/shop/<butikkens ID>. Lenkeforhåndsvisninger på Discord og andre steder viser logoen og navnet på butikken din.",
+        text: "Del deretter lenken fra «Vis»-knappen på butikksiden: https://quickshop.kotelek.dev/shop/<butikkens ID>. Lenkeforhåndsvisninger på Discord og andre steder viser logoen og navnet på butikken din.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_NB = [
     section: "Butikken din",
     slug: "shop-settings",
     title: "Butikkinnstillinger",
-    summary: "Hvert alternativ på Settings-siden.",
+    summary: "Hvert alternativ på siden «Innstillinger».",
     blocks: [
       {
         type: "p",
-        text: "Åpne butikken og klikk «Settings» (eller «Edit»). Endringene samles i en linje nederst på skjermen: «Save changes» (eller Ctrl+S / Cmd+S) lagrer dem, «Discard» forkaster dem, og hvis du forlater siden med ulagrede endringer, får du et spørsmål.",
+        text: "Åpne butikken og klikk «Innstillinger» (eller «Rediger»). Endringene samles i en linje nederst på skjermen: «Lagre endringer» (eller Ctrl+S / Cmd+S) lagrer dem, «Forkast» forkaster dem, og hvis du forlater siden med ulagrede endringer, får du et spørsmål.",
       },
       {
         type: "table",
         columns: ["Alternativ", "Hva det gjør", "Grenser"],
         rows: [
-          ["«Shop name»", "Vises i butikkens topp og i lenkeforhåndsvisninger.", `Opptil ${MAX_SHOP_NAME} tegn.`],
+          ["«Butikknavn»", "Vises i butikkens topp og i lenkeforhåndsvisninger.", `Opptil ${MAX_SHOP_NAME} tegn.`],
           ["«Logo»", "Vises i butikkens topp og i lenkeforhåndsvisninger.", "PNG, JPG, WEBP eller GIF, opptil 2 MB."],
-          ["«Currency»", "Valutaen spillerne betaler i. Når du lagrer en ny, regnes prisene på alle produkter om, se detaljer nedenfor.", `En av ${CURRENCIES.length} støttede valutaer.`],
+          ["«Valuta»", "Valutaen spillerne betaler i. Når du lagrer en ny, regnes prisene på alle produkter om, se detaljer nedenfor.", `En av ${CURRENCIES.length} støttede valutaer.`],
           [
-            "«Store language»",
+            "«Butikkspråk»",
             "På dette språket ser spillerne butikken, handlekurven og Stripe-betalingen. Produktnavn og beskrivelser blir som du skriver dem.",
             `Ett av ${LOCALES.length} støttede språk.`,
           ],
           [
-            "«Network address»",
+            "«Nettverksadresse»",
             "Den offentlige adressen spillerne kobler til, for eksempel play.example.net. Butikken viser da antall spillere online og knappen «Kopier IP». La feltet stå tomt for å skjule begge deler.",
             `Opptil ${MAX_NETWORK_ADDRESS} tegn.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_NB = [
       { type: "heading", text: "Tema" },
       {
         type: "p",
-        text: "Panelet «Theme» viser det installerte temaet. Hvis temaet har mer enn én fargepalett, kan eieren bytte palett her, og butikken bruker de nye fargene med en gang. «Change theme» åpner temabutikken, og «Customize look» åpner Look-siden for butikken. Se [Temaer](#themes) og [Look](#look).",
+        text: "Panelet «TEMA» viser det installerte temaet. Hvis temaet har mer enn én fargepalett, kan eieren bytte palett her, og butikken bruker de nye fargene med en gang. «Bytt tema» åpner temabutikken, og «Tilpass utseendet» åpner Look-siden for butikken. Se [Temaer](#themes) og [Look](#look).",
       },
       { type: "heading", text: "Koble til serveren" },
       {
         type: "p",
-        text: "Denne delen leder deg gjennom oppsettet av pluginen: «Create a key for this shop», «Copy ID», lime inn begge verdiene i plugin-konfigurasjonen og kommandoen /quickshop test. Statusen under endres når pluginen kobler seg til quickshop. Se [Installere pluginen](#install-plugin).",
+        text: "Denne delen leder deg gjennom oppsettet av pluginen: «Opprett en nøkkel for denne butikken», «Kopier ID», lime inn begge verdiene i plugin-konfigurasjonen og kommandoen /quickshop test. Statusen under endres når pluginen kobler seg til quickshop. Se [Installere pluginen](#install-plugin).",
       },
       { type: "heading", text: "Slette butikken" },
       {
         type: "p",
-        text: "Bare eieren ser «Danger zone». «Delete shop» sletter butikken permanent, sammen med produkter, servermoduser, kampanjekoder, kuponger, bestillinger og opplastede bilder. Hvis du vil beholde bestillingshistorikken, bruker du først «Request your data» på siden «Account». Slettingen avvises når:",
+        text: "Bare eieren ser «FARESONE». «Slett butikk» sletter butikken permanent, sammen med produkter, servermoduser, kampanjekoder, kuponger, bestillinger og opplastede bilder. Hvis du vil beholde bestillingshistorikken, bruker du først «Be om dataene dine» på siden «Konto». Slettingen avvises når:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_NB = [
         ],
       },
       { type: "heading", text: "Språk" },
-      { type: "p", text: `Butikken snakker språket som er satt i «Settings»: ${LANGUAGE_LIST}. Spillerne kan ikke endre det.` },
+      { type: "p", text: `Butikken snakker språket som er satt i «Innstillinger»: ${LANGUAGE_LIST}. Spillerne kan ikke endre det.` },
       {
         type: "p",
         text: "Dette oversettes: knapper, handlekurv, meldinger og feil, samt Stripe-betalingssiden (for ukrainsk velger Stripe selv språket). Dette oversettes ikke: alt du skriver selv (butikknavn, produkter, servermoduser, MOTD), bekreftelses-e-poster og lenkeforhåndsvisninger. De juridiske dokumentene finnes på engelsk og polsk; de andre språkene lenker til den engelske versjonen.",
@@ -417,15 +417,15 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: `Åpne butikken og klikk «Team» (i butikkmenyen eller i «Manage»-rutenettet) for å invitere noen som kan hjelpe til. Du inviterer via e-postadresse eller Discord-brukernavn - det med @ som man logger inn med, ikke visningsnavnet. Teamplassene følger planen til butikkeieren: ingen på Free, opptil ${PRO_LIMITS.teamMembers} personer per butikk på Pro og ${NETWORK_LIMITS.teamMembers} på Network, ventende invitasjoner medregnet. De som allerede er i teamet, blir værende etter et bytte til en mindre plan.`,
+        text: `Åpne butikken og klikk «Team» (i butikkmenyen eller i «Administrer»-rutenettet) for å invitere noen som kan hjelpe til. Du inviterer via e-postadresse eller Discord-brukernavn - det med @ som man logger inn med, ikke visningsnavnet. Teamplassene følger planen til butikkeieren: ingen på Free, opptil ${PRO_LIMITS.teamMembers} personer per butikk på Pro og ${NETWORK_LIMITS.teamMembers} på Network, ventende invitasjoner medregnet. De som allerede er i teamet, blir værende etter et bytte til en mindre plan.`,
       },
       {
         type: "steps",
         items: [
           "Åpne butikken, deretter «Team».",
-          "Skriv inn e-postadressen eller Discord-brukernavnet og klikk «Invite».",
-          "Den inviterte får en e-post med en lenke. Hvis det ikke finnes noen adresse å sende e-post til, havner lenken i utklippstavlen din, og du sender den selv. «Pending invitations» viser hver lenke med en kopieringsknapp.",
-          "Personen logger inn med Discord og godtar invitasjonen. Butikken dukker da opp i eget dashbord, merket «Shared with you».",
+          "Skriv inn e-postadressen eller Discord-brukernavnet og klikk «Inviter».",
+          "Den inviterte får en e-post med en lenke. Hvis det ikke finnes noen adresse å sende e-post til, havner lenken i utklippstavlen din, og du sender den selv. «Ventende invitasjoner» viser hver lenke med en kopieringsknapp.",
+          "Personen logger inn med Discord og godtar invitasjonen. Butikken dukker da opp i eget dashbord, merket «Delt med deg».",
         ],
       },
       {
@@ -447,8 +447,8 @@ export const DOCS_NB = [
         rows: [
           ["«This invitation was sent to ...»", "Personen er logget inn på en annen Discord-konto. Be personen logge inn på den som ble invitert."],
           ["«Sign out and sign in with Discord again ...»", "quickshop kunne ikke lese det gjeldende Discord-brukernavnet. Å logge inn på nytt oppdaterer det."],
-          ["«More than one account matches this Discord username»", "Inviter personen via e-postadresse."],
-          ["«This invitation is no longer valid»", "Invitasjonen er utløpt, brukt eller trukket tilbake. Send en ny."],
+          ["«Mer enn én konto samsvarer med dette Discord-brukernavnet»", "Inviter personen via e-postadresse."],
+          ["«Denne invitasjonen er ikke lenger gyldig»", "Invitasjonen er utløpt, brukt eller trukket tilbake. Send en ny."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Åpne butikken og klikk «MOTD». Slå på «Show on my store», fyll ut feltene du trenger og lagre (Ctrl+S / Cmd+S). Forhåndsvisningen viser meldingen på datamaskin og mobil. Ingenting vises når bryteren er av eller alle feltene er tomme.",
+        text: "Åpne butikken og klikk «MOTD». Slå på «Vis i butikken min», fyll ut feltene du trenger og lagre (Ctrl+S / Cmd+S). Forhåndsvisningen viser meldingen på datamaskin og mobil. Ingenting vises når bryteren er av eller alle feltene er tomme.",
       },
       {
         type: "table",
         columns: ["Felt", "Hva det er", "Grense"],
         rows: [
-          ["«Highlight»", "En kort linje i banneret med en tone: «Info», «Success», «Warning» eller «Danger».", `${MOTD_LIMITS.highlight} tegn`],
-          ["«Title»", "En overskrift på én linje.", `${MOTD_LIMITS.title} tegn`],
+          ["«Fremheving»", "En kort linje i banneret med en tone: «Info», «Suksess», «Advarsel» eller «Fare».", `${MOTD_LIMITS.highlight} tegn`],
+          ["«Tittel»", "En overskrift på én linje.", `${MOTD_LIMITS.title} tegn`],
           [
-            "«Message»",
+            "«MELDING»",
             "Hovedteksten. Støtter **fet**, *kursiv*, [etikett](https://example.com) og linjeskift; alt annet vises som vanlig tekst.",
             `${MOTD_LIMITS.body} tegn`,
           ],
-          ["«Notice»", "Et mindre notat, for eksempel tidspunkter for vedlikehold. Støtter fet, kursiv og lenker.", `${MOTD_LIMITS.notice} tegn`],
-          ["«Links»", "Knapper, for eksempel Discord eller Vilkår.", `Opptil ${MOTD_LIMITS.links}, etiketter opptil ${MOTD_LIMITS.linkLabel} tegn`],
+          ["«MERKNAD»", "Et mindre notat, for eksempel tidspunkter for vedlikehold. Støtter fet, kursiv og lenker.", `${MOTD_LIMITS.notice} tegn`],
+          ["«Lenker»", "Knapper, for eksempel Discord eller Vilkår.", `Opptil ${MOTD_LIMITS.links}, etiketter opptil ${MOTD_LIMITS.linkLabel} tegn`],
         ],
       },
       { type: "note", text: "Bare https://-lenker godtas, uten brukernavn og passord i adressen. Hvor MOTD vises på siden, avhenger av temaet." },
@@ -488,32 +488,32 @@ export const DOCS_NB = [
     title: "Legg til produkter",
     summary: "Lag varene spillerne kan kjøpe.",
     blocks: [
-      { type: "p", text: `Åpne «Products» i butikken og klikk «Add a product». Et produkt trenger et navn, en pris og vanligvis kommandoer som leverer det. Free viser opptil ${FREE_LIMITS.activeProductsPerShop} produkter i en butikk og Pro opptil ${PRO_LIMITS.activeProductsPerShop}; Network har ingen grense i planen. Skjulte produkter teller ikke med.` },
+      { type: "p", text: `Åpne «Produkter» i butikken og klikk «Legg til et produkt». Et produkt trenger et navn, en pris og vanligvis kommandoer som leverer det. Free viser opptil ${FREE_LIMITS.activeProductsPerShop} produkter i en butikk og Pro opptil ${PRO_LIMITS.activeProductsPerShop}; Network har ingen grense i planen. Skjulte produkter teller ikke med.` },
       {
         type: "table",
         columns: ["Felt", "Hva det gjør", "Grenser"],
         rows: [
           ["«Name»", "Dette ser spilleren, f.eks. «VIP-rank».", `Påkrevd, opptil ${PRODUCT_LIMITS.name} tegn.`],
-          ["«Description»", "Vises under navnet i butikken. Linjeskift beholdes.", `Valgfritt, opptil ${PRODUCT_LIMITS.description} tegn.`],
-          ["«Product image»", "Vises ved siden av produktet på butikksiden.", "Valgfritt. PNG, JPG, WEBP eller GIF, opptil 2 MB."],
+          ["«Beskrivelse»", "Vises under navnet i butikken. Linjeskift beholdes.", `Valgfritt, opptil ${PRODUCT_LIMITS.description} tegn.`],
+          ["«Produktbilde»", "Vises ved siden av produktet på butikksiden.", "Valgfritt. PNG, JPG, WEBP eller GIF, opptil 2 MB."],
           [
-            "«Server mode»",
-            "Vises når butikken har servermoduser. Bestillinger går til serveren for den modusen. Standard er «No specific mode, shows in All».",
+            "«Servermodus»",
+            "Vises når butikken har servermoduser. Bestillinger går til serveren for den modusen. Standard er «Ingen bestemt modus, vises under Alle».",
             "Se [Server- og nettverksmoduser](#server-modes).",
           ],
-          ["«Commands»", "Konsollkommandoene som leverer kjøpet. Se [Kommandoer og variabler](#commands).", `Opptil ${PRODUCT_LIMITS.commands} kommandoer, til sammen ${PRODUCT_LIMITS.action} tegn.`],
+          ["«Kommandoer»", "Konsollkommandoene som leverer kjøpet. Se [Kommandoer og variabler](#commands).", `Opptil ${PRODUCT_LIMITS.commands} kommandoer, til sammen ${PRODUCT_LIMITS.action} tegn.`],
           [
-            "«Price»",
+            "«Pris»",
             "Prisen for én enhet i butikkens valuta. Skill øre med punktum, f.eks. 9.99; JPY tar imot hele yen. Skjemaet advarer når én enhet koster mindre enn den minste betalte bestillingen.",
             "Fra den minste enheten til omtrent 100 000 amerikanske dollar i valutaen din, se [Valutaer og språk](#currencies-languages).",
           ],
-          ["«Original price»", "Vises ved siden av prisen som overstreket, ved et tilbud.", "Valgfritt, må være høyere enn prisen."],
+          ["«Ordinærpris»", "Vises ved siden av prisen som overstreket, ved et tilbud.", "Valgfritt, må være høyere enn prisen."],
           [
-            "«Limit per order»",
+            "«Grense per bestilling»",
             "Flest enheter av dette produktet i én bestilling. Skriv 1 for ranks spilleren bare trenger én gang.",
             `Valgfritt, fra 1 til ${PRODUCT_LIMITS.maxPerOrder}. Et tomt felt tillater 64.`,
           ],
-          ["«Show in store»", "Når den er av, skjules produktet: spillerne kan ikke se eller kjøpe det, men kupongene for det fungerer fortsatt.", "Slått på som standard."],
+          ["«Vis i butikken»", "Når den er av, skjules produktet: spillerne kan ikke se eller kjøpe det, men kupongene for det fungerer fortsatt.", "Slått på som standard."],
         ],
       },
       { type: "p", text: "Et produkt uten kommandoer kan selges, men leveringen gjør ingenting på serveren - bruk det bare for ting du leverer selv." },
@@ -521,8 +521,8 @@ export const DOCS_NB = [
       {
         type: "list",
         items: [
-          "Siden «Products» viser hvert produkt med pris, tilbudspris, første kommando og merkene «Hidden» og «Max» (grense per bestilling). Søket finner produkter etter navn eller kommando.",
-          "«Edit» åpner skjemaet. «Duplicate» øverst i skjemaet åpner en kopi med utfylte felt og tilføyelsen « (copy)» i navnet; kopien opprettes først når du lagrer.",
+          "Siden «Produkter» viser hvert produkt med pris, tilbudspris, første kommando og merkene «Skjult» og «Max» (grense per bestilling). Søket finner produkter etter navn eller kommando.",
+          "«Rediger» åpner skjemaet. «Dupliser» øverst i skjemaet åpner en kopi med utfylte felt og tilføyelsen « (kopi)» i navnet; kopien opprettes først når du lagrer.",
           "En prisendring havner i butikken med en gang. En spiller som allerede har varen i handlekurven, betaler den nye prisen på Stripe-siden.",
           "Å skjule eller slette et produkt tar det av salg med en gang. En spiller som har det i handlekurven, ser «Ikke lenger tilgjengelig og fjernet fra handlekurven din» og kan betale for resten.",
           "Å slette et produkt sletter også kupongene for det. Bestillinger som allerede er lagt inn, blir stående, og de som ikke er levert, leveres fortsatt med kommandoene de ble kjøpt med.",
@@ -538,15 +538,15 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Flytter du fra Tebex eller CraftingStore? Åpne «Products» i butikken og klikk «Import». quickshop leser katalogen din med nøkkelen din, viser hva den fant, og kopierer de valgte pakkene til butikken som skjulte produkter.",
+        text: "Flytter du fra Tebex eller CraftingStore? Åpne «Produkter» i butikken og klikk «Importer». quickshop leser katalogen din med nøkkelen din, viser hva den fant, og kopierer de valgte pakkene til butikken som skjulte produkter.",
       },
       {
         type: "steps",
         items: [
           "Velg Tebex eller CraftingStore og lim inn nøkkelen. I Tebex er det «Public token» i skaperpanelet, under «Developers», «API keys». I CraftingStore er det tokenet for en av serverne dine, under «Servers» i panelet deres.",
-          "Klikk «Load packages». Listen viser navn, pris, beskrivelse og bilde for hver pakke, gruppert etter kategori, sammen med det quickshop ikke kan kopiere.",
-          "Huk av pakkene du vil ha, og klikk «Import». Pakker med samme navn som et produkt som allerede finnes i butikken, er fravalgt fra start.",
-          "Neste side viser hva hvert produkt fortsatt trenger. Åpne hvert av dem, legg til kommandoer, sjekk prisen og slå på «Show in store».",
+          "Klikk «Last pakker». Listen viser navn, pris, beskrivelse og bilde for hver pakke, gruppert etter kategori, sammen med det quickshop ikke kan kopiere.",
+          "Huk av pakkene du vil ha, og klikk «Importer». Pakker med samme navn som et produkt som allerede finnes i butikken, er fravalgt fra start.",
+          "Neste side viser hva hvert produkt fortsatt trenger. Åpne hvert av dem, legg til kommandoer, sjekk prisen og slå på «Vis i butikken».",
         ],
       },
       { type: "heading", text: "Hva som kopieres" },
@@ -579,7 +579,7 @@ export const DOCS_NB = [
       },
       {
         type: "note",
-        text: `Nøkkelen brukes bare til denne importen. quickshop lagrer den ikke og logger den ikke, og endrer ingenting i den gamle butikken din. Importerte produkter er skjult helt til du slår på «Show in store», så spillerne ser aldri et produkt uten kommandoer. Opptil ${MAX_IMPORT_PACKAGES} pakker per import.`,
+        text: `Nøkkelen brukes bare til denne importen. quickshop lagrer den ikke og logger den ikke, og endrer ingenting i den gamle butikken din. Importerte produkter er skjult helt til du slår på «Vis i butikken», så spillerne ser aldri et produkt uten kommandoer. Opptil ${MAX_IMPORT_PACKAGES} pakker per import.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_NB = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Variabler" },
-      { type: "p", text: "Skriv { i en kommando eller åpne «Variables» for å sette inn en variabel. Under hver kommando viser editoren hvordan den kjøres med eksempelverdier." },
+      { type: "p", text: "Skriv { i en kommando eller åpne «Variabler» for å sette inn en variabel. Under hver kommando viser editoren hvordan den kjøres med eksempelverdier." },
       {
         type: "table",
         columns: ["Variabel", "Erstattes med", "Eksempel"],
@@ -608,7 +608,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Maler" },
       {
         type: "p",
-        text: "Maler («Presets») setter inn en ferdig kommando med delen du vanligvis endrer markert, så du bare kan begynne å skrive. De krever pluginen som står ved siden av dem på serveren din. Navnene er de samme som i dashbordet.",
+        text: "Maler («Forhåndsinnstillinger») setter inn en ferdig kommando med delen du vanligvis endrer markert, så du bare kan begynne å skrive. De krever pluginen som står ved siden av dem på serveren din. Navnene er de samme som i dashbordet.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_NB = [
     title: "Kampanjekoder",
     summary: "Gi rabatt med koder.",
     blocks: [
-      { type: "p", text: "Åpne «Promo codes» i butikken. Fyll ut «Code», «Discount %» og, hvis du vil, «Max uses», og opprett koden. Den fungerer i butikken med en gang." },
+      { type: "p", text: "Åpne «Rabattkoder» i butikken. Fyll ut «Kode», «Rabatt %» og, hvis du vil, «Maks. bruk», og opprett koden. Den fungerer i butikken med en gang." },
       {
         type: "table",
         columns: ["Felt", "Regler"],
         rows: [
-          ["«Code»", `Opptil ${MAX_CODE_LENGTH} tegn, uten mellomrom, unik i butikken. Lagres med store bokstaver; spillerne kan skrive den med hvilken som helst skrivemåte.`],
-          ["«Discount %»", "Et helt tall fra 1 til 100."],
-          ["«Max uses»", `Tomt betyr ingen grense, ellers fra 1 til ${MAX_USES}. En bruk telles når en betaling med koden starter, og går tilbake hvis betalingen utløper ubetalt.`],
+          ["«Kode»", `Opptil ${MAX_CODE_LENGTH} tegn, uten mellomrom, unik i butikken. Lagres med store bokstaver; spillerne kan skrive den med hvilken som helst skrivemåte.`],
+          ["«Rabatt %»", "Et helt tall fra 1 til 100."],
+          ["«Maks. bruk»", `Tomt betyr ingen grense, ellers fra 1 til ${MAX_USES}. En bruk telles når en betaling med koden starter, og går tilbake hvis betalingen utløper ubetalt.`],
         ],
       },
       {
         type: "p",
-        text: "Hver kode har statusen «Active» eller «Used up» og en bruksindikator. «Edit» endrer rabatten og bruksgrensen; å slette en kode slår den av med en gang. En kode kan ha en sluttdato; har den ingen, sletter du den når kampanjen er over.",
+        text: "Hver kode har statusen «Aktiv» eller «Brukt opp» og en bruksindikator. «Rediger» endrer rabatten og bruksgrensen; å slette en kode slår den av med en gang. En kode kan ha en sluttdato; har den ingen, sletter du den når kampanjen er over.",
       },
       { type: "heading", text: "I kassen" },
       {
@@ -677,8 +677,8 @@ export const DOCS_NB = [
       {
         type: "steps",
         items: [
-          "Åpne «Vouchers» i butikken. Butikken må ha minst ett produkt.",
-          "Velg «Product» og «How many», opptil 50 om gangen, og klikk «Generate».",
+          "Åpne «Kuponger» i butikken. Butikken må ha minst ett produkt.",
+          "Velg «Produkt» og «Hvor mange», opptil 50 om gangen, og klikk «Lag».",
           "Kopier koden eller alle de nye kodene på en gang og del dem ut. Kodene ser slik ut: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_NB = [
       {
         type: "list",
         items: [
-          "Hver kode fungerer én gang. Listen viser «Ready» eller «Redeemed» og hvem som løste den inn; filtrer etter «All», «Not redeemed» eller «Redeemed».",
+          "Hver kode fungerer én gang. Listen viser «Klar» eller «Innløst» og hvem som løste den inn; filtrer etter «Alle», «Ikke innløst» eller «Innløst».",
           "Kuponger fungerer også for skjulte produkter, så premier kan holdes utenfor butikken.",
           "Å slette en kupong slår den av med en gang. Å slette et produkt sletter kupongene for det.",
           "Butikken må være åpen (den trenger et tema) for at kuponger skal kunne løses inn.",
@@ -714,7 +714,7 @@ export const DOCS_NB = [
           "Spilleren legger produkter i handlekurven. +-knappen stopper ved grensen per bestilling for produktet.",
           "I handlekurven skriver spilleren inn brukernavnet i spillet og eventuelt en kampanjekode, og klikker så «Til kassen».",
           "Spilleren betaler på Stripe-betalingssiden, på språket og i valutaen til butikken din, med [betalingsmetodene](#payment-methods) Stripe foreslår.",
-          "Tilbake i butikken ser spilleren «Kassen er fullført. Varene dine leveres i spillet når betalingen er bekreftet.» Bestillingen lagres når Stripe bekrefter betalingen, selv om spilleren lukker fanen, og quickshop sender kjøperen en bekreftelses-e-post med en lenke til Stripe-kvitteringen (og til fakturaen når «Invoices for buyers» er på).",
+          "Tilbake i butikken ser spilleren «Kassen er fullført. Varene dine leveres i spillet når betalingen er bekreftet.» Bestillingen lagres når Stripe bekrefter betalingen, selv om spilleren lukker fanen, og quickshop sender kjøperen en bekreftelses-e-post med en lenke til Stripe-kvitteringen (og til fakturaen når «FAKTURAER TIL KJØPERE» er på).",
           "Pluginen leverer kjøpet på serveren din, vanligvis i løpet av noen sekunder. Se [Hvordan levering fungerer](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Åpne «Themes» i dashbordmenyen for å bla gjennom temabutikken. Søk etter navn, utvikler, beskrivelse eller tagg, filtrer etter «All», «Free», «Premium», «In use» eller en tagg, og sorter etter «Recommended», «Name A to Z» eller «Newest version».",
+        text: "Åpne «Temaer» i dashbordmenyen for å bla gjennom temabutikken. Søk etter navn, utvikler, beskrivelse eller tagg, filtrer etter «Alle», «Gratis», «Premium», «I bruk» eller en tagg, og sorter etter «Anbefalt», «Navn A til Å» eller «Nyeste versjon».",
       },
       {
         type: "p",
-        text: "Åpne et tema for å se skjermbilder, en levende forhåndsvisning og en sammenligning side ved side («Compare»). Under «Install on a shop» velger du butikk og, hvis temaet har det, en fargepalett, og bekrefter. Butikken endres med en gang; produkter, bestillinger og innstillinger forblir uendret.",
+        text: "Åpne et tema for å se skjermbilder, en levende forhåndsvisning og en sammenligning side ved side («Sammenlign side om side»). Under «INSTALLER I EN BUTIKK» velger du butikk og, hvis temaet har det, en fargepalett, og bekrefter. Butikken endres med en gang; produkter, bestillinger og innstillinger forblir uendret.",
       },
       {
         type: "list",
         items: [
           "Når du installerer det første temaet, åpnes den nye butikken for spillerne.",
           "Bare eieren av butikken kan installere et tema eller endre paletten. Teammedlemmer kan se forhåndsvisningen, men ikke installere.",
-          `En palett er et annet sett med farger for samme oppsett. Et tema har en standardpalett og opptil ${MAX_PALETTES} ekstra. Du bytter palett når som helst i «Settings» for butikken.`,
-          "Et tema merket «Retired» fortsetter å fungere der det er installert, men når du har byttet til et annet, kan du ikke gå tilbake til det.",
+          `En palett er et annet sett med farger for samme oppsett. Et tema har en standardpalett og opptil ${MAX_PALETTES} ekstra. Du bytter palett når som helst i «Innstillinger» for butikken.`,
+          "Et tema merket «Utgått» fortsetter å fungere der det er installert, men når du har byttet til et annet, kan du ikke gå tilbake til det.",
         ],
       },
       { type: "heading", text: "Premium-temaer" },
@@ -774,7 +774,7 @@ export const DOCS_NB = [
         type: "list",
         items: [
           "Kontoer på Free kan åpne dem, se den levende forhåndsvisningen og sammenligne, men ikke installere dem.",
-          "Ingen plan lar deg bruke et premium-tema som utgangspunkt i «Design your own», og en skisse som er startet fra et slikt tema, kan ikke sendes inn.",
+          "Ingen plan lar deg bruke et premium-tema som utgangspunkt i «Design ditt eget», og en skisse som er startet fra et slikt tema, kan ikke sendes inn.",
           "Look fungerer på premium-temaer akkurat som på alle andre.",
           "Når eierens betalte plan tar slutt, beholder butikkene til eieren premium-temaet, men viser standardutseendet helt til eieren har Pro eller Network igjen.",
           "Det samme skjer når en tildelt Pro eller Network tar slutt.",
@@ -786,28 +786,28 @@ export const DOCS_NB = [
   {
     section: "Salg",
     slug: "look",
-    title: "Look",
+    title: "Utseende (Look)",
     summary: "Tilpass butikken til deg på hvilket som helst tema.",
     blocks: [
       {
         type: "p",
-        text: "Åpne «Look» i butikkmenyen eller «Customize look» i «Settings» for butikken. Look endrer akkurat denne butikken oppå temaet, uten at du bygger et eget tema, og fungerer med alle temaer, også premium, på alle planer. Bare eieren av butikken kan endre det; teammedlemmer ser det skrivebeskyttet.",
+        text: "Åpne «Utseende» i butikkmenyen eller «Tilpass utseendet» i «Innstillinger» for butikken. Look endrer akkurat denne butikken oppå temaet, uten at du bygger et eget tema, og fungerer med alle temaer, også premium, på alle planer. Bare eieren av butikken kan endre det; teammedlemmer ser det skrivebeskyttet.",
       },
       {
         type: "list",
         items: [
-          "«Colors»: palettene til temaet og dine egne farger for aksent og utheving. Ved aksenten ser du hvor godt lesbar den er mot sidebakgrunnen.",
-          "«Typography»: skrifttyper for tekst og overskrifter.",
-          "«Header»: stilen på toppfeltet, fastholdt toppfelt og stilen på velkomstseksjonen.",
-          "«Products»: oppsett, antall kolonner, kortstil, produktkort og prismerke.",
-          "«Navigation and buttons»: navigasjon etter kategorier, stil og form på knapper.",
-          "«Sections»: rekkefølgen på seksjonene i butikken.",
-          "«Footer and motion»: stilen på bunnteksten og innledende animasjoner.",
+          "«Farger»: palettene til temaet og dine egne farger for aksent og utheving. Ved aksenten ser du hvor godt lesbar den er mot sidebakgrunnen.",
+          "«Typografi»: skrifttyper for tekst og overskrifter.",
+          "«Topptekst»: stilen på toppfeltet, fastholdt toppfelt og stilen på velkomstseksjonen.",
+          "«Produkter»: oppsett, antall kolonner, kortstil, produktkort og prismerke.",
+          "«Navigasjon og knapper»: navigasjon etter kategorier, stil og form på knapper.",
+          "«Seksjoner»: rekkefølgen på seksjonene i butikken.",
+          "«Bunntekst og bevegelse»: stilen på bunnteksten og innledende animasjoner.",
         ],
       },
       {
         type: "p",
-        text: "Forhåndsvisningen ved siden av innstillingene er den virkelige butikken din med produktene dine, på datamaskin eller mobil. Der ser du endringene med en gang, mens spillerne ser dem først når du har klikket «Save» (Ctrl+S). «Theme default» ved en innstilling setter tilbake verdien fra temaet; «Reset all» fjerner alle endringer. Hvis du forlater siden med ulagrede endringer, får du et spørsmål.",
+        text: "Forhåndsvisningen ved siden av innstillingene er den virkelige butikken din med produktene dine, på datamaskin eller mobil. Der ser du endringene med en gang, mens spillerne ser dem først når du har klikket «Lagre» (Ctrl+S). «Temaets standard» ved en innstilling setter tilbake verdien fra temaet; «Tilbakestill alt» fjerner alle endringer. Hvis du forlater siden med ulagrede endringer, får du et spørsmål.",
       },
       { type: "note", text: "Look blir stående når du bytter palett og når temaet oppdateres. Det gjelder temaet butikken bruker akkurat nå, så når du har byttet tema, bør du se på Look en gang til." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Klikk «Design your own» i temabutikken. Skisser ser bare du, og de endrer aldri en butikk som er i drift; du kan ha opptil 20. Start fra «Blank» eller fra et gratis tema. Premium-temaer kan ikke være utgangspunkt på noen plan, og en skisse som er startet fra et slikt tema, kan ikke sendes inn.",
+        text: "Klikk «Design ditt eget» i temabutikken. Skisser ser bare du, og de endrer aldri en butikk som er i drift; du kan ha opptil 20. Start fra «Tomt» eller fra et gratis tema. Premium-temaer kan ikke være utgangspunkt på noen plan, og en skisse som er startet fra et slikt tema, kan ikke sendes inn.",
       },
       {
         type: "p",
-        text: "Editoren grupperer alle alternativene: «Details» (navn, slug, beskrivelse, versjon, tagger), «Colors», «Palettes», «Typography», «Layout» (toppfelt, velkomstseksjon, oppsett og kolonner for produkter, rekkefølgen på seksjonene), «Components» (knapper, felt, kort, avrunding, bevegelse), «Responsive» og «Custom CSS». Forhåndsvisningen ved siden av bruker eksempelprodukter i bredder for datamaskin, nettbrett og mobil. Endringer lagres av seg selv, Ctrl+S / Cmd+S lagrer med en gang, og «Reset to base» går tilbake til temaet skissen ble startet fra.",
+        text: "Editoren grupperer alle alternativene: «Detaljer» (navn, slug, beskrivelse, versjon, tagger), «Farger», «Paletter», «Typografi», «Oppsett» (toppfelt, velkomstseksjon, oppsett og kolonner for produkter, rekkefølgen på seksjonene), «Komponenter» (knapper, felt, kort, avrunding, bevegelse), «Responsivitet» og «Egen CSS». Forhåndsvisningen ved siden av bruker eksempelprodukter i bredder for datamaskin, nettbrett og mobil. Endringer lagres av seg selv, Ctrl+S / Cmd+S lagrer med en gang, og «Tilbakestill til basis» går tilbake til temaet skissen ble startet fra.",
       },
       { type: "heading", text: "Regler for eget CSS" },
       {
@@ -839,11 +839,11 @@ export const DOCS_NB = [
       { type: "heading", text: "Slik havner du i temabutikken" },
       {
         type: "p",
-        text: "En skisse kan ikke installeres direkte i en butikk. Koble til GitHub («Connect GitHub»), og velg så «Submit for review»: quickshop åpner en pull request mot det offentlige repoet quickshop-themes under GitHub-navnet ditt. Temaet går gjennom «Submitted», «In review», «Approved» og «Published»; et avslag kommer med et notat og låser opp skissen for endringer. Etter publisering er det et gratis tema i butikken som alle, også du, kan installere. «Refresh status» i «My submissions» sjekker pull requesten; å lukke den på GitHub trekker innsendingen tilbake.",
+        text: "En skisse kan ikke installeres direkte i en butikk. Koble til GitHub («Koble til GitHub»), og velg så «Send inn til gjennomgang»: quickshop åpner en pull request mot det offentlige repoet quickshop-themes under GitHub-navnet ditt. Temaet går gjennom «Sendt inn», «Til gjennomgang», «Godkjent» og «Publisert»; et avslag kommer med et notat og låser opp skissen for endringer. Etter publisering er det et gratis tema i butikken som alle, også du, kan installere. «Oppdater status» i «Mine innsendinger» sjekker pull requesten; å lukke den på GitHub trekker innsendingen tilbake.",
       },
       {
         type: "p",
-        text: "For å ta et tema ned sletter du det fra skissene eller bruker «Request deletion» i «My submissions». Et publisert tema forsvinner med en gang fra temabutikken og slettes etter at en administrator har bekreftet det; butikker som bruker det, går over til standardutseendet.",
+        text: "For å ta et tema ned sletter du det fra skissene eller bruker «Be om sletting» i «Mine innsendinger». Et publisert tema forsvinner med en gang fra temabutikken og slettes etter at en administrator har bekreftet det; butikker som bruker det, går over til standardutseendet.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Pluginen kjører på serveren din, spør jevnlig quickshop om betalte bestillinger og kjører kommandoene deres. Én JAR-fil fungerer på Spigot, Paper og forkene deres fra Minecraft 1.8.8, på Folia fra 1.20.1 og på Velocity-proxyen (bygget for Velocity API 3.4, Java 17). Med BungeeCord og Waterfall installerer du den på backend-serverne, ikke på proxyen (se [Støttede plattformer](#platforms)). Du laster den ned med «Download»-knappen på butikksiden eller fra plugin-utgivelsene på GitHub.",
+        text: "Pluginen kjører på serveren din, spør jevnlig quickshop om betalte bestillinger og kjører kommandoene deres. Én JAR-fil fungerer på Spigot, Paper og forkene deres fra Minecraft 1.8.8, på Folia fra 1.20.1 og på Velocity-proxyen (bygget for Velocity API 3.4, Java 17). Med BungeeCord og Waterfall installerer du den på backend-serverne, ikke på proxyen (se [Støttede plattformer](#platforms)). Du laster den ned med «Last ned»-knappen på butikksiden eller fra plugin-utgivelsene på GitHub.",
       },
       {
         type: "steps",
         items: [
           "Legg JAR-filen i plugins-mappen på serveren og start serveren én gang, slik at den lager plugins/quickshop/config.yml.",
-          "Opprett en API-nøkkel: «Create a key for this shop» på siden «Settings» for butikken (fungerer bare for den butikken) eller «New credential» på siden «Account» (fungerer for hver butikk du eier eller hjelper til med). Kopier den med en gang - den vises bare én gang.",
-          "Kopier butikk-ID-en med knappen «Copy ID» på den samme «Settings»-siden.",
+          "Opprett en API-nøkkel: «Opprett en nøkkel for denne butikken» på siden «Innstillinger» for butikken (fungerer bare for den butikken) eller «Ny nøkkel» på siden «Konto» (fungerer for hver butikk du eier eller hjelper til med). Kopier den med en gang - den vises bare én gang.",
+          "Kopier butikk-ID-en med knappen «Kopier ID» på den samme «Innstillinger»-siden.",
           "Lim begge inn i config.yml som shopId og apiKey.",
           "Skriv /quickshop reload eller start serveren på nytt.",
           "Skriv /quickshop test. Svaret «Connected to the API successfully.» betyr at alt er klart.",
@@ -921,11 +921,11 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "«Settings» og siden «Account» viser når pluginen sist koblet seg til quickshop: «Plugin connected, last seen ...», «Last contact ...» (for mer enn en dag siden, så serveren er trolig av) eller «No plugin has connected yet». En nøkkel merket «Never used» har aldri nådd quickshop.",
+        text: "«Innstillinger» og siden «Konto» viser når pluginen sist koblet seg til quickshop: «Plugin connected, last seen ...», «Last contact ...» (for mer enn en dag siden, så serveren er trolig av) eller «Ingen plugin har koblet til ennå». En nøkkel merket «Aldri brukt» har aldri nådd quickshop.",
       },
       {
         type: "note",
-        text: "Hold API-nøkkelen hemmelig. quickshop lagrer bare et fingeravtrykk av den, derfor vises hele nøkkelen bare én gang. Hvis du mister den, sletter du den på siden «Account» og oppretter en ny.",
+        text: "Hold API-nøkkelen hemmelig. quickshop lagrer bare et fingeravtrykk av den, derfor vises hele nøkkelen bare én gang. Hvis du mister den, sletter du den på siden «Konto» og oppretter en ny.",
       },
       { type: "heading", text: "På Velocity-proxyen" },
       {
@@ -961,7 +961,7 @@ export const DOCS_NB = [
         type: "table",
         columns: ["Nøkkel", "Hva den gjør", "Standard"],
         rows: [
-          ["shopId", "Butikken denne serveren leverer bestillinger for. Kopier den fra «Settings» for butikken.", "tom"],
+          ["shopId", "Butikken denne serveren leverer bestillinger for. Kopier den fra «Innstillinger» for butikken.", "tom"],
           ["apiKey", "API-nøkkelen til den butikken. Så lenge en av dem er tom, spør ikke pluginen om noe.", "tom"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_NB = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, standardinnstillingen, kjører kommandoene selv om kjøperen ikke er online. En kommando som krever en spiller i spillet, for eksempel give, fungerer ikke når spilleren er offline, så bruk kommandoer som fungerer for offline-spillere, for eksempel LuckPerms-kommandoer.",
-          "Med false sjekker pluginen dette før den overtar: en bestilling fra en kjøper som er offline, blir stående i quickshop som «Waiting» og sjekkes ved de neste forespørslene, og leveres når pluginen treffer på den mens kjøperen er online.",
+          "Med false sjekker pluginen dette før den overtar: en bestilling fra en kjøper som er offline, blir stående i quickshop som «Venter» og sjekkes ved de neste forespørslene, og leveres når pluginen treffer på den mens kjøperen er online.",
           "På Spigot, Paper og Folia betyr online på denne serveren, så i et nettverk må kjøperen være på backend-serveren som leverer bestillingen. På Velocity-proxyen betyr det på hvilken som helst server i nettverket.",
           "Innstillingen gjelder for hver server for seg, i config.yml, og omfatter hver bestilling serveren leverer. Den kan ikke settes for et enkelt produkt.",
-          "Hvis kjøperen går ut mellom overtakelsen og kjøringen av kommandoene, venter bestillingen i plugin-ens leveringsjournal selv om dashbordet allerede viser «Delivered», og kjøres når kjøperen kommer tilbake. Når 256 slike bestillinger fyller journalen, leveres de eldste likevel, med en advarsel i konsollen.",
+          "Hvis kjøperen går ut mellom overtakelsen og kjøringen av kommandoene, venter bestillingen i plugin-ens leveringsjournal selv om dashbordet allerede viser «Levert», og kjøres når kjøperen kommer tilbake. Når 256 slike bestillinger fyller journalen, leveres de eldste likevel, med en advarsel i konsollen.",
         ],
       },
       { type: "heading", text: "Overtas én gang" },
@@ -1048,9 +1048,9 @@ export const DOCS_NB = [
       },
       {
         type: "note",
-        text: "Pluginen leser bestillinger i sider på høyst 50 stykker og høyst 512 KiB. En bestilling som er for stor for én side, listes opp uten kommandoer og overtas aldri: kjør kommandoene selv, og bruk så «Mark as delivered» på bestillingen. Bestillinger etter den leveres som normalt.",
+        text: "Pluginen leser bestillinger i sider på høyst 50 stykker og høyst 512 KiB. En bestilling som er for stor for én side, listes opp uten kommandoer og overtas aldri: kjør kommandoene selv, og bruk så «Marker som levert» på bestillingen. Bestillinger etter den leveres som normalt.",
       },
-      { type: "p", text: "Bestillingssiden i dashbordet viser «Delivered» med klokkeslett eller «Not delivered», serveren bestillingen rutes til, og de nøyaktige kommandoene den inneholder." },
+      { type: "p", text: "Bestillingssiden i dashbordet viser «Levert» med klokkeslett eller «Ikke levert», serveren bestillingen rutes til, og de nøyaktige kommandoene den inneholder." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Har du et nettverk med flere backend-servere - SkyBlock, BedWars og så videre - bak BungeeCord, Waterfall eller Velocity? Åpne «Server modes» i butikken («Modes» i butikkmenyen) og legg til en modus for hver av dem: logo, «Mode name» og «Internal address» til den backend-serveren.",
+        text: "Har du et nettverk med flere backend-servere - SkyBlock, BedWars og så videre - bak BungeeCord, Waterfall eller Velocity? Åpne «Servermoduser» i butikken og legg til en modus for hver av dem: logo, «Modusnavn» og «Intern adresse» til den backend-serveren.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_NB = [
           "Legg til én modus per backend-server, hver med den interne adressen sin, for eksempel 10.0.0.5:25565.",
           "Installer pluginen på hver backend-server, med samme shopId.",
           "Sett serverInternalIp i konfigurasjonen til hver server til adressen til den serveren. Den må stemme nøyaktig med modusen - samme tekst, samme store og små bokstaver, samme port.",
-          "Gi hvert produkt en «Server mode».",
+          "Gi hvert produkt en «Servermodus».",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Hvis en modus endres mens en betaling pågår, kan en betalt bestilling inneholde produkter for flere servere. quickshop deler den da opp: hver server får bare kommandoene til sine egne produkter, som en egen levering, og bestillingen får statusen «Delivered» når hver del er levert. Bestillingssiden lister delene under «Deliveries». Dette fungerer med alle plugin-versjoner.",
+        text: "Hvis en modus endres mens en betaling pågår, kan en betalt bestilling inneholde produkter for flere servere. quickshop deler den da opp: hver server får bare kommandoene til sine egne produkter, som en egen levering, og bestillingen får statusen «Levert» når hver del er levert. Bestillingssiden lister delene under «LEVERINGER». Dette fungerer med alle plugin-versjoner.",
       },
       { type: "heading", text: "Levering på Velocity-proxyen" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_NB = [
       {
         type: "list",
         items: [
-          "Et produkt uten modus («No specific mode, shows in All») har ingen adresse. Bestillingene går til backend-serveren som overtar dem først. I et nettverk gir du hvert produkt en modus, med mindre hvilken som helst server kan levere det.",
+          "Et produkt uten modus («Ingen bestemt modus, vises under Alle») har ingen adresse. Bestillingene går til backend-serveren som overtar dem først. I et nettverk gir du hvert produkt en modus, med mindre hvilken som helst server kan levere det.",
           "En backend med tom serverInternalIp kjører hver bestilling, også de som er rutet til andre servere. I et nettverk setter du den på hver backend.",
           "En modus uten intern adresse fungerer som ingen modus: bestillingene leveres av hvilken som helst server. Bruk det for å gruppere produkter i butikken uten å rute bestillinger.",
           "Å endre adressen til en modus flytter de ventende bestillingene for den til den nye adressen, og dashbordet oppgir hvor mange det var. Bestillinger pluginen allerede har overtatt, blir der de ble kjørt. Sett også serverInternalIp på serveren til den nye adressen. Hvis en annen modus fortsatt bruker den gamle adressen, flyttes bare bestillinger som bare består av produkter fra den modusen.",
-          "Å slette en modus flytter produktene til «All», uten modus.",
+          "Å slette en modus flytter produktene til «Alle», uten modus.",
           "Opptil 30 moduser per butikk, navn opptil 40 tegn, adresser opptil 100.",
         ],
       },
-      { type: "note", text: "En enkeltserver trenger ingenting av dette - la «Server modes» være tom og serverInternalIp tom, så leveres hver bestilling på den ene serveren." },
+      { type: "note", text: "En enkeltserver trenger ingenting av dette - la «Servermoduser» være tom og serverInternalIp tom, så leveres hver bestilling på den ene serveren." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Sett «Network address» i «Settings» for butikken - den offentlige adressen spillerne kobler til (i et nettverk proxyen din, for eksempel play.dinserver.no). Butikksiden viser da hvor mange spillere som er online, og knappen «Kopier IP». La feltet stå tomt for å skjule begge deler.",
+        text: "Sett «Nettverksadresse» i «Innstillinger» for butikken - den offentlige adressen spillerne kobler til (i et nettverk proxyen din, for eksempel play.dinserver.no). Butikksiden viser da hvor mange spillere som er online, og knappen «Kopier IP». La feltet stå tomt for å skjule begge deler.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_NB = [
         type: "table",
         columns: ["Nøkkel", "Hvor", "Fungerer for"],
         rows: [
-          ["Butikknøkkel", "«Settings» for butikken, «Create a key for this shop»", "Bare den butikken."],
-          ["Kontonøkkel", "«Account», «Credentials», «New credential»", "Hver butikk du eier eller hjelper til med, nå og i fremtiden."],
+          ["Butikknøkkel", "«Innstillinger» for butikken, «Opprett en nøkkel for denne butikken»", "Bare den butikken."],
+          ["Kontonøkkel", "«Konto», «API-nøkler», «Ny nøkkel»", "Hver butikk du eier eller hjelper til med, nå og i fremtiden."],
         ],
       },
       {
         type: "list",
         items: [
           "Du kan ha opptil 10 nøkler og opprette opptil 10 i timen. En nøkkel har 64 tegn; quickshop lagrer bare fingeravtrykket og de 8 første tegnene, derfor vises hele nøkkelen bare én gang.",
-          "Siden «Account» lister hver nøkkel med omfang («All your shops» eller «Only» og navnet på butikken) og dato for siste bruk. En nøkkel som slettes der, slutter å fungere med en gang.",
+          "Siden «Konto» lister hver nøkkel med omfang («Alle butikkene dine» eller «Bare» og navnet på butikken) og dato for siste bruk. En nøkkel som slettes der, slutter å fungere med en gang.",
           "En nøkkel kan bare liste opp ikke-leverte bestillinger, overta dem, melde fra om en mislykket kommando og teste tilkoblingen. Den endrer ikke produkter, gjør ingen refusjoner og ser ikke utbetalinger.",
           "Tilgangen sjekkes ved hver forespørsel: en nøkkel slutter å fungere for en butikk du forlater. Nøkler slettes sammen med kontoen, og butikknøkler sammen med butikken.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_NB = [
         text: "Feil: 400 for manglende eller feil shop_id, order_id eller claim_token, 401 Missing API key eller Invalid API key, 404 No shop with that id for this key og 429 med headeren Retry-After (i sekunder) når butikken spør for ofte: 20 tester, 180 bestillingslister og 300 overtakelser i minuttet, til sammen for alle serverne i butikken. Siste bruk og siste kontakt endres bare for forespørsler som består nøkkel- og grensekontrollen.",
       },
       { type: "heading", text: "Rapporter fra nyere pluginversjoner" },
-      { type: "p", text: "Nyere versjoner av pluginen kan fortelle quickshop litt mer. Alt dette er valgfritt: pluginversjoner eldre enn 1.10.0 sender ingenting av det og fungerer uendret. Når pluginen henter bestillinger, kan den legge til disse parameterne, som quickshop lagrer høyst én gang i minuttet per server og viser på siden «Servers» for butikken. En verdi quickshop ikke kan lese, blir forkastet, og forespørselen besvares som vanlig." },
+      { type: "p", text: "Nyere versjoner av pluginen kan fortelle quickshop litt mer. Alt dette er valgfritt: pluginversjoner eldre enn 1.10.0 sender ingenting av det og fungerer uendret. Når pluginen henter bestillinger, kan den legge til disse parameterne, som quickshop lagrer høyst én gang i minuttet per server og viser på siden «Servere» for butikken. En verdi quickshop ikke kan lese, blir forkastet, og forespørselen besvares som vanlig." },
       {
         type: "table",
         columns: ["Parameter", "Verdi"],
@@ -1181,7 +1181,7 @@ export const DOCS_NB = [
           ["version", "Pluginversjonen: opptil 32 bokstaver, sifre og . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail melder at kjøringen av en bestilling mislyktes: JSON { shop_id, order_id, claim_token, error }, der order_id kan være en oppføring <order id>~<part>. Med tokenet fra overtakelsen av en bestilling eller del går bestillingen tilbake til ikke levert med feilen og kjøres ikke igjen før selgeren prøver leveringen på nytt eller merker bestillingen som levert. Uten token forblir en bestilling som ikke er overtatt, ventende, så pluginen prøver igjen ved en senere henting. Selgeren ser feilen på bestillingssiden som «LAST ERROR» og i historikken. Den samme feilen meldt på nytt registreres bare én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og det tillates 120 meldinger i minuttet per butikk." },
+      { type: "p", text: "POST /api/plugin/orders/fail melder at kjøringen av en bestilling mislyktes: JSON { shop_id, order_id, claim_token, error }, der order_id kan være en oppføring <order id>~<part>. Med tokenet fra overtakelsen av en bestilling eller del går bestillingen tilbake til ikke levert med feilen og kjøres ikke igjen før selgeren prøver leveringen på nytt eller merker bestillingen som levert. Uten token forblir en bestilling som ikke er overtatt, ventende, så pluginen prøver igjen ved en senere henting. Selgeren ser feilen på bestillingssiden som «SISTE FEIL» og i historikken. Den samme feilen meldt på nytt registreres bare én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og det tillates 120 meldinger i minuttet per butikk." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Åpne «Orders» i butikken for å se bestillingene dens, nyeste først, eller «Last orders» på hovedsiden i dashbordet for alle butikkene dine. 100 lastes om gangen; «Load older orders» nederst i listen henter de neste 100. Søk etter produkt, spiller eller bestillings-ID og filtrer etter status, innenfor de innlastede bestillingene. Rutene teller bestillingene i listen, og «Kept revenue in this list» summerer de ikke-refunderte, for hver valuta for seg.",
+        text: "Åpne «Bestillinger» i butikken for å se bestillingene dens, nyeste først, eller «Siste bestillinger» på hovedsiden i dashbordet for alle butikkene dine. 100 lastes om gangen; «Last eldre bestillinger» nederst i listen henter de neste 100. Søk etter produkt, spiller eller bestillings-ID og filtrer etter status, innenfor de innlastede bestillingene. Rutene teller bestillingene i listen, og «Beholdt inntekt i denne listen» summerer de ikke-refunderte, for hver valuta for seg.",
       },
       {
         type: "table",
         columns: ["Status", "Betydning"],
         rows: [
-          ["«Waiting»", "Betalt, venter på at pluginen skal levere."],
-          ["«Delivered»", "Pluginen har overtatt bestillingen og kjører kommandoene i spillet."],
-          ["«Failed»", "En kommando mislyktes på serveren. Rett årsaken, og bruk deretter «Retry delivery» eller merk bestillingen som levert."],
-          ["«Held»", "Holdt tilbake fordi betalingen er i tvist. Pluginen leverer den ikke før Stripe har lukket tvisten."],
-          ["«Refunded»", "Pengene er tilbake til kjøperen. Telles ikke med i summene og leveres aldri."],
+          ["«Venter»", "Betalt, venter på at pluginen skal levere."],
+          ["«Levert»", "Pluginen har overtatt bestillingen og kjører kommandoene i spillet."],
+          ["«Feilet»", "En kommando mislyktes på serveren. Rett årsaken, og bruk deretter «Prøv levering på nytt» eller merk bestillingen som levert."],
+          ["«Holdt tilbake»", "Holdt tilbake fordi betalingen er i tvist. Pluginen leverer den ikke før Stripe har lukket tvisten."],
+          ["«Refundert»", "Pengene er tilbake til kjøperen. Telles ikke med i summene og leveres aldri."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_NB = [
       { type: "heading", text: "Marker som levert" },
       {
         type: "p",
-        text: "Eieren av butikken kan gjøre opp en ventende bestilling manuelt: når vedkommende har levert tingene selv, eller pluginen ikke kan levere den (for stor for pluginen, eller en bestilling på flere servere fra før bestillinger ble delt opp). «Mark as delivered» ber om bekreftelse og lagrer så bestillingen som «Delivered by hand», med dato og person. Pluginen kjører den aldri etter det, selv om den allerede hadde den i køen, og bestillingen slutter å blokkere sletting av butikken. Dette kan ikke angres, og refunderte bestillinger og bestillinger med åpen tvist kan ikke markeres slik.",
+        text: "Eieren av butikken kan gjøre opp en ventende bestilling manuelt: når vedkommende har levert tingene selv, eller pluginen ikke kan levere den (for stor for pluginen, eller en bestilling på flere servere fra før bestillinger ble delt opp). «Marker som levert» ber om bekreftelse og lagrer så bestillingen som «Levert for hånd», med dato og person. Pluginen kjører den aldri etter det, selv om den allerede hadde den i køen, og bestillingen slutter å blokkere sletting av butikken. Dette kan ikke angres, og refunderte bestillinger og bestillinger med åpen tvist kan ikke markeres slik.",
       },
-      { type: "note", text: "En bestilling som sitter fast som «Waiting», har en egen del i [Feilsøking](#troubleshooting)." },
+      { type: "note", text: "En bestilling som sitter fast som «Venter», har en egen del i [Feilsøking](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "På bestillingssiden refunderer «Refund order» hele beløpet til kjøperen fra Stripe-kontoen din, og quickshop gir deg tilbake sitt gebyr på det beløpet. Dette kan ikke angres. En ikke-levert bestilling leveres aldri etter dette; ting som allerede er levert i spillet, tas ikke bort automatisk, så fjern dem selv ved behov.",
+        text: "På bestillingssiden refunderer «Refunder bestilling» hele beløpet til kjøperen fra Stripe-kontoen din, og quickshop gir deg tilbake sitt gebyr på det beløpet. Dette kan ikke angres. En ikke-levert bestilling leveres aldri etter dette; ting som allerede er levert i spillet, tas ikke bort automatisk, så fjern dem selv ved behov.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Tvister" },
       {
         type: "p",
-        text: "Når en kjøper bestrider betalingen hos banken sin, får bestillingen statusen «Disputed», og hvis den ikke er levert ennå, holdes den tilbake slik at ingenting leveres så lenge pengene er i tvist. Svar i Stripe-dashbordet innen Stripes frist. Å vinne, eller å få saken lukket som en forespørsel, frigjør den tilbakeholdte bestillingen og leverer den; å tape gjør at bestillingen regnes som refundert. En levert bestilling forblir levert i begge tilfeller.",
+        text: "Når en kjøper bestrider betalingen hos banken sin, får bestillingen statusen «Omstridt», og hvis den ikke er levert ennå, holdes den tilbake slik at ingenting leveres så lenge pengene er i tvist. Svar i Stripe-dashbordet innen Stripes frist. Å vinne, eller å få saken lukket som en forespørsel, frigjør den tilbakeholdte bestillingen og leverer den; å tape gjør at bestillingen regnes som refundert. En levert bestilling forblir levert i begge tilfeller.",
       },
       { type: "note", text: "Du er selger av alt butikken din selger, så refusjoner og tilbakeføringer håndterer du selv, på din egen Stripe-konto." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: `Å åpne en butikk er gratis. quickshop tar et plattformgebyr på hvert salg som avhenger av planen til eieren av butikken: ${FEE} på Free, ${PRO_FEE} på Pro og ${PLANS.NETWORK.feePercent === 0 ? "ingenting" : NETWORK_FEE} på Network. Stripe legger til sitt eget behandlingsgebyr, som trekkes fra Stripe-saldoen din. Siden «Wallet» viser gebyret som gjelder for deg, også en individuell sats hvis en slik er avtalt med deg.`,
+        text: `Å åpne en butikk er gratis. quickshop tar et plattformgebyr på hvert salg som avhenger av planen til eieren av butikken: ${FEE} på Free, ${PRO_FEE} på Pro og ${PLANS.NETWORK.feePercent === 0 ? "ingenting" : NETWORK_FEE} på Network. Stripe legger til sitt eget behandlingsgebyr, som trekkes fra Stripe-saldoen din. Siden «Lommebok» viser gebyret som gjelder for deg, også en individuell sats hvis en slik er avtalt med deg.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Stripe utbetaler saldoen automatisk til bankkontoen din etter sin vanlige tidsplan. Det finnes ingen utbetalingsforespørsler og ingen venting på quickshop. «Wallet» viser inntekten din i hver valuta etter refusjoner og de siste 30 dagene dine.",
+        text: "Stripe utbetaler saldoen automatisk til bankkontoen din etter sin vanlige tidsplan. Det finnes ingen utbetalingsforespørsler og ingen venting på quickshop. «Lommebok» viser inntekten din i hver valuta etter refusjoner og de siste 30 dagene dine.",
       },
       { type: "note", text: "Du er selger av alt butikken din selger, så skatter, refusjoner og tilbakeføringer ordner du på din side og i ditt eget Stripe-dashbord." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_NB = [
         ],
       },
       { type: "heading", text: "Fakturaer til kjøpere" },
-      { type: "p", text: "Av som standard. Slå på «Invoices for buyers» på siden «Wallet», så utsteder Stripe en betalt faktura fra Stripe-kontoen din for hver betaling." },
+      { type: "p", text: "Av som standard. Slå på «FAKTURAER TIL KJØPERE» på siden «Lommebok», så utsteder Stripe en betalt faktura fra Stripe-kontoen din for hver betaling." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_NB = [
       {
         type: "list",
         items: [
-          "Hver betaling for Pro eller Network får en faktura i valutaen som ble valgt ved betalingen: PLN, EUR eller USD. «Account», «Invoices» lister dem med PDF og en lenke til Stripes fakturaside, og dessuten en kreditnota for hvert refundert beløp, også delvise.",
+          "Hver betaling for Pro eller Network får en faktura i valutaen som ble valgt ved betalingen: PLN, EUR eller USD. «Konto», «Fakturaer» lister dem med PDF og en lenke til Stripes fakturaside, og dessuten en kreditnota for hvert refundert beløp, også delvise.",
           "Et bytte mellom Pro og Network avregner Stripe forholdsmessig, og fakturaen viser det.",
-          "Betalingen ber om navn og faktureringsadresse. Firmanavn og skattenummer er valgfrie: som privatperson lar du dem stå tomme, og dokumentene viser bare navnet og adressen din. «Billing details» åpner faktureringssiden hos Stripe, der du endrer dem for senere dokumenter.",
+          "Betalingen ber om navn og faktureringsadresse. Firmanavn og skattenummer er valgfrie: som privatperson lar du dem stå tomme, og dokumentene viser bare navnet og adressen din. «Faktureringsopplysninger» åpner faktureringssiden hos Stripe, der du endrer dem for senere dokumenter.",
         ],
       },
       { type: "heading", text: "Dokumenter med plattformgebyrer" },
@@ -1320,7 +1320,7 @@ export const DOCS_NB = [
           "Den andre dagen i hver måned får hver selger som betalte gebyrer forrige måned, et dokument som lister dem for hver app for seg, quickshop og quickpay, og for hver valuta.",
           "Gebyrene er allerede trukket fra hvert salg, så dokumentet utstedes som betalt. Det er ingenting å betale.",
           "Et Stripe-dokument dekker én valuta, så ved salg i flere valutaer får du ett dokument for hver.",
-          "Du finner dem under «Invoices» på siden «Account», under fakturaene for planen, med PDF.",
+          "Du finner dem under «Fakturaer» på siden «Konto», under fakturaene for planen, med PDF.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Siden «Wallet» lister metodene som er aktive på kontoen din, og de som er slått på, men fortsatt venter på Stripe. «Turn on more in Stripe» åpner Stripe-dashbordet under «Settings», «Payment methods». Noen metoder krever flere opplysninger fra deg før Stripe aktiverer dem.",
+        text: "Siden «Lommebok» lister metodene som er aktive på kontoen din, og de som er slått på, men fortsatt venter på Stripe. «Slå på flere i Stripe» åpner Stripe-dashbordet under «Settings», «Payment methods». Noen metoder krever flere opplysninger fra deg før Stripe aktiverer dem.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_NB = [
           "Tydelige produkter. Skriv nøyaktig hva pakken gir, på hvilken server og for hvor lenge. «VIP i 30 dager på Survival: /hat og gullfarget navn» er bedre enn «VIP».",
           "Refusjonsregler. Legg dem ut i butikken og i serverreglene, og hold deg til dem. Se [Mindreårige og refusjoner](#minors-and-refunds).",
           "Leveringslogg. Hver bestilling lagrer spillerens brukernavn, kjøperens e-postadresse, leveringstidspunktet og kommandoene som ble kjørt. Behold også serverloggene. Dette er bevisene dine når en betaling havner i en tvist.",
-          "Svar Stripe. Når Stripe ber om dokumenter eller opplysninger, svarer du raskt. Siden «Wallet» viser når Stripe venter på noe.",
+          "Svar Stripe. Når Stripe ber om dokumenter eller opplysninger, svarer du raskt. Siden «Lommebok» viser når Stripe venter på noe.",
           "Hold tvistene sjeldne. Kortselskapene setter virksomheter med mange tvister under overvåkingsprogrammer. Refunder en ærlig feil før kjøperen går til banken.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Kjøpere kan vanligvis åpne en tvist i opptil omtrent 120 dager etter betalingen. quickshop markerer bestillingen som «Disputed» og, hvis den ikke er levert ennå, holder den tilbake til Stripe lukker tvisten.",
+        text: "Kjøpere kan vanligvis åpne en tvist i opptil omtrent 120 dager etter betalingen. quickshop markerer bestillingen som «Omstridt» og, hvis den ikke er levert ennå, holder den tilbake til Stripe lukker tvisten.",
       },
       { type: "heading", text: "Slik svarer du på en tvist" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_NB = [
           "Skriv ned refusjonsreglene og vis dem i butikken og i serverreglene. Skriv når du refunderer, for eksempel en betaling uten samtykke fra kortinnehaveren, en bestilling som aldri kom frem, eller et duplikat.",
           "Skriv at spillere under 18 år trenger samtykke fra en forelder eller verge før de kjøper.",
           "Når en forelder forteller deg om et kjøp vedkommende ikke har samtykket til, refunderer du bestillingen og fjerner deretter tingene i spillet. En rask refusjon stopper vanligvis tvisten.",
-          "Svar raskt på refusjonsforespørsler, på e-post. Mojangs retningslinjer krever også at kjøperne har tilgang til historikken over betalingene og kjøpene sine; siden «Orders» finner hver bestilling fra en spiller etter brukernavnet.",
+          "Svar raskt på refusjonsforespørsler, på e-post. Mojangs retningslinjer krever også at kjøperne har tilgang til historikken over betalingene og kjøpene sine; siden «Bestillinger» finner hver bestilling fra en spiller etter brukernavnet.",
           "I noen land har forbrukere rett til å angre et nettkjøp, med særlige regler for digitalt innhold som leveres med en gang. Hva som gjelder, avhenger av hvor du og kjøperne dine befinner dere, så sjekk de lokale forbrukerreglene.",
         ],
       },
       {
         type: "note",
-        text: "«Refund order» på bestillingssiden refunderer hele beløpet til kjøperen, og quickshop gir deg tilbake sitt gebyr. Dette kan ikke angres, og ting som allerede er levert, blir i spillet med mindre du fjerner dem.",
+        text: "«Refunder bestilling» på bestillingssiden refunderer hele beløpet til kjøperen, og quickshop gir deg tilbake sitt gebyr. Dette kan ikke angres, og ting som allerede er levert, blir i spillet med mindre du fjerner dem.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_NB = [
           "En merknad som «NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT» i butikken, på nettstedet og i kunngjøringer. quickshop-butikken viser den i bunnteksten; legg den også til på sidene dine.",
           "Hvem som driver serveren og selger varene, og hvordan man kontakter deg om kjøp. En lenke til en chat eller et forum er ikke nok, så oppgi en e-postadresse.",
           "Alt innhold og alle priser før spilleren går inn på serveren eller registrerer seg.",
-          "Betalings- og kjøpshistorikk for alle som har betalt deg. Bekreftelses-e-postene og siden «Orders» gir deg dette.",
+          "Betalings- og kjøpshistorikk for alle som har betalt deg. Bekreftelses-e-postene og siden «Bestillinger» gir deg dette.",
           "At du er ansvarlig for dataene og personvernet til spillerne dine.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_NB = [
         type: "list",
         items: [
           "Om regelmessig salg gjør deg til næringsdrivende der du bor, og om du må registrere deg.",
-          "Hvordan inntekten din beskattes, og hvilke regnskap du må føre. Stripe-rapportene og siden «Orders» hjelper deg med det.",
+          "Hvordan inntekten din beskattes, og hvilke regnskap du må føre. Stripe-rapportene og siden «Bestillinger» hjelper deg med det.",
           "Om du må legge på MVA, GST eller salgsskatt, fra hvilket beløp og for hvilke kjøpere.",
-          "Om kjøperne må få en faktura eller kvittering i en bestemt form. «Invoices for buyers» på siden «Wallet» lar Stripe utstede fakturaene for deg.",
+          "Om kjøperne må få en faktura eller kvittering i en bestemt form. «FAKTURAER TIL KJØPERE» på siden «Lommebok» lar Stripe utstede fakturaene for deg.",
           "Hvis du er under 18 år, snakker du først med en forelder eller verge. Om du kan ha en Stripe-konto eller drive virksomhet, avhenger av Stripes vilkår og lokal lov.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Hva hver plan inneholder" },
       {
         type: "p",
-        text: `Med Free åpner du ${FREE_LIMITS.shops} butikk med ${FREE_LIMITS.serversPerShop} server og opptil ${FREE_LIMITS.activeProductsPerShop} synlige produkter. Du selger ranks, kits og nøkler som pluginen leverer, gir kampanjekoder med prosentrabatt, bruksgrense og sluttdato, bruker standardtemaene, en kunngjøringslinje og en community-widget, og ser ${ANALYTICS_DAYS.BASIC} dager med salgsdiagrammer. Alle planer har «Servers»-siden og en leveringstidslinje på hver bestilling, fra betalingen til serveren som utførte leveringen. Bare du styrer butikken.`,
+        text: `Med Free åpner du ${FREE_LIMITS.shops} butikk med ${FREE_LIMITS.serversPerShop} server og opptil ${FREE_LIMITS.activeProductsPerShop} synlige produkter. Du selger ranks, kits og nøkler som pluginen leverer, gir kampanjekoder med prosentrabatt, bruksgrense og sluttdato, bruker standardtemaene, en kunngjøringslinje og en community-widget, og ser ${ANALYTICS_DAYS.BASIC} dager med salgsdiagrammer. Alle planer har «Servere»-siden og en leveringstidslinje på hver bestilling, fra betalingen til serveren som utførte leveringen. Bare du styrer butikken.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "En administrator kan også gi en konto Pro eller Network, med eller uten sluttdato. Siden «Account» viser da planen som tildelt og til når; du får den høyeste av planen du betaler for og den tildelte, og når tildelingen tar slutt, gjelder planen du betaler for igjen.",
+        text: "En administrator kan også gi en konto Pro eller Network, med eller uten sluttdato. Siden «Konto» viser da planen som tildelt og til når; du får den høyeste av planen du betaler for og den tildelte, og når tildelingen tar slutt, gjelder planen du betaler for igjen.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_NB = [
       { type: "heading", text: "Bytte plan" },
       {
         type: "p",
-        text: "Åpne «Account», deretter «See plans» eller «Manage plan». Fra Free åpner valget av Pro eller Network en Stripe-betaling som ber om en faktureringsadresse; firmanavn og skattenummer er valgfrie. Planen endres når betalingen er bekreftet, og fornyes hver måned til du sier den opp.",
+        text: "Åpne «Konto», deretter «Se planer» eller «Administrer plan». Fra Free åpner valget av Pro eller Network en Stripe-betaling som ber om en faktureringsadresse; firmanavn og skattenummer er valgfrie. Planen endres når betalingen er bekreftet, og fornyes hver måned til du sier den opp.",
       },
       {
         type: "p",
-        text: "På en betalt plan åpner «Switch to Pro» eller «Switch to Network» en Stripe-side som før bekreftelsen viser et beløp forholdsmessig til resten av faktureringsperioden. Abonnementet beholder valutaen sin; for å betale i en annen sier du opp planen og starter en ny når den gamle er over.",
+        text: "På en betalt plan åpner «Bytt til Pro» eller «Bytt til Network» en Stripe-side som før bekreftelsen viser et beløp forholdsmessig til resten av faktureringsperioden. Abonnementet beholder valutaen sin; for å betale i en annen sier du opp planen og starter en ny når den gamle er over.",
       },
-      { type: "p", text: "«Switch to Free» åpner faktureringssiden hos Stripe, der du sier opp planen. Planen gjelder ut den betalte perioden, og siden «Account» viser til når." },
-      { type: "p", text: "Hver betaling får en faktura, som du ser under «Invoices» på siden «Account» med PDF. Se [Fakturaer og kvitteringer](#invoices)." },
+      { type: "p", text: "«Bytt til Free» åpner faktureringssiden hos Stripe, der du sier opp planen. Planen gjelder ut den betalte perioden, og siden «Konto» viser til når." },
+      { type: "p", text: "Hver betaling får en faktura, som du ser under «Fakturaer» på siden «Konto» med PDF. Se [Fakturaer og kvitteringer](#invoices)." },
       {
         type: "p",
         text: `Et bytte til en mindre plan sletter ingenting. Butikker, servere, produkter og teammedlemmer over de nye grensene fortsetter å fungere; du kan bare ikke legge til flere så lenge du er over en grense. Når du går tilbake til Free, har nytt salg et gebyr på ${FEE}, lengre salgsdiagrammer låses${DOMAINS && !DOMAINS_ON_BASIC ? ", egne domener slutter å åpne butikken, men forblir lagret" : ""}, butikker med et premium-tema går over til standardutseendet, og egen CSS slutter å gjelde. Planlagte kampanjer som du allerede har satt opp, fortsetter å kjøre.`,
@@ -1737,7 +1737,7 @@ export const DOCS_NB = [
     blocks: [
       { type: "p", text: "Network-planen har en skrivebeskyttet REST-API for butikkene du eier. Bruk den til å mate en Discord-bot, et regneark eller ditt eget dashbord. Den endrer aldri noe i butikkene dine." },
       { type: "heading", text: "API-nøkler" },
-      { type: "p", text: `Åpne «Account» i dashbordet og finn «Network API». Velg «All your stores» eller én butikk, og klikk på «New API key». Nøkkelen begynner med qsa_ og vises i sin helhet bare én gang, så kopier den med en gang. Du kan ha opptil ${MAX_API_KEYS} API-nøkler, se når hver av dem sist ble brukt, og tilbakekalle hvilken som helst av dem.` },
+      { type: "p", text: `Åpne «Konto» i dashbordet og finn «Network-API». Velg «Alle butikkene dine» eller én butikk, og klikk på «Ny API-nøkkel». Nøkkelen begynner med qsa_ og vises i sin helhet bare én gang, så kopier den med en gang. Du kan ha opptil ${MAX_API_KEYS} API-nøkler, se når hver av dem sist ble brukt, og tilbakekalle hvilken som helst av dem.` },
       { type: "note", text: "API-nøkler og pluginnøkler er adskilt. En pluginnøkkel fungerer aldri mot REST-API-en, og en API-nøkkel fungerer aldri i pluginen. Behandle API-nøkler som passord." },
       { type: "p", text: "Bare eieren av en butikk kan opprette en nøkkel for den. Butikker du bare hjelper til med som teammedlem, er ikke en del av API-en. Nøkkelen sjekker planen din ved hver forespørsel: hvis planen ikke lenger har API-tilgang, avvises forespørsler med 403 og koden plan_feature til du er tilbake på Network. Å tilbakekalle en nøkkel fungerer på alle planer." },
       { type: "heading", text: "Sende forespørsler" },
@@ -1785,17 +1785,17 @@ export const DOCS_NB = [
     blocks: [
       {
         type: "p",
-        text: "Du logger inn med Discord; det finnes ikke noe passord. Siden «Account» inneholder planen din, planfakturaene, dokumentene med gebyrer og kreditnotaene under «Invoices», API-nøklene under «Credentials», «Request your data» og «Delete account».",
+        text: "Du logger inn med Discord; det finnes ikke noe passord. Siden «Konto» inneholder planen din, planfakturaene, dokumentene med gebyrer og kreditnotaene under «Fakturaer», API-nøklene under «API-nøkler», «Be om dataene dine» og «Slett konto».",
       },
       { type: "heading", text: "Fakturaer" },
       {
         type: "p",
-        text: "«Invoices» lister de nyeste dokumentene dine, opptil 24 fakturaer og 24 kreditnotaer: planfakturaer med nummer, dato, sum og status («Paid», «Due», «Void» eller «Unpaid»), de månedlige dokumentene under «Platform fees» og kreditnotaene under dem, hver med PDF. «Billing details» åpner faktureringssiden hos Stripe, der du endrer navn eller firmanavn, adresse, skattenummer eller e-postadresse på senere dokumenter; firmanavn og skattenummer er valgfrie. Knappen vises når du allerede har en faktureringsprofil, altså etter den første betalingen for en plan eller det første dokumentet med gebyrer.",
+        text: "«Fakturaer» lister de nyeste dokumentene dine, opptil 24 fakturaer og 24 kreditnotaer: planfakturaer med nummer, dato, sum og status («Betalt», «Forfalt», «Annullert» eller «Ubetalt»), de månedlige dokumentene under «PLATTFORMGEBYRER» og kreditnotaene under dem, hver med PDF. «Faktureringsopplysninger» åpner faktureringssiden hos Stripe, der du endrer navn eller firmanavn, adresse, skattenummer eller e-postadresse på senere dokumenter; firmanavn og skattenummer er valgfrie. Knappen vises når du allerede har en faktureringsprofil, altså etter den første betalingen for en plan eller det første dokumentet med gebyrer.",
       },
       { type: "heading", text: "Last ned dataene dine" },
       {
         type: "p",
-        text: "«Email me my data» sender en fil til e-postadressen din fra Discord med alt som er lagret om kontoen din i quickshop og quickpay - butikker, produkter, bestillinger, servere, sider, salg og kjøp. Du kan be om det to ganger i timen.",
+        text: "«Send meg dataene mine» sender en fil til e-postadressen din fra Discord med alt som er lagret om kontoen din i quickshop og quickpay - butikker, produkter, bestillinger, servere, sider, salg og kjøp. Du kan be om det to ganger i timen.",
       },
       { type: "heading", text: "Slette kontoen" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_NB = [
       { type: "p", text: "Du er selgeren: kjøperne dine kjøper fra deg, og quickshop drifter betalingen på Stripe-kontoen din. Butikken sier dette til kjøperne ved siden av betalingsknappen." },
       {
         type: "p",
-        text: "quickshop bruker nødvendige informasjonskapsler for at innloggingen skal fungere. Telling av besøk med Vercel Analytics slås på først etter at du klikker «Accept analytics»; «Reject analytics» lar det stå av. Du kan endre valget når som helst med knappen «Cookie settings» på siden med Cookie-erklæringen.",
+        text: "quickshop bruker nødvendige informasjonskapsler for at innloggingen skal fungere. Telling av besøk med Vercel Analytics slås på først etter at du klikker «Godta analyse»; «Avvis analyse» lar det stå av. Du kan endre valget når som helst med knappen «Cookie settings» på siden med Cookie-erklæringen.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_NB = [
     title: "Feilsøking",
     summary: "Vanlige problemer og hva du kan gjøre med dem.",
     blocks: [
-      { type: "heading", text: "En bestilling står som «Waiting»" },
+      { type: "heading", text: "En bestilling står som «Venter»" },
       {
         type: "list",
         items: [
-          "Kjører serveren, og viser «Settings» for butikken «Plugin connected»? Hvis ikke, sjekk shopId og apiKey og skriv /quickshop test, og på Velocity /quickshopv test.",
-          "Åpne siden «Servers» for butikken: den viser hver server der pluginen henter bestillinger, når hver av dem sist meldte seg og hvilke bestillinger som venter på den. Selve bestillingssiden viser leveringshistorikken (sendt, levert, prøvd på nytt eller markert for hånd), den siste feilen en nyere pluginversjon meldte og, når det passer, «Retry delivery».",
-          "I et nettverk: stemmer SERVER i bestillingen nøyaktig med serverInternalIp på en av backendene, med samme store og små bokstaver og samme port? En backend får bare bestillinger for sin egen adresse, så et avvik lar bestillingen stå som «Waiting» uten en eneste linje i loggen. Å endre adressen til en modus flytter de ventende bestillingene for den, så sett også serverInternalIp til den nye adressen.",
+          "Kjører serveren, og viser «Innstillinger» for butikken «Plugin tilkoblet»? Hvis ikke, sjekk shopId og apiKey og skriv /quickshop test, og på Velocity /quickshopv test.",
+          "Åpne siden «Servere» for butikken: den viser hver server der pluginen henter bestillinger, når hver av dem sist meldte seg og hvilke bestillinger som venter på den. Selve bestillingssiden viser leveringshistorikken (sendt, levert, prøvd på nytt eller markert for hånd), den siste feilen en nyere pluginversjon meldte og, når det passer, «Prøv levering på nytt».",
+          "I et nettverk: stemmer SERVER i bestillingen nøyaktig med serverInternalIp på en av backendene, med samme store og små bokstaver og samme port? En backend får bare bestillinger for sin egen adresse, så et avvik lar bestillingen stå som «Venter» uten en eneste linje i loggen. Å endre adressen til en modus flytter de ventende bestillingene for den, så sett også serverInternalIp til den nye adressen.",
           "Er deliverToOfflinePlayers satt til false mens kjøperen er offline? Bestillingen leveres når kjøperen kommer inn på serveren.",
-          "Er bestillingen «Held»? En betaling i tvist venter på Stripe.",
-          "Se i serverloggen. Pluginen skriver én gang i loggen at den hopper over en bestilling med et ugyldig brukernavn eller en som er for stor for API-et (kjør kommandoene selv, deretter «Mark as delivered»). Bestillinger som holdes tilbake for kjøpere som er offline, havner bare i loggen med debug: true.",
-          "Står det «Deliver by hand» på bestillingssiden? Bestillingen omfatter flere servere og ble lagret før bestillinger begynte å bli delt opp. Kjør kommandoene på de riktige serverne, deretter «Mark as delivered».",
+          "Er bestillingen «Holdt tilbake»? En betaling i tvist venter på Stripe.",
+          "Se i serverloggen. Pluginen skriver én gang i loggen at den hopper over en bestilling med et ugyldig brukernavn eller en som er for stor for API-et (kjør kommandoene selv, deretter «Marker som levert»). Bestillinger som holdes tilbake for kjøpere som er offline, havner bare i loggen med debug: true.",
+          "Står det «LEVER FOR HÅND» på bestillingssiden? Bestillingen omfatter flere servere og ble lagret før bestillinger begynte å bli delt opp. Kjør kommandoene på de riktige serverne, deretter «Marker som levert».",
         ],
       },
       { type: "heading", text: "Meldinger spillerne ser" },
@@ -1864,7 +1864,7 @@ export const DOCS_NB = [
         columns: ["Melding", "Hvorfor", "Hva du gjør"],
         rows: [
           ["Denne butikken har ikke åpnet ennå", "Butikken har ikke noe tema ennå.", "Installer et tema i den."],
-          ["Denne butikken kan ikke ta imot betalinger ennå", "Stripe er ikke koblet til eller er ikke klar.", "Fullfør Stripe på siden «Wallet»."],
+          ["Denne butikken kan ikke ta imot betalinger ennå", "Stripe er ikke koblet til eller er ikke klar.", "Fullfør Stripe på siden «Lommebok»."],
           ["Minste ordreverdi er ...", "Summen etter kampanjekoder er lavere enn Stripes minimum for valutaen.", "Legg til varer. Gratis varer fungerer med en kode på 100 % eller en kupong."],
           [
             "Denne bestillingen er lavere enn den minste betalingen butikken kan ta imot",
@@ -1874,9 +1874,9 @@ export const DOCS_NB = [
           ["Denne butikken er stengt", "En kupong fra en butikk der eieren har slettet kontoen eller er i ferd med å slette den.", "Ingenting å gjøre; butikken leverer ikke lenger ting."],
           ["Ikke lenger tilgjengelig og fjernet fra handlekurven din", "Produktet ble skjult eller slettet etter at siden ble lastet.", "Ingenting; resten kan fortsatt kjøpes."],
           ["Skriv inn brukernavnet ditt i spillet: 3 til 16 bokstaver, tall eller understreker", "Brukernavnet er ikke et Java Edition-navn.", "Bruk det nøyaktige Minecraft-brukernavnet."],
-          ["Den koden er ikke gyldig / Den koden er brukt opp", "Feil kode, eller ingen bruk igjen.", "Sjekk den på siden «Promo codes»."],
+          ["Den koden er ikke gyldig / Den koden er brukt opp", "Feil kode, eller ingen bruk igjen.", "Sjekk den på siden «Rabattkoder»."],
           ["Du har allerede en åpen kasse med denne koden", "En bruk holdes av for en betaling som ikke er fullført.", "Fullfør den eller vent i omtrent 30 minutter."],
-          ["Den kupongkoden er ikke gyldig / Denne kupongen er allerede løst inn", "Feil kode, eller den er brukt tidligere.", "Sjekk den på siden «Vouchers»."],
+          ["Den kupongkoden er ikke gyldig / Denne kupongen er allerede løst inn", "Feil kode, eller den er brukt tidligere.", "Sjekk den på siden «Kuponger»."],
           ["Kunne ikke starte kassen", "Stripe avviste betalingen.", "Prøv igjen eller sjekk Stripe-kontoen din."],
           ["Too many requests (alltid på engelsk)", "For mange forsøk i løpet av et minutt.", "Vent et minutt."],
         ],
@@ -1888,16 +1888,16 @@ export const DOCS_NB = [
         rows: [
           [
             "«Couldn't connect. Check your shopId and apiKey.» (i spillet)",
-            "Kopier begge på nytt fra «Settings». En slettet nøkkel, eller en butikknøkkel brukt for en annen butikk, fungerer heller ikke. Hvis begge er riktige, svarte quickshop med en feil: prøv igjen litt senere.",
+            "Kopier begge på nytt fra «Innstillinger». En slettet nøkkel, eller en butikknøkkel brukt for en annen butikk, fungerer heller ikke. Hvis begge er riktige, svarte quickshop med en feil: prøv igjen litt senere.",
           ],
           ["«quickshop is rate limiting this shop right now. Try again in ...» (i spillet)", "Mer enn 20 tester i minuttet for denne butikken. Vent så lenge som oppgitt."],
-          ["«No plugin has connected yet»", "Ingen plugin har koblet seg til quickshop for denne butikken ennå. Sjekk konfigurasjonen, last inn på nytt, og test deretter."],
-          ["«... includes up to ... stores. ... raises the limit.»", "Planens grense for antall butikker. Butikkene dine fortsetter å fungere; slett en butikk du ikke trenger lenger, eller gå over til en større plan under «Account»."],
-          ["«Today's exchange rate could not be loaded»", "Å lagre en ny valuta krever en kurs. Prøv igjen om noen minutter."],
+          ["«Ingen plugin har koblet til ennå»", "Ingen plugin har koblet seg til quickshop for denne butikken ennå. Sjekk konfigurasjonen, last inn på nytt, og test deretter."],
+          ["«... includes up to ... stores. ... raises the limit.»", "Planens grense for antall butikker. Butikkene dine fortsetter å fungere; slett en butikk du ikke trenger lenger, eller gå over til en større plan under «Konto»."],
+          ["«Dagens valutakurs kunne ikke lastes, så ingenting ble endret»", "Å lagre en ny valuta krever en kurs. Prøv igjen om noen minutter."],
           ["«... have an open Stripe dispute / are not delivered yet / are still open»", "Butikken kan ikke slettes ennå. Se [Butikkinnstillinger](#shop-settings)."],
-          ["«This theme comes with the Pro and Network plans»", "Premium-temaer krever Pro eller Network på kontoen til eieren av butikken."],
-          ["«Only the shop owner can change the theme»", "Be eieren installere det."],
-          ["«You can keep at most 10 credentials»", "Slett en nøkkel du ikke bruker, på siden «Account»."],
+          ["«Dette temaet følger med planene Pro og Network»", "Premium-temaer krever Pro eller Network på kontoen til eieren av butikken."],
+          ["«Bare butikkeieren kan endre temaet»", "Be eieren installere det."],
+          ["«You can keep at most 10 credentials»", "Slett en nøkkel du ikke bruker, på siden «Konto»."],
         ],
       },
       { type: "p", text: "Laster ingenting? Statussiden viser om quickshop, API-et og egne domener fungerer: https://status.kotelek.dev" },

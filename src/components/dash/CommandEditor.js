@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowDown, faArrowUp, faChevronDown, faListUl, faPlus, faTerminal, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { focusRing, iconButton, iconDangerButton, smallButton } from "@/components/dash/ui";
 import { useT } from "@/components/i18n/I18nProvider";
+import { intlLocale } from "@/lib/i18n";
 import { COMMAND_PRESETS, COMMAND_VARIABLES, commandIssues, commandRows, commandTokens, joinCommands, previewParts } from "@/lib/product-commands";
 import { PRODUCT_LIMITS } from "@/lib/product-input";
 
@@ -471,7 +472,7 @@ export default function CommandEditor({ rows, onChange, examples, error, describ
                     >
                         {PRESET_GROUPS.map((group) => (
                             <div key={group.name} role="group" aria-label={t(group.name)} className="pb-1">
-                                <p className="px-2.5 pb-1.5 pt-2 font-mono text-[10px] tracking-[0.14em] text-white/35">{t(group.name).toUpperCase()}</p>
+                                <p className="px-2.5 pb-1.5 pt-2 font-mono text-[10px] tracking-[0.14em] text-white/35">{t(group.name).toLocaleUpperCase(intlLocale(t.lang))}</p>
                                 {group.presets.map((preset) => (
                                     <button
                                         key={preset.id}

@@ -303,6 +303,16 @@ const pl = {
   "Could not open the cancellation on Stripe": "Nie udało się otworzyć anulowania w Stripe",
   "A checkout is already starting. Try again in a moment.": "Płatność już się rozpoczyna. Spróbuj ponownie za chwilę.",
   "You already have a plan. Switch or cancel it from your account page.": "Masz już plan. Zmień go lub anuluj na stronie konta.",
+
+  // The sign-in page
+  "Sign in": "Zaloguj się",
+  "Welcome to quickshop": "Witaj w quickshop",
+  "Your shops, orders and payouts sit behind your Discord account.": "Twoje sklepy, zamówienia i wypłaty są powiązane z Twoim kontem Discord.",
+  "Continue with Discord": "Kontynuuj przez Discord",
+  "One account for quickshop and quickpay.": "Jedno konto do quickshop i quickpay.",
+  "Sign in failed: {error}": "Logowanie nie powiodło się: {error}",
+  "This email already belongs to an account that this Discord account did not create. Sign in with the Discord account you used before, or contact support to link them.":
+    "Ten adres e-mail należy już do konta, którego nie założono tym kontem Discord. Zaloguj się kontem Discord używanym wcześniej albo napisz do wsparcia, aby je połączyć.",
 };
 
 export default pl;

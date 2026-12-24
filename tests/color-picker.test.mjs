@@ -111,6 +111,10 @@ test('the picker component is accessible, keyboard and touch ready, and replaces
     assert.match(source, pattern, String(pattern));
   }
   assert.doesNotMatch(source, /type="color"/);
+  // Every label goes through t(): no attribute or line of text is written out in English.
+  assert.match(source, /import \{ useT \} from "@\/components\/i18n\/I18nProvider";/);
+  assert.doesNotMatch(source, /(?:aria-label|aria-valuetext|title)=(?:"|\{`)/);
+  assert.doesNotMatch(source, />\s*[A-Z][A-Za-z ]+\s*<\//);
   const controls = await readFile(new URL('../src/components/theme-editor/Controls.js', import.meta.url), 'utf8');
   assert.doesNotMatch(controls, /type="color"/);
   assert.match(controls, /<ColorPicker/);

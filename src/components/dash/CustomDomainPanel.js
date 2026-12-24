@@ -13,6 +13,7 @@ import { Badge, FieldError, Panel, focusRing, inputBase, labelClass, primaryButt
 import { MAX_DOMAIN_LENGTH, normalizeDomain } from "@/lib/custom-domain";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/components/i18n/I18nProvider";
+import { intlLocale } from "@/lib/i18n";
 import { msg } from "@/lib/msg";
 
 const CHECK_STYLE = {
@@ -135,7 +136,7 @@ function RecordTable({ records, cloudflare }) {
             <tr className="border-b border-white/[0.08] bg-white/[0.03]">
               {COLUMNS.map((column) => (
                 <th key={column} scope="col" className="px-3 py-2.5 font-mono first:pl-4 text-[10px] font-medium tracking-[0.14em] text-white/40">
-                  {t(column).toUpperCase()}
+                  {t(column).toLocaleUpperCase(intlLocale(t.lang))}
                 </th>
               ))}
             </tr>

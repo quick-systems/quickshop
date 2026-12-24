@@ -68,8 +68,90 @@ test('the layout always asks for the cookie choice, loads analytics through the 
   assert.match(layout, /<CookieConsent version=\{cookieVersion\} \/>/);
   assert.match(layout, /^\s+<LegalAcceptanceDialog \/>$/m);
   const consent = await readFile(new URL('../src/components/CookieConsent.js', import.meta.url), 'utf8');
-  assert.match(consent, /Accept analytics/);
   assert.doesNotMatch(consent, /qs-cookie-consent|Got it/);
+});
+
+// The banner on a page whose first lang tag is the given one, rendered once its effects have run.
+async function bannerOn(tag) {
+  const cells = [];
+  let at = 0;
+  const page = tag === null ? null : { getAttribute: () => tag };
+  const { default: CookieConsent } = await load('components/CookieConsent.js', {
+    jsx: true,
+    mocks: {
+      'react/jsx-runtime': jsxRuntime(),
+      react: {
+        useState(initial) {
+          const i = at++;
+          if (!(i in cells)) cells[i] = initial;
+          return [cells[i], (value) => { cells[i] = value; }];
+        },
+        useEffect: (run) => run(),
+      },
+      'next/navigation': { useSelectedLayoutSegments: () => [] },
+      '@/components/dash/ui': { focusRing: '', primaryButton: '' },
+      '@/components/legal/useCookieChoice': { useCookieChoice: () => ({ ready: true, choice: null, choose() {} }) },
+    },
+    globals: { document: { body: { querySelector: () => page } }, MutationObserver: class { observe() {} disconnect() {} } },
+  });
+  const choice = CookieConsent({ version: VERSION });
+  choice.type(choice.props);
+  at = 0;
+  const { props } = choice.type(choice.props);
+  const [text, buttons] = props.children;
+  const link = text.props.children.find((child) => child?.type === 'a');
+  return { label: props['aria-label'], lang: props.lang, text: text.props.children[0], href: link.props.href, policy: link.props.children, buttons: Array.from(buttons.props.children, (button) => button.props.children) };
+}
+
+test('the cookie banner speaks the 19 languages of the page under it and links the policy in Polish or English', async () => {
+  const { COOKIE_NOTICE } = await load('content/cookie-notice.js');
+  const { LOCALE_CODES, htmlLang } = await load('lib/locales.js');
+  assert.deepEqual(Object.keys(COOKIE_NOTICE), [...LOCALE_CODES]);
+  const parts = ['label', 'text', 'policy', 'reject', 'accept', 'settings'];
+  for (const code of LOCALE_CODES) {
+    const words = COOKIE_NOTICE[code];
+    assert.deepEqual(Object.keys(words), parts, code);
+    for (const part of parts) {
+      assert.ok(words[part].trim(), `${code} ${part}`);
+      assert.doesNotMatch(words[part], /[\u2013\u2014]/, `${code} ${part}`);
+      if (code !== 'en') assert.notEqual(words[part], COOKIE_NOTICE.en[part], `${code} ${part} is translated`);
+    }
+    assert.match(words.text, /Vercel Analytics/, code);
+    const banner = await bannerOn(htmlLang(code));
+    assert.deepEqual(banner, { label: words.label, lang: htmlLang(code), text: words.text, href: `/cookies?lang=${code === 'pl' ? 'pl' : 'en'}`, policy: words.policy, buttons: [words.reject, words.accept] }, code);
+  }
+  // A region the site has no words of its own for, a language it does not speak, and a page that names none.
+  assert.equal((await bannerOn('de-AT')).lang, 'de');
+  assert.equal((await bannerOn('pt')).lang, 'pt-BR');
+  assert.equal((await bannerOn('no')).lang, 'nb');
+  assert.equal((await bannerOn('ko')).lang, 'en');
+  assert.equal((await bannerOn(null)).lang, 'en');
+});
+
+test('the banner reads the same as the one on quickpay', async (t) => {
+  const { COOKIE_NOTICE } = await load('content/cookie-notice.js');
+  const sources = (code) => (code === 'pl' ? 'i18n/pl/common.js' : `site/${code}.js`);
+  const { label, text, policy, reject, accept } = COOKIE_NOTICE.en;
+  for (const [code, words] of Object.entries(COOKIE_NOTICE)) {
+    if (code === 'en') continue;
+    const there = await import(`../../quickpay/src/content/${sources(code)}`).then((module) => module.default, () => null);
+    if (!there) return t.skip('quickpay is not next to this repository');
+    assert.deepEqual([words.label, words.text, words.policy, words.reject, words.accept], [label, text, policy, reject, accept].map((key) => there[key]), code);
+  }
+});
+
+test('the button that opens the banner again takes its label from the same words, English for a language without any', async () => {
+  const { COOKIE_NOTICE } = await load('content/cookie-notice.js');
+  const { default: CookieSettingsButton } = await load('components/legal/CookieSettingsButton.js', { jsx: true, mocks: { 'react/jsx-runtime': jsxRuntime() } });
+  for (const [code, words] of Object.entries(COOKIE_NOTICE)) assert.equal(CookieSettingsButton({ lang: code }).props.children, words.settings, code);
+  assert.equal(CookieSettingsButton({ lang: 'ko' }).props.children, 'Cookie settings');
+});
+
+test('the banner and its button load no dashboard words, so storefronts stay light', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const file of ['components/CookieConsent.js', 'components/legal/CookieSettingsButton.js', 'content/cookie-notice.js']) {
+    assert.doesNotMatch(await readFile(new URL(`../src/${file}`, import.meta.url), 'utf8'), /content\/i18n|I18nProvider/, file);
+  }
 });
 
 test('the quickshop legal content has both languages with matching sections and no stray placeholders', async () => {
@@ -92,10 +174,12 @@ test('the cookie banner language skips store previews and language names in the 
   const banner = await read('components/CookieConsent.js');
   assert.match(banner, /PAGE_LANG_SELECTOR = "\[lang\]:not\(\[data-cookie-banner\]\):not\(\[data-lang-ignore\]\):not\(\[data-lang-ignore\] \*\)"/);
   assert.match(banner, /querySelector\(PAGE_LANG_SELECTOR\)/);
-  for (const [path, marks] of [['app/app/new/page.js', 3], ['components/dash/ProductForm.js', 1], ['components/LanguageSelect.js', 1]]) {
+  for (const [path, marks] of [['app/app/new/page.js', 1], ['components/dash/ProductForm.js', 1]]) {
     const source = await read(path);
     const tagged = source.match(/\slang=\{[^}]+\}/g) ?? [];
     assert.equal(tagged.length, marks, `${path}: every lang attribute is accounted for`);
     assert.equal((source.match(/data-lang-ignore/g) ?? []).length, marks, `${path}: each preview or language name is ignored`);
   }
+  // The language picker marks its root, which covers every name inside it.
+  assert.match(await read('components/i18n/LanguagePicker.js'), /<div ref=\{rootRef\} data-lang-ignore /);
 });

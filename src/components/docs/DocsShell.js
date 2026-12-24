@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { SearchField, focusRing, labelClass, secondaryButton } from "@/components/dash/ui";
+import LanguagePicker from "@/components/i18n/LanguagePicker";
 import { DOCS_LANGS, DOCS_LINK, DOCS_UI, plainDocsText } from "@/lib/docs-lang";
-import { HOME_LANG_COOKIE, HOME_LANG_MAX_AGE } from "@/lib/home-lang";
-import { LOCALES, htmlLang } from "@/lib/locales";
+import { htmlLang } from "@/lib/locales";
 
 const HASH_EVENTS = ["hashchange", "popstate", "qs:docs-hash"];
 function subscribeHash(onChange) {
@@ -133,53 +133,6 @@ function Block({ block, accent }) {
   }
 }
 
-function saveLang(lang) {
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${HOME_LANG_COOKIE}=${lang}; Path=/; Max-Age=${HOME_LANG_MAX_AGE}; SameSite=Lax${secure}`;
-}
-
-// Every docs language by its own name, in the order the store lists them.
-const LANGUAGE_OPTIONS = LOCALES.filter((locale) => DOCS_LANGS.includes(locale.code));
-
-/** The docs language list, like the homepage toggle: saves the choice, sets ?lang= and keeps the open article. */
-function DocsLanguageSelect({ value, label }) {
-  const router = useRouter();
-  const [picked, setPicked] = useState(null);
-  const [pending, startTransition] = useTransition();
-  const current = picked ?? value;
-
-  const choose = (lang) => {
-    if (lang === current || !DOCS_LANGS.includes(lang)) return;
-    saveLang(lang);
-    setPicked(lang);
-    const url = new URL(window.location.href);
-    url.searchParams.set("lang", lang);
-    startTransition(() => router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false }));
-  };
-
-  return (
-    <label className="relative inline-flex items-center">
-      <span className="sr-only">{label}</span>
-      <select
-        value={current}
-        onChange={(event) => choose(event.target.value)}
-        aria-busy={pending || undefined}
-        style={{ colorScheme: "dark" }}
-        className={`h-9 max-w-[7rem] sm:max-w-[9.5rem] cursor-pointer appearance-none truncate rounded-lg bg-white/[0.04] py-0 pl-3 pr-8 text-[13px] font-semibold text-white ring-1 ring-white/[0.08] transition-colors duration-200 hover:bg-white/[0.07] ${focusRing}`}
-      >
-        {LANGUAGE_OPTIONS.map((locale) => (
-          <option key={locale.code} value={locale.code} lang={locale.code} className="bg-[#0d0d0f] text-white">
-            {locale.label}
-          </option>
-        ))}
-      </select>
-      <svg aria-hidden="true" viewBox="0 0 16 16" className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-white/50">
-        <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </label>
-  );
-}
-
 export default function DocsShell({ docs, lang = "en", accent = "#a855f7", name = "docs", homeHref = "/", logo }) {
   const ui = DOCS_UI[lang] ?? DOCS_UI.en;
   const hash = useSyncExternalStore(subscribeHash, readHash, serverHash);
@@ -275,7 +228,7 @@ export default function DocsShell({ docs, lang = "en", accent = "#a855f7", name 
           </Link>
 
           <div className="flex shrink-0 items-center gap-2">
-            <DocsLanguageSelect value={lang} label={ui.language} />
+            <LanguagePicker value={lang} label={ui.language} align="right" />
 
             <button type="button" onClick={() => setNavOpen((v) => !v)} aria-expanded={navOpen} className={`${secondaryButton} px-3 lg:hidden`}>
               {navOpen ? ui.close : ui.menu}

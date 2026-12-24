@@ -1,6 +1,6 @@
 // Hungarian documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Hungarian ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Hungarian versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Nyisd meg a bolt „Settings” oldalát, keresd meg a „Custom domain” részt, írd be a domaint, és kattints az „Add domain” gombra. A felület megmutatja, hol kezelheted a domain DNS-ét, például a Cloudflare-ben.",
+        "Nyisd meg a bolt „Beállítások” oldalát, keresd meg a „Saját domain” részt, írd be a domaint, és kattints az „Domain hozzáadása” gombra. A felület megmutatja, hol kezelheted a domain DNS-ét, például a Cloudflare-ben.",
         DOMAIN_CONNECT
-          ? "Ha a felület felkínálja a „Connect with Cloudflare” gombot, kattints rá, szükség esetén jelentkezz be a Cloudflare-be, és hagyd jóvá a módosítást. A Cloudflare mindkét rekordot „DNS only” beállítással adja hozzá, és visszaküld a „Settings” oldalra, ahol a DNS magától ellenőrzi magát. Ha ez nem áll rendelkezésre, vagy inkább kézzel csinálnád, kattints az „Add records by hand” gombra."
+          ? "Ha a felület felkínálja a „Kapcsolódás: Cloudflare” gombot, kattints rá, szükség esetén jelentkezz be a Cloudflare-be, és hagyd jóvá a módosítást. A Cloudflare mindkét rekordot „DNS only” beállítással adja hozzá, és visszaküld a „Beállítások” oldalra, ahol a DNS magától ellenőrzi magát. Ha ez nem áll rendelkezésre, vagy inkább kézzel csinálnád, kattints az „Rekordok hozzáadása kézzel” gombra."
           : "Jelentkezz be oda, ahol a domain DNS-ét kezeled (a regisztrátornál, a Cloudflare-ben, az OVH-nál és így tovább).",
         `${DOMAIN_CONNECT ? "A rekordok kézi hozzáadásához hozd létre" : "Hozd létre"} mindegyiket pontosan úgy, ahogy a felület táblázata mutatja: típus, név, érték, és a Cloudflare-ben a „Proxy status” állítva „DNS only” értékre.`,
-        "Várj néhány percet, és kattints a „Check DNS” gombra. Ha mindkét teszt sikeres, a domain állapota „Live”.",
+        "Várj néhány percet, és kattints a „DNS ellenőrzése” gombra. Ha mindkét teszt sikeres, a domain állapota „Live”.",
         "Nyisd meg a domaint. Az első látogatás eltarthat néhány másodpercig, mert ilyenkor állítódik ki a HTTPS-tanúsítvány.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "A Cloudflare-ben a CNAME vagy A rekordnak „DNS only” (szürke felhő) beállítással kell rendelkeznie, soha nem „Proxied” (narancssárga felhő) beállítással. A narancssárga felhő elrejti a quickshop címét, így a „Check DNS” nem megy át, és a domain nem kap HTTPS-tanúsítványt. A felület minden olyan rekordnál kiírja a „DNS only” szöveget, amelyen van proxykapcsoló.",
+      text: "A Cloudflare-ben a CNAME vagy A rekordnak „DNS only” (szürke felhő) beállítással kell rendelkeznie, soha nem „Proxied” (narancssárga felhő) beállítással. A narancssárga felhő elrejti a quickshop címét, így a „DNS ellenőrzése” nem megy át, és a domain nem kap HTTPS-tanúsítványt. A felület minden olyan rekordnál kiírja a „DNS only” szöveget, amelyen van proxykapcsoló.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Mennyi ideig tart" },
     {
       type: "p",
-      text: "A legtöbb szolgáltató néhány perc alatt közzéteszi az új rekordokat, egyesek néhány óra alatt, ritkán akár 48 óráig is eltarthat. A „Check DNS” minden alkalommal újra ellenőrzi a rekordokat, így ha egy teszt még nem megy át, kattints rá később. A módosított rekord a régi TTL-je erejéig maradhat a gyorsítótárban, ezért a beállítás idejére a 300 másodperces TTL segít.",
+      text: "A legtöbb szolgáltató néhány perc alatt közzéteszi az új rekordokat, egyesek néhány óra alatt, ritkán akár 48 óráig is eltarthat. A „DNS ellenőrzése” minden alkalommal újra ellenőrzi a rekordokat, így ha egy teszt még nem megy át, kattints rá később. A módosított rekord a régi TTL-je erejéig maradhat a gyorsítótárban, ezért a beállítás idejére a 300 másodperces TTL segít.",
     },
     { type: "heading", text: "Csomagok és csapat" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Csak a bolt tulajdonosa adhat hozzá, csatlakoztathat, ellenőrizhet vagy törölhet domaint. A bejelentkezés, a felület és a jogi dokumentumok mindig magán a quickshopon nyílnak meg." },
     { type: "heading", text: "A domain eltávolítása" },
-    { type: "p", text: "Kattints a „Remove” gombra a „Settings” oldalon. A bolt azonnal megszűnik ezen a domainen működni; utána töröld a rekordokat a DNS-szolgáltatódnál." },
+    { type: "p", text: "Kattints a „Eltávolítás” gombra a „Beállítások” oldalon. A bolt azonnal megszűnik ezen a domainen működni; utána töröld a rekordokat a DNS-szolgáltatódnál." },
     { type: "heading", text: "Hibaelhárítás" },
     {
       type: "table",
       columns: ["Amit látsz", "Megoldás"],
       rows: [
         ["„Not pointing to quickshop yet: No CNAME record / No A record”", "A rekord hiányzik, vagy még nem jelent meg. Ellenőrizd a nevét, és várj néhány percet."],
-        ["„Proxied by Cloudflare”", "A rekord „Proxied” (narancssárga felhő) beállítású. A Cloudflare-ben szerkeszd, és állítsd a „Proxy status” értékét „DNS only” (szürke felhő) értékre."],
-        ["„Points somewhere else”", "A CNAME vagy A rekord más értékre mutat. Írd át a felületen látható értékre."],
-        ["„Another record is in the way”", "Egy további A vagy AAAA (IPv6) rekord máshová mutat, így a látogatók egy része nem jut el a boltba. Töröld az üzenetben megjelölt rekordot."],
-        ["„Ownership TXT not found yet”", "Hozd létre a TXT rekordot a felületen látható névvel és értékkel, majd várj néhány percet."],
-        ["„Ownership TXT has another value”", "Másold át újra az értéket a felületről, idézőjelek és szóközök nélkül."],
+        ["„Cloudflare proxyn keresztül”", "A rekord „Proxied” (narancssárga felhő) beállítású. A Cloudflare-ben szerkeszd, és állítsd a „Proxy status” értékét „DNS only” (szürke felhő) értékre."],
+        ["„Máshová mutat”", "A CNAME vagy A rekord más értékre mutat. Írd át a felületen látható értékre."],
+        ["„Egy másik rekord útban van”", "Egy további A vagy AAAA (IPv6) rekord máshová mutat, így a látogatók egy része nem jut el a boltba. Töröld az üzenetben megjelölt rekordot."],
+        ["„A tulajdonjogi TXT még nem található”", "Hozd létre a TXT rekordot a felületen látható névvel és értékkel, majd várj néhány percet."],
+        ["„A tulajdonjogi TXT másik értéket tartalmaz”", "Másold át újra az értéket a felületről, idézőjelek és szóközök nélkül."],
         [
-          "„This domain is connected to another quickshop store”",
+          "„Ez a domain egy másik quickshop bolthoz van kötve”",
           "Valaki korábban hozzáadta. Ha a domain a tiéd, add hozzá a megjelenített TXT rekordot, várj néhány percet, és add hozzá újra a domaint: átkerül a te boltodhoz.",
         ],
-        ["„Root domains are not available yet”", "Használj aldomaint, például shop.example.com címet."],
+        ["„A gyökérdomainek még nem érhetők el”", "Használj aldomaint, például shop.example.com címet."],
         [
           "Tanúsítvány- vagy adatvédelmi figyelmeztetés a böngészőben",
-          "Várj egy percet, és frissítsd az oldalt; a tanúsítvány az első látogatáskor készül el. Ha a figyelmeztetés marad, kattints a „Check DNS” gombra: a domain állapotának „Live”-nak kell lennie.",
+          "Várj egy percet, és frissítsd az oldalt; a tanúsítvány az első látogatáskor készül el. Ha a figyelmeztetés marad, kattints a „DNS ellenőrzése” gombra: a domain állapotának „Live”-nak kell lennie.",
         ],
-        ["Sima „Not found” oldal a domainen", "A domain állapota nem „Live”: még nincs ellenőrizve, a bolt még nincs megnyitva, vagy a tulajdonosnak nincs Pro vagy Network csomagja."],
+        ["Sima „Nem található” oldal a domainen", "A domain állapota nem „Live”: még nincs ellenőrizve, a bolt még nincs megnyitva, vagy a tulajdonosnak nincs Pro vagy Network csomagja."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_HU = [
       },
       {
         type: "note",
-        text: "Szükséged lesz egy Discord-fiókra a bejelentkezéshez, egy Stripe-fiókra, amely az országodban fizetést fogadhat, és egy Minecraft-szerverre, amelyre pluginokat telepíthetsz. A felület angol nyelvű, ezért ez a dokumentáció a gombok nevét angolul, idézőjelben adja meg.",
+        text: "Szükséged lesz egy Discord-fiókra a bejelentkezéshez, egy Stripe-fiókra, amely az országodban fizetést fogadhat, és egy Minecraft-szerverre, amelyre pluginokat telepíthetsz. A felület magyarul is elérhető; a gombok nevét itt idézőjelben adjuk meg.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_HU = [
     title: "Bolt létrehozása",
     summary: "Az első boltodat egy perc alatt megnyithatod.",
     blocks: [
-      { type: "p", text: "Jelentkezz be Discorddal, nyisd meg a felületet, és kattints a „New shop” gombra. A varázsló öt dolgot kérdez, mellette pedig élő előnézetet mutat a boltról:" },
+      { type: "p", text: "Jelentkezz be Discorddal, nyisd meg a felületet, és kattints a „Új bolt” gombra. A varázsló öt dolgot kérdez, mellette pedig élő előnézetet mutat a boltról:" },
       {
         type: "table",
         columns: ["Lépés", "Mit válassz"],
         rows: [
           ["„Name”", `A bolt fejlécében látható név, legfeljebb ${MAX_SHOP_NAME} karakter.`],
-          ["„Game”", "Minecraft. További játékok később jönnek."],
-          ["„Currency”", "A pénznem, amelyben a játékosok fizetnek. Ebben adod meg a termékek árát, és ebben terhel a Stripe. Lásd: [Pénznemek és nyelvek](#currencies-languages)."],
+          ["„Játék”", "Minecraft. További játékok később jönnek."],
+          ["„Pénznem”", "A pénznem, amelyben a játékosok fizetnek. Ebben adod meg a termékek árát, és ebben terhel a Stripe. Lásd: [Pénznemek és nyelvek](#currencies-languages)."],
           [
-            "„Language”",
+            "„Nyelv”",
             "A bolt, a kosár, az üzenetek és a Stripe-fizetés nyelve. Alapértelmezés szerint a böngésződ nyelve, a PLN vagy JPY típusú pénznem kiválasztása pedig a hozzá illő nyelvet javasolja, amíg te magad nem választasz.",
           ],
-          ["„Review”", "Nézd át az egészet, és kattints a „Create shop” gombra. Az „Edit” bármelyik lépéshez visszavisz."],
+          ["„Összegzés”", "Nézd át az egészet, és kattints a „Bolt létrehozása” gombra. Az „Szerkesztés” bármelyik lépéshez visszavisz."],
         ],
       },
-      { type: "p", text: "A nevet, a pénznemet és a nyelvet később a bolt „Settings” oldalán módosíthatod." },
+      { type: "p", text: "A nevet, a pénznemet és a nyelvet később a bolt „Beállítások” oldalán módosíthatod." },
       { type: "heading", text: "A létrehozás után" },
       {
         type: "p",
-        text: "A bolt oldalára kerülsz. Itt látod az összbevételt, az értékesítési grafikont, az elmúlt 24 óra, 7 és 30 nap bevételét, valamint a „Manage” rácsot: „Products”, „Server modes”, „Promo codes”, „Vouchers”, „Orders”, „Team”, „MOTD” és „Settings”. Az „Edit” megnyitja a beállításokat, a „View” pedig új lapon megnyitja a bolt oldalát.",
+        text: "A bolt oldalára kerülsz. Itt látod az összbevételt, az értékesítési grafikont, az elmúlt 24 óra, 7 és 30 nap bevételét, valamint a „Kezelés” rácsot: „Termékek”, „Szerver-üzemmódok”, „Kedvezménykódok”, „Utalványok”, „Rendelések”, „Csapat”, „MOTD” és „Beállítások”. Az „Szerkesztés” megnyitja a beállításokat, a „Megtekintés” pedig új lapon megnyitja a bolt oldalát.",
       },
       {
         type: "note",
-        text: "Az új bolt még nincs megnyitva. Az oldala „not found” választ ad, a fizetést pedig elutasítja, amíg nem telepítesz témát. Ide vezet a „Finish setting up your shop” sáv. Lásd: [Indulás előtti ellenőrzőlista](#go-live).",
+        text: "Az új bolt még nincs megnyitva. Az oldala „not found” választ ad, a fizetést pedig elutasítja, amíg nem telepítesz témát. Ide vezet a „Válassz témát” sáv. Lásd: [Indulás előtti ellenőrzőlista](#go-live).",
       },
       { type: "heading", text: "Hány bolt lehet" },
       {
@@ -262,24 +262,24 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a „Wallet” menüpontot a felület menüjében, és kattints a „Connect Stripe” gombra. A Stripe a saját oldalain elkéri a cég és a bankszámla adatait, majd visszairányít. Enélkül nem tudsz eladni, mert a fizetések közvetlenül a te fiókodba érkeznek.",
+        text: "Nyisd meg a „Pénztárca” menüpontot a felület menüjében, és kattints a „Stripe összekötése” gombra. A Stripe a saját oldalain elkéri a cég és a bankszámla adatait, majd visszairányít. Enélkül nem tudsz eladni, mert a fizetések közvetlenül a te fiókodba érkeznek.",
       },
       {
         type: "table",
         columns: ["Állapot", "Mit jelent"],
         rows: [
-          ["„Not connected”", "Még nincs Stripe-fiókod. Kattints a „Connect Stripe” gombra."],
-          ["„Setup unfinished”", "A Stripe-nak még adatokra van szüksége. Kattints a „Finish Stripe setup” gombra; az oldal megmutatja, hány tételre vár a Stripe."],
+          ["„Nincs összekötve”", "Még nincs Stripe-fiókod. Kattints a „Stripe összekötése” gombra."],
+          ["„A beállítás nincs befejezve”", "A Stripe-nak még adatokra van szüksége. Kattints a „Stripe-beállítás befejezése” gombra; az oldal megmutatja, hány tételre vár a Stripe."],
           [
-            "„In review”",
+            "„Ellenőrzés alatt”",
             "Az adatok elküldve, a Stripe ellenőrzi őket. Ez általában legfeljebb egy napig tart, és nincs teendőd. A tesztmódú fiók itt maradhat, amíg át nem váltod éles módra.",
           ],
-          ["„Connected”", "Eladhatsz. Az oldal megmutatja az országodat és a kifizetések pénznemét."],
+          ["„Összekötve”", "Eladhatsz. Az oldal megmutatja az országodat és a kifizetések pénznemét."],
         ],
       },
       {
         type: "p",
-        text: "Az állapot alatti lista követi a „Business details sent”, a „Card payments enabled” és a „Payouts to your bank enabled” lépést. A „Stripe dashboard” megnyitja a Stripe-fiókodat, ahol a fizetéseket, visszatérítéseket, vitákat és kifizetéseket látod. A csatlakoztatás után az alatta lévő „Invoices for buyers” kapcsoló bekapcsolja a Stripe-számlákat az eladásaidhoz (lásd: [Számlák és visszaigazolások](#invoices)).",
+        text: "Az állapot alatti lista követi a „Cégadatok elküldve”, a „Kártyás fizetések bekapcsolva” és a „Kifizetések a bankszámládra bekapcsolva” lépést. A „Stripe vezérlőpult” megnyitja a Stripe-fiókodat, ahol a fizetéseket, visszatérítéseket, vitákat és kifizetéseket látod. A csatlakoztatás után az alatta lévő „SZÁMLÁK A VÁSÁRLÓKNAK” kapcsoló bekapcsolja a Stripe-számlákat az eladásaidhoz (lásd: [Számlák és visszaigazolások](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_HU = [
       {
         type: "steps",
         items: [
-          "A „Wallet” oldalon a Stripe állapota „Connected”.",
-          "A boltnak van témája. Nyisd meg a „Themes” oldalt, válassz témát, és telepítsd a boltra - ez nyitja meg a boltot.",
-          "Van legalább egy termék parancsokkal és bekapcsolt „Show in store” beállítással.",
+          "A „Pénztárca” oldalon a Stripe állapota „Összekötve”.",
+          "A boltnak van témája. Nyisd meg a „Témák” oldalt, válassz témát, és telepítsd a boltra - ez nyitja meg a boltot.",
+          "Van legalább egy termék parancsokkal és bekapcsolt „Megjelenítés a boltban” beállítással.",
           "A plugin telepítve van, a bolt azonosítója és az API-kulcs a konfigurációjában van, a /quickshop test pedig azt válaszolja: „Connected to the API successfully.”",
-          "A bolt „Settings” oldala a „Connecting your server” részben „Plugin connected” állapotot mutat.",
-          "Próbálj ki egy kézbesítést: generálj egy utalványt, váltsd be a bolt oldalán a saját játékosneveddel, és nézd, ahogy lefutnak a parancsok. Semmibe sem kerül, az „Orders” között pedig ingyenes rendelésként jelenik meg.",
+          "A bolt „Beállítások” oldala a „A SZERVERED ÖSSZEKÖTÉSE” részben „Plugin csatlakozva” állapotot mutat.",
+          "Próbálj ki egy kézbesítést: generálj egy utalványt, váltsd be a bolt oldalán a saját játékosneveddel, és nézd, ahogy lefutnak a parancsok. Semmibe sem kerül, az „Rendelések” között pedig ingyenes rendelésként jelenik meg.",
         ],
       },
       {
         type: "p",
-        text: "Utána oszd meg a bolt oldalán a „View” gomb linkjét: https://quickshop.kotelek.dev/shop/<a boltod azonosítója>. A linkelőnézetek Discordon és máshol a logódat és a bolt nevét mutatják.",
+        text: "Utána oszd meg a bolt oldalán a „Megtekintés” gomb linkjét: https://quickshop.kotelek.dev/shop/<a boltod azonosítója>. A linkelőnézetek Discordon és máshol a logódat és a bolt nevét mutatják.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_HU = [
     section: "A te boltod",
     slug: "shop-settings",
     title: "Bolt beállításai",
-    summary: "A Settings oldal minden opciója.",
+    summary: "A „Beállítások” oldal minden opciója.",
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a boltot, és kattints a „Settings” (vagy az „Edit”) gombra. A módosítások a képernyő alján lévő sávban gyűlnek: a „Save changes” (vagy Ctrl+S / Cmd+S) elmenti őket, a „Discard” elveti őket, ha pedig mentetlen módosításokkal hagyod el az oldalt, rákérdez.",
+        text: "Nyisd meg a boltot, és kattints a „Beállítások” (vagy az „Szerkesztés”) gombra. A módosítások a képernyő alján lévő sávban gyűlnek: a „Módosítások mentése” (vagy Ctrl+S / Cmd+S) elmenti őket, a „Elvetés” elveti őket, ha pedig mentetlen módosításokkal hagyod el az oldalt, rákérdez.",
       },
       {
         type: "table",
         columns: ["Opció", "Mit csinál", "Korlátok"],
         rows: [
-          ["„Shop name”", "Látható a bolt fejlécében és a linkelőnézetekben.", `Legfeljebb ${MAX_SHOP_NAME} karakter.`],
-          ["„Logo”", "Látható a bolt fejlécében és a linkelőnézetekben.", "PNG, JPG, WEBP vagy GIF, legfeljebb 2 MB."],
-          ["„Currency”", "A pénznem, amelyben a játékosok fizetnek. Az új mentése átszámolja az összes termék árát, a részletek lent.", `A ${CURRENCIES.length} támogatott pénznem egyike.`],
+          ["„Bolt neve”", "Látható a bolt fejlécében és a linkelőnézetekben.", `Legfeljebb ${MAX_SHOP_NAME} karakter.`],
+          ["„Logó”", "Látható a bolt fejlécében és a linkelőnézetekben.", "PNG, JPG, WEBP vagy GIF, legfeljebb 2 MB."],
+          ["„Pénznem”", "A pénznem, amelyben a játékosok fizetnek. Az új mentése átszámolja az összes termék árát, a részletek lent.", `A ${CURRENCIES.length} támogatott pénznem egyike.`],
           [
-            "„Store language”",
+            "„Bolt nyelve”",
             "Ezen a nyelven látja a játékos a boltot, a kosarat és a Stripe-fizetést. A termékek nevei és leírásai úgy maradnak, ahogy megírod őket.",
             `A ${LOCALES.length} támogatott nyelv egyike.`,
           ],
           [
-            "„Network address”",
+            "„Hálózati cím”",
             "A nyilvános cím, amelyre a játékosok belépnek, például play.example.net. A bolt ekkor mutatja az élő játékosszámot és az „IP másolása” gombot. Hagyd üresen, ha mindkettőt el akarod rejteni.",
             `Legfeljebb ${MAX_NETWORK_ADDRESS} karakter.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_HU = [
       { type: "heading", text: "Téma" },
       {
         type: "p",
-        text: "A „Theme” panel a telepített témát mutatja. Ha a témának egynél több színpalettája van, a tulajdonos itt válthat köztük, és a bolt azonnal az új színeket használja. A „Change theme” megnyitja a témaboltot, a „Customize look” pedig a bolt Look oldalát. Lásd: [Témák](#themes) és [Look](#look).",
+        text: "A „TÉMA” panel a telepített témát mutatja. Ha a témának egynél több színpalettája van, a tulajdonos itt válthat köztük, és a bolt azonnal az új színeket használja. A „Téma váltása” megnyitja a témaboltot, a „Megjelenés testreszabása” pedig a bolt Look oldalát. Lásd: [Témák](#themes) és [Look](#look).",
       },
       { type: "heading", text: "A szervered csatlakoztatása" },
       {
         type: "p",
-        text: "Ez a rész végigvezet a plugin beállításán: „Create a key for this shop”, „Copy ID”, mindkét érték beillesztése a plugin konfigurációjába, és a /quickshop test parancs. Az alatta lévő állapot megváltozik, amikor a plugin csatlakozik a quickshophoz. Lásd: [A plugin telepítése](#install-plugin).",
+        text: "Ez a rész végigvezet a plugin beállításán: „Kulcs létrehozása ehhez a bolthoz”, „Azonosító másolása”, mindkét érték beillesztése a plugin konfigurációjába, és a /quickshop test parancs. Az alatta lévő állapot megváltozik, amikor a plugin csatlakozik a quickshophoz. Lásd: [A plugin telepítése](#install-plugin).",
       },
       { type: "heading", text: "A bolt törlése" },
       {
         type: "p",
-        text: "A „Danger zone” csak a tulajdonosnak látszik. A „Delete shop” véglegesen törli a boltot a termékekkel, szervermódokkal, promóciós kódokkal, utalványokkal, rendelésekkel és feltöltött képekkel együtt. Ha meg akarod tartani a rendelési előzményeket, előbb használd a „Request your data” gombot az „Account” oldalon. A törlést elutasítja a rendszer, ha:",
+        text: "A „VESZÉLYZÓNA” csak a tulajdonosnak látszik. A „Bolt törlése” véglegesen törli a boltot a termékekkel, szervermódokkal, promóciós kódokkal, utalványokkal, rendelésekkel és feltöltött képekkel együtt. Ha meg akarod tartani a rendelési előzményeket, előbb használd a „Adataid lekérése” gombot az „Fiók” oldalon. A törlést elutasítja a rendszer, ha:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_HU = [
         ],
       },
       { type: "heading", text: "Nyelvek" },
-      { type: "p", text: `A bolt a „Settings” oldalon beállított nyelven szól: ${LANGUAGE_LIST}. A játékosok nem tudják megváltoztatni.` },
+      { type: "p", text: `A bolt a „Beállítások” oldalon beállított nyelven szól: ${LANGUAGE_LIST}. A játékosok nem tudják megváltoztatni.` },
       {
         type: "p",
         text: "Le van fordítva: a gombok, a kosár, az üzenetek és a hibák, valamint a Stripe fizetési oldala (ukránnál a Stripe maga választ nyelvet). Nincs lefordítva: minden, amit te magad írsz be (a bolt neve, a termékek, a szervermódok, a MOTD), a visszaigazoló e-mailek és a linkelőnézetek. A jogi dokumentumok angolul és lengyelül léteznek; a többi nyelv az angol változatra mutat.",
@@ -417,15 +417,15 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: `Nyisd meg a boltot, és kattints a „Team” menüpontra (a bolt menüjében vagy a „Manage” rácsban), ha valakit meg akarsz hívni segíteni. E-mail-címmel vagy Discord-felhasználónévvel hívhatsz meg - azzal a @-os névvel, amellyel bejelentkezik, nem a megjelenített névvel. A csapathelyek a bolttulajdonos csomagjától függenek: a Free csomagban nincs ilyen, a Pro csomagban boltonként legfeljebb ${PRO_LIMITS.teamMembers} fő, a Network csomagban ${NETWORK_LIMITS.teamMembers}, a függő meghívásokat is beleértve. Akik már a csapatban vannak, kisebb csomagra váltás után is maradnak.`,
+        text: `Nyisd meg a boltot, és kattints a „Csapat” menüpontra (a bolt menüjében vagy a „Kezelés” rácsban), ha valakit meg akarsz hívni segíteni. E-mail-címmel vagy Discord-felhasználónévvel hívhatsz meg - azzal a @-os névvel, amellyel bejelentkezik, nem a megjelenített névvel. A csapathelyek a bolttulajdonos csomagjától függenek: a Free csomagban nincs ilyen, a Pro csomagban boltonként legfeljebb ${PRO_LIMITS.teamMembers} fő, a Network csomagban ${NETWORK_LIMITS.teamMembers}, a függő meghívásokat is beleértve. Akik már a csapatban vannak, kisebb csomagra váltás után is maradnak.`,
       },
       {
         type: "steps",
         items: [
-          "Nyisd meg a boltot, majd a „Team” oldalt.",
-          "Írd be az e-mail-címet vagy a Discord-felhasználónevet, és kattints az „Invite” gombra.",
-          "A meghívott e-mailben kap egy linket. Ha nincs cím, ahová e-mailt lehetne küldeni, a link a vágólapodra kerül, és te küldöd el. A „Pending invitations” minden linket másoló gombbal mutat.",
-          "A személy bejelentkezik Discorddal, és elfogadja a meghívást. A bolt ezután megjelenik a felületén „Shared with you” jelöléssel.",
+          "Nyisd meg a boltot, majd a „Csapat” oldalt.",
+          "Írd be az e-mail-címet vagy a Discord-felhasználónevet, és kattints az „Meghívás” gombra.",
+          "A meghívott e-mailben kap egy linket. Ha nincs cím, ahová e-mailt lehetne küldeni, a link a vágólapodra kerül, és te küldöd el. A „Függőben lévő meghívók” minden linket másoló gombbal mutat.",
+          "A személy bejelentkezik Discorddal, és elfogadja a meghívást. A bolt ezután megjelenik a felületén „Megosztva veled” jelöléssel.",
         ],
       },
       {
@@ -438,7 +438,7 @@ export const DOCS_HU = [
       },
       {
         type: "note",
-        text: "Csak te, a tulajdonos törölheted a boltot, módosíthatod a témáját, palettáját vagy Look beállításait, jelölheted kézzel kézbesítettnek a rendeléseket, valamint hívhatsz meg és távolíthatsz el embereket - a csomagod, a többi boltod és a Stripe-kifizetéseid a tieid maradnak. Ha valakit eltávolítasz a „Team” oldalon, a hozzáférése, a bolthoz tartozó API-kulcsaival együtt, azonnal megszűnik. A csapattag maga is elhagyhatja a boltot.",
+        text: "Csak te, a tulajdonos törölheted a boltot, módosíthatod a témáját, palettáját vagy Look beállításait, jelölheted kézzel kézbesítettnek a rendeléseket, valamint hívhatsz meg és távolíthatsz el embereket - a csomagod, a többi boltod és a Stripe-kifizetéseid a tieid maradnak. Ha valakit eltávolítasz a „Csapat” oldalon, a hozzáférése, a bolthoz tartozó API-kulcsaival együtt, azonnal megszűnik. A csapattag maga is elhagyhatja a boltot.",
       },
       { type: "heading", text: "Ha a meghívást elutasítják" },
       {
@@ -447,8 +447,8 @@ export const DOCS_HU = [
         rows: [
           ["„This invitation was sent to ...”", "A személy másik Discord-fiókkal van bejelentkezve. Jelentkezzen be a meghívottal."],
           ["„Sign out and sign in with Discord again ...”", "A quickshop nem tudta kiolvasni a jelenlegi Discord-felhasználónevét. Az újbóli bejelentkezés frissíti."],
-          ["„More than one account matches this Discord username”", "Hívd meg a személyt e-mail-címmel."],
-          ["„This invitation is no longer valid”", "A meghívás lejárt, felhasználták vagy visszavonták. Küldj újat."],
+          ["„Több fiók is egyezik ezzel a Discord-felhasználónévvel”", "Hívd meg a személyt e-mail-címmel."],
+          ["„Ez a meghívó már nem érvényes”", "A meghívás lejárt, felhasználták vagy visszavonták. Küldj újat."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a boltot, és kattints a „MOTD” menüpontra. Kapcsold be a „Show on my store” beállítást, töltsd ki a szükséges mezőket, és mentsd (Ctrl+S / Cmd+S). Az előnézet számítógépen és telefonon is megmutatja az üzenetet. Semmi nem jelenik meg, ha a kapcsoló ki van kapcsolva, vagy az összes mező üres.",
+        text: "Nyisd meg a boltot, és kattints a „MOTD” menüpontra. Kapcsold be a „Megjelenítés a boltomban” beállítást, töltsd ki a szükséges mezőket, és mentsd (Ctrl+S / Cmd+S). Az előnézet számítógépen és telefonon is megmutatja az üzenetet. Semmi nem jelenik meg, ha a kapcsoló ki van kapcsolva, vagy az összes mező üres.",
       },
       {
         type: "table",
         columns: ["Mező", "Mi ez", "Korlát"],
         rows: [
-          ["„Highlight”", "Rövid sor a szalagon, hangnemmel: „Info”, „Success”, „Warning” vagy „Danger”.", `${MOTD_LIMITS.highlight} karakter`],
-          ["„Title”", "Egysoros cím.", `${MOTD_LIMITS.title} karakter`],
+          ["„Kiemelés”", "Rövid sor a szalagon, hangnemmel: „Infó”, „Siker”, „Figyelmeztetés” vagy „Veszély”.", `${MOTD_LIMITS.highlight} karakter`],
+          ["„Cím”", "Egysoros cím.", `${MOTD_LIMITS.title} karakter`],
           [
-            "„Message”",
+            "„ÜZENET”",
             "A fő szöveg. Támogatja a **félkövér**, a *dőlt*, a [felirat](https://example.com) formázást és a sortöréseket; minden más sima szövegként jelenik meg.",
             `${MOTD_LIMITS.body} karakter`,
           ],
-          ["„Notice”", "Kisebb megjegyzés, például a karbantartás időpontja. Támogatja a félkövér, a dőlt formázást és a linkeket.", `${MOTD_LIMITS.notice} karakter`],
-          ["„Links”", "Gombok, például Discord vagy Szabályzat.", `Legfeljebb ${MOTD_LIMITS.links}, a feliratok legfeljebb ${MOTD_LIMITS.linkLabel} karakteresek`],
+          ["„ÉRTESÍTÉS”", "Kisebb megjegyzés, például a karbantartás időpontja. Támogatja a félkövér, a dőlt formázást és a linkeket.", `${MOTD_LIMITS.notice} karakter`],
+          ["„Linkek”", "Gombok, például Discord vagy Szabályzat.", `Legfeljebb ${MOTD_LIMITS.links}, a feliratok legfeljebb ${MOTD_LIMITS.linkLabel} karakteresek`],
         ],
       },
       { type: "note", text: "Csak a https:// linkek elfogadottak, a címben felhasználónév és jelszó nélkül. Hogy a MOTD hol jelenik meg az oldalon, a témától függ." },
@@ -488,32 +488,32 @@ export const DOCS_HU = [
     title: "Termékek hozzáadása",
     summary: "Hozd létre azokat a tárgyakat, amelyeket a játékosok megvehetnek.",
     blocks: [
-      { type: "p", text: `A boltban nyisd meg a „Products” oldalt, és kattints az „Add a product” gombra. Egy termékhez név, ár és általában az őt kézbesítő parancsok kellenek. A Free boltonként legfeljebb ${FREE_LIMITS.activeProductsPerShop} terméket mutat, a Pro legfeljebb ${PRO_LIMITS.activeProductsPerShop} terméket; a Networkben nincs csomagkorlát. A rejtett termékek nem számítanak.` },
+      { type: "p", text: `A boltban nyisd meg a „Termékek” oldalt, és kattints az „Termék hozzáadása” gombra. Egy termékhez név, ár és általában az őt kézbesítő parancsok kellenek. A Free boltonként legfeljebb ${FREE_LIMITS.activeProductsPerShop} terméket mutat, a Pro legfeljebb ${PRO_LIMITS.activeProductsPerShop} terméket; a Networkben nincs csomagkorlát. A rejtett termékek nem számítanak.` },
       {
         type: "table",
         columns: ["Mező", "Mit csinál", "Korlátok"],
         rows: [
           ["„Name”", "Ezt látja a játékos, pl. „VIP rang”.", `Kötelező, legfeljebb ${PRODUCT_LIMITS.name} karakter.`],
-          ["„Description”", "A bolt a név alatt jeleníti meg. A sortörések megmaradnak.", `Nem kötelező, legfeljebb ${PRODUCT_LIMITS.description} karakter.`],
-          ["„Product image”", "A bolt oldalán a termék mellett látható.", "Nem kötelező. PNG, JPG, WEBP vagy GIF, legfeljebb 2 MB."],
+          ["„Leírás”", "A bolt a név alatt jeleníti meg. A sortörések megmaradnak.", `Nem kötelező, legfeljebb ${PRODUCT_LIMITS.description} karakter.`],
+          ["„Termékkép”", "A bolt oldalán a termék mellett látható.", "Nem kötelező. PNG, JPG, WEBP vagy GIF, legfeljebb 2 MB."],
           [
-            "„Server mode”",
-            "Akkor jelenik meg, ha a boltnak vannak szervermódjai. A rendelések az adott mód szerverére kerülnek. Alapértelmezés: „No specific mode, shows in All”.",
+            "„Szerver-üzemmód”",
+            "Akkor jelenik meg, ha a boltnak vannak szervermódjai. A rendelések az adott mód szerverére kerülnek. Alapértelmezés: „Nincs megadott üzemmód, a Mind alatt látszik”.",
             "Lásd: [Szerver- és hálózatmódok](#server-modes).",
           ],
-          ["„Commands”", "A konzolparancsok, amelyek kézbesítik a vásárlást. Lásd: [Parancsok és változók](#commands).", `Legfeljebb ${PRODUCT_LIMITS.commands} parancs, összesen ${PRODUCT_LIMITS.action} karakter.`],
+          ["„Parancsok”", "A konzolparancsok, amelyek kézbesítik a vásárlást. Lásd: [Parancsok és változók](#commands).", `Legfeljebb ${PRODUCT_LIMITS.commands} parancs, összesen ${PRODUCT_LIMITS.action} karakter.`],
           [
-            "„Price”",
+            "„Ár”",
             "Egy darab ára a bolt pénznemében. A tizedeseket ponttal válaszd el, pl. 9.99; a JPY egész jent fogad el. Az űrlap figyelmeztet, ha egy darab kevesebbe kerül a legkisebb fizetős rendelésnél.",
             "A legkisebb egységtől nagyjából 100 000 amerikai dollárnak megfelelő összegig a te pénznemedben, lásd: [Pénznemek és nyelvek](#currencies-languages).",
           ],
-          ["„Original price”", "Akció esetén az ár mellett áthúzva jelenik meg.", "Nem kötelező, magasabbnak kell lennie az árnál."],
+          ["„Eredeti ár”", "Akció esetén az ár mellett áthúzva jelenik meg.", "Nem kötelező, magasabbnak kell lennie az árnál."],
           [
-            "„Limit per order”",
+            "„Rendelésenkénti korlát”",
             "Ebből a termékből legfeljebb ennyi darab lehet egy rendelésben. Írj be 1-et azokhoz a rangokhoz, amelyekből a játékosnak csak egy kell.",
             `Nem kötelező, 1 és ${PRODUCT_LIMITS.maxPerOrder} között. Üresen hagyva 64 engedélyezett.`,
           ],
-          ["„Show in store”", "Kikapcsolva elrejti a terméket: a játékosok nem láthatják és nem vehetik meg, de az utalványai továbbra is működnek.", "Alapértelmezés szerint bekapcsolva."],
+          ["„Megjelenítés a boltban”", "Kikapcsolva elrejti a terméket: a játékosok nem láthatják és nem vehetik meg, de az utalványai továbbra is működnek.", "Alapértelmezés szerint bekapcsolva."],
         ],
       },
       { type: "p", text: "Parancs nélküli termék is eladható, de a kézbesítése nem csinál semmit a szerveren - ezt csak olyan dolgokhoz használd, amelyeket te magad adsz át." },
@@ -521,8 +521,8 @@ export const DOCS_HU = [
       {
         type: "list",
         items: [
-          "A „Products” oldal minden terméket mutat az árral, az akciós árral, az első paranccsal, valamint a „Hidden” és „Max” (rendelésenkénti korlát) jelölésekkel. A keresés név vagy parancs alapján talál terméket.",
-          "Az „Edit” megnyitja az űrlapot. Az űrlap tetején a „Duplicate” kitöltött mezőkkel megnyit egy másolatot, a névhez hozzáfűzve a „ (copy)” szöveget; a másolat csak mentés után jön létre.",
+          "A „Termékek” oldal minden terméket mutat az árral, az akciós árral, az első paranccsal, valamint a „Rejtett” és „Max” (rendelésenkénti korlát) jelölésekkel. A keresés név vagy parancs alapján talál terméket.",
+          "Az „Szerkesztés” megnyitja az űrlapot. Az űrlap tetején a „Duplikálás” kitöltött mezőkkel megnyit egy másolatot, a névhez hozzáfűzve a „ (másolat)” szöveget; a másolat csak mentés után jön létre.",
           "Az árváltozás azonnal a boltba kerül. Az a játékos, akinek már a kosarában van a tárgy, az új árat fizeti a Stripe oldalán.",
           "A termék elrejtése vagy törlése azonnal levonja az eladásból. Az a játékos, akinek a kosarában volt, ezt látja: „Már nem elérhető, eltávolítottuk a kosaradból”, és a többit kifizetheti.",
           "A termék törlése az utalványait is törli. A leadott rendelések megmaradnak, a nem kézbesítettek pedig továbbra is azokkal a parancsokkal lesznek kézbesítve, amelyekkel megvásárolták őket.",
@@ -538,15 +538,15 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Tebexből vagy CraftingStore-ból költözöl? Nyisd meg a bolt „Products” oldalát, és kattints az „Import” gombra. A quickshop a kulcsoddal kiolvassa a katalógusodat, megmutatja, mit talált, és a kiválasztott csomagokat rejtett termékekként átmásolja a boltba.",
+        text: "Tebexből vagy CraftingStore-ból költözöl? Nyisd meg a bolt „Termékek” oldalát, és kattints az „Importálás” gombra. A quickshop a kulcsoddal kiolvassa a katalógusodat, megmutatja, mit talált, és a kiválasztott csomagokat rejtett termékekként átmásolja a boltba.",
       },
       {
         type: "steps",
         items: [
           "Válaszd a Tebexet vagy a CraftingStore-t, és illeszd be a kulcsot. A Tebexben ez a „Public token” a készítői felületen, a „Developers”, „API keys” részben. A CraftingStore-ban az egyik szervered tokenje, a felületén a „Servers” részben.",
-          "Kattints a „Load packages” gombra. A lista minden csomag nevét, árát, leírását és képét mutatja, kategóriák szerint csoportosítva, azzal együtt, amit a quickshop nem tud átmásolni.",
-          "Jelöld ki a kívánt csomagokat, és kattints az „Import” gombra. Azok a csomagok, amelyeknek a neve megegyezik egy már a boltban lévő termék nevével, alapból ki vannak jelölés nélkül.",
-          "A következő oldal megmutatja, mire van még szüksége az egyes termékeknek. Nyisd meg mindegyiket, add hozzá a parancsokat, ellenőrizd az árat, és kapcsold be a „Show in store” beállítást.",
+          "Kattints a „Csomagok betöltése” gombra. A lista minden csomag nevét, árát, leírását és képét mutatja, kategóriák szerint csoportosítva, azzal együtt, amit a quickshop nem tud átmásolni.",
+          "Jelöld ki a kívánt csomagokat, és kattints az „Importálás” gombra. Azok a csomagok, amelyeknek a neve megegyezik egy már a boltban lévő termék nevével, alapból ki vannak jelölés nélkül.",
+          "A következő oldal megmutatja, mire van még szüksége az egyes termékeknek. Nyisd meg mindegyiket, add hozzá a parancsokat, ellenőrizd az árat, és kapcsold be a „Megjelenítés a boltban” beállítást.",
         ],
       },
       { type: "heading", text: "Mi másolódik át" },
@@ -579,7 +579,7 @@ export const DOCS_HU = [
       },
       {
         type: "note",
-        text: `A kulcs csak ehhez az importhoz kell. A quickshop nem menti és nem naplózza, és semmit nem módosít a régi boltodban. Az importált termékek rejtettek, amíg be nem kapcsolod a „Show in store” beállítást, így a játékosok soha nem látnak parancs nélküli terméket. Importonként legfeljebb ${MAX_IMPORT_PACKAGES} csomag.`,
+        text: `A kulcs csak ehhez az importhoz kell. A quickshop nem menti és nem naplózza, és semmit nem módosít a régi boltodban. Az importált termékek rejtettek, amíg be nem kapcsolod a „Megjelenítés a boltban” beállítást, így a játékosok soha nem látnak parancs nélküli terméket. Importonként legfeljebb ${MAX_IMPORT_PACKAGES} csomag.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_HU = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Változók" },
-      { type: "p", text: "Írj be egy { jelet a parancsba, vagy nyisd meg a „Variables” menüt, és szúrj be egy változót. Minden parancs alatt a szerkesztő megmutatja, hogyan fut le példaértékekkel." },
+      { type: "p", text: "Írj be egy { jelet a parancsba, vagy nyisd meg a „Változók” menüt, és szúrj be egy változót. Minden parancs alatt a szerkesztő megmutatja, hogyan fut le példaértékekkel." },
       {
         type: "table",
         columns: ["Változó", "Erre cserélődik", "Példa"],
@@ -608,7 +608,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Sablonok" },
       {
         type: "p",
-        text: "A sablonok („Presets”) beszúrnak egy kész parancsot, a kijelölt résszel, amelyet általában módosítasz, így elég gépelni kezdened. A mellettük megadott pluginra van szükség a szervereden. A nevek ugyanazok, mint a felületen.",
+        text: "A sablonok („Előre elkészítettek”) beszúrnak egy kész parancsot, a kijelölt résszel, amelyet általában módosítasz, így elég gépelni kezdened. A mellettük megadott pluginra van szükség a szervereden. A nevek ugyanazok, mint a felületen.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_HU = [
     title: "Promóciós kódok",
     summary: "Adj kedvezményt kódokkal.",
     blocks: [
-      { type: "p", text: "A boltban nyisd meg a „Promo codes” oldalt. Töltsd ki a „Code”, a „Discount %” és, ha akarod, a „Max uses” mezőt, majd hozd létre a kódot. Azonnal működik a boltban." },
+      { type: "p", text: "A boltban nyisd meg a „Kedvezménykódok” oldalt. Töltsd ki a „Kód”, a „Kedvezmény %” és, ha akarod, a „Max. használat” mezőt, majd hozd létre a kódot. Azonnal működik a boltban." },
       {
         type: "table",
         columns: ["Mező", "Szabályok"],
         rows: [
-          ["„Code”", `Legfeljebb ${MAX_CODE_LENGTH} karakter, szóköz nélkül, a boltban egyedi. Nagybetűkkel mentődik; a játékosok tetszőleges kis- és nagybetűkkel beírhatják.`],
-          ["„Discount %”", "Egész szám 1 és 100 között."],
-          ["„Max uses”", `Üresen korlátlan, különben 1 és ${MAX_USES} között. A felhasználás akkor számít, amikor elindul a kóddal a fizetés, és visszakerül, ha ez a fizetés kifizetetlenül lejár.`],
+          ["„Kód”", `Legfeljebb ${MAX_CODE_LENGTH} karakter, szóköz nélkül, a boltban egyedi. Nagybetűkkel mentődik; a játékosok tetszőleges kis- és nagybetűkkel beírhatják.`],
+          ["„Kedvezmény %”", "Egész szám 1 és 100 között."],
+          ["„Max. használat”", `Üresen korlátlan, különben 1 és ${MAX_USES} között. A felhasználás akkor számít, amikor elindul a kóddal a fizetés, és visszakerül, ha ez a fizetés kifizetetlenül lejár.`],
         ],
       },
       {
         type: "p",
-        text: "Minden kódnak „Active” vagy „Used up” állapota és kihasználtságjelzője van. Az „Edit” módosítja a kedvezményt és a felhasználási korlátot; a törlés azonnal kikapcsolja a kódot. Egy kódnak lehet lejárati dátuma; ha nincs, töröld a kódot, amikor az akció véget ér.",
+        text: "Minden kódnak „Aktív” vagy „Elfogyott” állapota és kihasználtságjelzője van. Az „Szerkesztés” módosítja a kedvezményt és a felhasználási korlátot; a törlés azonnal kikapcsolja a kódot. Egy kódnak lehet lejárati dátuma; ha nincs, töröld a kódot, amikor az akció véget ér.",
       },
       { type: "heading", text: "Fizetésnél" },
       {
@@ -677,8 +677,8 @@ export const DOCS_HU = [
       {
         type: "steps",
         items: [
-          "A boltban nyisd meg a „Vouchers” oldalt. A boltnak legalább egy termékkel kell rendelkeznie.",
-          "Válaszd ki a „Product” és a „How many” értéket, egyszerre legfeljebb 50-et, és kattints a „Generate” gombra.",
+          "A boltban nyisd meg a „Utalványok” oldalt. A boltnak legalább egy termékkel kell rendelkeznie.",
+          "Válaszd ki a „Termék” és a „Hány darab” értéket, egyszerre legfeljebb 50-et, és kattints a „Generálás” gombra.",
           "Másold ki a kódot vagy az összes új kódot egyszerre, és oszd szét őket. A kódok így néznek ki: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_HU = [
       {
         type: "list",
         items: [
-          "Minden kód egyszer működik. A lista „Ready” vagy „Redeemed” állapotot mutat, és hogy ki váltotta be; szűrhetsz „All”, „Not redeemed” vagy „Redeemed” szerint.",
+          "Minden kód egyszer működik. A lista „Kész” vagy „Beváltva” állapotot mutat, és hogy ki váltotta be; szűrhetsz „Mind”, „Be nem váltva” vagy „Beváltva” szerint.",
           "Az utalványok a rejtett termékekre is működnek, így a nyeremények a boltból kimaradhatnak.",
           "Az utalvány törlése azonnal kikapcsolja. A termék törlése a termék utalványait is törli.",
           "A boltnak nyitva kell lennie (témára van szüksége), hogy az utalványokat be lehessen váltani.",
@@ -714,7 +714,7 @@ export const DOCS_HU = [
           "A játékos termékeket tesz a kosárba. A + gomb megáll az adott termék rendelésenkénti korlátjánál.",
           "A kosárban beírja a játékosnevét és, ha van, a promóciós kódot, majd rákattint a „Fizetés” gombra.",
           "A Stripe fizetési oldalán fizet, a bolt nyelvén és pénznemében, azokkal a [fizetési módokkal](#payment-methods), amelyeket a Stripe felkínál neki.",
-          "A boltba visszatérve ezt látja: „A fizetés kész. A tételeidet a fizetés megerősítése után kapod meg a játékban.” A rendelés rögzül, amikor a Stripe megerősíti a fizetést, akkor is, ha a játékos bezárja a lapot, a quickshop pedig visszaigazoló e-mailt küld a vásárlónak a Stripe-visszaigazolás linkjével (és a számlával, ha az „Invoices for buyers” be van kapcsolva).",
+          "A boltba visszatérve ezt látja: „A fizetés kész. A tételeidet a fizetés megerősítése után kapod meg a játékban.” A rendelés rögzül, amikor a Stripe megerősíti a fizetést, akkor is, ha a játékos bezárja a lapot, a quickshop pedig visszaigazoló e-mailt küld a vásárlónak a Stripe-visszaigazolás linkjével (és a számlával, ha az „SZÁMLÁK A VÁSÁRLÓKNAK” be van kapcsolva).",
           "A plugin a szervereden kézbesíti a vásárlást, általában néhány másodperc alatt. Lásd: [A kézbesítés működése](#delivery).",
         ],
       },
@@ -750,31 +750,31 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a „Themes” menüpontot a felület menüjében a témabolt böngészéséhez. Kereshetsz név, szerző, leírás vagy címke alapján, szűrhetsz „All”, „Free”, „Premium”, „In use” vagy címke szerint, és rendezhetsz „Recommended”, „Name A to Z” vagy „Newest version” szerint.",
+        text: "Nyisd meg a „Témák” menüpontot a felület menüjében a témabolt böngészéséhez. Kereshetsz név, szerző, leírás vagy címke alapján, szűrhetsz „Mind”, „Ingyenes”, „Prémium”, „Használatban” vagy címke szerint, és rendezhetsz „Ajánlott”, „Név A-tól Z-ig” vagy „Legújabb verzió” szerint.",
       },
       {
         type: "p",
-        text: "Nyiss meg egy témát a képernyőképek, az élő előnézet és az egymás melletti összehasonlítás („Compare”) megtekintéséhez. Az „Install on a shop” részben válaszd ki a boltot és, ha a témának van, a színpalettát, majd erősítsd meg. A bolt azonnal megváltozik; a termékek, rendelések és beállítások változatlanok maradnak.",
+        text: "Nyiss meg egy témát a képernyőképek, az élő előnézet és az egymás melletti összehasonlítás („Összehasonlítás egymás mellett”) megtekintéséhez. Az „TELEPÍTÉS EGY BOLTRA” részben válaszd ki a boltot és, ha a témának van, a színpalettát, majd erősítsd meg. A bolt azonnal megváltozik; a termékek, rendelések és beállítások változatlanok maradnak.",
       },
       {
         type: "list",
         items: [
           "Az első téma telepítése megnyitja az új boltot a játékosoknak.",
           "Csak a bolt tulajdonosa telepíthet témát vagy válthat palettát. A csapattagok megnézhetik az előnézetet, de telepíteni nem tudnak.",
-          `A paletta ugyanazon elrendezés másik színkészlete. A témának van egy alapértelmezett palettája és legfeljebb ${MAX_PALETTES} további. A palettát bármikor átváltod a bolt „Settings” oldalán.`,
-          "A „Retired” jelölésű téma továbbra is működik ott, ahol telepítve van, de ha másikra váltasz, nem lehet visszatérni hozzá.",
+          `A paletta ugyanazon elrendezés másik színkészlete. A témának van egy alapértelmezett palettája és legfeljebb ${MAX_PALETTES} további. A palettát bármikor átváltod a bolt „Beállítások” oldalán.`,
+          "A „Kivonva” jelölésű téma továbbra is működik ott, ahol telepítve van, de ha másikra váltasz, nem lehet visszatérni hozzá.",
         ],
       },
       { type: "heading", text: "Prémium témák" },
       {
         type: "p",
-        text: "A témaboltban „Premium” jelölésű témák, jelenleg a Forge, a Nebula, az Obsidian, a Prism és a Realm, a bolt tulajdonosának fiókján a Pro és a Network csomagban érhetők el, fizetve vagy adományozva.",
+        text: "A témaboltban „Prémium” jelölésű témák, jelenleg a Forge, a Nebula, az Obsidian, a Prism és a Realm, a bolt tulajdonosának fiókján a Pro és a Network csomagban érhetők el, fizetve vagy adományozva.",
       },
       {
         type: "list",
         items: [
           "A Free fiókok megnyithatják őket, megnézhetik az élő előnézetet és összehasonlíthatják őket, de nem telepíthetik.",
-          "Egyik csomag sem engedi prémium téma használatát kiindulópontként a „Design your own” részben, és az ilyen témával indított vázlatot nem lehet beküldeni.",
+          "Egyik csomag sem engedi prémium téma használatát kiindulópontként a „Tervezd meg a sajátodat” részben, és az ilyen témával indított vázlatot nem lehet beküldeni.",
           "A Look a prémium témákon ugyanúgy működik, mint bármelyik másikon.",
           "Amikor a tulajdonos fizetett csomagja lejár, a boltjai megtartják a prémium témát, de az alapértelmezett kinézetet mutatják, amíg a tulajdonosnak újra nincs Pro vagy Network csomagja.",
           "Ugyanez történik, amikor az adományozott Pro vagy Network véget ér.",
@@ -786,28 +786,28 @@ export const DOCS_HU = [
   {
     section: "Értékesítés",
     slug: "look",
-    title: "Look",
+    title: "Megjelenés (Look)",
     summary: "Igazítsd a boltot magadhoz bármelyik témán.",
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a „Look” menüpontot a bolt menüjében, vagy a „Customize look” gombot a bolt „Settings” oldalán. A Look a téma tetején módosítja ezt az egy boltot, saját téma építése nélkül, és minden témával működik, a prémiumokkal is, minden csomagban. Csak a bolt tulajdonosa módosíthatja; a csapattagok csak olvasásra látják.",
+        text: "Nyisd meg a „Megjelenés” menüpontot a bolt menüjében, vagy a „Megjelenés testreszabása” gombot a bolt „Beállítások” oldalán. A Look a téma tetején módosítja ezt az egy boltot, saját téma építése nélkül, és minden témával működik, a prémiumokkal is, minden csomagban. Csak a bolt tulajdonosa módosíthatja; a csapattagok csak olvasásra látják.",
       },
       {
         type: "list",
         items: [
-          "„Colors”: a téma palettái, valamint a saját kiemelő- és hangsúlyszíneid. A kiemelőszínnél látszik, mennyire olvasható az oldal hátterén.",
-          "„Typography”: a szöveg és a címsorok betűtípusa.",
-          "„Header”: a fejléc stílusa, a rögzített fejléc és az üdvözlő rész stílusa.",
-          "„Products”: elrendezés, oszlopok száma, a kártyák stílusa, a termékkártya és az ár jelvénye.",
-          "„Navigation and buttons”: a kategóriák navigációja, a gombok stílusa és alakja.",
-          "„Sections”: a bolt szekcióinak sorrendje.",
-          "„Footer and motion”: a lábléc stílusa és a belépő animációk.",
+          "„Színek”: a téma palettái, valamint a saját kiemelő- és hangsúlyszíneid. A kiemelőszínnél látszik, mennyire olvasható az oldal hátterén.",
+          "„Tipográfia”: a szöveg és a címsorok betűtípusa.",
+          "„Fejléc”: a fejléc stílusa, a rögzített fejléc és az üdvözlő rész stílusa.",
+          "„Termékek”: elrendezés, oszlopok száma, a kártyák stílusa, a termékkártya és az ár jelvénye.",
+          "„Navigáció és gombok”: a kategóriák navigációja, a gombok stílusa és alakja.",
+          "„Szakaszok”: a bolt szekcióinak sorrendje.",
+          "„Lábléc és mozgás”: a lábléc stílusa és a belépő animációk.",
         ],
       },
       {
         type: "p",
-        text: "A beállítások melletti előnézet az igazi boltod a te termékeiddel, számítógépen vagy telefonon. A módosítások ott azonnal látszanak, a játékosok viszont csak a „Save” (Ctrl+S) gombra kattintás után látják őket. A „Theme default” egy beállításnál visszaállítja a téma értékét; a „Reset all” törli az összes módosítást. Mentetlen módosításokkal való kilépéskor rákérdez.",
+        text: "A beállítások melletti előnézet az igazi boltod a te termékeiddel, számítógépen vagy telefonon. A módosítások ott azonnal látszanak, a játékosok viszont csak a „Mentés” (Ctrl+S) gombra kattintás után látják őket. A „A téma alapértelmezése” egy beállításnál visszaállítja a téma értékét; a „Összes visszaállítása” törli az összes módosítást. Mentetlen módosításokkal való kilépéskor rákérdez.",
       },
       { type: "note", text: "A Look megmarad palettaváltás és témafrissítés után. Arra a témára vonatkozik, amelyet a bolt éppen használ, ezért témaváltás után nézd át újra a Lookot." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Kattints a „Design your own” gombra a témaboltban. A vázlatokat csak te látod, és soha nem módosítják a működő boltot; legfeljebb 20 lehet belőlük. Kezdd a „Blank” opcióval vagy egy ingyenes témával. A prémium témák egyik csomagban sem lehetnek kiindulópontok, és az ilyen témával indított vázlatot nem lehet beküldeni.",
+        text: "Kattints a „Tervezd meg a sajátodat” gombra a témaboltban. A vázlatokat csak te látod, és soha nem módosítják a működő boltot; legfeljebb 20 lehet belőlük. Kezdd a „Üres” opcióval vagy egy ingyenes témával. A prémium témák egyik csomagban sem lehetnek kiindulópontok, és az ilyen témával indított vázlatot nem lehet beküldeni.",
       },
       {
         type: "p",
-        text: "A szerkesztő csoportosítja az összes opciót: „Details” (név, slug, leírás, verzió, címkék), „Colors”, „Palettes”, „Typography”, „Layout” (fejléc, üdvözlő rész, a termékek elrendezése és oszlopai, a szekciók sorrendje), „Components” (gombok, mezők, kártyák, lekerekítések, mozgás), „Responsive” és „Custom CSS”. A mellette lévő előnézet példatermékeket használ számítógép-, tablet- és telefonszélességben. A módosítások maguktól mentődnek, a Ctrl+S / Cmd+S azonnal ment, a „Reset to base” pedig visszatér ahhoz a témához, amelyből a vázlat indult.",
+        text: "A szerkesztő csoportosítja az összes opciót: „Részletek” (név, slug, leírás, verzió, címkék), „Színek”, „Paletták”, „Tipográfia”, „Elrendezés” (fejléc, üdvözlő rész, a termékek elrendezése és oszlopai, a szekciók sorrendje), „Elemek” (gombok, mezők, kártyák, lekerekítések, mozgás), „Reszponzív” és „Egyéni CSS”. A mellette lévő előnézet példatermékeket használ számítógép-, tablet- és telefonszélességben. A módosítások maguktól mentődnek, a Ctrl+S / Cmd+S azonnal ment, a „Visszaállítás az alapra” pedig visszatér ahhoz a témához, amelyből a vázlat indult.",
       },
       { type: "heading", text: "A saját CSS szabályai" },
       {
@@ -839,11 +839,11 @@ export const DOCS_HU = [
       { type: "heading", text: "Hogyan kerülhet a témaboltba" },
       {
         type: "p",
-        text: "A vázlatot nem lehet közvetlenül telepíteni egy boltra. Kapcsold össze a GitHubot („Connect GitHub”), majd kattints a „Submit for review” gombra: a quickshop pull requestet nyit a nyilvános quickshop-themes tárolóhoz a GitHub-neved alatt. A téma végigmegy a „Submitted”, „In review”, „Approved” és „Published” állapotokon; az elutasítás megjegyzéssel érkezik, és feloldja a vázlatot a módosításhoz. A közzététel után ez egy ingyenes téma a témaboltban, amelyet bárki, te is, telepíthet. A „My submissions” részben a „Refresh status” ellenőrzi a pull requestet; a GitHubon való lezárása visszavonja a beküldést.",
+        text: "A vázlatot nem lehet közvetlenül telepíteni egy boltra. Kapcsold össze a GitHubot („GitHub összekötése”), majd kattints a „Beküldés ellenőrzésre” gombra: a quickshop pull requestet nyit a nyilvános quickshop-themes tárolóhoz a GitHub-neved alatt. A téma végigmegy a „Beküldve”, „Ellenőrzés alatt”, „Jóváhagyva” és „Közzétéve” állapotokon; az elutasítás megjegyzéssel érkezik, és feloldja a vázlatot a módosításhoz. A közzététel után ez egy ingyenes téma a témaboltban, amelyet bárki, te is, telepíthet. A „Beküldéseim” részben a „Állapot frissítése” ellenőrzi a pull requestet; a GitHubon való lezárása visszavonja a beküldést.",
       },
       {
         type: "p",
-        text: "A téma levételéhez töröld a vázlatok közül, vagy használd a „Request deletion” gombot a „My submissions” részben. A közzétett téma azonnal eltűnik a témaboltból, és az adminisztrátor jóváhagyása után törlődik; az azt használó boltok az alapértelmezett kinézetre váltanak.",
+        text: "A téma levételéhez töröld a vázlatok közül, vagy használd a „Törlés kérése” gombot a „Beküldéseim” részben. A közzétett téma azonnal eltűnik a témaboltból, és az adminisztrátor jóváhagyása után törlődik; az azt használó boltok az alapértelmezett kinézetre váltanak.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "A plugin a szervereden fut, rendszeresen lekérdezi a quickshoptól a kifizetett rendeléseket, és lefuttatja a parancsaikat. Egyetlen JAR-fájl működik Spigoton, Paperen és a forkjaikon Minecraft 1.8.8-tól, Foliával 1.20.1-től, valamint Velocity proxyn (Velocity 3.4 API-ra építve, Java 17). BungeeCordnál és Waterfallnál a backend szerverekre telepítsd, nem a proxyra (lásd: [Támogatott platformok](#platforms)). A bolt oldalán a „Download” gombbal vagy a plugin GitHub-kiadásai közül töltheted le.",
+        text: "A plugin a szervereden fut, rendszeresen lekérdezi a quickshoptól a kifizetett rendeléseket, és lefuttatja a parancsaikat. Egyetlen JAR-fájl működik Spigoton, Paperen és a forkjaikon Minecraft 1.8.8-tól, Foliával 1.20.1-től, valamint Velocity proxyn (Velocity 3.4 API-ra építve, Java 17). BungeeCordnál és Waterfallnál a backend szerverekre telepítsd, nem a proxyra (lásd: [Támogatott platformok](#platforms)). A bolt oldalán a „Letöltés” gombbal vagy a plugin GitHub-kiadásai közül töltheted le.",
       },
       {
         type: "steps",
         items: [
           "Másold a JAR-fájlt a szerver plugins mappájába, és indítsd el egyszer a szervert, hogy létrehozza a plugins/quickshop/config.yml fájlt.",
-          "Hozz létre API-kulcsot: a „Create a key for this shop” a bolt „Settings” oldalán (csak ehhez a bolthoz működik), vagy a „New credential” az „Account” oldalon (minden olyan boltnál működik, amelyet birtokolsz vagy segítesz vezetni). Azonnal másold ki - csak egyszer jelenik meg.",
-          "Másold ki a bolt azonosítóját a „Copy ID” gombbal ugyanazon a „Settings” oldalon.",
+          "Hozz létre API-kulcsot: a „Kulcs létrehozása ehhez a bolthoz” a bolt „Beállítások” oldalán (csak ehhez a bolthoz működik), vagy a „Új kulcs” az „Fiók” oldalon (minden olyan boltnál működik, amelyet birtokolsz vagy segítesz vezetni). Azonnal másold ki - csak egyszer jelenik meg.",
+          "Másold ki a bolt azonosítóját a „Azonosító másolása” gombbal ugyanazon a „Beállítások” oldalon.",
           "Illeszd be mindkettőt a config.yml fájlba shopId és apiKey néven.",
           "Írd be: /quickshop reload, vagy indítsd újra a szervert.",
           "Írd be: /quickshop test. A „Connected to the API successfully.” válasz azt jelenti, hogy kész.",
@@ -921,11 +921,11 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "A „Settings” és az „Account” oldal megmutatja, mikor csatlakozott utoljára a plugin a quickshophoz: „Plugin connected, last seen ...”, „Last contact ...” (több mint egy napja, ezért a szerver valószínűleg le van állítva) vagy „No plugin has connected yet”. A „Never used” feliratú kulcs soha nem ért el a quickshopig.",
+        text: "A „Beállítások” és az „Fiók” oldal megmutatja, mikor csatlakozott utoljára a plugin a quickshophoz: „Plugin connected, last seen ...”, „Last contact ...” (több mint egy napja, ezért a szerver valószínűleg le van állítva) vagy „Még egyetlen plugin sem csatlakozott”. A „Még nem használták” feliratú kulcs soha nem ért el a quickshopig.",
       },
       {
         type: "note",
-        text: "Tartsd titokban az API-kulcsot. A quickshop csak az ujjlenyomatát tárolja, ezért a teljes kulcs csak egyszer látható. Ha elveszted, töröld az „Account” oldalon, és hozz létre újat.",
+        text: "Tartsd titokban az API-kulcsot. A quickshop csak az ujjlenyomatát tárolja, ezért a teljes kulcs csak egyszer látható. Ha elveszted, töröld az „Fiók” oldalon, és hozz létre újat.",
       },
       { type: "heading", text: "Velocity proxyn" },
       {
@@ -961,7 +961,7 @@ export const DOCS_HU = [
         type: "table",
         columns: ["Kulcs", "Mit csinál", "Alapérték"],
         rows: [
-          ["shopId", "A bolt, amelynek rendeléseit ez a szerver kézbesíti. Másold ki a bolt „Settings” oldaláról.", "üres"],
+          ["shopId", "A bolt, amelynek rendeléseit ez a szerver kézbesíti. Másold ki a bolt „Beállítások” oldaláról.", "üres"],
           ["apiKey", "Ennek a boltnak az API-kulcsa. Amíg bármelyik üres, a plugin semmit nem kérdez le.", "üres"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_HU = [
         type: "list",
         items: [
           "A deliverToOfflinePlayers: true, az alapbeállítás, akkor is lefuttatja a parancsokat, ha a vásárló nincs online. Az a parancs, amelyhez a játékosnak a játékban kell lennie, például a give, offline játékosnál nem működik, ezért olyan parancsokat használj, amelyek offline játékosoknál is működnek, például LuckPerms-parancsokat.",
-          "A false esetén a plugin az átvétel előtt ellenőrzi ezt: az offline vásárló rendelése „Waiting” állapotban marad a quickshopban, és a következő lekérdezéseknél újra ellenőrzi, majd akkor kézbesíti, amikor a vásárló online van.",
+          "A false esetén a plugin az átvétel előtt ellenőrzi ezt: az offline vásárló rendelése „Várakozik” állapotban marad a quickshopban, és a következő lekérdezéseknél újra ellenőrzi, majd akkor kézbesíti, amikor a vásárló online van.",
           "Spigoton, Paperen és Foliánál az online ezen a szerveren értendő, ezért hálózatban a vásárlónak azon a backenden kell lennie, amelyik a rendelést kézbesíti. Velocity proxyn ez a hálózat bármelyik szerverét jelenti.",
           "Ez a beállítás szerverenként külön van, a saját config.yml fájljában, és minden rendelésre vonatkozik, amelyet az a szerver kézbesít. Egy termékre külön nem állítható.",
-          "Ha a vásárló az átvétel és a parancsok lefutása között kilép, a rendelés a plugin kézbesítési naplójában vár, bár a felület már „Delivered” állapotot mutat, és akkor fut le, amikor visszatér. Ha 256 ilyen rendelés megtölti a naplót, a legrégebbieket ettől még kézbesíti, figyelmeztetéssel a konzolon.",
+          "Ha a vásárló az átvétel és a parancsok lefutása között kilép, a rendelés a plugin kézbesítési naplójában vár, bár a felület már „Kézbesítve” állapotot mutat, és akkor fut le, amikor visszatér. Ha 256 ilyen rendelés megtölti a naplót, a legrégebbieket ettől még kézbesíti, figyelmeztetéssel a konzolon.",
         ],
       },
       { type: "heading", text: "Egyszeri átvétel" },
@@ -1048,9 +1048,9 @@ export const DOCS_HU = [
       },
       {
         type: "note",
-        text: "A plugin a rendeléseket legfeljebb 50 darabos és legfeljebb 512 KiB-os oldalakban olvassa. Az az egy oldalnál nagyobb rendelés parancsok nélkül jelenik meg a listában, és soha nem veszi át: futtasd le a parancsait magad, majd használd a „Mark as delivered” gombot a rendelésnél. A mögötte lévő rendelések rendesen kézbesülnek.",
+        text: "A plugin a rendeléseket legfeljebb 50 darabos és legfeljebb 512 KiB-os oldalakban olvassa. Az az egy oldalnál nagyobb rendelés parancsok nélkül jelenik meg a listában, és soha nem veszi át: futtasd le a parancsait magad, majd használd a „Jelölés kézbesítettként” gombot a rendelésnél. A mögötte lévő rendelések rendesen kézbesülnek.",
       },
-      { type: "p", text: "A felületen a rendelés oldala „Delivered” állapotot mutat az idővel, vagy „Not delivered” állapotot, azt a szervert, amelyre a rendelés irányul, és a benne lévő pontos parancsokat." },
+      { type: "p", text: "A felületen a rendelés oldala „Kézbesítve” állapotot mutat az idővel, vagy „Nincs kézbesítve” állapotot, azt a szervert, amelyre a rendelés irányul, és a benne lévő pontos parancsokat." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Van egy hálózatod több backend szerverrel - SkyBlock, BedWars és így tovább - BungeeCord, Waterfall vagy Velocity mögött? Nyisd meg a bolt „Server modes” oldalát (a bolt menüjében „Modes”), és adj hozzá egy módot mindegyikhez: logó, „Mode name” és az adott backend szerver „Internal address” értéke.",
+        text: "Van egy hálózatod több backend szerverrel - SkyBlock, BedWars és így tovább - BungeeCord, Waterfall vagy Velocity mögött? Nyisd meg a bolt „Szerver-üzemmódok” oldalát (a bolt menüjében „Szerver-üzemmódok”), és adj hozzá egy módot mindegyikhez: logó, „Üzemmód neve” és az adott backend szerver „Belső cím” értéke.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_HU = [
           "Adj hozzá egy módot backend szerverenként, mindegyiket a belső címével, például 10.0.0.5:25565.",
           "Telepítsd a plugint minden backend szerverre, ugyanazzal a shopId-val.",
           "Minden szerver konfigurációjában állítsd a serverInternalIp értékét a szerver címére. Pontosan egyeznie kell a móddal - ugyanaz a szöveg, ugyanaz a kis- és nagybetűzés, ugyanaz a port.",
-          "Rendelj minden termékhez „Server mode” értéket.",
+          "Rendelj minden termékhez „Szerver-üzemmód” értéket.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "Ha a mód a fizetés közben megváltozik, a kifizetett rendelés több szerver termékeit tartalmazhatja. A quickshop ilyenkor szétosztja: minden szerver csak a saját termékeinek parancsait kapja, külön kézbesítésként, a rendelés pedig akkor „Delivered” állapotú, amikor minden részt kézbesítettek. A rendelés oldala a részeket a „Deliveries” alatt sorolja fel. Ez a plugin minden verziójával működik.",
+        text: "Ha a mód a fizetés közben megváltozik, a kifizetett rendelés több szerver termékeit tartalmazhatja. A quickshop ilyenkor szétosztja: minden szerver csak a saját termékeinek parancsait kapja, külön kézbesítésként, a rendelés pedig akkor „Kézbesítve” állapotú, amikor minden részt kézbesítettek. A rendelés oldala a részeket a „KÉZBESÍTÉSEK” alatt sorolja fel. Ez a plugin minden verziójával működik.",
       },
       { type: "heading", text: "Kézbesítés Velocity proxyn" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_HU = [
       {
         type: "list",
         items: [
-          "A mód nélküli termékhez („No specific mode, shows in All”) nincs cím. A rendelései ahhoz a backendhez kerülnek, amelyik először átveszi őket. Hálózatban rendelj módot minden termékhez, kivéve ha bármelyik szerver kézbesítheti.",
+          "A mód nélküli termékhez („Nincs megadott üzemmód, a Mind alatt látszik”) nincs cím. A rendelései ahhoz a backendhez kerülnek, amelyik először átveszi őket. Hálózatban rendelj módot minden termékhez, kivéve ha bármelyik szerver kézbesítheti.",
           "Az üres serverInternalIp értékű backend minden rendelést lefuttat, a más szerverekre irányulókat is. Hálózatban állítsd be minden backenden.",
           "A belső cím nélküli mód úgy működik, mintha nem lenne mód: a rendeléseit bármelyik szerver kézbesíti. Használd ezt a termékek csoportosítására a boltban, a rendelések irányítása nélkül.",
           "A mód címének módosítása áthelyezi a várakozó rendeléseit az új címre, a felület pedig megadja, hányat. Azok a rendelések, amelyeket a plugin már átvett, ott maradnak, ahol lefutottak. A szerveren is állítsd a serverInternalIp értékét az új címre. Ha egy másik mód még a régi címet használja, csak azok a rendelések kerülnek át, amelyek kizárólag ennek a módnak a termékeiből állnak.",
-          "A mód törlése a termékeit az „All” alá teszi, mód nélkül.",
+          "A mód törlése a termékeit az „Mind” alá teszi, mód nélkül.",
           "Boltonként legfeljebb 30 mód, a nevek legfeljebb 40, a címek legfeljebb 100 karakteresek.",
         ],
       },
-      { type: "note", text: "Egyetlen szervernek ebből semmi nem kell - hagyd üresen a „Server modes” oldalt és a serverInternalIp értékét, és minden rendelés azon az egy szerveren kézbesül." },
+      { type: "note", text: "Egyetlen szervernek ebből semmi nem kell - hagyd üresen a „Szerver-üzemmódok” oldalt és a serverInternalIp értékét, és minden rendelés azon az egy szerveren kézbesül." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "A bolt „Settings” oldalán add meg a „Network address” értéket - a nyilvános címet, amelyre a játékosok belépnek (hálózatnál a proxyd, például play.szerverem.hu). A bolt oldala ekkor megmutatja, hány játékos van online, és az „IP másolása” gombot. Hagyd üresen, ha mindkettőt el akarod rejteni.",
+        text: "A bolt „Beállítások” oldalán add meg a „Hálózati cím” értéket - a nyilvános címet, amelyre a játékosok belépnek (hálózatnál a proxyd, például play.szerverem.hu). A bolt oldala ekkor megmutatja, hány játékos van online, és az „IP másolása” gombot. Hagyd üresen, ha mindkettőt el akarod rejteni.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_HU = [
         type: "table",
         columns: ["Kulcs", "Hol", "Mire működik"],
         rows: [
-          ["Boltkulcs", "A bolt „Settings” oldala, „Create a key for this shop”", "Csak erre a boltra."],
-          ["Fiókkulcs", "„Account”, „Credentials”, „New credential”", "Minden olyan boltra, amelyet birtokolsz vagy segítesz vezetni, most és a jövőben."],
+          ["Boltkulcs", "A bolt „Beállítások” oldala, „Kulcs létrehozása ehhez a bolthoz”", "Csak erre a boltra."],
+          ["Fiókkulcs", "„Fiók”, „API-kulcsok”, „Új kulcs”", "Minden olyan boltra, amelyet birtokolsz vagy segítesz vezetni, most és a jövőben."],
         ],
       },
       {
         type: "list",
         items: [
           "Legfeljebb 10 kulcsod lehet, és óránként legfeljebb 10-et hozhatsz létre. A kulcs 64 karakteres; a quickshop csak az ujjlenyomatát és az első 8 karakterét tárolja, ezért teljes egészében csak egyszer látható.",
-          "Az „Account” oldal minden kulcsot felsorol a hatókörével („All your shops” vagy „Only” és a bolt neve) és az utolsó használat dátumával. Az ott törölt kulcs azonnal megszűnik működni.",
+          "Az „Fiók” oldal minden kulcsot felsorol a hatókörével („Összes boltod” vagy „Csak” és a bolt neve) és az utolsó használat dátumával. Az ott törölt kulcs azonnal megszűnik működni.",
           "A kulcs csak a nem kézbesített rendeléseket sorolhatja fel és veheti át, sikertelen parancsot jelenthet, és tesztelheti a kapcsolatot. Nem módosít termékeket, nem térít vissza, és nem lát kifizetéseket.",
           "A hozzáférést minden kérésnél ellenőrzi: a kulcs megszűnik működni azon a boltnál, amelyet elhagysz. A kulcsok a fiókkal együtt törlődnek, a boltkulcsok pedig a bolttal együtt.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_HU = [
         text: "Hibák: 400 a hiányzó vagy hibás shop_id, order_id vagy claim_token esetén, 401 Missing API key vagy Invalid API key, 404 No shop with that id for this key, valamint 429 Retry-After fejléccel (másodpercben), ha a bolt túl gyakran kérdez: percenként 20 teszt, 180 rendeléslista és 300 átvétel, a bolt összes szerverére együtt. Az utolsó használat és az utolsó kapcsolat csak azoknál a kéréseknél változik, amelyek átmennek a kulcs- és korlátellenőrzésen.",
       },
       { type: "heading", text: "Az újabb pluginok jelentései" },
-      { type: "p", text: "Az újabb pluginkiadások valamivel többet is elárulhatnak a quickshopnak. Mindez opcionális: az 1.10.0-nál régebbi pluginverziók semmit sem küldenek ebből, és változatlanul működnek. A rendelések lekérdezése hozzáadhatja ezeket a paramétereket, amelyeket a quickshop szerverenként legfeljebb percenként egyszer tárol, és a bolt „Servers” oldalán mutat. A nem olvasható értéket eldobja, a lekérdezés pedig ugyanúgy válaszol, mint máskor." },
+      { type: "p", text: "Az újabb pluginkiadások valamivel többet is elárulhatnak a quickshopnak. Mindez opcionális: az 1.10.0-nál régebbi pluginverziók semmit sem küldenek ebből, és változatlanul működnek. A rendelések lekérdezése hozzáadhatja ezeket a paramétereket, amelyeket a quickshop szerverenként legfeljebb percenként egyszer tárol, és a bolt „Szerverek” oldalán mutat. A nem olvasható értéket eldobja, a lekérdezés pedig ugyanúgy válaszol, mint máskor." },
       {
         type: "table",
         columns: ["Paraméter", "Érték"],
@@ -1181,7 +1181,7 @@ export const DOCS_HU = [
           ["version", "A plugin verziója: legfeljebb 32 betű, számjegy és a . _ + - karakterek"],
         ],
       },
-      { type: "p", text: "A POST /api/plugin/orders/fail jelenti, hogy egy rendelés végrehajtása nem sikerült: JSON { shop_id, order_id, claim_token, error }, ahol az order_id egy <order id>~<part> bejegyzés is lehet. Egy rendelés vagy rész átvételének tokenjével a rendelés a hibával együtt visszakerül a nem kézbesítettek közé, és nem fut le újra, amíg az eladó újra nem próbálja a kézbesítést, vagy kézbesítettnek nem jelöli. Token nélkül a még át nem vett rendelés függőben marad, így a plugin egy későbbi lekérdezéskor újra megpróbálja. Az eladó a rendelés oldalán „LAST ERROR” alatt és az előzményei között látja a hibát. Az újra jelentett ugyanazon hibát csak egyszer rögzíti. A válasz recorded: true vagy false, 409 already_delivered, refunded vagy disputed, vagy 404 Order not found, és boltonként percenként 120 jelentést enged." },
+      { type: "p", text: "A POST /api/plugin/orders/fail jelenti, hogy egy rendelés végrehajtása nem sikerült: JSON { shop_id, order_id, claim_token, error }, ahol az order_id egy <order id>~<part> bejegyzés is lehet. Egy rendelés vagy rész átvételének tokenjével a rendelés a hibával együtt visszakerül a nem kézbesítettek közé, és nem fut le újra, amíg az eladó újra nem próbálja a kézbesítést, vagy kézbesítettnek nem jelöli. Token nélkül a még át nem vett rendelés függőben marad, így a plugin egy későbbi lekérdezéskor újra megpróbálja. Az eladó a rendelés oldalán „UTOLSÓ HIBA” alatt és az előzményei között látja a hibát. Az újra jelentett ugyanazon hibát csak egyszer rögzíti. A válasz recorded: true vagy false, 409 already_delivered, refunded vagy disputed, vagy 404 Order not found, és boltonként percenként 120 jelentést enged." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Nyisd meg a bolt „Orders” oldalát a rendelések megtekintéséhez, a legújabbaktól, vagy a felület főoldalán a „Last orders” részt az összes boltodra. Egyszerre 100 töltődik be; a lista végén a „Load older orders” további 100-at hoz. Kereshetsz termék, játékos vagy rendelésazonosító alapján, és szűrhetsz állapot szerint, a betöltött rendeléseken belül. A csempék a listában szereplő rendeléseket számolják, a „Kept revenue in this list” pedig a nem visszatérítetteket összegzi, pénznemenként külön.",
+        text: "Nyisd meg a bolt „Rendelések” oldalát a rendelések megtekintéséhez, a legújabbaktól, vagy a felület főoldalán a „Legutóbbi rendelések” részt az összes boltodra. Egyszerre 100 töltődik be; a lista végén a „Régebbi rendelések betöltése” további 100-at hoz. Kereshetsz termék, játékos vagy rendelésazonosító alapján, és szűrhetsz állapot szerint, a betöltött rendeléseken belül. A csempék a listában szereplő rendeléseket számolják, a „Megtartott bevétel ebben a listában” pedig a nem visszatérítetteket összegzi, pénznemenként külön.",
       },
       {
         type: "table",
         columns: ["Állapot", "Jelentés"],
         rows: [
-          ["„Waiting”", "Kifizetve, a plugin általi kézbesítésre vár."],
-          ["„Delivered”", "A plugin átvette a rendelést, és lefuttatja a parancsait a játékban."],
-          ["„Failed”", "Egy parancs nem sikerült a szerveren. Javítsd ki az okot, majd használd a „Retry delivery” gombot, vagy jelöld a rendelést kézbesítettnek."],
-          ["„Held”", "Visszatartva, mert a fizetés vita alatt áll. A plugin nem kézbesíti, amíg a Stripe le nem zárja a vitát."],
-          ["„Refunded”", "A pénz visszakerült a vásárlóhoz. Nem számít bele az összegekbe, és soha nem lesz kézbesítve."],
+          ["„Várakozik”", "Kifizetve, a plugin általi kézbesítésre vár."],
+          ["„Kézbesítve”", "A plugin átvette a rendelést, és lefuttatja a parancsait a játékban."],
+          ["„Hiba”", "Egy parancs nem sikerült a szerveren. Javítsd ki az okot, majd használd a „Kézbesítés újrapróbálása” gombot, vagy jelöld a rendelést kézbesítettnek."],
+          ["„Visszatartva”", "Visszatartva, mert a fizetés vita alatt áll. A plugin nem kézbesíti, amíg a Stripe le nem zárja a vitát."],
+          ["„Visszatérítve”", "A pénz visszakerült a vásárlóhoz. Nem számít bele az összegekbe, és soha nem lesz kézbesítve."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_HU = [
       { type: "heading", text: "Megjelölés kézbesítettként" },
       {
         type: "p",
-        text: "A bolt tulajdonosa kézzel rendezhet egy várakozó rendelést: ha maga adta át a tárgyakat, vagy a plugin nem tudja kézbesíteni (a plugin számára túl nagy, vagy a rendelésosztás előtti több szerveres rendelés). A „Mark as delivered” megerősítést kér, majd a rendelést „Delivered by hand” állapottal, dátummal és személlyel menti. A plugin ezután soha nem futtatja le, még ha már a sorában is volt, és a rendelés nem akadályozza többé a bolt törlését. Ez nem vonható vissza, a visszatérített és a nyitott vitával rendelkező rendelések pedig nem jelölhetők meg így.",
+        text: "A bolt tulajdonosa kézzel rendezhet egy várakozó rendelést: ha maga adta át a tárgyakat, vagy a plugin nem tudja kézbesíteni (a plugin számára túl nagy, vagy a rendelésosztás előtti több szerveres rendelés). A „Jelölés kézbesítettként” megerősítést kér, majd a rendelést „Kézzel kézbesítve” állapottal, dátummal és személlyel menti. A plugin ezután soha nem futtatja le, még ha már a sorában is volt, és a rendelés nem akadályozza többé a bolt törlését. Ez nem vonható vissza, a visszatérített és a nyitott vitával rendelkező rendelések pedig nem jelölhetők meg így.",
       },
-      { type: "note", text: "A „Waiting” állapotban elakadt rendelésnek külön rész szól a [Hibaelhárítás](#troubleshooting) cikkben." },
+      { type: "note", text: "A „Várakozik” állapotban elakadt rendelésnek külön rész szól a [Hibaelhárítás](#troubleshooting) cikkben." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "A rendelés oldalán a „Refund order” visszatéríti a vásárlónak a teljes összeget a Stripe-fiókodról, a quickshop pedig visszaadja az erre az összegre járó jutalékát. Ez nem vonható vissza. A nem kézbesített rendelés soha többé nem kerül kézbesítésre; a játékban már átadott tárgyakat nem veszi el automatikusan, ezért szükség esetén távolítsd el őket magad.",
+        text: "A rendelés oldalán a „Rendelés visszatérítése” visszatéríti a vásárlónak a teljes összeget a Stripe-fiókodról, a quickshop pedig visszaadja az erre az összegre járó jutalékát. Ez nem vonható vissza. A nem kézbesített rendelés soha többé nem kerül kézbesítésre; a játékban már átadott tárgyakat nem veszi el automatikusan, ezért szükség esetén távolítsd el őket magad.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Viták" },
       {
         type: "p",
-        text: "Amikor a vásárló a bankjánál vitatja a fizetést, a rendelés „Disputed” állapotú lesz, és ha még nem volt kézbesítve, visszatartott, hogy semmi ne kerüljön átadásra, amíg a pénz vita alatt áll. Válaszolj a Stripe-felületen a Stripe határideje előtt. A megnyert vita vagy a lekérdezésként lezárt vita felszabadítja a visszatartott rendelést, és kézbesíti; az elvesztett vita miatt a rendelés visszatérítettnek számít. A kézbesített rendelés mindkét esetben kézbesített marad.",
+        text: "Amikor a vásárló a bankjánál vitatja a fizetést, a rendelés „Vitatott” állapotú lesz, és ha még nem volt kézbesítve, visszatartott, hogy semmi ne kerüljön átadásra, amíg a pénz vita alatt áll. Válaszolj a Stripe-felületen a Stripe határideje előtt. A megnyert vita vagy a lekérdezésként lezárt vita felszabadítja a visszatartott rendelést, és kézbesíti; az elvesztett vita miatt a rendelés visszatérítettnek számít. A kézbesített rendelés mindkét esetben kézbesített marad.",
       },
       { type: "note", text: "Te vagy az eladója mindennek, amit a boltod értékesít, ezért a visszatérítéseket és visszaterheléseket magad kezeled, a saját Stripe-fiókodban." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: `A bolt megnyitása ingyenes. A quickshop minden eladásból platformjutalékot von, amely a bolt tulajdonosának csomagjától függ: ${FEE} a Free, ${PRO_FEE} a Pro és ${PLANS.NETWORK.feePercent === 0 ? "nulla" : NETWORK_FEE} a Network csomagban. A Stripe hozzáadja a saját feldolgozási díját, amelyet a Stripe-egyenlegedből von le. A „Wallet” oldal megmutatja a rád vonatkozó jutalékot, az egyedi mértéket is, ha ilyet egyeztettek veled.`,
+        text: `A bolt megnyitása ingyenes. A quickshop minden eladásból platformjutalékot von, amely a bolt tulajdonosának csomagjától függ: ${FEE} a Free, ${PRO_FEE} a Pro és ${PLANS.NETWORK.feePercent === 0 ? "nulla" : NETWORK_FEE} a Network csomagban. A Stripe hozzáadja a saját feldolgozási díját, amelyet a Stripe-egyenlegedből von le. A „Pénztárca” oldal megmutatja a rád vonatkozó jutalékot, az egyedi mértéket is, ha ilyet egyeztettek veled.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "A Stripe automatikusan kifizeti az egyenleget a bankszámládra a szokásos ütemezése szerint. Nincs kifizetési kérelem, és nem kell a quickshopra várni. A „Wallet” megmutatja a bevételedet minden pénznemben a visszatérítések után, valamint az utolsó 30 napodat.",
+        text: "A Stripe automatikusan kifizeti az egyenleget a bankszámládra a szokásos ütemezése szerint. Nincs kifizetési kérelem, és nem kell a quickshopra várni. A „Pénztárca” megmutatja a bevételedet minden pénznemben a visszatérítések után, valamint az utolsó 30 napodat.",
       },
       { type: "note", text: "Te vagy az eladója mindennek, amit a boltod értékesít, ezért az adókat, visszatérítéseket és visszaterheléseket a saját oldaladon, a saját Stripe-felületeden intézed." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_HU = [
         ],
       },
       { type: "heading", text: "Számlák a vásárlóknak" },
-      { type: "p", text: "Alapértelmezés szerint ki van kapcsolva. Kapcsold be az „Invoices for buyers” beállítást a „Wallet” oldalon, és a Stripe a Stripe-fiókodról kifizetett számlát állít ki minden fizetéshez." },
+      { type: "p", text: "Alapértelmezés szerint ki van kapcsolva. Kapcsold be az „SZÁMLÁK A VÁSÁRLÓKNAK” beállítást a „Pénztárca” oldalon, és a Stripe a Stripe-fiókodról kifizetett számlát állít ki minden fizetéshez." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_HU = [
       {
         type: "list",
         items: [
-          "Minden Pro vagy Network fizetéshez számla készül a fizetéskor választott pénznemben: PLN, EUR vagy USD. Az „Account”, „Invoices” felsorolja őket PDF-fel és a Stripe-számlaoldalra mutató linkkel, valamint minden visszatérített összegre helyesbítő számlát, a részlegesre is.",
+          "Minden Pro vagy Network fizetéshez számla készül a fizetéskor választott pénznemben: PLN, EUR vagy USD. Az „Fiók”, „Számlák” felsorolja őket PDF-fel és a Stripe-számlaoldalra mutató linkkel, valamint minden visszatérített összegre helyesbítő számlát, a részlegesre is.",
           "A Pro és a Network közötti váltást a Stripe arányosan számolja el, a számla ezt mutatja.",
-          "A fizetés vezeték- és keresztnevet, valamint számlázási címet kér. A cégnév és az adószám nem kötelező: magánszemélyként üresen hagyod őket, a dokumentumok pedig csak a nevedet és a címedet mutatják. A „Billing details” megnyitja a Stripe számlázási oldalát, ahol a későbbi dokumentumokra módosíthatod őket.",
+          "A fizetés vezeték- és keresztnevet, valamint számlázási címet kér. A cégnév és az adószám nem kötelező: magánszemélyként üresen hagyod őket, a dokumentumok pedig csak a nevedet és a címedet mutatják. A „Számlázási adatok” megnyitja a Stripe számlázási oldalát, ahol a későbbi dokumentumokra módosíthatod őket.",
         ],
       },
       { type: "heading", text: "A platformjutalékokról szóló dokumentumok" },
@@ -1320,7 +1320,7 @@ export const DOCS_HU = [
           "Minden hónap második napján minden eladó, aki az előző hónapban jutalékot fizetett, kap egy dokumentumot, amely ezeket külön sorolja fel alkalmazásonként, quickshop és quickpay szerint, és pénznemenként.",
           "A jutalékokat már levonták minden eladásból, ezért a dokumentum kifizetettként készül. Nincs mit fizetni.",
           "A Stripe-dokumentum egy pénznemre szól, ezért több pénznemű eladásnál pénznemenként egy dokumentumot kapsz.",
-          "Az „Account” oldal „Invoices” részében láthatók, a csomagszámlák alatt, PDF-fel.",
+          "Az „Fiók” oldal „Számlák” részében láthatók, a csomagszámlák alatt, PDF-fel.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "A „Wallet” oldal felsorolja a fiókodon aktív módokat, valamint azokat, amelyek be vannak kapcsolva, de még a Stripe-ra várnak. A „Turn on more in Stripe” megnyitja a Stripe-felületet a „Settings”, „Payment methods” részben. Egyes módokhoz további adatokra van szükség tőled, mielőtt a Stripe aktiválja őket.",
+        text: "A „Pénztárca” oldal felsorolja a fiókodon aktív módokat, valamint azokat, amelyek be vannak kapcsolva, de még a Stripe-ra várnak. A „Továbbiak bekapcsolása a Stripe-ban” megnyitja a Stripe-felületet a „Settings”, „Payment methods” részben. Egyes módokhoz további adatokra van szükség tőled, mielőtt a Stripe aktiválja őket.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_HU = [
           "Egyértelmű termékek. Írd le pontosan, mit ad a csomag, melyik szerveren és mennyi időre. A „30 napos VIP a Survivalon: /hat és arany becenév” jobb, mint a „VIP”.",
           "Visszatérítési szabályok. Tedd közzé őket a boltban és a szerver szabályzatában, és tartsd magad hozzájuk. Lásd: [Kiskorúak és visszatérítések](#minors-and-refunds).",
           "A kézbesítések nyoma. Minden rendelés tárolja a játékos nevét, a vásárló e-mail-címét, a kézbesítés idejét és a lefuttatott parancsokat. Őrizd meg a szervernaplókat is. Ezek a bizonyítékaid, ha egy fizetésből vita lesz.",
-          "Válaszolj a Stripe-nak. Ha a Stripe dokumentumokat vagy adatokat kér, válaszolj gyorsan. A „Wallet” oldal megmutatja, mikor vár a Stripe valamire.",
+          "Válaszolj a Stripe-nak. Ha a Stripe dokumentumokat vagy adatokat kér, válaszolj gyorsan. A „Pénztárca” oldal megmutatja, mikor vár a Stripe valamire.",
           "Tartsd ritkán a vitákat. A kártyatársaságok a sok vitával rendelkező cégeket megfigyelési programokba sorolják. Tévedés esetén téríts vissza, mielőtt a vásárló a bankjához fordul.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "A vásárlók általában a fizetés után körülbelül 120 napig indíthatnak vitát. A quickshop a rendelést „Disputed” állapotúnak jelöli, és ha még nem volt kézbesítve, visszatartja, amíg a Stripe le nem zárja a vitát.",
+        text: "A vásárlók általában a fizetés után körülbelül 120 napig indíthatnak vitát. A quickshop a rendelést „Vitatott” állapotúnak jelöli, és ha még nem volt kézbesítve, visszatartja, amíg a Stripe le nem zárja a vitát.",
       },
       { type: "heading", text: "Hogyan válaszolj egy vitára" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_HU = [
           "Írd le a visszatérítési szabályokat, és tedd közzé őket a boltban és a szerver szabályzatában. Írd meg, mikor térítesz vissza, például a kártyatulajdonos engedélye nélküli fizetésnél, a soha meg nem érkezett rendelésnél vagy a duplikátumnál.",
           "Írd ki, hogy a 18 évnél fiatalabb játékosoknak vásárlás előtt szülői vagy gondviselői engedélyre van szükségük.",
           "Ha egy szülő olyan vásárlásról szól, amelyhez nem járult hozzá, téríts vissza a rendelésért, majd távolítsd el a tárgyakat a játékban. A gyors visszatérítés általában megállítja a vitát.",
-          "A visszatérítési kérésekre válaszolj gyorsan, e-mailben. A Mojang irányelvei azt is megkövetelik, hogy a vásárlók hozzáférjenek a fizetéseik és vásárlásaik előzményeihez; az „Orders” oldal a játékos nevével megtalálja minden rendelését.",
+          "A visszatérítési kérésekre válaszolj gyorsan, e-mailben. A Mojang irányelvei azt is megkövetelik, hogy a vásárlók hozzáférjenek a fizetéseik és vásárlásaik előzményeihez; az „Rendelések” oldal a játékos nevével megtalálja minden rendelését.",
           "Egyes országokban a fogyasztóknak joguk van elállni az online vásárlástól, az azonnal kézbesített digitális tartalomra különleges szabályokkal. Hogy mi érvényes, attól függ, hol vagy te és a vásárlóid, ezért nézd meg a helyi fogyasztóvédelmi szabályokat.",
         ],
       },
       {
         type: "note",
-        text: "A rendelés oldalán a „Refund order” a teljes összeget visszatéríti a vásárlónak, a quickshop pedig visszaadja neked a jutalékát. Ez nem vonható vissza, a már kézbesített tárgyak pedig a játékban maradnak, hacsak el nem távolítod őket.",
+        text: "A rendelés oldalán a „Rendelés visszatérítése” a teljes összeget visszatéríti a vásárlónak, a quickshop pedig visszaadja neked a jutalékát. Ez nem vonható vissza, a már kézbesített tárgyak pedig a játékban maradnak, hacsak el nem távolítod őket.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_HU = [
           "Egy „NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT” jellegű közleményt a boltban, az oldalon és a hirdetésekben. A quickshop bolt a láblécben mutatja; tedd ki a saját oldalaidra is.",
           "Ki üzemelteti a szervert és árulja a tárgyakat, és hogyan lehet veled kapcsolatba lépni a vásárlásokkal kapcsolatban. A csevegőre vagy fórumra mutató link nem elég, ezért add meg az e-mail-címedet.",
           "Minden tartalmat és árat, mielőtt a játékos belép a szerverre vagy regisztrál.",
-          "A fizetések és vásárlások előzményeit mindenkinek, aki fizetett neked. Ezt a visszaigazoló e-mailek és az „Orders” oldalad biztosítják.",
+          "A fizetések és vásárlások előzményeit mindenkinek, aki fizetett neked. Ezt a visszaigazoló e-mailek és az „Rendelések” oldalad biztosítják.",
           "Hogy te felelsz a játékosaid adataiért és adatvédelméért.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_HU = [
         type: "list",
         items: [
           "A rendszeres értékesítés vállalkozóvá tesz-e ott, ahol élsz, és kell-e regisztrálnod.",
-          "Hogyan adóznak a bevételeid, és milyen nyilvántartást kell vezetned. Ebben segítenek a Stripe-jelentések és az „Orders” oldalad.",
+          "Hogyan adóznak a bevételeid, és milyen nyilvántartást kell vezetned. Ebben segítenek a Stripe-jelentések és az „Rendelések” oldalad.",
           "Kell-e áfát, GST-t vagy forgalmi adót felszámítanod, mekkora összegtől, és mely vásárlóknak.",
-          "A vásárlóknak adott formájú számlát vagy nyugtát kell-e kapniuk. A „Wallet” oldal „Invoices for buyers” beállítása azt eredményezi, hogy a számlákat a Stripe állítja ki helyetted.",
+          "A vásárlóknak adott formájú számlát vagy nyugtát kell-e kapniuk. A „Pénztárca” oldal „SZÁMLÁK A VÁSÁRLÓKNAK” beállítása azt eredményezi, hogy a számlákat a Stripe állítja ki helyetted.",
           "Ha 18 évnél fiatalabb vagy, előbb beszélj a szülőddel vagy gondviselőddel. Hogy lehet-e Stripe-fiókod vagy folytathatsz-e vállalkozást, a Stripe feltételeitől és a helyi jogtól függ.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Mit tartalmaznak az egyes csomagok" },
       {
         type: "p",
-        text: `A Free ${FREE_LIMITS.shops} boltot nyit ${FREE_LIMITS.serversPerShop} szerverrel és legfeljebb ${FREE_LIMITS.activeProductsPerShop} látható termékkel. Rangokat, kiteket és kulcsokat adsz el, amelyeket a plugin kézbesít, százalékos kedvezménykódokat adhatsz használati korláttal és lejárati dátummal, használod a standard témákat, a közleménysávot és a közösségi widgetet, és ${ANALYTICS_DAYS.BASIC} napos értékesítési grafikonokat látsz. Minden csomagban ott van a „Servers” oldal és minden rendelésnél a kézbesítés idővonala, a fizetéstől a szerverig, amely végrehajtotta. A boltot csak te kezeled.`,
+        text: `A Free ${FREE_LIMITS.shops} boltot nyit ${FREE_LIMITS.serversPerShop} szerverrel és legfeljebb ${FREE_LIMITS.activeProductsPerShop} látható termékkel. Rangokat, kiteket és kulcsokat adsz el, amelyeket a plugin kézbesít, százalékos kedvezménykódokat adhatsz használati korláttal és lejárati dátummal, használod a standard témákat, a közleménysávot és a közösségi widgetet, és ${ANALYTICS_DAYS.BASIC} napos értékesítési grafikonokat látsz. Minden csomagban ott van a „Szerverek” oldal és minden rendelésnél a kézbesítés idővonala, a fizetéstől a szerverig, amely végrehajtotta. A boltot csak te kezeled.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "Az adminisztrátor Pro vagy Network csomagot is adományozhat a fióknak, lejárati dátummal vagy anélkül. Az „Account” oldal ilyenkor adományozottként mutatja a csomagot és azt, meddig érvényes; a fizetett és az adományozott csomag közül a magasabbat kapod, az adományozás végén pedig újra a fizetett csomag érvényes.",
+        text: "Az adminisztrátor Pro vagy Network csomagot is adományozhat a fióknak, lejárati dátummal vagy anélkül. Az „Fiók” oldal ilyenkor adományozottként mutatja a csomagot és azt, meddig érvényes; a fizetett és az adományozott csomag közül a magasabbat kapod, az adományozás végén pedig újra a fizetett csomag érvényes.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_HU = [
       { type: "heading", text: "Csomagváltás" },
       {
         type: "p",
-        text: "Nyisd meg az „Account” oldalt, majd a „See plans” vagy a „Manage plan” gombot. Free csomagról a Pro vagy a Network kiválasztása Stripe-fizetést nyit meg, amely számlázási címet kér; a cégnév és az adószám nem kötelező. A csomag a fizetés megerősítése után vált, és havonta megújul, amíg le nem mondod.",
+        text: "Nyisd meg az „Fiók” oldalt, majd a „Csomagok megtekintése” vagy a „Csomag kezelése” gombot. Free csomagról a Pro vagy a Network kiválasztása Stripe-fizetést nyit meg, amely számlázási címet kér; a cégnév és az adószám nem kötelező. A csomag a fizetés megerősítése után vált, és havonta megújul, amíg le nem mondod.",
       },
       {
         type: "p",
-        text: "Fizetős csomagnál a „Switch to Pro” vagy a „Switch to Network” megnyit egy Stripe-oldalt, amely a megerősítés előtt megmutatja a számlázási időszak hátralévő részére arányos összeget. Az előfizetés megtartja a pénznemét; ha másikban akarsz fizetni, mondd le a csomagot, és indíts újat, amikor a régi lejár.",
+        text: "Fizetős csomagnál a „Váltás a(z) Pro csomagra” vagy a „Váltás a(z) Network csomagra” megnyit egy Stripe-oldalt, amely a megerősítés előtt megmutatja a számlázási időszak hátralévő részére arányos összeget. Az előfizetés megtartja a pénznemét; ha másikban akarsz fizetni, mondd le a csomagot, és indíts újat, amikor a régi lejár.",
       },
-      { type: "p", text: "A „Switch to Free” megnyitja a Stripe számlázási oldalát, ahol lemondhatod a csomagot. A csomag a kifizetett időszak végéig működik, az „Account” oldal pedig megmutatja, meddig." },
-      { type: "p", text: "Minden fizetéshez számla készül, amely az „Account” oldal „Invoices” részében látható PDF-fel. Lásd: [Számlák és visszaigazolások](#invoices)." },
+      { type: "p", text: "A „Váltás a Free csomagra” megnyitja a Stripe számlázási oldalát, ahol lemondhatod a csomagot. A csomag a kifizetett időszak végéig működik, az „Fiók” oldal pedig megmutatja, meddig." },
+      { type: "p", text: "Minden fizetéshez számla készül, amely az „Fiók” oldal „Számlák” részében látható PDF-fel. Lásd: [Számlák és visszaigazolások](#invoices)." },
       {
         type: "p",
         text: `A kisebb csomagra váltás semmit sem töröl. Az új korlátok feletti boltok, szerverek, termékek és csapattagok tovább működnek; csak újakat nem adhatsz hozzá, amíg a korlát felett vagy. A Free csomagra visszatérve az új eladások jutaléka ${FEE}, a hosszabb értékesítési grafikonok zárolódnak${DOMAINS && !DOMAINS_ON_BASIC ? ", a saját domainek nem nyitják meg többé a boltot, de mentve maradnak" : ""}, a prémium témájú boltok az alapértelmezett kinézetre váltanak, az egyéni CSS pedig nem érvényesül többé. A már beállított ütemezett akciók rendben lefutnak.`,
@@ -1737,7 +1737,7 @@ export const DOCS_HU = [
     blocks: [
       { type: "p", text: "A Network csomag egy csak olvasható REST API-t tartalmaz a saját boltjaidhoz. Használd Discord-bot, táblázat vagy saját irányítópult adatforrásaként. Soha semmit nem módosít a boltjaidban." },
       { type: "heading", text: "API-kulcsok" },
-      { type: "p", text: `Nyisd meg a dashboardon az „Account” oldalt, és keresd meg a „Network API” részt. Válaszd az „All your stores” lehetőséget vagy egy boltot, majd kattints a „New API key” gombra. A kulcs qsa_ előtaggal kezdődik, és teljes egészében csak egyszer látható, ezért azonnal másold ki. Legfeljebb ${MAX_API_KEYS} API-kulcsod lehet, láthatod, mikor használtad utoljára mindegyiket, és bármelyiket visszavonhatod.` },
+      { type: "p", text: `Nyisd meg a dashboardon az „Fiók” oldalt, és keresd meg a „Network API” részt. Válaszd az „Összes boltod” lehetőséget vagy egy boltot, majd kattints a „Új API-kulcs” gombra. A kulcs qsa_ előtaggal kezdődik, és teljes egészében csak egyszer látható, ezért azonnal másold ki. Legfeljebb ${MAX_API_KEYS} API-kulcsod lehet, láthatod, mikor használtad utoljára mindegyiket, és bármelyiket visszavonhatod.` },
       { type: "note", text: "Az API-kulcsok és a pluginkulcsok különállóak. Pluginkulcs soha nem működik a REST API-n, és API-kulcs soha nem működik a pluginban. Úgy bánj az API-kulcsokkal, mint a jelszavakkal." },
       { type: "p", text: "Egy bolthoz csak a tulajdonosa hozhat létre kulcsot. Azok a boltok, amelyek vezetésében csak csapattagként segítesz, nem részei az API-nak. A kulcs minden kérésnél ellenőrzi a csomagodat: ha a csomagod már nem tartalmaz API-hozzáférést, a kérések 403-as választ kapnak plan_feature kóddal, amíg újra Network csomagon nem vagy. Kulcsot bármelyik csomagon visszavonhatsz." },
       { type: "heading", text: "Kérések küldése" },
@@ -1785,17 +1785,17 @@ export const DOCS_HU = [
     blocks: [
       {
         type: "p",
-        text: "Discorddal jelentkezel be; jelszó nincs. Az „Account” oldal tartalmazza a csomagodat, a csomagszámlákat, a jutalékdokumentumokat és a helyesbítő számlákat az „Invoices” részben, az API-kulcsokat a „Credentials” részben, a „Request your data” és a „Delete account” gombot.",
+        text: "Discorddal jelentkezel be; jelszó nincs. Az „Fiók” oldal tartalmazza a csomagodat, a csomagszámlákat, a jutalékdokumentumokat és a helyesbítő számlákat az „Számlák” részben, az API-kulcsokat a „API-kulcsok” részben, a „Adataid lekérése” és a „Fiók törlése” gombot.",
       },
       { type: "heading", text: "Számlák" },
       {
         type: "p",
-        text: "Az „Invoices” felsorolja a legfrissebb dokumentumaidat, legfeljebb 24 számlát és 24 helyesbítő számlát: a csomagszámlákat sorszámmal, dátummal, összeggel és állapottal („Paid”, „Due”, „Void” vagy „Unpaid”), a havi dokumentumokat a „Platform fees” alatt, alattuk a helyesbítő számlákat, mindegyiket PDF-fel. A „Billing details” megnyitja a Stripe számlázási oldalát, ahol a későbbi dokumentumokon módosíthatod a nevet vagy cégnevet, a címet, az adószámot vagy az e-mail-címet; a cégnév és az adószám nem kötelező. A gomb akkor jelenik meg, ha már van számlázási profilod, vagyis az első csomagfizetés vagy az első jutalékdokumentum után.",
+        text: "Az „Számlák” felsorolja a legfrissebb dokumentumaidat, legfeljebb 24 számlát és 24 helyesbítő számlát: a csomagszámlákat sorszámmal, dátummal, összeggel és állapottal („Kifizetve”, „Esedékes”, „Érvénytelenítve” vagy „Kifizetetlen”), a havi dokumentumokat a „PLATFORMDÍJAK” alatt, alattuk a helyesbítő számlákat, mindegyiket PDF-fel. A „Számlázási adatok” megnyitja a Stripe számlázási oldalát, ahol a későbbi dokumentumokon módosíthatod a nevet vagy cégnevet, a címet, az adószámot vagy az e-mail-címet; a cégnév és az adószám nem kötelező. A gomb akkor jelenik meg, ha már van számlázási profilod, vagyis az első csomagfizetés vagy az első jutalékdokumentum után.",
       },
       { type: "heading", text: "Töltsd le az adataidat" },
       {
         type: "p",
-        text: "Az „Email me my data” elküldi a Discord-os e-mail-címedre azt a fájlt, amely mindent tartalmaz, ami a fiókodról a quickshopban és a quickpayben el van mentve - boltok, termékek, rendelések, szerverek, oldalak, eladások és vásárlások. Óránként kétszer kérheted.",
+        text: "Az „Küldd el az adataimat e-mailben” elküldi a Discord-os e-mail-címedre azt a fájlt, amely mindent tartalmaz, ami a fiókodról a quickshopban és a quickpayben el van mentve - boltok, termékek, rendelések, szerverek, oldalak, eladások és vásárlások. Óránként kétszer kérheted.",
       },
       { type: "heading", text: "A fiók törlése" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_HU = [
       { type: "p", text: "Te vagy az eladó: a vásárlóid tőled vásárolnak, a quickshop pedig a fizetést a te Stripe-fiókodon bonyolítja. A bolt ezt közli a vásárlókkal a fizetés gomb mellett." },
       {
         type: "p",
-        text: "A quickshop alapvető sütiket használ, hogy a bejelentkezés működjön. A látogatások Vercel Analytics általi számlálása csak az „Accept analytics” gombra kattintás után kapcsol be; a „Reject analytics” kikapcsolva hagyja. A választást bármikor módosíthatod a „Cookie settings” gombbal a Sütiszabályzat oldalán. A sütisáv és ezek a szabályzatok a magyar boltban angolul jelennek meg.",
+        text: "A quickshop alapvető sütiket használ, hogy a bejelentkezés működjön. A látogatások Vercel Analytics általi számlálása csak az „Analitika elfogadása” gombra kattintás után kapcsol be; a „Analitika elutasítása” kikapcsolva hagyja. A választást bármikor módosíthatod a „Cookie settings” gombbal a Sütiszabályzat oldalán. Ezek a szabályzatok angolul és lengyelül olvashatók.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_HU = [
     title: "Hibaelhárítás",
     summary: "Gyakori problémák és teendők velük.",
     blocks: [
-      { type: "heading", text: "A rendelés „Waiting” állapotban áll" },
+      { type: "heading", text: "A rendelés „Várakozik” állapotban áll" },
       {
         type: "list",
         items: [
-          "Fut a szerver, és a bolt „Settings” oldala „Plugin connected” állapotot mutat? Ha nem, ellenőrizd a shopId-t és az apiKey-t, és írd be: /quickshop test, Velocityn pedig /quickshopv test.",
-          "Nyisd meg a bolt „Servers” oldalát: felsorol minden szervert, amelynek a pluginja lekérdez, mikor jelentkezett utoljára mindegyik, és a rá váró rendeléseket. A rendelés saját oldala mutatja a kézbesítési előzményeket (elküldve, kézbesítve, újrapróbálva vagy kézzel megjelölve), az újabb plugin által utoljára jelentett hibát, és ha lehetséges, a „Retry delivery” gombot.",
-          "Hálózatban: a rendelés SERVER értéke pontosan egyezik valamelyik backend serverInternalIp értékével, azonos kis- és nagybetűzéssel és porttal? A backend csak a saját címének szóló rendeléseket kapja, ezért az eltérés „Waiting” állapotban hagyja a rendelést, a naplóban egyetlen sor nélkül. A mód címének módosítása átviszi a várakozó rendeléseit, ezért a serverInternalIp értékét is állítsd az új címre.",
+          "Fut a szerver, és a bolt „Beállítások” oldala „Plugin csatlakozva” állapotot mutat? Ha nem, ellenőrizd a shopId-t és az apiKey-t, és írd be: /quickshop test, Velocityn pedig /quickshopv test.",
+          "Nyisd meg a bolt „Szerverek” oldalát: felsorol minden szervert, amelynek a pluginja lekérdez, mikor jelentkezett utoljára mindegyik, és a rá váró rendeléseket. A rendelés saját oldala mutatja a kézbesítési előzményeket (elküldve, kézbesítve, újrapróbálva vagy kézzel megjelölve), az újabb plugin által utoljára jelentett hibát, és ha lehetséges, a „Kézbesítés újrapróbálása” gombot.",
+          "Hálózatban: a rendelés SERVER értéke pontosan egyezik valamelyik backend serverInternalIp értékével, azonos kis- és nagybetűzéssel és porttal? A backend csak a saját címének szóló rendeléseket kapja, ezért az eltérés „Várakozik” állapotban hagyja a rendelést, a naplóban egyetlen sor nélkül. A mód címének módosítása átviszi a várakozó rendeléseit, ezért a serverInternalIp értékét is állítsd az új címre.",
           "A deliverToOfflinePlayers értéke false, a vásárló pedig offline? A rendelés akkor kézbesül, amikor belép a szerverre.",
-          "A rendelés „Held” állapotú? A vita alatt álló fizetés a Stripe-ra vár.",
-          "Nézd meg a szervernaplót. A plugin egyszer naplózza a hibás játékosnevű vagy az API számára túl nagy rendelés kihagyását (futtasd le a parancsait magad, majd „Mark as delivered”). Az offline vásárlók miatt visszatartott rendelések csak debug: true esetén kerülnek a naplóba.",
-          "A rendelés oldala azt mondja: „Deliver by hand”? A rendelés több szervert érint, és még a rendelésosztás előtt rögzült. Futtasd le a parancsait a megfelelő szervereken, majd „Mark as delivered”.",
+          "A rendelés „Visszatartva” állapotú? A vita alatt álló fizetés a Stripe-ra vár.",
+          "Nézd meg a szervernaplót. A plugin egyszer naplózza a hibás játékosnevű vagy az API számára túl nagy rendelés kihagyását (futtasd le a parancsait magad, majd „Jelölés kézbesítettként”). Az offline vásárlók miatt visszatartott rendelések csak debug: true esetén kerülnek a naplóba.",
+          "A rendelés oldala azt mondja: „KÉZI KÉZBESÍTÉS”? A rendelés több szervert érint, és még a rendelésosztás előtt rögzült. Futtasd le a parancsait a megfelelő szervereken, majd „Jelölés kézbesítettként”.",
         ],
       },
       { type: "heading", text: "Üzenetek, amelyeket a játékosok látnak" },
@@ -1864,7 +1864,7 @@ export const DOCS_HU = [
         columns: ["Üzenet", "Miért", "Mit tegyél"],
         rows: [
           ["Ez a bolt még nincs nyitva", "A boltnak még nincs témája.", "Telepíts rá témát."],
-          ["Ez a bolt még nem tud fizetést fogadni", "A Stripe nincs csatlakoztatva, vagy még nem kész.", "Fejezd be a Stripe-ot a „Wallet” oldalon."],
+          ["Ez a bolt még nem tud fizetést fogadni", "A Stripe nincs csatlakoztatva, vagy még nem kész.", "Fejezd be a Stripe-ot a „Pénztárca” oldalon."],
           ["A minimális rendelési érték ...", "A promóciós kódok utáni összeg kisebb a Stripe pénznemre vonatkozó minimumánál.", "Adj hozzá tárgyakat. Az ingyenes tárgyak 100%-os kóddal vagy utalvánnyal működnek."],
           [
             "Ez a rendelés kisebb a legkisebb fizetésnél, amelyet ez a bolt elfogadhat",
@@ -1874,9 +1874,9 @@ export const DOCS_HU = [
           ["Ez a bolt zárva van", "Egy olyan bolt utalványa, amelynek tulajdonosa törölte a fiókját, vagy éppen törli.", "Nincs teendő; a bolt már nem ad át tárgyakat."],
           ["Már nem elérhető, eltávolítottuk a kosaradból", "A terméket az oldal betöltése után elrejtették vagy törölték.", "Nincs teendő; a többit továbbra is megveheted."],
           ["Add meg a játékosneved: 3-16 betű, szám vagy aláhúzásjel", "A név nem Java Edition név.", "Használd a pontos Minecraft-nevet."],
-          ["Ez a kód érvénytelen / Ez a kód már elfogyott", "Hibás kód, vagy nincs több felhasználás.", "Ellenőrizd a „Promo codes” oldalon."],
+          ["Ez a kód érvénytelen / Ez a kód már elfogyott", "Hibás kód, vagy nincs több felhasználás.", "Ellenőrizd a „Kedvezménykódok” oldalon."],
           ["Ezzel a kóddal már van egy nyitott fizetésed", "A felhasználás egy befejezetlen fizetésnek van fenntartva.", "Fejezd be, vagy várj körülbelül 30 percet."],
-          ["Ez az utalványkód érvénytelen / Ezt az utalványt már beváltották", "Hibás kód, vagy korábban használták.", "Ellenőrizd a „Vouchers” oldalon."],
+          ["Ez az utalványkód érvénytelen / Ezt az utalványt már beváltották", "Hibás kód, vagy korábban használták.", "Ellenőrizd a „Utalványok” oldalon."],
           ["Nem sikerült elindítani a fizetést", "A Stripe elutasította a fizetést.", "Próbáld újra, vagy nézd meg a Stripe-fiókodat."],
           ["Too many requests (mindig angolul)", "Túl sok próbálkozás egy percen belül.", "Várj egy percet."],
         ],
@@ -1888,16 +1888,16 @@ export const DOCS_HU = [
         rows: [
           [
             "„Couldn't connect. Check your shopId and apiKey.” (a játékban)",
-            "Másold ki mindkettőt újra a „Settings” oldalról. A törölt kulcs vagy egy másik boltra használt boltkulcs sem működik. Ha mindkettő helyes, a quickshop hibával válaszolt: próbáld újra kicsit később.",
+            "Másold ki mindkettőt újra a „Beállítások” oldalról. A törölt kulcs vagy egy másik boltra használt boltkulcs sem működik. Ha mindkettő helyes, a quickshop hibával válaszolt: próbáld újra kicsit később.",
           ],
           ["„quickshop is rate limiting this shop right now. Try again in ...” (a játékban)", "Percenként több mint 20 teszt ennél a boltnál. Várj annyit, amennyit megadott."],
-          ["„No plugin has connected yet”", "Még egyetlen plugin sem csatlakozott a quickshophoz ennél a boltnál. Ellenőrizd a konfigurációt, töltsd újra, majd teszteld."],
-          ["„... includes up to ... stores. ... raises the limit.”", "A csomagod boltkorlátja. A boltjaid tovább működnek; törölj egyet, amelyre már nincs szükséged, vagy válts nagyobb csomagra az „Account” oldalon."],
-          ["„Today's exchange rate could not be loaded”", "Az új pénznem mentéséhez árfolyam kell. Próbáld újra néhány perc múlva."],
+          ["„Még egyetlen plugin sem csatlakozott”", "Még egyetlen plugin sem csatlakozott a quickshophoz ennél a boltnál. Ellenőrizd a konfigurációt, töltsd újra, majd teszteld."],
+          ["„... includes up to ... stores. ... raises the limit.”", "A csomagod boltkorlátja. A boltjaid tovább működnek; törölj egyet, amelyre már nincs szükséged, vagy válts nagyobb csomagra az „Fiók” oldalon."],
+          ["„A mai árfolyamot nem sikerült betölteni, ezért semmi nem változott”", "Az új pénznem mentéséhez árfolyam kell. Próbáld újra néhány perc múlva."],
           ["„... have an open Stripe dispute / are not delivered yet / are still open”", "A boltot még nem lehet törölni. Lásd: [Bolt beállításai](#shop-settings)."],
-          ["„This theme comes with the Pro and Network plans”", "A prémium témákhoz Pro vagy Network csomag kell a bolt tulajdonosának fiókján."],
-          ["„Only the shop owner can change the theme”", "Kérd meg a tulajdonost, hogy telepítse."],
-          ["„You can keep at most 10 credentials”", "Töröld a nem használt kulcsot az „Account” oldalon."],
+          ["„Ez a téma a Pro és Network csomagokkal jár”", "A prémium témákhoz Pro vagy Network csomag kell a bolt tulajdonosának fiókján."],
+          ["„Csak a bolt tulajdonosa módosíthatja a témát”", "Kérd meg a tulajdonost, hogy telepítse."],
+          ["„You can keep at most 10 credentials”", "Töröld a nem használt kulcsot az „Fiók” oldalon."],
         ],
       },
       { type: "p", text: "Semmi nem töltődik be? Az állapotoldal megmutatja, működik-e a quickshop, az API-ja és a saját domainek: https://status.kotelek.dev" },

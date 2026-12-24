@@ -30,7 +30,7 @@ const DOT = {
 
 const planDate = (t, value) => t.date(value, { dateStyle: "long", timeZone: "UTC" });
 
-// "1 day ago" in English as before, the dashboard's own relative time in Polish.
+// "1 day ago" in English as before, the dashboard's own relative time in the other languages.
 const ago = (t, value) => (t.lang === "en" ? timeAgo(value) : t.relative(value));
 
 /** planLabel() in the dashboard's language. */

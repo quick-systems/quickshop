@@ -18,3 +18,5 @@ import connect from "./connect.js";
 export const PL_AREAS = { common, editor, themes, setup, products, orders, shop, account, plans, catalog, widgets, servers, reports, team, connect };
 
 export const PL_MESSAGES = Object.freeze(Object.assign({}, ...Object.values(PL_AREAS)));
+
+export default PL_MESSAGES;

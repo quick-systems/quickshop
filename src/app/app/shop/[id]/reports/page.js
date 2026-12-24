@@ -205,7 +205,7 @@ export default function ReportsPage() {
 
     const advanced = report?.advanced;
     const maxDays = report?.window?.maxDays ?? 30;
-    const weekdayName = (weekday) => new Intl.DateTimeFormat(t.lang === "pl" ? "pl-PL" : "en-US", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 7 + weekday)));
+    const weekdayName = (weekday) => t.date(Date.UTC(2024, 0, 7 + weekday), { weekday: "long", timeZone: "UTC" });
     // A plain badge, not the PlanLock link: a link cannot sit inside a button. The button itself shows the prompt.
     const lockBadge = report?.exportsLocked ? (
         <Badge tone="locked">

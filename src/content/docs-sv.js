@@ -1,6 +1,6 @@
 // Swedish documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Swedish ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Swedish versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Öppna ”Settings” för butiken, hitta ”Custom domain”, skriv in domänen och klicka på ”Add domain”. Panelen visar var du hanterar DNS för domänen, till exempel i Cloudflare.",
+        "Öppna ”Inställningar” för butiken, hitta ”Egen domän”, skriv in domänen och klicka på ”Lägg till domän”. Panelen visar var du hanterar DNS för domänen, till exempel i Cloudflare.",
         DOMAIN_CONNECT
-          ? "Om panelen erbjuder ”Connect with Cloudflare”, klicka på den, logga in på Cloudflare om det behövs och godkänn ändringen. Cloudflare lägger till båda posterna med inställningen ”DNS only” och skickar dig tillbaka till ”Settings”, där DNS kontrolleras av sig självt. Annars, eller om du föredrar det, klicka på ”Add records by hand”."
+          ? "Om panelen erbjuder ”Anslut med Cloudflare”, klicka på den, logga in på Cloudflare om det behövs och godkänn ändringen. Cloudflare lägger till båda posterna med inställningen ”DNS only” och skickar dig tillbaka till ”Inställningar”, där DNS kontrolleras av sig självt. Annars, eller om du föredrar det, klicka på ”Lägg till poster för hand”."
           : "Logga in där du hanterar DNS för domänen (hos registratorn, i Cloudflare, OVH och så vidare).",
         `${DOMAIN_CONNECT ? "För att lägga till posterna för hand, skapa" : "Skapa"} varje post exakt som i tabellen i panelen: typ, namn, värde och, i Cloudflare, ”Proxy status” satt till ”DNS only”.`,
-        "Vänta några minuter och klicka på ”Check DNS”. När båda kontrollerna går igenom får domänen statusen ”Live”.",
+        "Vänta några minuter och klicka på ”Kontrollera DNS”. När båda kontrollerna går igenom får domänen statusen ”Live”.",
         "Öppna domänen. Det första besöket kan ta några sekunder, eftersom HTTPS-certifikatet utfärdas då.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "I Cloudflare måste CNAME- eller A-posten ha ”DNS only” (grått moln), aldrig ”Proxied” (orange moln). Det orange molnet döljer quickshops adress, så ”Check DNS” går inte igenom och domänen får inget HTTPS-certifikat. Panelen skriver ”DNS only” vid varje post som har en proxyväxel.",
+      text: "I Cloudflare måste CNAME- eller A-posten ha ”DNS only” (grått moln), aldrig ”Proxied” (orange moln). Det orange molnet döljer quickshops adress, så ”Kontrollera DNS” går inte igenom och domänen får inget HTTPS-certifikat. Panelen skriver ”DNS only” vid varje post som har en proxyväxel.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Hur lång tid det tar" },
     {
       type: "p",
-      text: "De flesta leverantörer publicerar nya poster inom några minuter, vissa inom några timmar, och i sällsynta fall tar det upp till 48 timmar. ”Check DNS” kontrollerar posterna på nytt varje gång, så om en kontroll inte går igenom ännu, klicka på den igen senare. En ändrad post kan ligga kvar i cachen lika länge som dess gamla TTL, så under konfigurationen hjälper en TTL på 300 sekunder.",
+      text: "De flesta leverantörer publicerar nya poster inom några minuter, vissa inom några timmar, och i sällsynta fall tar det upp till 48 timmar. ”Kontrollera DNS” kontrollerar posterna på nytt varje gång, så om en kontroll inte går igenom ännu, klicka på den igen senare. En ändrad post kan ligga kvar i cachen lika länge som dess gamla TTL, så under konfigurationen hjälper en TTL på 300 sekunder.",
     },
     { type: "heading", text: "Planer och team" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Bara butikens ägare kan lägga till, ansluta, kontrollera eller ta bort domänen. Inloggning, panel och juridiska dokument öppnas alltid på själva quickshop." },
     { type: "heading", text: "Ta bort domänen" },
-    { type: "p", text: "Klicka på ”Remove” i ”Settings”. Butiken slutar direkt att fungera på den domänen; ta sedan bort posterna hos din DNS-leverantör." },
+    { type: "p", text: "Klicka på ”Ta bort” i ”Inställningar”. Butiken slutar direkt att fungera på den domänen; ta sedan bort posterna hos din DNS-leverantör." },
     { type: "heading", text: "Felsökning" },
     {
       type: "table",
       columns: ["Det du ser", "Lösning"],
       rows: [
         ["”Not pointing to quickshop yet: No CNAME record / No A record”", "Posten saknas eller är inte publicerad ännu. Kontrollera namnet och vänta några minuter."],
-        ["”Proxied by Cloudflare”", "Posten har ”Proxied” (orange moln). Redigera den i Cloudflare och sätt ”Proxy status” till ”DNS only” (grått moln)."],
-        ["”Points somewhere else”", "CNAME- eller A-posten har ett annat värde. Ändra den till värdet från panelen."],
-        ["”Another record is in the way”", "En extra A-post eller en AAAA-post (IPv6) pekar någon annanstans, så en del besökare når inte butiken. Ta bort posten som meddelandet anger."],
-        ["”Ownership TXT not found yet”", "Skapa TXT-posten med namnet och värdet från panelen och vänta sedan några minuter."],
-        ["”Ownership TXT has another value”", "Kopiera värdet från panelen igen, utan citattecken och mellanslag."],
+        ["”Via Cloudflare-proxy”", "Posten har ”Proxied” (orange moln). Redigera den i Cloudflare och sätt ”Proxy status” till ”DNS only” (grått moln)."],
+        ["”Pekar någon annanstans”", "CNAME- eller A-posten har ett annat värde. Ändra den till värdet från panelen."],
+        ["”En annan post är i vägen”", "En extra A-post eller en AAAA-post (IPv6) pekar någon annanstans, så en del besökare når inte butiken. Ta bort posten som meddelandet anger."],
+        ["”Ägandets TXT-post hittades inte ännu”", "Skapa TXT-posten med namnet och värdet från panelen och vänta sedan några minuter."],
+        ["”Ägandets TXT-post har ett annat värde”", "Kopiera värdet från panelen igen, utan citattecken och mellanslag."],
         [
-          "”This domain is connected to another quickshop store”",
+          "”Den här domänen är ansluten till en annan quickshop-butik”",
           "Någon har lagt till den tidigare. Om domänen är din, lägg till den visade TXT-posten, vänta några minuter och lägg till domänen igen: den flyttas till din butik.",
         ],
-        ["”Root domains are not available yet”", "Använd en underdomän, till exempel shop.example.com."],
+        ["”Rotdomäner är inte tillgängliga ännu”", "Använd en underdomän, till exempel shop.example.com."],
         [
           "Certifikat- eller integritetsvarning i webbläsaren",
-          "Vänta en minut och ladda om sidan; certifikatet utfärdas vid det första besöket. Om varningen finns kvar, klicka på ”Check DNS”: domänen måste ha statusen ”Live”.",
+          "Vänta en minut och ladda om sidan; certifikatet utfärdas vid det första besöket. Om varningen finns kvar, klicka på ”Kontrollera DNS”: domänen måste ha statusen ”Live”.",
         ],
-        ["En vanlig sida ”Not found” på domänen", "Domänen har inte statusen ”Live”: den är inte verifierad ännu, butiken är inte öppen ännu, eller ägaren har varken Pro eller Network."],
+        ["En vanlig sida ”Hittades inte” på domänen", "Domänen har inte statusen ”Live”: den är inte verifierad ännu, butiken är inte öppen ännu, eller ägaren har varken Pro eller Network."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_SV = [
       },
       {
         type: "note",
-        text: "Du behöver ett Discord-konto för att logga in, ett Stripe-konto som kan ta emot betalningar i ditt land och en Minecraft-server där du kan installera plugin. Panelen är på engelska, så den här dokumentationen anger knappnamn på engelska, inom citattecken.",
+        text: "Du behöver ett Discord-konto för att logga in, ett Stripe-konto som kan ta emot betalningar i ditt land och en Minecraft-server där du kan installera plugin. Panelen finns även på svenska; knappnamn står här inom citattecken.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_SV = [
     title: "Skapa en butik",
     summary: "Du öppnar din första butik på en minut.",
     blocks: [
-      { type: "p", text: "Logga in via Discord, öppna panelen och klicka på ”New shop”. Guiden frågar om fem saker och visar en liveförhandsvisning av butiken bredvid:" },
+      { type: "p", text: "Logga in via Discord, öppna panelen och klicka på ”Ny butik”. Guiden frågar om fem saker och visar en liveförhandsvisning av butiken bredvid:" },
       {
         type: "table",
         columns: ["Steg", "Vad du väljer"],
         rows: [
           ["”Name”", `Namnet som visas i butikens huvud, högst ${MAX_SHOP_NAME} tecken.`],
-          ["”Game”", "Minecraft. Fler spel kommer senare."],
-          ["”Currency”", "Valutan som spelarna betalar i. Du sätter produktpriserna i den, och Stripe tar betalt i den. Se [Valutor och språk](#currencies-languages)."],
+          ["”Spel”", "Minecraft. Fler spel kommer senare."],
+          ["”Valuta”", "Valutan som spelarna betalar i. Du sätter produktpriserna i den, och Stripe tar betalt i den. Se [Valutor och språk](#currencies-languages)."],
           [
-            "”Language”",
+            "”Språk”",
             "Språket för butiken, varukorgen, meddelandena och Stripe-betalningen. Från början är det webbläsarens språk, och om du väljer en valuta som PLN eller JPY föreslås ett passande språk tills du själv väljer ett.",
           ],
-          ["”Review”", "Kontrollera allt och klicka på ”Create shop”. ”Edit” tar dig tillbaka till valfritt steg."],
+          ["”Granska”", "Kontrollera allt och klicka på ”Skapa butik”. ”Redigera” tar dig tillbaka till valfritt steg."],
         ],
       },
-      { type: "p", text: "Namn, valuta och språk kan du ändra senare i butikens ”Settings”." },
+      { type: "p", text: "Namn, valuta och språk kan du ändra senare i butikens ”Inställningar”." },
       { type: "heading", text: "Efter skapandet" },
       {
         type: "p",
-        text: "Du hamnar på butikens sida. Där ser du den totala intjäningen, ett försäljningsdiagram, intäkterna för de senaste 24 timmarna, 7 och 30 dagarna samt rutnätet ”Manage”: ”Products”, ”Server modes”, ”Promo codes”, ”Vouchers”, ”Orders”, ”Team”, ”MOTD” och ”Settings”. ”Edit” öppnar inställningarna och ”View” öppnar butiken i en ny flik.",
+        text: "Du hamnar på butikens sida. Där ser du den totala intjäningen, ett försäljningsdiagram, intäkterna för de senaste 24 timmarna, 7 och 30 dagarna samt rutnätet ”Hantera”: ”Produkter”, ”Serverlägen”, ”Rabattkoder”, ”Vouchers”, ”Beställningar”, ”Team”, ”MOTD” och ”Inställningar”. ”Redigera” öppnar inställningarna och ”Visa” öppnar butiken i en ny flik.",
       },
       {
         type: "note",
-        text: "En ny butik är inte öppen ännu. Dess sida svarar ”not found” och betalningar avvisas tills du har installerat ett tema. Bannern ”Finish setting up your shop” leder dig dit. Se [Checklista före lansering](#go-live).",
+        text: "En ny butik är inte öppen ännu. Dess sida svarar ”not found” och betalningar avvisas tills du har installerat ett tema. Bannern ”Välj ett tema” leder dig dit. Se [Checklista före lansering](#go-live).",
       },
       { type: "heading", text: "Hur många butiker" },
       {
@@ -262,24 +262,24 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Öppna ”Wallet” i panelens meny och klicka på ”Connect Stripe”. Stripe ber på sina egna sidor om uppgifter om företaget och bankkontot och skickar sedan tillbaka dig. Utan det kan du inte sälja något, eftersom betalningarna går direkt till ditt konto.",
+        text: "Öppna ”Plånbok” i panelens meny och klicka på ”Anslut Stripe”. Stripe ber på sina egna sidor om uppgifter om företaget och bankkontot och skickar sedan tillbaka dig. Utan det kan du inte sälja något, eftersom betalningarna går direkt till ditt konto.",
       },
       {
         type: "table",
         columns: ["Status", "Vad den betyder"],
         rows: [
-          ["”Not connected”", "Du har inget Stripe-konto ännu. Klicka på ”Connect Stripe”."],
-          ["”Setup unfinished”", "Stripe behöver fler uppgifter. Klicka på ”Finish Stripe setup”; sidan visar hur många punkter Stripe väntar på."],
+          ["”Inte ansluten”", "Du har inget Stripe-konto ännu. Klicka på ”Anslut Stripe”."],
+          ["”Installationen är inte klar”", "Stripe behöver fler uppgifter. Klicka på ”Slutför Stripe-installationen”; sidan visar hur många punkter Stripe väntar på."],
           [
-            "”In review”",
+            "”Under granskning”",
             "Uppgifterna är skickade och Stripe granskar dem. Det tar oftast högst en dag och du behöver inte göra något. Ett konto i testläge kan stanna här tills du växlar det till livesläge.",
           ],
-          ["”Connected”", "Du kan sälja. Sidan visar ditt land och din utbetalningsvaluta."],
+          ["”Ansluten”", "Du kan sälja. Sidan visar ditt land och din utbetalningsvaluta."],
         ],
       },
       {
         type: "p",
-        text: "Listan under statusen följer ”Business details sent”, ”Card payments enabled” och ”Payouts to your bank enabled”. ”Stripe dashboard” öppnar ditt Stripe-konto, där du ser betalningar, återbetalningar, tvister och utbetalningar. När du har anslutit kontot slår växeln ”Invoices for buyers” längre ned på Stripe-fakturor för din försäljning (se [Fakturor och kvitton](#invoices)).",
+        text: "Listan under statusen följer ”Företagsuppgifter inskickade”, ”Kortbetalningar aktiverade” och ”Utbetalningar till din bank aktiverade”. ”Stripe-dashboard” öppnar ditt Stripe-konto, där du ser betalningar, återbetalningar, tvister och utbetalningar. När du har anslutit kontot slår växeln ”FAKTUROR TILL KÖPARE” längre ned på Stripe-fakturor för din försäljning (se [Fakturor och kvitton](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_SV = [
       {
         type: "steps",
         items: [
-          "Sidan ”Wallet” visar Stripe som ”Connected”.",
-          "Butiken har ett tema. Öppna ”Themes”, välj ett tema och installera det i butiken - det är just det som öppnar butiken.",
-          "Det finns minst en produkt med kommandon och ”Show in store” påslaget.",
+          "Sidan ”Plånbok” visar Stripe som ”Ansluten”.",
+          "Butiken har ett tema. Öppna ”Teman”, välj ett tema och installera det i butiken - det är just det som öppnar butiken.",
+          "Det finns minst en produkt med kommandon och ”Visa i butiken” påslaget.",
           "Pluginet är installerat, butikens ID och API-nyckeln finns i dess konfiguration, och /quickshop test svarar ”Connected to the API successfully.”",
-          "Butikens ”Settings” visar ”Plugin connected” under ”Connecting your server”.",
-          "Gör en testleverans: skapa en kupong, lös in den i butiken med ditt eget namn och se hur kommandona körs. Det kostar ingenting, och i ”Orders” dyker den upp som en gratisbeställning.",
+          "Butikens ”Inställningar” visar ”Pluginet är anslutet” under ”ANSLUTA DIN SERVER”.",
+          "Gör en testleverans: skapa en kupong, lös in den i butiken med ditt eget namn och se hur kommandona körs. Det kostar ingenting, och i ”Beställningar” dyker den upp som en gratisbeställning.",
         ],
       },
       {
         type: "p",
-        text: "Dela sedan länken från knappen ”View” på butikens sida: https://quickshop.kotelek.dev/shop/<ditt butiks-ID>. Länkförhandsvisningar på Discord och andra ställen visar din logotyp och ditt butiksnamn.",
+        text: "Dela sedan länken från knappen ”Visa” på butikens sida: https://quickshop.kotelek.dev/shop/<ditt butiks-ID>. Länkförhandsvisningar på Discord och andra ställen visar din logotyp och ditt butiksnamn.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_SV = [
     section: "Din butik",
     slug: "shop-settings",
     title: "Butiksinställningar",
-    summary: "Varje alternativ på sidan Settings.",
+    summary: "Varje alternativ på sidan ”Inställningar”.",
     blocks: [
       {
         type: "p",
-        text: "Öppna butiken och klicka på ”Settings” (eller ”Edit”). Ändringarna samlas i fältet längst ned på skärmen: ”Save changes” (eller Ctrl+S / Cmd+S) sparar dem, ”Discard” kastar dem, och om du lämnar sidan med osparade ändringar får du en fråga.",
+        text: "Öppna butiken och klicka på ”Inställningar” (eller ”Redigera”). Ändringarna samlas i fältet längst ned på skärmen: ”Spara ändringar” (eller Ctrl+S / Cmd+S) sparar dem, ”Förkasta” kastar dem, och om du lämnar sidan med osparade ändringar får du en fråga.",
       },
       {
         type: "table",
         columns: ["Alternativ", "Vad det gör", "Gränser"],
         rows: [
-          ["”Shop name”", "Visas i butikens huvud och i länkförhandsvisningar.", `Högst ${MAX_SHOP_NAME} tecken.`],
-          ["”Logo”", "Visas i butikens huvud och i länkförhandsvisningar.", "PNG, JPG, WEBP eller GIF, högst 2 MB."],
-          ["”Currency”", "Valutan som spelarna betalar i. När du sparar en ny valuta räknas priserna på alla produkter om, detaljer nedan.", `En av ${CURRENCIES.length} valutor som stöds.`],
+          ["”Butikens namn”", "Visas i butikens huvud och i länkförhandsvisningar.", `Högst ${MAX_SHOP_NAME} tecken.`],
+          ["”Logotyp”", "Visas i butikens huvud och i länkförhandsvisningar.", "PNG, JPG, WEBP eller GIF, högst 2 MB."],
+          ["”Valuta”", "Valutan som spelarna betalar i. När du sparar en ny valuta räknas priserna på alla produkter om, detaljer nedan.", `En av ${CURRENCIES.length} valutor som stöds.`],
           [
-            "”Store language”",
+            "”Butikens språk”",
             "På det här språket ser spelarna butiken, varukorgen och Stripe-betalningen. Produktnamn och beskrivningar förblir som du skrev dem.",
             `Ett av ${LOCALES.length} språk som stöds.`,
           ],
           [
-            "”Network address”",
+            "”Nätverksadress”",
             "Den publika adressen som spelarna ansluter till, till exempel play.example.net. Butiken visar då antalet spelare online och knappen ”Kopiera IP”. Lämna fältet tomt för att dölja båda.",
             `Högst ${MAX_NETWORK_ADDRESS} tecken.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_SV = [
       { type: "heading", text: "Tema" },
       {
         type: "p",
-        text: "Panelen ”Theme” visar det installerade temat. Om temat har fler än en färgpalett kan ägaren byta palett här, och butiken använder de nya färgerna direkt. ”Change theme” öppnar temabutiken och ”Customize look” öppnar butikens Look-sida. Se [Teman](#themes) och [Look](#look).",
+        text: "Panelen ”TEMA” visar det installerade temat. Om temat har fler än en färgpalett kan ägaren byta palett här, och butiken använder de nya färgerna direkt. ”Byt tema” öppnar temabutiken och ”Anpassa utseendet” öppnar butikens Look-sida. Se [Teman](#themes) och [Look](#look).",
       },
       { type: "heading", text: "Ansluta din server" },
       {
         type: "p",
-        text: "Det här avsnittet leder dig genom pluginets konfiguration: ”Create a key for this shop”, ”Copy ID”, att klistra in båda värdena i pluginets konfiguration och kommandot /quickshop test. Statusen under ändras när pluginet har anslutit till quickshop. Se [Installera pluginet](#install-plugin).",
+        text: "Det här avsnittet leder dig genom pluginets konfiguration: ”Skapa en nyckel för den här butiken”, ”Kopiera ID”, att klistra in båda värdena i pluginets konfiguration och kommandot /quickshop test. Statusen under ändras när pluginet har anslutit till quickshop. Se [Installera pluginet](#install-plugin).",
       },
       { type: "heading", text: "Ta bort butiken" },
       {
         type: "p",
-        text: "Bara ägaren ser ”Danger zone”. ”Delete shop” tar permanent bort butiken tillsammans med produkter, serverlägen, rabattkoder, kuponger, beställningar och uppladdade bilder. Vill du behålla beställningshistoriken, använd först ”Request your data” på sidan ”Account”. Borttagningen avvisas när:",
+        text: "Bara ägaren ser ”FARLIG ZON”. ”Ta bort butik” tar permanent bort butiken tillsammans med produkter, serverlägen, rabattkoder, kuponger, beställningar och uppladdade bilder. Vill du behålla beställningshistoriken, använd först ”Begär dina data” på sidan ”Konto”. Borttagningen avvisas när:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_SV = [
         ],
       },
       { type: "heading", text: "Språk" },
-      { type: "p", text: `Butiken talar det språk som är inställt i ”Settings”: ${LANGUAGE_LIST}. Spelarna kan inte ändra det.` },
+      { type: "p", text: `Butiken talar det språk som är inställt i ”Inställningar”: ${LANGUAGE_LIST}. Spelarna kan inte ändra det.` },
       {
         type: "p",
         text: "Det som översätts är knappar, varukorg, meddelanden och fel samt Stripes betalningssida (för ukrainska väljer Stripe själv språk). Det som inte översätts är allt du skriver själv (butiksnamn, produkter, serverlägen, MOTD), bekräftelsemejl och länkförhandsvisningar. De juridiska dokumenten finns på engelska och polska; övriga språk länkar till den engelska versionen.",
@@ -417,15 +417,15 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: `Öppna butiken och klicka på ”Team” (i butikens meny eller i rutnätet ”Manage”) för att bjuda in någon som hjälper till. Du bjuder in via e-postadress eller Discord-användarnamn - det med @ som man loggar in med, inte visningsnamnet. Teamplatserna följer butiksägarens plan: inga på Free, upp till ${PRO_LIMITS.teamMembers} personer per butik på Pro och ${NETWORK_LIMITS.teamMembers} på Network, väntande inbjudningar inräknade. Den som redan är med i teamet stannar kvar efter ett byte till en mindre plan.`,
+        text: `Öppna butiken och klicka på ”Team” (i butikens meny eller i rutnätet ”Hantera”) för att bjuda in någon som hjälper till. Du bjuder in via e-postadress eller Discord-användarnamn - det med @ som man loggar in med, inte visningsnamnet. Teamplatserna följer butiksägarens plan: inga på Free, upp till ${PRO_LIMITS.teamMembers} personer per butik på Pro och ${NETWORK_LIMITS.teamMembers} på Network, väntande inbjudningar inräknade. Den som redan är med i teamet stannar kvar efter ett byte till en mindre plan.`,
       },
       {
         type: "steps",
         items: [
           "Öppna butiken och sedan ”Team”.",
-          "Skriv in en e-postadress eller ett Discord-användarnamn och klicka på ”Invite”.",
-          "Den inbjudna får ett mejl med en länk. Om det inte finns någon adress att skicka mejl till hamnar länken i ditt urklipp och du skickar den själv. ”Pending invitations” visar varje länk med en kopieringsknapp.",
-          "Personen loggar in via Discord och accepterar inbjudan. Butiken dyker då upp i personens panel med märkningen ”Shared with you”.",
+          "Skriv in en e-postadress eller ett Discord-användarnamn och klicka på ”Bjud in”.",
+          "Den inbjudna får ett mejl med en länk. Om det inte finns någon adress att skicka mejl till hamnar länken i ditt urklipp och du skickar den själv. ”Väntande inbjudningar” visar varje länk med en kopieringsknapp.",
+          "Personen loggar in via Discord och accepterar inbjudan. Butiken dyker då upp i personens panel med märkningen ”Delad med dig”.",
         ],
       },
       {
@@ -447,8 +447,8 @@ export const DOCS_SV = [
         rows: [
           ["”This invitation was sent to ...”", "Personen är inloggad på ett annat Discord-konto. Personen får logga in på det inbjudna kontot."],
           ["”Sign out and sign in with Discord again ...”", "quickshop kunde inte läsa personens aktuella Discord-användarnamn. En ny inloggning uppdaterar det."],
-          ["”More than one account matches this Discord username”", "Bjud in personen via e-postadress."],
-          ["”This invitation is no longer valid”", "Inbjudan har löpt ut, använts eller återkallats. Skicka en ny."],
+          ["”Fler än ett konto matchar det här Discord-användarnamnet”", "Bjud in personen via e-postadress."],
+          ["”Den här inbjudan är inte längre giltig”", "Inbjudan har löpt ut, använts eller återkallats. Skicka en ny."],
         ],
       },
     ],
@@ -461,21 +461,21 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Öppna butiken och klicka på ”MOTD”. Slå på ”Show on my store”, fyll i de fält du behöver och spara (Ctrl+S / Cmd+S). Förhandsvisningen visar meddelandet på dator och mobil. Inget visas när växeln är av eller alla fält är tomma.",
+        text: "Öppna butiken och klicka på ”MOTD”. Slå på ”Visa i min butik”, fyll i de fält du behöver och spara (Ctrl+S / Cmd+S). Förhandsvisningen visar meddelandet på dator och mobil. Inget visas när växeln är av eller alla fält är tomma.",
       },
       {
         type: "table",
         columns: ["Fält", "Vad det är", "Gräns"],
         rows: [
-          ["”Highlight”", "En kort rad på bannern med en ton: ”Info”, ”Success”, ”Warning” eller ”Danger”.", `${MOTD_LIMITS.highlight} tecken`],
-          ["”Title”", "En rubrik på en rad.", `${MOTD_LIMITS.title} tecken`],
+          ["”Markering”", "En kort rad på bannern med en ton: ”Info”, ”Lyckat”, ”Varning” eller ”Fara”.", `${MOTD_LIMITS.highlight} tecken`],
+          ["”Rubrik”", "En rubrik på en rad.", `${MOTD_LIMITS.title} tecken`],
           [
-            "”Message”",
+            "”MEDDELANDE”",
             "Huvudtexten. Stöder **fetstil**, *kursiv*, [etikett](https://example.com) och radbrytningar; allt annat visas som vanlig text.",
             `${MOTD_LIMITS.body} tecken`,
           ],
-          ["”Notice”", "En mindre notis, till exempel tider för underhåll. Stöder fetstil, kursiv och länkar.", `${MOTD_LIMITS.notice} tecken`],
-          ["”Links”", "Knappar, till exempel Discord eller Villkor.", `Upp till ${MOTD_LIMITS.links}, etiketter på högst ${MOTD_LIMITS.linkLabel} tecken`],
+          ["”MEDDELANDE”", "En mindre notis, till exempel tider för underhåll. Stöder fetstil, kursiv och länkar.", `${MOTD_LIMITS.notice} tecken`],
+          ["”Länkar”", "Knappar, till exempel Discord eller Villkor.", `Upp till ${MOTD_LIMITS.links}, etiketter på högst ${MOTD_LIMITS.linkLabel} tecken`],
         ],
       },
       { type: "note", text: "Bara https://-länkar godtas, utan användarnamn och lösenord i adressen. Var MOTD visas på sidan beror på temat." },
@@ -488,32 +488,32 @@ export const DOCS_SV = [
     title: "Lägg till produkter",
     summary: "Skapa de föremål som spelarna kan köpa.",
     blocks: [
-      { type: "p", text: `Öppna ”Products” i butiken och klicka på ”Add a product”. En produkt behöver ett namn, ett pris och oftast kommandon som levererar den. Free visar upp till ${FREE_LIMITS.activeProductsPerShop} produkter i en butik och Pro upp till ${PRO_LIMITS.activeProductsPerShop}; Network har ingen gräns i planen. Dolda produkter räknas inte.` },
+      { type: "p", text: `Öppna ”Produkter” i butiken och klicka på ”Lägg till en produkt”. En produkt behöver ett namn, ett pris och oftast kommandon som levererar den. Free visar upp till ${FREE_LIMITS.activeProductsPerShop} produkter i en butik och Pro upp till ${PRO_LIMITS.activeProductsPerShop}; Network har ingen gräns i planen. Dolda produkter räknas inte.` },
       {
         type: "table",
         columns: ["Fält", "Vad det gör", "Gränser"],
         rows: [
           ["”Name”", "Det spelaren ser, t.ex. ”VIP-rang”.", `Obligatoriskt, högst ${PRODUCT_LIMITS.name} tecken.`],
-          ["”Description”", "Visas under namnet i butiken. Radbrytningar bevaras.", `Valfritt, högst ${PRODUCT_LIMITS.description} tecken.`],
-          ["”Product image”", "Visas bredvid produkten i butiken.", "Valfritt. PNG, JPG, WEBP eller GIF, högst 2 MB."],
+          ["”Beskrivning”", "Visas under namnet i butiken. Radbrytningar bevaras.", `Valfritt, högst ${PRODUCT_LIMITS.description} tecken.`],
+          ["”Produktbild”", "Visas bredvid produkten i butiken.", "Valfritt. PNG, JPG, WEBP eller GIF, högst 2 MB."],
           [
-            "”Server mode”",
-            "Visas när butiken har serverlägen. Beställningarna går till servern för det läget. Som standard ”No specific mode, shows in All”.",
+            "”Serverläge”",
+            "Visas när butiken har serverlägen. Beställningarna går till servern för det läget. Som standard ”Inget särskilt läge, visas under Alla”.",
             "Se [Server- och nätverkslägen](#server-modes).",
           ],
-          ["”Commands”", "Konsolkommandon som levererar köpet. Se [Kommandon och variabler](#commands).", `Upp till ${PRODUCT_LIMITS.commands} kommandon, sammanlagt ${PRODUCT_LIMITS.action} tecken.`],
+          ["”Kommandon”", "Konsolkommandon som levererar köpet. Se [Kommandon och variabler](#commands).", `Upp till ${PRODUCT_LIMITS.commands} kommandon, sammanlagt ${PRODUCT_LIMITS.action} tecken.`],
           [
-            "”Price”",
+            "”Pris”",
             "Priset för en enhet i butikens valuta. Skriv decimaler med punkt, t.ex. 9.99; JPY tar hela yen. Formuläret varnar när en enhet kostar mindre än den minsta betalda beställningen.",
             "Från den minsta enheten till ungefär 100 000 amerikanska dollar i din valuta, se [Valutor och språk](#currencies-languages).",
           ],
-          ["”Original price”", "Visas bredvid priset, överstruket, vid en kampanj.", "Valfritt, måste vara högre än priset."],
+          ["”Ordinarie pris”", "Visas bredvid priset, överstruket, vid en kampanj.", "Valfritt, måste vara högre än priset."],
           [
-            "”Limit per order”",
+            "”Gräns per beställning”",
             "Det största antalet av den här produkten i en beställning. Skriv 1 för rangordningar som en spelare bara behöver en gång.",
             `Valfritt, från 1 till ${PRODUCT_LIMITS.maxPerOrder}. Ett tomt fält tillåter 64.`,
           ],
-          ["”Show in store”", "Avstängt döljer produkten: spelarna kan varken se eller köpa den, men dess kuponger fungerar fortfarande.", "Påslaget som standard."],
+          ["”Visa i butiken”", "Avstängt döljer produkten: spelarna kan varken se eller köpa den, men dess kuponger fungerar fortfarande.", "Påslaget som standard."],
         ],
       },
       { type: "p", text: "En produkt utan kommandon går att sälja, men dess leverans gör ingenting på servern - använd det bara för saker du levererar själv." },
@@ -521,8 +521,8 @@ export const DOCS_SV = [
       {
         type: "list",
         items: [
-          "Sidan ”Products” visar varje produkt med pris, kampanjpris, första kommandot och märkena ”Hidden” och ”Max” (gräns per beställning). Sökfältet hittar produkter på namn eller kommando.",
-          "”Edit” öppnar formuläret. ”Duplicate” högst upp i formuläret öppnar en kopia med ifyllda fält och tillägget ” (copy)” i namnet; kopian skapas först när du sparar.",
+          "Sidan ”Produkter” visar varje produkt med pris, kampanjpris, första kommandot och märkena ”Dold” och ”Max” (gräns per beställning). Sökfältet hittar produkter på namn eller kommando.",
+          "”Redigera” öppnar formuläret. ”Duplicera” högst upp i formuläret öppnar en kopia med ifyllda fält och tillägget ” (kopia)” i namnet; kopian skapas först när du sparar.",
           "En prisändring syns direkt i butiken. En spelare som redan har varan i varukorgen betalar det nya priset på Stripes sida.",
           "Att dölja eller ta bort en produkt tar bort den från försäljning direkt. En spelare som har den i varukorgen ser ”Inte längre tillgängligt och borttaget ur din varukorg” och kan betala för resten.",
           "När du tar bort en produkt tas även dess kuponger bort. Redan lagda beställningar finns kvar, och de som inte är levererade levereras fortfarande med de kommandon de köptes med.",
@@ -538,15 +538,15 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Flyttar du från Tebex eller CraftingStore? Öppna ”Products” i butiken och klicka på ”Import”. quickshop läser din katalog med din nyckel, visar vad den hittade och kopierar de valda paketen till butiken som dolda produkter.",
+        text: "Flyttar du från Tebex eller CraftingStore? Öppna ”Produkter” i butiken och klicka på ”Importera”. quickshop läser din katalog med din nyckel, visar vad den hittade och kopierar de valda paketen till butiken som dolda produkter.",
       },
       {
         type: "steps",
         items: [
           "Välj Tebex eller CraftingStore och klistra in nyckeln. I Tebex är det ”Public token” i skaparpanelen, under ”Developers”, ”API keys”. I CraftingStore är det token för en av dina servrar, under ”Servers” i dess panel.",
-          "Klicka på ”Load packages”. Listan visar namn, pris, beskrivning och bild för varje paket, grupperade efter kategori, tillsammans med det som quickshop inte kan kopiera.",
-          "Markera de paket du vill ha och klicka på ”Import”. Paket med samma namn som en produkt som redan finns i butiken är avmarkerade från början.",
-          "Nästa sida visar vad varje produkt fortfarande behöver. Öppna var och en, lägg till kommandon, kontrollera priset och slå på ”Show in store”.",
+          "Klicka på ”Ladda paket”. Listan visar namn, pris, beskrivning och bild för varje paket, grupperade efter kategori, tillsammans med det som quickshop inte kan kopiera.",
+          "Markera de paket du vill ha och klicka på ”Importera”. Paket med samma namn som en produkt som redan finns i butiken är avmarkerade från början.",
+          "Nästa sida visar vad varje produkt fortfarande behöver. Öppna var och en, lägg till kommandon, kontrollera priset och slå på ”Visa i butiken”.",
         ],
       },
       { type: "heading", text: "Vad som kopieras" },
@@ -579,7 +579,7 @@ export const DOCS_SV = [
       },
       {
         type: "note",
-        text: `Nyckeln används bara för den här importen. quickshop sparar eller loggar den inte och ändrar ingenting i din gamla butik. Importerade produkter är dolda tills du slår på ”Show in store”, så spelarna ser aldrig en produkt utan kommandon. Upp till ${MAX_IMPORT_PACKAGES} paket per import.`,
+        text: `Nyckeln används bara för den här importen. quickshop sparar eller loggar den inte och ändrar ingenting i din gamla butik. Importerade produkter är dolda tills du slår på ”Visa i butiken”, så spelarna ser aldrig en produkt utan kommandon. Upp till ${MAX_IMPORT_PACKAGES} paket per import.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_SV = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Variabler" },
-      { type: "p", text: "Skriv { i ett kommando eller öppna ”Variables” för att infoga en variabel. Under varje kommando visar redigeraren hur det körs med exempelvärden." },
+      { type: "p", text: "Skriv { i ett kommando eller öppna ”Variabler” för att infoga en variabel. Under varje kommando visar redigeraren hur det körs med exempelvärden." },
       {
         type: "table",
         columns: ["Variabel", "Ersätts med", "Exempel"],
@@ -608,7 +608,7 @@ export const DOCS_SV = [
       { type: "heading", text: "Mallar" },
       {
         type: "p",
-        text: "Mallar (”Presets”) infogar ett färdigt kommando med den del du oftast ändrar markerad, så du bara behöver börja skriva. De kräver pluginet som anges bredvid dem på din server. Namnen är desamma som i panelen.",
+        text: "Mallar (”Färdiga kommandon”) infogar ett färdigt kommando med den del du oftast ändrar markerad, så du bara behöver börja skriva. De kräver pluginet som anges bredvid dem på din server. Namnen är desamma som i panelen.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_SV = [
     title: "Rabattkoder",
     summary: "Ge rabatt med koder.",
     blocks: [
-      { type: "p", text: "Öppna ”Promo codes” i butiken. Fyll i ”Code”, ”Discount %” och, om du vill, ”Max uses”, och skapa sedan koden. Den fungerar direkt i butiken." },
+      { type: "p", text: "Öppna ”Rabattkoder” i butiken. Fyll i ”Kod”, ”Rabatt %” och, om du vill, ”Max användningar”, och skapa sedan koden. Den fungerar direkt i butiken." },
       {
         type: "table",
         columns: ["Fält", "Regler"],
         rows: [
-          ["”Code”", `Högst ${MAX_CODE_LENGTH} tecken, inga mellanslag, unik i butiken. Sparas med versaler; spelarna kan skriva den med valfria bokstäver.`],
-          ["”Discount %”", "Ett heltal från 1 till 100."],
-          ["”Max uses”", `Tomt betyder ingen gräns, annars från 1 till ${MAX_USES}. En användning räknas när en betalning med koden startar och återgår om den betalningen löper ut obetald.`],
+          ["”Kod”", `Högst ${MAX_CODE_LENGTH} tecken, inga mellanslag, unik i butiken. Sparas med versaler; spelarna kan skriva den med valfria bokstäver.`],
+          ["”Rabatt %”", "Ett heltal från 1 till 100."],
+          ["”Max användningar”", `Tomt betyder ingen gräns, annars från 1 till ${MAX_USES}. En användning räknas när en betalning med koden startar och återgår om den betalningen löper ut obetald.`],
         ],
       },
       {
         type: "p",
-        text: "Varje kod har statusen ”Active” eller ”Used up” och en förbrukningsstapel. ”Edit” ändrar rabatten och gränsen för användningar; när du tar bort en kod slutar den fungera direkt. En kod kan ha ett slutdatum; har den inget, ta bort den när kampanjen är över.",
+        text: "Varje kod har statusen ”Aktiv” eller ”Slutanvänd” och en förbrukningsstapel. ”Redigera” ändrar rabatten och gränsen för användningar; när du tar bort en kod slutar den fungera direkt. En kod kan ha ett slutdatum; har den inget, ta bort den när kampanjen är över.",
       },
       { type: "heading", text: "I kassan" },
       {
@@ -678,7 +678,7 @@ export const DOCS_SV = [
         type: "steps",
         items: [
           "Öppna ”Vouchers” i butiken. Butiken måste ha minst en produkt.",
-          "Välj ”Product” och ”How many”, upp till 50 åt gången, och klicka på ”Generate”.",
+          "Välj ”Produkt” och ”Hur många”, upp till 50 åt gången, och klicka på ”Skapa”.",
           "Kopiera koden eller alla nya koder på en gång och dela ut dem. Koderna ser ut så här: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_SV = [
       {
         type: "list",
         items: [
-          "Varje kod fungerar en gång. Listan visar ”Ready” eller ”Redeemed” och av vem; filtrera efter ”All”, ”Not redeemed” eller ”Redeemed”.",
+          "Varje kod fungerar en gång. Listan visar ”Redo” eller ”Inlöst” och av vem; filtrera efter ”Alla”, ”Ej inlöst” eller ”Inlöst”.",
           "Kuponger fungerar även för dolda produkter, så belöningar kan stanna utanför butiken.",
           "När du tar bort en kupong slutar den fungera direkt. När du tar bort en produkt tas dess kuponger bort.",
           "Butiken måste vara öppen (den behöver ett tema) för att kuponger ska kunna lösas in.",
@@ -714,7 +714,7 @@ export const DOCS_SV = [
           "Spelaren lägger produkter i varukorgen. Knappen + stannar vid gränsen per beställning för den produkten.",
           "I varukorgen skriver spelaren sitt spelnamn och, om hen har en, en rabattkod, och klickar sedan på ”Till kassan”.",
           "Spelaren betalar på Stripes betalningssida, på din butiks språk och i din butiks valuta, med de [betalningsmetoder](#payment-methods) som Stripe erbjuder.",
-          "Tillbaka i butiken ser spelaren ”Klart i kassan. Dina föremål levereras i spelet när betalningen har bekräftats.” Beställningen sparas när Stripe bekräftar betalningen, även om spelaren stänger fliken, och quickshop skickar köparen ett bekräftelsemejl med en länk till Stripes kvitto (och till fakturan när ”Invoices for buyers” är påslaget).",
+          "Tillbaka i butiken ser spelaren ”Klart i kassan. Dina föremål levereras i spelet när betalningen har bekräftats.” Beställningen sparas när Stripe bekräftar betalningen, även om spelaren stänger fliken, och quickshop skickar köparen ett bekräftelsemejl med en länk till Stripes kvitto (och till fakturan när ”FAKTUROR TILL KÖPARE” är påslaget).",
           "Pluginet levererar köpet på din server, oftast på några sekunder. Se [Hur leveransen fungerar](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Öppna ”Themes” i panelens meny för att bläddra i temabutiken. Sök på namn, upphovsperson, beskrivning eller tagg, filtrera efter ”All”, ”Free”, ”Premium”, ”In use” eller en tagg och sortera efter ”Recommended”, ”Name A to Z” eller ”Newest version”.",
+        text: "Öppna ”Teman” i panelens meny för att bläddra i temabutiken. Sök på namn, upphovsperson, beskrivning eller tagg, filtrera efter ”Alla”, ”Gratis”, ”Premium”, ”Används” eller en tagg och sortera efter ”Rekommenderade”, ”Namn A till Ö” eller ”Senaste version”.",
       },
       {
         type: "p",
-        text: "Öppna ett tema för att se skärmbilder, en liveförhandsvisning och en jämförelse sida vid sida (”Compare”). Under ”Install on a shop” väljer du butik och, om temat har det, en färgpalett, och bekräftar sedan. Butiken ändras direkt; produkter, beställningar och inställningar förblir oförändrade.",
+        text: "Öppna ett tema för att se skärmbilder, en liveförhandsvisning och en jämförelse sida vid sida (”Jämför sida vid sida”). Under ”INSTALLERA I EN BUTIK” väljer du butik och, om temat har det, en färgpalett, och bekräftar sedan. Butiken ändras direkt; produkter, beställningar och inställningar förblir oförändrade.",
       },
       {
         type: "list",
         items: [
           "När du installerar det första temat öppnas en ny butik för spelarna.",
           "Bara butikens ägare kan installera ett tema eller byta palett. Teammedlemmar kan se förhandsvisningen men inte installera.",
-          `En palett är en annan uppsättning färger för samma layout. Ett tema har en standardpalett och upp till ${MAX_PALETTES} till. Du byter palett när som helst i butikens ”Settings”.`,
-          "Ett tema märkt ”Retired” fortsätter att fungera där det är installerat, men när du har bytt till ett annat går det inte att byta tillbaka.",
+          `En palett är en annan uppsättning färger för samma layout. Ett tema har en standardpalett och upp till ${MAX_PALETTES} till. Du byter palett när som helst i butikens ”Inställningar”.`,
+          "Ett tema märkt ”Utgånget” fortsätter att fungera där det är installerat, men när du har bytt till ett annat går det inte att byta tillbaka.",
         ],
       },
       { type: "heading", text: "Premiumteman" },
@@ -774,7 +774,7 @@ export const DOCS_SV = [
         type: "list",
         items: [
           "Free-konton kan öppna dem, se liveförhandsvisningen och jämföra dem, men inte installera dem.",
-          "Ingen plan låter dig använda ett premiumtema som utgångspunkt i ”Design your own”, och ett utkast som startats från ett sådant tema går inte att skicka in.",
+          "Ingen plan låter dig använda ett premiumtema som utgångspunkt i ”Designa ditt eget”, och ett utkast som startats från ett sådant tema går inte att skicka in.",
           "Look fungerar på premiumteman precis som på alla andra.",
           "När ägarens betalda plan upphör behåller ägarens butiker premiumtemat men visar standardutseendet tills ägaren har Pro eller Network igen.",
           "Samma sak händer när ett beviljat Pro eller Network upphör.",
@@ -786,28 +786,28 @@ export const DOCS_SV = [
   {
     section: "Försäljning",
     slug: "look",
-    title: "Look",
+    title: "Utseende (Look)",
     summary: "Anpassa butiken efter dig på vilket tema som helst.",
     blocks: [
       {
         type: "p",
-        text: "Öppna ”Look” i butikens meny eller ”Customize look” i butikens ”Settings”. Look ändrar just den här butiken ovanpå temat, utan att du bygger ett eget tema, och fungerar med alla teman, även premium, i alla planer. Bara butikens ägare kan ändra det; teammedlemmar ser det bara i läsläge.",
+        text: "Öppna ”Utseende” i butikens meny eller ”Anpassa utseendet” i butikens ”Inställningar”. Look ändrar just den här butiken ovanpå temat, utan att du bygger ett eget tema, och fungerar med alla teman, även premium, i alla planer. Bara butikens ägare kan ändra det; teammedlemmar ser det bara i läsläge.",
       },
       {
         type: "list",
         items: [
-          "”Colors”: temats paletter samt dina egna färger för accent och framhävning. Vid accenten ser du hur läsbar den är mot sidans bakgrund.",
-          "”Typography”: typsnitt för text och rubriker.",
-          "”Header”: huvudets stil, fast huvud och välkomstsektionens stil.",
-          "”Products”: layout, antal kolumner, kortens stil, produktkort och prismärke.",
-          "”Navigation and buttons”: kategorinavigering, knapparnas stil och form.",
-          "”Sections”: ordningen på butikens sektioner.",
-          "”Footer and motion”: sidfotens stil och inträdesanimationer.",
+          "”Färger”: temats paletter samt dina egna färger för accent och framhävning. Vid accenten ser du hur läsbar den är mot sidans bakgrund.",
+          "”Typografi”: typsnitt för text och rubriker.",
+          "”Sidhuvud”: huvudets stil, fast huvud och välkomstsektionens stil.",
+          "”Produkter”: layout, antal kolumner, kortens stil, produktkort och prismärke.",
+          "”Navigering och knappar”: kategorinavigering, knapparnas stil och form.",
+          "”Avsnitt”: ordningen på butikens sektioner.",
+          "”Sidfot och rörelse”: sidfotens stil och inträdesanimationer.",
         ],
       },
       {
         type: "p",
-        text: "Förhandsvisningen bredvid inställningarna är din riktiga butik med dina produkter, på dator eller mobil. Ändringarna syns där direkt, och spelarna ser dem först när du klickar på ”Save” (Ctrl+S). ”Theme default” vid en inställning återställer värdet från temat; ”Reset all” rensar alla ändringar. Om du lämnar sidan med osparade ändringar får du en fråga.",
+        text: "Förhandsvisningen bredvid inställningarna är din riktiga butik med dina produkter, på dator eller mobil. Ändringarna syns där direkt, och spelarna ser dem först när du klickar på ”Spara” (Ctrl+S). ”Temats standard” vid en inställning återställer värdet från temat; ”Återställ alla” rensar alla ändringar. Om du lämnar sidan med osparade ändringar får du en fråga.",
       },
       { type: "note", text: "Ditt Look finns kvar efter att du har bytt palett och efter en temauppdatering. Det gäller temat som butiken just nu använder, så när du byter tema, titta in i Look igen." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Klicka på ”Design your own” i temabutiken. Utkast ser bara du, och de ändrar aldrig en butik som är igång; du kan ha upp till 20. Börja från ”Blank” eller från ett gratistema. Premiumteman kan inte vara utgångspunkt i någon plan, och ett utkast som startats från ett sådant tema går inte att skicka in.",
+        text: "Klicka på ”Designa ditt eget” i temabutiken. Utkast ser bara du, och de ändrar aldrig en butik som är igång; du kan ha upp till 20. Börja från ”Tomt” eller från ett gratistema. Premiumteman kan inte vara utgångspunkt i någon plan, och ett utkast som startats från ett sådant tema går inte att skicka in.",
       },
       {
         type: "p",
-        text: "Redigeraren grupperar alla alternativ: ”Details” (namn, slug, beskrivning, version, taggar), ”Colors”, ”Palettes”, ”Typography”, ”Layout” (huvud, välkomstsektion, produktlayout och kolumner, sektionsordning), ”Components” (knappar, fält, kort, rundade hörn, rörelse), ”Responsive” och ”Custom CSS”. Förhandsvisningen bredvid använder exempelprodukter i bredder för dator, surfplatta och mobil. Ändringar sparas av sig själva, Ctrl+S / Cmd+S sparar direkt, och ”Reset to base” går tillbaka till temat som utkastet startade från.",
+        text: "Redigeraren grupperar alla alternativ: ”Detaljer” (namn, slug, beskrivning, version, taggar), ”Färger”, ”Paletter”, ”Typografi”, ”Layout” (huvud, välkomstsektion, produktlayout och kolumner, sektionsordning), ”Komponenter” (knappar, fält, kort, rundade hörn, rörelse), ”Responsivt” och ”Egen CSS”. Förhandsvisningen bredvid använder exempelprodukter i bredder för dator, surfplatta och mobil. Ändringar sparas av sig själva, Ctrl+S / Cmd+S sparar direkt, och ”Återställ till bas” går tillbaka till temat som utkastet startade från.",
       },
       { type: "heading", text: "Regler för egen CSS" },
       {
@@ -839,11 +839,11 @@ export const DOCS_SV = [
       { type: "heading", text: "Så hamnar du i temabutiken" },
       {
         type: "p",
-        text: "Ett utkast går inte att installera direkt i en butik. Anslut GitHub (”Connect GitHub”) och klicka sedan på ”Submit for review”: quickshop öppnar en pull request till det publika arkivet quickshop-themes i ditt GitHub-namn. Temat går igenom ”Submitted”, ”In review”, ”Approved” och ”Published”; ett avslag kommer med en anteckning och låser upp utkastet för ändringar. Efter publicering är det ett gratistema i butiken som alla, även du, kan installera. ”Refresh status” i ”My submissions” kontrollerar pull requesten; om du stänger den på GitHub dras inskickningen tillbaka.",
+        text: "Ett utkast går inte att installera direkt i en butik. Anslut GitHub (”Anslut GitHub”) och klicka sedan på ”Skicka in för granskning”: quickshop öppnar en pull request till det publika arkivet quickshop-themes i ditt GitHub-namn. Temat går igenom ”Inskickat”, ”Under granskning”, ”Godkänt” och ”Publicerat”; ett avslag kommer med en anteckning och låser upp utkastet för ändringar. Efter publicering är det ett gratistema i butiken som alla, även du, kan installera. ”Uppdatera status” i ”Mina inskick” kontrollerar pull requesten; om du stänger den på GitHub dras inskickningen tillbaka.",
       },
       {
         type: "p",
-        text: "För att ta bort ett tema, ta bort det bland utkasten eller använd ”Request deletion” i ”My submissions”. Ett publicerat tema försvinner direkt från temabutiken och tas bort efter att en administratör har bekräftat det; butiker som använder det går över till standardutseendet.",
+        text: "För att ta bort ett tema, ta bort det bland utkasten eller använd ”Begär borttagning” i ”Mina inskick”. Ett publicerat tema försvinner direkt från temabutiken och tas bort efter att en administratör har bekräftat det; butiker som använder det går över till standardutseendet.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Pluginet körs på din server, frågar regelbundet quickshop efter betalda beställningar och kör deras kommandon. En enda JAR-fil fungerar på Spigot, Paper och deras forkar från Minecraft 1.8.8, på Folia från 1.20.1 och på Velocity-proxyn (byggd för Velocity API 3.4, Java 17). Med BungeeCord och Waterfall installerar du det på backend-servrarna, inte på proxyn (se [Plattformar som stöds](#platforms)). Du hämtar det med knappen ”Download” på butikens sida eller från pluginets utgåvor på GitHub.",
+        text: "Pluginet körs på din server, frågar regelbundet quickshop efter betalda beställningar och kör deras kommandon. En enda JAR-fil fungerar på Spigot, Paper och deras forkar från Minecraft 1.8.8, på Folia från 1.20.1 och på Velocity-proxyn (byggd för Velocity API 3.4, Java 17). Med BungeeCord och Waterfall installerar du det på backend-servrarna, inte på proxyn (se [Plattformar som stöds](#platforms)). Du hämtar det med knappen ”Ladda ner” på butikens sida eller från pluginets utgåvor på GitHub.",
       },
       {
         type: "steps",
         items: [
           "Lägg JAR-filen i serverns mapp plugins och starta servern en gång så att den skapar plugins/quickshop/config.yml.",
-          "Skapa en API-nyckel: ”Create a key for this shop” på butikens sida ”Settings” (fungerar bara för den butiken) eller ”New credential” på sidan ”Account” (fungerar för varje butik som du äger eller hjälper till att driva). Kopiera den direkt - den visas bara en gång.",
-          "Kopiera butikens ID med knappen ”Copy ID” på samma sida ”Settings”.",
+          "Skapa en API-nyckel: ”Skapa en nyckel för den här butiken” på butikens sida ”Inställningar” (fungerar bara för den butiken) eller ”Ny nyckel” på sidan ”Konto” (fungerar för varje butik som du äger eller hjälper till att driva). Kopiera den direkt - den visas bara en gång.",
+          "Kopiera butikens ID med knappen ”Kopiera ID” på samma sida ”Inställningar”.",
           "Klistra in båda i config.yml som shopId och apiKey.",
           "Skriv /quickshop reload eller starta om servern.",
           "Skriv /quickshop test. Svaret ”Connected to the API successfully.” betyder att allt är klart.",
@@ -921,11 +921,11 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "”Settings” och sidan ”Account” visar när pluginet senast anslöt till quickshop: ”Plugin connected, last seen ...”, ”Last contact ...” (för mer än en dag sedan, så servern är nog avstängd) eller ”No plugin has connected yet”. En nyckel märkt ”Never used” har aldrig nått quickshop.",
+        text: "”Inställningar” och sidan ”Konto” visar när pluginet senast anslöt till quickshop: ”Plugin connected, last seen ...”, ”Last contact ...” (för mer än en dag sedan, så servern är nog avstängd) eller ”Inget plugin har anslutit ännu”. En nyckel märkt ”Aldrig använd” har aldrig nått quickshop.",
       },
       {
         type: "note",
-        text: "Håll API-nyckeln hemlig. quickshop lagrar bara ett fingeravtryck av den, därför syns hela nyckeln bara en gång. Om du tappar bort den, ta bort den på sidan ”Account” och skapa en ny.",
+        text: "Håll API-nyckeln hemlig. quickshop lagrar bara ett fingeravtryck av den, därför syns hela nyckeln bara en gång. Om du tappar bort den, ta bort den på sidan ”Konto” och skapa en ny.",
       },
       { type: "heading", text: "På Velocity-proxyn" },
       {
@@ -961,7 +961,7 @@ export const DOCS_SV = [
         type: "table",
         columns: ["Nyckel", "Vad den gör", "Standard"],
         rows: [
-          ["shopId", "Butiken som den här servern levererar beställningar för. Kopiera den från butikens ”Settings”.", "tom"],
+          ["shopId", "Butiken som den här servern levererar beställningar för. Kopiera den från butikens ”Inställningar”.", "tom"],
           ["apiKey", "Butikens API-nyckel. Så länge någon av dem är tom frågar pluginet inte efter något.", "tom"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_SV = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, standardinställningen, kör kommandona även när köparen inte är online. Ett kommando som kräver en spelare i spelet, till exempel give, fungerar inte när spelaren är offline, så använd kommandon som fungerar för offlinespelare, till exempel LuckPerms-kommandon.",
-          "Med false kontrollerar pluginet det före övertagandet: en beställning från en köpare som är offline stannar hos quickshop som ”Waiting” och kontrolleras vid de följande frågorna, och levereras när pluginet hittar den medan köparen är online.",
+          "Med false kontrollerar pluginet det före övertagandet: en beställning från en köpare som är offline stannar hos quickshop som ”Väntar” och kontrolleras vid de följande frågorna, och levereras när pluginet hittar den medan köparen är online.",
           "På Spigot, Paper och Folia betyder online på den här servern, så i ett nätverk måste köparen vara på den backend som levererar beställningen. På Velocity-proxyn betyder det på valfri server i nätverket.",
           "Inställningen är separat för varje server, i dess config.yml, och gäller varje beställning som servern levererar. Den går inte att ställa in för en enskild produkt.",
-          "Om köparen lämnar spelet mellan övertagandet och kommandona väntar beställningen i pluginets leveransjournal, även om panelen redan visar ”Delivered”, och körs när köparen kommer tillbaka. När 256 sådana beställningar fyller journalen levereras de äldsta ändå, med en varning i konsolen.",
+          "Om köparen lämnar spelet mellan övertagandet och kommandona väntar beställningen i pluginets leveransjournal, även om panelen redan visar ”Levererad”, och körs när köparen kommer tillbaka. När 256 sådana beställningar fyller journalen levereras de äldsta ändå, med en varning i konsolen.",
         ],
       },
       { type: "heading", text: "Övertas en gång" },
@@ -1048,9 +1048,9 @@ export const DOCS_SV = [
       },
       {
         type: "note",
-        text: "Pluginet läser beställningar i sidor om högst 50 st och högst 512 KiB. En beställning som är för stor för en sida skrivs ut utan kommandon och tas aldrig över: kör dess kommandon själv och använd sedan ”Mark as delivered” i beställningen. Beställningarna efter den levereras som vanligt.",
+        text: "Pluginet läser beställningar i sidor om högst 50 st och högst 512 KiB. En beställning som är för stor för en sida skrivs ut utan kommandon och tas aldrig över: kör dess kommandon själv och använd sedan ”Markera som levererad” i beställningen. Beställningarna efter den levereras som vanligt.",
       },
-      { type: "p", text: "Beställningssidan i panelen visar ”Delivered” med klockslag eller ”Not delivered”, servern som beställningen styrs till och de exakta kommandon den innehåller." },
+      { type: "p", text: "Beställningssidan i panelen visar ”Levererad” med klockslag eller ”Inte levererad”, servern som beställningen styrs till och de exakta kommandon den innehåller." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Har du ett nätverk med flera backend-servrar - SkyBlock, BedWars och så vidare - bakom BungeeCord, Waterfall eller Velocity? Öppna ”Server modes” i butiken (”Modes” i butikens meny) och lägg till ett läge för var och en: logotyp, ”Mode name” och ”Internal address” för den backend-servern.",
+        text: "Har du ett nätverk med flera backend-servrar - SkyBlock, BedWars och så vidare - bakom BungeeCord, Waterfall eller Velocity? Öppna ”Serverlägen” i butiken och lägg till ett läge för var och en: logotyp, ”Lägets namn” och ”Intern adress” för den backend-servern.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_SV = [
           "Lägg till ett läge per backend-server, vart och ett med sin interna adress, till exempel 10.0.0.5:25565.",
           "Installera pluginet på varje backend-server, med samma shopId.",
           "Sätt serverInternalIp i varje servers konfiguration till den serverns adress. Den måste stämma exakt med läget - samma text, samma versaler och gemener, samma port.",
-          "Ge varje produkt ett ”Server mode”.",
+          "Ge varje produkt ett ”Serverläge”.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "Om ett läge ändras under en betalning kan en betald beställning innehålla produkter för flera servrar. quickshop delar då upp den: varje server får bara kommandona för sina produkter, som en separat leverans, och beställningen får statusen ”Delivered” när varje del har levererats. Beställningssidan listar delarna under ”Deliveries”. Det fungerar med alla versioner av pluginet.",
+        text: "Om ett läge ändras under en betalning kan en betald beställning innehålla produkter för flera servrar. quickshop delar då upp den: varje server får bara kommandona för sina produkter, som en separat leverans, och beställningen får statusen ”Levererad” när varje del har levererats. Beställningssidan listar delarna under ”LEVERANSER”. Det fungerar med alla versioner av pluginet.",
       },
       { type: "heading", text: "Leverans på Velocity-proxyn" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_SV = [
       {
         type: "list",
         items: [
-          "En produkt utan läge (”No specific mode, shows in All”) har ingen adress. Dess beställningar går till den backend som tar över dem först. I ett nätverk, ge varje produkt ett läge om den inte kan levereras av vilken server som helst.",
+          "En produkt utan läge (”Inget särskilt läge, visas under Alla”) har ingen adress. Dess beställningar går till den backend som tar över dem först. I ett nätverk, ge varje produkt ett läge om den inte kan levereras av vilken server som helst.",
           "En backend med tom serverInternalIp kör varje beställning, även de som styrs till andra servrar. I ett nätverk, sätt den på varje backend.",
           "Ett läge utan intern adress fungerar som inget läge: dess beställningar levereras av vilken server som helst. Använd det för att gruppera produkter i butiken utan att styra beställningar.",
           "När du ändrar ett läges adress flyttas dess väntande beställningar till den nya adressen, och panelen anger hur många de var. Beställningar som pluginet redan har tagit över stannar där de kördes. Sätt också serverInternalIp på servern till den nya adressen. Om ett annat läge fortfarande använder den gamla adressen flyttas bara beställningar som uteslutande består av produkter från det läget.",
-          "När du tar bort ett läge flyttas dess produkter till ”All”, utan läge.",
+          "När du tar bort ett läge flyttas dess produkter till ”Alla”, utan läge.",
           "Upp till 30 lägen per butik, namn på högst 40 tecken, adresser på högst 100.",
         ],
       },
-      { type: "note", text: "En enskild server behöver inget av detta - lämna ”Server modes” tomt och serverInternalIp tomt, så levereras varje beställning på den enda servern." },
+      { type: "note", text: "En enskild server behöver inget av detta - lämna ”Serverlägen” tomt och serverInternalIp tomt, så levereras varje beställning på den enda servern." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Ställ in ”Network address” i butikens ”Settings” - den publika adressen som spelarna ansluter till (i ett nätverk din proxy, till exempel play.dinserver.se). Butiken visar då hur många spelare som är online och knappen ”Kopiera IP”. Lämna fältet tomt för att dölja båda.",
+        text: "Ställ in ”Nätverksadress” i butikens ”Inställningar” - den publika adressen som spelarna ansluter till (i ett nätverk din proxy, till exempel play.dinserver.se). Butiken visar då hur många spelare som är online och knappen ”Kopiera IP”. Lämna fältet tomt för att dölja båda.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_SV = [
         type: "table",
         columns: ["Nyckel", "Var", "Fungerar för"],
         rows: [
-          ["Butiksnyckel", "Butikens ”Settings”, ”Create a key for this shop”", "Bara den butiken."],
-          ["Kontonyckel", "”Account”, ”Credentials”, ”New credential”", "Varje butik som du äger eller hjälper till att driva, nu och i framtiden."],
+          ["Butiksnyckel", "Butikens ”Inställningar”, ”Skapa en nyckel för den här butiken”", "Bara den butiken."],
+          ["Kontonyckel", "”Konto”, ”Nycklar”, ”Ny nyckel”", "Varje butik som du äger eller hjälper till att driva, nu och i framtiden."],
         ],
       },
       {
         type: "list",
         items: [
           "Du kan ha upp till 10 nycklar och skapa upp till 10 per timme. En nyckel är 64 tecken lång; quickshop lagrar bara ett fingeravtryck av den och de 8 första tecknen, därför syns den i sin helhet bara en gång.",
-          "Sidan ”Account” listar varje nyckel med sitt omfång (”All your shops” eller ”Only” och butikens namn) och datum för senaste användning. En nyckel som tas bort där slutar fungera direkt.",
+          "Sidan ”Konto” listar varje nyckel med sitt omfång (”Alla dina butiker” eller ”Endast” och butikens namn) och datum för senaste användning. En nyckel som tas bort där slutar fungera direkt.",
           "En nyckel kan bara lista ej levererade beställningar, ta över dem, rapportera ett misslyckat kommando och testa anslutningen. Den kan inte ändra produkter, återbetala eller se utbetalningar.",
           "Åtkomsten kontrolleras vid varje förfrågan: nyckeln slutar fungera för en butik som du lämnar. Nycklar tas bort tillsammans med kontot, och butiksnycklar tillsammans med butiken.",
         ],
@@ -1170,7 +1170,7 @@ export const DOCS_SV = [
         text: "Fel: 400 för saknat eller felaktigt shop_id, order_id eller claim_token, 401 Missing API key eller Invalid API key, 404 No shop with that id for this key samt 429 med rubriken Retry-After (i sekunder) när butiken frågar för ofta: 20 tester, 180 beställningslistor och 300 övertaganden per minut, gemensamt för alla butikens servrar. Senaste användning och senaste kontakt ändras bara för förfrågningar som klarar kontrollen av nyckel och gräns.",
       },
       { type: "heading", text: "Rapporter från nyare pluginversioner" },
-      { type: "p", text: "Nyare versioner av pluginet kan berätta lite mer för quickshop. Allt är valfritt: pluginversioner äldre än 1.10.0 skickar inget av detta och fungerar som förut. När pluginet hämtar beställningar kan det lägga till de här parametrarna, som quickshop sparar högst en gång per minut och server och visar på butikens sida ”Servers”. Ett värde som quickshop inte kan läsa ignoreras, och förfrågan besvaras som vanligt." },
+      { type: "p", text: "Nyare versioner av pluginet kan berätta lite mer för quickshop. Allt är valfritt: pluginversioner äldre än 1.10.0 skickar inget av detta och fungerar som förut. När pluginet hämtar beställningar kan det lägga till de här parametrarna, som quickshop sparar högst en gång per minut och server och visar på butikens sida ”Servrar”. Ett värde som quickshop inte kan läsa ignoreras, och förfrågan besvaras som vanligt." },
       {
         type: "table",
         columns: ["Parameter", "Värde"],
@@ -1181,7 +1181,7 @@ export const DOCS_SV = [
           ["version", "Pluginets version: upp till 32 bokstäver, siffror och . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail rapporterar att det misslyckades att köra en beställning: JSON { shop_id, order_id, claim_token, error }, där order_id kan vara en post <order id>~<part>. Med token från övertagandet av en beställning eller del går beställningen tillbaka till ej levererad med felet och körs inte igen förrän säljaren försöker leverera på nytt eller markerar den som levererad. Utan token förblir en beställning som ännu inte tagits över väntande, så pluginet försöker igen vid en senare hämtning. Säljaren ser felet på beställningens sida som ”LAST ERROR” och i dess historik. Samma fel som rapporteras igen sparas bara en gång. Svaret är recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, och 120 rapporter per minut och butik tillåts." },
+      { type: "p", text: "POST /api/plugin/orders/fail rapporterar att det misslyckades att köra en beställning: JSON { shop_id, order_id, claim_token, error }, där order_id kan vara en post <order id>~<part>. Med token från övertagandet av en beställning eller del går beställningen tillbaka till ej levererad med felet och körs inte igen förrän säljaren försöker leverera på nytt eller markerar den som levererad. Utan token förblir en beställning som ännu inte tagits över väntande, så pluginet försöker igen vid en senare hämtning. Säljaren ser felet på beställningens sida som ”SENASTE FEL” och i dess historik. Samma fel som rapporteras igen sparas bara en gång. Svaret är recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, och 120 rapporter per minut och butik tillåts." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Öppna ”Orders” i butiken för att se dess beställningar, nyaste först, eller ”Last orders” på panelens startsida för alla dina butiker. 100 åt gången läses in; ”Load older orders” i slutet av listan hämtar nästa 100. Sök på produkt, spelare eller beställnings-ID och filtrera på status, bland de inlästa beställningarna. Brickorna räknar beställningarna i listan, och ”Kept revenue in this list” summerar de icke återbetalda, separat för varje valuta.",
+        text: "Öppna ”Beställningar” i butiken för att se dess beställningar, nyaste först, eller ”Senaste beställningarna” på panelens startsida för alla dina butiker. 100 åt gången läses in; ”Ladda äldre beställningar” i slutet av listan hämtar nästa 100. Sök på produkt, spelare eller beställnings-ID och filtrera på status, bland de inlästa beställningarna. Brickorna räknar beställningarna i listan, och ”Behållna intäkter i den här listan” summerar de icke återbetalda, separat för varje valuta.",
       },
       {
         type: "table",
         columns: ["Status", "Betydelse"],
         rows: [
-          ["”Waiting”", "Betald, väntar på att pluginet ska leverera den."],
-          ["”Delivered”", "Pluginet har tagit över beställningen och kör dess kommandon i spelet."],
-          ["”Failed”", "Ett kommando misslyckades på servern. Åtgärda orsaken och använd sedan ”Retry delivery” eller markera beställningen som levererad."],
-          ["”Held”", "Hållen tillbaka eftersom betalningen är i tvist. Pluginet levererar den inte förrän Stripe har stängt tvisten."],
-          ["”Refunded”", "Pengarna har gått tillbaka till köparen. Räknas inte in i summorna och levereras aldrig."],
+          ["”Väntar”", "Betald, väntar på att pluginet ska leverera den."],
+          ["”Levererad”", "Pluginet har tagit över beställningen och kör dess kommandon i spelet."],
+          ["”Misslyckad”", "Ett kommando misslyckades på servern. Åtgärda orsaken och använd sedan ”Försök leverera igen” eller markera beställningen som levererad."],
+          ["”Pausad”", "Hållen tillbaka eftersom betalningen är i tvist. Pluginet levererar den inte förrän Stripe har stängt tvisten."],
+          ["”Återbetald”", "Pengarna har gått tillbaka till köparen. Räknas inte in i summorna och levereras aldrig."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_SV = [
       { type: "heading", text: "Markera som levererad" },
       {
         type: "p",
-        text: "Butikens ägare kan reglera en väntande beställning för hand: när du själv har levererat föremålen eller pluginet inte kan leverera den (för stor för pluginet, eller en beställning för flera servrar från före uppdelningen av beställningar). ”Mark as delivered” ber om bekräftelse och sparar sedan beställningen som ”Delivered by hand”, med datum och person. Pluginet kör den aldrig därefter, inte ens om den redan låg i dess kö, och beställningen hindrar inte längre att butiken tas bort. Det går inte att ångra, och återbetalda beställningar och beställningar med öppen tvist kan inte markeras så.",
+        text: "Butikens ägare kan reglera en väntande beställning för hand: när du själv har levererat föremålen eller pluginet inte kan leverera den (för stor för pluginet, eller en beställning för flera servrar från före uppdelningen av beställningar). ”Markera som levererad” ber om bekräftelse och sparar sedan beställningen som ”Levererad för hand”, med datum och person. Pluginet kör den aldrig därefter, inte ens om den redan låg i dess kö, och beställningen hindrar inte längre att butiken tas bort. Det går inte att ångra, och återbetalda beställningar och beställningar med öppen tvist kan inte markeras så.",
       },
-      { type: "note", text: "En beställning som har fastnat som ”Waiting” har ett eget avsnitt i [Felsökning](#troubleshooting)." },
+      { type: "note", text: "En beställning som har fastnat som ”Väntar” har ett eget avsnitt i [Felsökning](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "På beställningssidan återbetalar ”Refund order” hela beloppet till köparen från ditt Stripe-konto, och quickshop betalar tillbaka sin avgift på det beloppet till dig. Det går inte att ångra. En ej levererad beställning levereras aldrig mer; föremål som redan har levererats i spelet tas inte bort automatiskt, så ta bort dem själv om det behövs.",
+        text: "På beställningssidan återbetalar ”Återbetala beställningen” hela beloppet till köparen från ditt Stripe-konto, och quickshop betalar tillbaka sin avgift på det beloppet till dig. Det går inte att ångra. En ej levererad beställning levereras aldrig mer; föremål som redan har levererats i spelet tas inte bort automatiskt, så ta bort dem själv om det behövs.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_SV = [
       { type: "heading", text: "Tvister" },
       {
         type: "p",
-        text: "När en köpare bestrider betalningen hos sin bank får beställningen statusen ”Disputed” och, om den inte redan har levererats, hålls den tillbaka så att inget levereras medan pengarna är i tvist. Svara i Stripes panel före Stripes tidsfrist. Om du vinner, eller tvisten stängs som en förfrågan, släpps den tillbakahållna beställningen och levereras; om du förlorar räknas beställningen som återbetald. En levererad beställning förblir levererad i båda fallen.",
+        text: "När en köpare bestrider betalningen hos sin bank får beställningen statusen ”Tvistad” och, om den inte redan har levererats, hålls den tillbaka så att inget levereras medan pengarna är i tvist. Svara i Stripes panel före Stripes tidsfrist. Om du vinner, eller tvisten stängs som en förfrågan, släpps den tillbakahållna beställningen och levereras; om du förlorar räknas beställningen som återbetald. En levererad beställning förblir levererad i båda fallen.",
       },
       { type: "note", text: "Du är säljare av allt som din butik säljer, så du hanterar återbetalningar och chargebacks själv, på ditt eget Stripe-konto." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: `Att öppna en butik är gratis. quickshop tar ut en plattformsavgift på varje försäljning, beroende på butiksägarens plan: ${FEE} i Free, ${PRO_FEE} i Pro och ${PLANS.NETWORK.feePercent === 0 ? "ingen" : NETWORK_FEE} i Network. Stripe lägger till sin egen avgift för behandling, som dras från ditt Stripe-saldo. Sidan ”Wallet” visar avgiften som gäller för dig, även en individuell sats om en sådan har avtalats med dig.`,
+        text: `Att öppna en butik är gratis. quickshop tar ut en plattformsavgift på varje försäljning, beroende på butiksägarens plan: ${FEE} i Free, ${PRO_FEE} i Pro och ${PLANS.NETWORK.feePercent === 0 ? "ingen" : NETWORK_FEE} i Network. Stripe lägger till sin egen avgift för behandling, som dras från ditt Stripe-saldo. Sidan ”Plånbok” visar avgiften som gäller för dig, även en individuell sats om en sådan har avtalats med dig.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "Stripe betalar automatiskt ut saldot till ditt bankkonto enligt sitt vanliga schema. Det finns inga utbetalningsansökningar och ingen väntan på quickshop. ”Wallet” visar din intjäning i varje valuta efter återbetalningar och dina senaste 30 dagar.",
+        text: "Stripe betalar automatiskt ut saldot till ditt bankkonto enligt sitt vanliga schema. Det finns inga utbetalningsansökningar och ingen väntan på quickshop. ”Plånbok” visar din intjäning i varje valuta efter återbetalningar och dina senaste 30 dagar.",
       },
       { type: "note", text: "Du är säljare av allt som din butik säljer, så skatter, återbetalningar och chargebacks sköter du själv, på din sida och i din Stripe-panel." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_SV = [
         ],
       },
       { type: "heading", text: "Fakturor till köpare" },
-      { type: "p", text: "Avstängt som standard. Slå på ”Invoices for buyers” på sidan ”Wallet”, så utfärdar Stripe från ditt Stripe-konto en betald faktura för varje betalning." },
+      { type: "p", text: "Avstängt som standard. Slå på ”FAKTUROR TILL KÖPARE” på sidan ”Plånbok”, så utfärdar Stripe från ditt Stripe-konto en betald faktura för varje betalning." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_SV = [
       {
         type: "list",
         items: [
-          "Varje betalning för Pro eller Network får en faktura i valutan som valdes vid betalningen: PLN, EUR eller USD. ”Account”, ”Invoices” listar dem med PDF och en länk till Stripes fakturasida, samt en kreditfaktura för varje återbetalt belopp, även delbelopp.",
+          "Varje betalning för Pro eller Network får en faktura i valutan som valdes vid betalningen: PLN, EUR eller USD. ”Konto”, ”Fakturor” listar dem med PDF och en länk till Stripes fakturasida, samt en kreditfaktura för varje återbetalt belopp, även delbelopp.",
           "Byte mellan Pro och Network fördelar Stripe proportionellt, och fakturan visar det.",
-          "Betalningen ber om för- och efternamn samt faktureringsadress. Företagsnamn och skattenummer är valfria: som privatperson lämnar du dem tomma, och dokumenten visar bara ditt namn och din adress. ”Billing details” öppnar Stripes faktureringssida, där du ändrar dem för kommande dokument.",
+          "Betalningen ber om för- och efternamn samt faktureringsadress. Företagsnamn och skattenummer är valfria: som privatperson lämnar du dem tomma, och dokumenten visar bara ditt namn och din adress. ”Faktureringsuppgifter” öppnar Stripes faktureringssida, där du ändrar dem för kommande dokument.",
         ],
       },
       { type: "heading", text: "Dokument med plattformsavgifter" },
@@ -1320,7 +1320,7 @@ export const DOCS_SV = [
           "Den andra dagen i varje månad får varje säljare som betalade avgifter föregående månad ett dokument som listar dem separat för varje program, quickshop och quickpay, och varje valuta.",
           "Avgifterna har redan tagits ut från varje försäljning, så dokumentet utfärdas som betalt. Det finns inget att betala.",
           "Ett Stripe-dokument gäller en valuta, så vid försäljning i flera valutor får du ett dokument per valuta.",
-          "De syns under ”Invoices” på sidan ”Account”, under planfakturorna, med PDF.",
+          "De syns under ”Fakturor” på sidan ”Konto”, under planfakturorna, med PDF.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "Sidan ”Wallet” listar metoderna som är aktiva på ditt konto och de som är påslagna men fortfarande väntar på Stripe. ”Turn on more in Stripe” öppnar Stripes panel under ”Settings”, ”Payment methods”. Vissa metoder kräver ytterligare uppgifter från dig innan Stripe aktiverar dem.",
+        text: "Sidan ”Plånbok” listar metoderna som är aktiva på ditt konto och de som är påslagna men fortfarande väntar på Stripe. ”Slå på fler hos Stripe” öppnar Stripes panel under ”Settings”, ”Payment methods”. Vissa metoder kräver ytterligare uppgifter från dig innan Stripe aktiverar dem.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_SV = [
           "Tydliga produkter. Skriv exakt vad paketet ger, på vilken server och hur länge. ”VIP i 30 dagar på Survival: /hat och guldnamn” är bättre än ”VIP”.",
           "Återbetalningsregler. Lägg ut dem i butiken och i serverns regler och håll dig till dem. Se [Minderåriga och återbetalningar](#minors-and-refunds).",
           "Leveransunderlag. Varje beställning sparar spelarens namn, köparens e-postadress, leveranstidpunkten och de körda kommandona. Spara också serverloggarna. Det är dina bevis när en betalning hamnar i tvist.",
-          "Svara Stripe. När Stripe ber om dokument eller uppgifter, svara snabbt. Sidan ”Wallet” visar när Stripe väntar på något.",
+          "Svara Stripe. När Stripe ber om dokument eller uppgifter, svara snabbt. Sidan ”Plånbok” visar när Stripe väntar på något.",
           "Håll tvisterna få. Kortnätverken tar företag med många tvister under bevakning. Återbetala vid ett ärligt misstag innan köparen går till sin bank.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "Köpare kan oftast väcka en tvist upp till ungefär 120 dagar efter betalningen. quickshop markerar beställningen som ”Disputed” och, om den inte redan har levererats, håller den tillbaka tills Stripe har stängt tvisten.",
+        text: "Köpare kan oftast väcka en tvist upp till ungefär 120 dagar efter betalningen. quickshop markerar beställningen som ”Tvistad” och, om den inte redan har levererats, håller den tillbaka tills Stripe har stängt tvisten.",
       },
       { type: "heading", text: "Så svarar du på en tvist" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_SV = [
           "Skriv ned återbetalningsreglerna och visa dem i butiken och i serverns regler. Skriv när du återbetalar, till exempel för en betalning utan kortinnehavarens tillåtelse, för en beställning som aldrig kom fram eller för en dubblett.",
           "Skriv att spelare under 18 behöver tillåtelse av en förälder eller vårdnadshavare före köpet.",
           "När en förälder berättar om ett köp som hen inte godkände, återbetala beställningen och ta sedan bort föremålen i spelet. En snabb återbetalning stoppar oftast en tvist.",
-          "Svara snabbt på önskemål om återbetalning, via e-post. Mojangs riktlinjer kräver också att köpare har tillgång till sin betalnings- och köphistorik; sidan ”Orders” hittar varje spelares beställning på spelnamnet.",
+          "Svara snabbt på önskemål om återbetalning, via e-post. Mojangs riktlinjer kräver också att köpare har tillgång till sin betalnings- och köphistorik; sidan ”Beställningar” hittar varje spelares beställning på spelnamnet.",
           "I vissa länder har konsumenter rätt att ångra ett köp online, med särskilda regler för digitalt innehåll som levereras direkt. Vad som gäller beror på var du och dina köpare befinner er, så kontrollera de lokala konsumentreglerna.",
         ],
       },
       {
         type: "note",
-        text: "”Refund order” på beställningssidan återbetalar hela beloppet till köparen, och quickshop betalar tillbaka sin avgift till dig. Det går inte att ångra, och föremål som redan har levererats finns kvar i spelet om du inte tar bort dem.",
+        text: "”Återbetala beställningen” på beställningssidan återbetalar hela beloppet till köparen, och quickshop betalar tillbaka sin avgift till dig. Det går inte att ångra, och föremål som redan har levererats finns kvar i spelet om du inte tar bort dem.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_SV = [
           "Ett meddelande i stil med ”NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT” i butiken, på webbplatsen och i annonser. En quickshop-butik visar det i sidfoten; lägg till det även på dina egna sidor.",
           "Vem som driver servern och säljer föremålen och hur man når dig i frågor om köp. En länk till en chatt eller ett forum räcker inte, så ange en e-postadress.",
           "Allt innehåll och alla priser innan spelaren går med på servern eller registrerar sig.",
-          "Betalnings- och köphistorik för alla som har betalat dig. Det ger bekräftelsemejlen och din sida ”Orders”.",
+          "Betalnings- och köphistorik för alla som har betalat dig. Det ger bekräftelsemejlen och din sida ”Beställningar”.",
           "Att du ansvarar för dina spelares data och integritet.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_SV = [
         type: "list",
         items: [
           "Om regelbunden försäljning gör dig till näringsidkare där du bor, och om du måste registrera dig.",
-          "Hur din intäkt beskattas och vilken bokföring du måste föra. Stripes rapporter och din sida ”Orders” hjälper till med det.",
+          "Hur din intäkt beskattas och vilken bokföring du måste föra. Stripes rapporter och din sida ”Beställningar” hjälper till med det.",
           "Om du måste ta ut moms, GST eller försäljningsskatt, från vilket belopp och för vilka köpare.",
-          "Om köparna måste få en faktura eller ett kvitto i en viss form. ”Invoices for buyers” på sidan ”Wallet” gör att Stripe utfärdar fakturorna åt dig.",
+          "Om köparna måste få en faktura eller ett kvitto i en viss form. ”FAKTUROR TILL KÖPARE” på sidan ”Plånbok” gör att Stripe utfärdar fakturorna åt dig.",
           "Om du är under 18, prata först med en förälder eller vårdnadshavare. Om du får ha ett Stripe-konto eller driva verksamhet beror på Stripes villkor och lokal lag.",
         ],
       },
@@ -1666,7 +1666,7 @@ export const DOCS_SV = [
       { type: "heading", text: "Vad varje plan innehåller" },
       {
         type: "p",
-        text: `Med Free öppnar du ${FREE_LIMITS.shops} butik med ${FREE_LIMITS.serversPerShop} server och upp till ${FREE_LIMITS.activeProductsPerShop} synliga produkter. Du säljer ranker, kits och nycklar som pluginet levererar, ger rabattkoder med procentrabatt, användningsgräns och slutdatum, använder standardtemana, en meddelanderad och en communitywidget, och ser ${ANALYTICS_DAYS.BASIC} dagars försäljningsdiagram. Varje plan har sidan ”Servers” och en leveranstidslinje på varje beställning, från betalningen till servern som utförde leveransen. Bara du hanterar butiken.`,
+        text: `Med Free öppnar du ${FREE_LIMITS.shops} butik med ${FREE_LIMITS.serversPerShop} server och upp till ${FREE_LIMITS.activeProductsPerShop} synliga produkter. Du säljer ranker, kits och nycklar som pluginet levererar, ger rabattkoder med procentrabatt, användningsgräns och slutdatum, använder standardtemana, en meddelanderad och en communitywidget, och ser ${ANALYTICS_DAYS.BASIC} dagars försäljningsdiagram. Varje plan har sidan ”Servrar” och en leveranstidslinje på varje beställning, från betalningen till servern som utförde leveransen. Bara du hanterar butiken.`,
       },
       {
         type: "p",
@@ -1701,7 +1701,7 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "En administratör kan också bevilja ett konto Pro eller Network, med eller utan slutdatum. Sidan ”Account” visar då planen som beviljad och till när; du får den högre av planen du betalar för och den beviljade, och när beviljandet upphör gäller åter planen du betalar för.",
+        text: "En administratör kan också bevilja ett konto Pro eller Network, med eller utan slutdatum. Sidan ”Konto” visar då planen som beviljad och till när; du får den högre av planen du betalar för och den beviljade, och när beviljandet upphör gäller åter planen du betalar för.",
       },
       {
         type: "p",
@@ -1714,14 +1714,14 @@ export const DOCS_SV = [
       { type: "heading", text: "Byta plan" },
       {
         type: "p",
-        text: "Öppna ”Account” och sedan ”See plans” eller ”Manage plan”. Från Free öppnar valet av Pro eller Network en Stripe-betalning som ber om en faktureringsadress; företagsnamn och skattenummer är valfria. Planen byts när betalningen har bekräftats och förnyas varje månad tills du avbryter den.",
+        text: "Öppna ”Konto” och sedan ”Se planer” eller ”Hantera plan”. Från Free öppnar valet av Pro eller Network en Stripe-betalning som ber om en faktureringsadress; företagsnamn och skattenummer är valfria. Planen byts när betalningen har bekräftats och förnyas varje månad tills du avbryter den.",
       },
       {
         type: "p",
-        text: "På en betald plan öppnar ”Switch to Pro” eller ”Switch to Network” en Stripe-sida som före bekräftelsen visar ett belopp proportionerligt mot resten av faktureringsperioden. Prenumerationen behåller sin valuta; för att betala i en annan, avbryt planen och starta en ny när den gamla har löpt ut.",
+        text: "På en betald plan öppnar ”Byt till Pro” eller ”Byt till Network” en Stripe-sida som före bekräftelsen visar ett belopp proportionerligt mot resten av faktureringsperioden. Prenumerationen behåller sin valuta; för att betala i en annan, avbryt planen och starta en ny när den gamla har löpt ut.",
       },
-      { type: "p", text: "”Switch to Free” öppnar Stripes faktureringssida, där du avbryter planen. Planen gäller till slutet av den betalda perioden, och sidan ”Account” visar till när." },
-      { type: "p", text: "Varje betalning får en faktura, som syns under ”Invoices” på sidan ”Account” med PDF. Se [Fakturor och kvitton](#invoices)." },
+      { type: "p", text: "”Byt till Free” öppnar Stripes faktureringssida, där du avbryter planen. Planen gäller till slutet av den betalda perioden, och sidan ”Konto” visar till när." },
+      { type: "p", text: "Varje betalning får en faktura, som syns under ”Fakturor” på sidan ”Konto” med PDF. Se [Fakturor och kvitton](#invoices)." },
       {
         type: "p",
         text: `Ett byte till en mindre plan tar inte bort något. Butiker, servrar, produkter och teammedlemmar över de nya gränserna fortsätter att fungera; du kan bara inte lägga till fler så länge du är över en gräns. När du går tillbaka till Free får ny försäljning avgiften ${FEE}, de längre försäljningsdiagrammen låses${DOMAINS && !DOMAINS_ON_BASIC ? ", egna domäner slutar öppna butiken men förblir sparade" : ""}, butiker med ett premiumtema går över till standardutseendet och egen CSS slutar gälla. Schemalagda kampanjer som du redan har ställt in fortsätter att köras.`,
@@ -1737,7 +1737,7 @@ export const DOCS_SV = [
     blocks: [
       { type: "p", text: "Planen Network har ett skrivskyddat REST-API för butikerna du äger. Använd det för att mata en Discord-bot, ett kalkylark eller en egen översikt. Det ändrar aldrig något i dina butiker." },
       { type: "heading", text: "API-nycklar" },
-      { type: "p", text: `Öppna ”Account” i panelen och leta upp ”Network API”. Välj ”All your stores” eller en butik och klicka på ”New API key”. Nyckeln börjar med qsa_ och visas i sin helhet bara en gång, så kopiera den direkt. Du kan ha upp till ${MAX_API_KEYS} API-nycklar, se när var och en senast användes och återkalla vilken som helst av dem.` },
+      { type: "p", text: `Öppna ”Konto” i panelen och leta upp ”Network-API”. Välj ”Alla dina butiker” eller en butik och klicka på ”Ny API-nyckel”. Nyckeln börjar med qsa_ och visas i sin helhet bara en gång, så kopiera den direkt. Du kan ha upp till ${MAX_API_KEYS} API-nycklar, se när var och en senast användes och återkalla vilken som helst av dem.` },
       { type: "note", text: "API-nycklar och pluginnycklar är skilda åt. En pluginnyckel fungerar aldrig mot REST-API:t och en API-nyckel fungerar aldrig i pluginet. Behandla API-nycklar som lösenord." },
       { type: "p", text: "Bara ägaren till en butik kan skapa en nyckel för den. Butiker som du bara hjälper till att driva som teammedlem ingår inte i API:t. Nyckeln kontrollerar din plan vid varje förfrågan: om planen inte längre har API-åtkomst avvisas förfrågningarna med 403 och koden plan_feature tills du är tillbaka på Network. Att återkalla en nyckel fungerar på alla planer." },
       { type: "heading", text: "Skicka förfrågningar" },
@@ -1785,17 +1785,17 @@ export const DOCS_SV = [
     blocks: [
       {
         type: "p",
-        text: "Du loggar in via Discord; det finns inget lösenord. Sidan ”Account” innehåller din plan, planfakturor, dokument med avgifter och kreditfakturor under ”Invoices”, API-nycklar under ”Credentials”, ”Request your data” och ”Delete account”.",
+        text: "Du loggar in via Discord; det finns inget lösenord. Sidan ”Konto” innehåller din plan, planfakturor, dokument med avgifter och kreditfakturor under ”Fakturor”, API-nycklar under ”Nycklar”, ”Begär dina data” och ”Ta bort konto”.",
       },
       { type: "heading", text: "Fakturor" },
       {
         type: "p",
-        text: "”Invoices” listar dina senaste dokument, upp till 24 fakturor och 24 kreditfakturor: planfakturor med nummer, datum, summa och status (”Paid”, ”Due”, ”Void” eller ”Unpaid”), de månatliga dokumenten under ”Platform fees” och under dem kreditfakturor, alla med PDF. ”Billing details” öppnar Stripes faktureringssida, där du ändrar för- och efternamn eller företagsnamn, adress, skattenummer eller e-postadress på kommande dokument; företagsnamn och skattenummer är valfria. Knappen visas när du redan har en faktureringsprofil, alltså efter den första betalningen för en plan eller det första dokumentet med avgifter.",
+        text: "”Fakturor” listar dina senaste dokument, upp till 24 fakturor och 24 kreditfakturor: planfakturor med nummer, datum, summa och status (”Betald”, ”Förfallen”, ”Annullerad” eller ”Obetald”), de månatliga dokumenten under ”PLATTFORMSAVGIFTER” och under dem kreditfakturor, alla med PDF. ”Faktureringsuppgifter” öppnar Stripes faktureringssida, där du ändrar för- och efternamn eller företagsnamn, adress, skattenummer eller e-postadress på kommande dokument; företagsnamn och skattenummer är valfria. Knappen visas när du redan har en faktureringsprofil, alltså efter den första betalningen för en plan eller det första dokumentet med avgifter.",
       },
       { type: "heading", text: "Hämta dina data" },
       {
         type: "p",
-        text: "”Email me my data” skickar till din e-postadress från Discord en fil med allt som är sparat om ditt konto i quickshop och quickpay - butiker, produkter, beställningar, servrar, sidor, försäljning och köp. Du kan be om det två gånger per timme.",
+        text: "”Mejla mig mina data” skickar till din e-postadress från Discord en fil med allt som är sparat om ditt konto i quickshop och quickpay - butiker, produkter, beställningar, servrar, sidor, försäljning och köp. Du kan be om det två gånger per timme.",
       },
       { type: "heading", text: "Ta bort kontot" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_SV = [
       { type: "p", text: "Du är säljaren: dina köpare köper av dig, och quickshop sköter betalningen på ditt Stripe-konto. Butiken berättar det för köparna vid betalningsknappen." },
       {
         type: "p",
-        text: "quickshop använder nödvändiga cookies för att inloggningen ska fungera. Räkningen av besök med Vercel Analytics slås på först när du klickar på ”Accept analytics”; ”Reject analytics” håller den avstängd. Du kan ändra ditt val när som helst med knappen ”Cookie settings” på sidan Cookiepolicy. Meddelandet och knappen visas på engelska utanför de polska sidorna.",
+        text: "quickshop använder nödvändiga cookies för att inloggningen ska fungera. Räkningen av besök med Vercel Analytics slås på först när du klickar på ”Godkänn analys”; ”Neka analys” håller den avstängd. Du kan ändra ditt val när som helst med knappen ”Cookie settings” på sidan Cookiepolicy.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_SV = [
     title: "Felsökning",
     summary: "Vanliga problem och vad du gör åt dem.",
     blocks: [
-      { type: "heading", text: "En beställning står som ”Waiting”" },
+      { type: "heading", text: "En beställning står som ”Väntar”" },
       {
         type: "list",
         items: [
-          "Är servern igång, och visar butikens ”Settings” ”Plugin connected”? Om inte, kontrollera shopId och apiKey och skriv /quickshop test, och på Velocity /quickshopv test.",
-          "Öppna butikens sida ”Servers”: där listas varje server vars plugin hämtar beställningar, när var och en senast hörde av sig och vilka beställningar som väntar på den. Beställningens egen sida visar leveranshistoriken (skickad, levererad, försökt igen eller markerad för hand), det senaste felet som ett nyare plugin rapporterade och, när det går, ”Retry delivery”.",
-          "I ett nätverk: stämmer beställningens SERVER exakt med serverInternalIp för någon backend, med samma versaler och gemener och samma port? En backend får bara beställningar för sin adress, så en avvikelse lämnar beställningen som ”Waiting” utan någon rad i loggen. Att ändra ett läges adress flyttar dess väntande beställningar, så sätt också serverInternalIp till den nya adressen.",
+          "Är servern igång, och visar butikens ”Inställningar” ”Pluginet är anslutet”? Om inte, kontrollera shopId och apiKey och skriv /quickshop test, och på Velocity /quickshopv test.",
+          "Öppna butikens sida ”Servrar”: där listas varje server vars plugin hämtar beställningar, när var och en senast hörde av sig och vilka beställningar som väntar på den. Beställningens egen sida visar leveranshistoriken (skickad, levererad, försökt igen eller markerad för hand), det senaste felet som ett nyare plugin rapporterade och, när det går, ”Försök leverera igen”.",
+          "I ett nätverk: stämmer beställningens SERVER exakt med serverInternalIp för någon backend, med samma versaler och gemener och samma port? En backend får bara beställningar för sin adress, så en avvikelse lämnar beställningen som ”Väntar” utan någon rad i loggen. Att ändra ett läges adress flyttar dess väntande beställningar, så sätt också serverInternalIp till den nya adressen.",
           "Är deliverToOfflinePlayers satt till false och köparen offline? Beställningen levereras när köparen går med på servern.",
-          "Är beställningen ”Held”? En betalning i tvist väntar på Stripe.",
-          "Titta i serverloggen. Pluginet loggar en gång att det hoppar över en beställning med ett ogiltigt spelnamn eller en som är för stor för API:t (kör dess kommandon själv och sedan ”Mark as delivered”). Beställningar som hålls tillbaka för köpare som är offline loggas bara med debug: true.",
-          "Står det ”Deliver by hand” på beställningssidan? Beställningen omfattar flera servrar och sparades innan beställningar började delas upp. Kör dess kommandon på rätt servrar och sedan ”Mark as delivered”.",
+          "Är beställningen ”Pausad”? En betalning i tvist väntar på Stripe.",
+          "Titta i serverloggen. Pluginet loggar en gång att det hoppar över en beställning med ett ogiltigt spelnamn eller en som är för stor för API:t (kör dess kommandon själv och sedan ”Markera som levererad”). Beställningar som hålls tillbaka för köpare som är offline loggas bara med debug: true.",
+          "Står det ”LEVERERA FÖR HAND” på beställningssidan? Beställningen omfattar flera servrar och sparades innan beställningar började delas upp. Kör dess kommandon på rätt servrar och sedan ”Markera som levererad”.",
         ],
       },
       { type: "heading", text: "Meddelanden som spelarna ser" },
@@ -1864,7 +1864,7 @@ export const DOCS_SV = [
         columns: ["Meddelande", "Varför", "Vad du gör"],
         rows: [
           ["Den här butiken har inte öppnat än", "Butiken har inget tema ännu.", "Installera ett tema i den."],
-          ["Den här butiken kan inte ta emot betalningar än", "Stripe är inte anslutet eller inte klart.", "Slutför Stripe på sidan ”Wallet”."],
+          ["Den här butiken kan inte ta emot betalningar än", "Stripe är inte anslutet eller inte klart.", "Slutför Stripe på sidan ”Plånbok”."],
           ["Minsta ordervärde är ...", "Summan efter rabattkoder är lägre än Stripes minimum för valutan.", "Lägg till föremål. Gratisföremål fungerar med en kod på 100 % eller en kupong."],
           [
             "Den här beställningen är lägre än den minsta betalning butiken kan ta emot",
@@ -1874,7 +1874,7 @@ export const DOCS_SV = [
           ["Den här butiken är stängd", "En kupong för en butik vars ägare har tagit bort sitt konto eller håller på att göra det.", "Inget att göra; butiken levererar inte längre några föremål."],
           ["Inte längre tillgängligt och borttaget ur din varukorg", "En produkt dolds eller togs bort efter att sidan lästes in.", "Inget; resten går fortfarande att köpa."],
           ["Ange ditt användarnamn i spelet: 3 till 16 bokstäver, siffror eller understreck", "Spelnamnet är inte ett namn från Java Edition.", "Använd det exakta Minecraft-namnet."],
-          ["Den koden är inte giltig / Den koden är förbrukad", "Fel kod, eller inga användningar kvar.", "Kontrollera den på sidan ”Promo codes”."],
+          ["Den koden är inte giltig / Den koden är förbrukad", "Fel kod, eller inga användningar kvar.", "Kontrollera den på sidan ”Rabattkoder”."],
           ["Du har redan en öppen kassa med den här koden", "En användning är reserverad för en ofullbordad betalning.", "Slutför den eller vänta cirka 30 minuter."],
           ["Den kupongkoden är inte giltig / Den här kupongen har redan lösts in", "Fel kod, eller redan använd.", "Kontrollera den på sidan ”Vouchers”."],
           ["Det gick inte att starta kassan", "Stripe avvisade betalningen.", "Försök igen eller kontrollera ditt Stripe-konto."],
@@ -1888,16 +1888,16 @@ export const DOCS_SV = [
         rows: [
           [
             "”Couldn't connect. Check your shopId and apiKey.” (i spelet)",
-            "Kopiera båda igen från ”Settings”. En borttagen nyckel, eller en butiksnyckel som används för en annan butik, fungerar inte heller. Om båda är rätt svarade quickshop med ett fel: försök igen lite senare.",
+            "Kopiera båda igen från ”Inställningar”. En borttagen nyckel, eller en butiksnyckel som används för en annan butik, fungerar inte heller. Om båda är rätt svarade quickshop med ett fel: försök igen lite senare.",
           ],
           ["”quickshop is rate limiting this shop right now. Try again in ...” (i spelet)", "Fler än 20 tester per minut för den här butiken. Vänta så länge som anges."],
-          ["”No plugin has connected yet”", "Inget plugin har ännu anslutit till quickshop för den här butiken. Kontrollera konfigurationen, ladda om och testa sedan."],
-          ["”... includes up to ... stores. ... raises the limit.”", "Planens gräns för antal butiker. Dina butiker fortsätter att fungera; ta bort en butik som du inte längre behöver, eller byt till en större plan under ”Account”."],
-          ["”Today's exchange rate could not be loaded”", "Att spara en ny valuta kräver en kurs. Försök igen om några minuter."],
+          ["”Inget plugin har anslutit ännu”", "Inget plugin har ännu anslutit till quickshop för den här butiken. Kontrollera konfigurationen, ladda om och testa sedan."],
+          ["”... includes up to ... stores. ... raises the limit.”", "Planens gräns för antal butiker. Dina butiker fortsätter att fungera; ta bort en butik som du inte längre behöver, eller byt till en större plan under ”Konto”."],
+          ["”Dagens växelkurs kunde inte laddas, så ingenting ändrades”", "Att spara en ny valuta kräver en kurs. Försök igen om några minuter."],
           ["”... have an open Stripe dispute / are not delivered yet / are still open”", "Butiken går inte att ta bort ännu. Se [Butiksinställningar](#shop-settings)."],
-          ["”This theme comes with the Pro and Network plans”", "Premiumteman kräver Pro eller Network på butiksägarens konto."],
-          ["”Only the shop owner can change the theme”", "Be ägaren installera det."],
-          ["”You can keep at most 10 credentials”", "Ta bort en nyckel som du inte använder på sidan ”Account”."],
+          ["”Det här temat ingår i planerna Pro och Network”", "Premiumteman kräver Pro eller Network på butiksägarens konto."],
+          ["”Bara butiksägaren kan ändra temat”", "Be ägaren installera det."],
+          ["”You can keep at most 10 credentials”", "Ta bort en nyckel som du inte använder på sidan ”Konto”."],
         ],
       },
       { type: "p", text: "Läses ingenting in? Statussidan visar om quickshop, dess API och de egna domänerna fungerar: https://status.kotelek.dev" },

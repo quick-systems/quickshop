@@ -5,37 +5,21 @@ import { useEffect, useState } from "react";
 
 import { focusRing, primaryButton } from "@/components/dash/ui";
 import { useCookieChoice } from "@/components/legal/useCookieChoice";
+import { COOKIE_NOTICE } from "@/content/cookie-notice";
+import { browserHomeLang } from "@/lib/home-lang";
+import { htmlLang, legalLanguage } from "@/lib/locales";
 
 const linkClass = `rounded font-bold text-purple-500 transition-colors duration-200 hover:text-white ${focusRing}`;
 
-const TEXT = {
-  en: {
-    label: "Cookie choice",
-    before: "We use essential cookies to keep you signed in. With your consent we also use Vercel Analytics to count visits. Nothing is loaded for analytics until you accept. See the ",
-    link: "cookie policy",
-    after: ".",
-    reject: "Reject analytics",
-    accept: "Accept analytics",
-  },
-  pl: {
-    label: "Wybór plików cookie",
-    before: "Używamy niezbędnych plików cookie, żeby logowanie działało. Za twoją zgodą używamy też Vercel Analytics do liczenia odwiedzin. Dopóki nie zaakceptujesz, nic nie jest ładowane na potrzeby analityki. Zobacz ",
-    link: "politykę cookies",
-    after: ".",
-    reject: "Odrzuć analitykę",
-    accept: "Akceptuj analitykę",
-  },
-};
-
-// The banner speaks the language of the page under it: the homepage and the legal documents
-// set lang on their wrapper, and a storefront sets its store language. Everything else is English.
+// The banner speaks the language of the page under it: the homepage, the docs, the dashboard and the legal
+// documents set lang on their wrapper, and a storefront sets its store language. Everything else is English.
 // A store preview or a language's own name inside the dashboard carries data-lang-ignore: it is not
 // the page's language.
 export const PAGE_LANG_SELECTOR = "[lang]:not([data-cookie-banner]):not([data-lang-ignore]):not([data-lang-ignore] *)";
 
 function pageLang() {
   const tagged = document.body?.querySelector(PAGE_LANG_SELECTOR);
-  return tagged?.getAttribute("lang")?.toLowerCase().startsWith("pl") ? "pl" : "en";
+  return browserHomeLang(tagged?.getAttribute("lang")) ?? "en";
 }
 
 function usePageLang() {
@@ -83,7 +67,7 @@ function CookieChoice({ version }) {
   const [node, setNode] = useState(null);
   useReservedSpace(ready && !choice ? node : null);
   if (!ready || choice) return null;
-  const t = TEXT[lang];
+  const t = COOKIE_NOTICE[lang];
 
   // Bottom left on wider screens, clear of the centred content and of the cart button on the right; full
   // width on phones, above the safe area, scrolling inside itself on very short screens.
@@ -92,16 +76,15 @@ function CookieChoice({ version }) {
       ref={setNode}
       role="region"
       aria-label={t.label}
-      lang={lang}
+      lang={htmlLang(lang)}
       data-cookie-banner=""
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[9998] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#0d0d0f] p-4 shadow-2xl sm:inset-x-auto sm:left-4 sm:bottom-[max(1rem,env(safe-area-inset-bottom))] sm:w-[26rem] [@media(max-height:480px)]:p-3"
     >
       <p className="text-sm font-medium text-white/70 [@media(max-height:480px)]:text-xs">
-        {t.before}
-        <a href={`/cookies?lang=${lang}`} className={linkClass}>
-          {t.link}
+        {t.text}{" "}
+        <a href={`/cookies?lang=${legalLanguage(lang)}`} className={linkClass}>
+          {t.policy}
         </a>
-        {t.after}
       </p>
       <div className="mt-3 flex flex-wrap justify-end gap-2 [@media(max-height:480px)]:mt-2">
         <button type="button" onClick={() => choose(false)} className={`${primaryButton} qs-press`}>

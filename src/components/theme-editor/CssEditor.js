@@ -6,6 +6,7 @@ import { faCircleCheck, faTriangleExclamation } from "@fortawesome/free-solid-sv
 
 import { fieldLabel, focusRing } from "@/components/dash/ui";
 import { useT } from "@/components/i18n/I18nProvider";
+import { cssMessage } from "@/lib/css-message";
 import { DOM_CONTRACT } from "@/lib/theme-contract";
 
 const MAX_CSS = 64 * 1024;
@@ -133,7 +134,7 @@ export default function CssEditor({ value, onChange, errors = [], checking = fal
                   <span className="shrink-0 font-mono text-red-400">
                     {error.line}:{error.column}
                   </span>
-                  <span>{error.message}</span>
+                  <span>{cssMessage(t, error.message)}</span>
                 </button>
               </li>
             ))}

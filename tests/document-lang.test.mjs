@@ -68,21 +68,22 @@ test('legal documents declare Polish by default and English only when the addres
   }
 });
 
-test('the dashboard declares the homepage\'s language: the saved choice, then the country, then the browser', () => {
-  for (const pathname of ['/app', '/app/account', '/app/shop/shop_1/look']) {
+test('the dashboard and the sign-in page declare the homepage\'s language: the saved choice, then the country, then the browser', () => {
+  for (const pathname of ['/auth', '/app', '/app/account', '/app/shop/shop_1/look']) {
     assert.equal(documentLang.documentLang({ pathname, cookie: 'pl' }), 'pl', pathname);
     assert.equal(documentLang.documentLang({ pathname, cookie: 'en', country: 'PL', acceptLanguage: 'pl' }), 'en', pathname);
     assert.equal(documentLang.documentLang({ pathname, country: 'PL' }), 'pl', pathname);
-    assert.equal(documentLang.documentLang({ pathname, acceptLanguage: 'de-DE,de;q=0.9' }), 'en', pathname);
-    // A docs language from the shared cookie is not a dashboard language.
-    assert.equal(documentLang.documentLang({ pathname, cookie: 'de', acceptLanguage: 'de' }), 'en', pathname);
+    assert.equal(documentLang.documentLang({ pathname, acceptLanguage: 'de-DE,de;q=0.9' }), 'de', pathname);
+    // Any of the 19 languages, as an HTML tag.
+    assert.equal(documentLang.documentLang({ pathname, cookie: 'de', acceptLanguage: 'pl' }), 'de', pathname);
+    assert.equal(documentLang.documentLang({ pathname, cookie: 'pt' }), 'pt-BR', pathname);
   }
   // Only the dashboard itself: a path that merely starts with the letters does not count.
   assert.equal(documentLang.documentLang({ pathname: '/apps', cookie: 'pl' }), 'en');
 });
 
 test('every other page is English, whatever the visitor prefers', () => {
-  for (const pathname of ['/auth', '/admin', '/apps', '/docs/x', '/terms/x', '/shop/theme-preview/live/aurora']) {
+  for (const pathname of ['/auth/x', '/admin', '/apps', '/docs/x', '/terms/x', '/shop/theme-preview/live/aurora']) {
     assert.equal(documentLang.documentLang({ pathname, cookie: 'pl', country: 'PL', acceptLanguage: 'pl', lang: 'pl' }), 'en', pathname);
   }
 });
@@ -168,7 +169,7 @@ test('the proxy hands every language page its own address, replacing whatever th
   assert.equal(mod.proxy(pageRequest('/api/health')).init, undefined);
 
   const matcher = mod.config.matcher.filter((entry) => typeof entry === 'string');
-  for (const path of ['/', '/docs', '/terms', '/privacy', '/cookies', '/seller-terms', '/dpa', '/shop/:id', '/api/:path*']) {
+  for (const path of ['/', '/docs', '/terms', '/privacy', '/cookies', '/seller-terms', '/dpa', '/shop/:id', '/auth', '/api/:path*']) {
     assert.ok(matcher.includes(path), path);
   }
 });

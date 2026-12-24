@@ -2,11 +2,12 @@ import { createElement, Fragment } from "react";
 
 import { formatMoney, ZERO_DECIMAL } from "@/lib/currencies";
 import { HOME_LANG_COOKIE, HOME_LANG_MAX_AGE, PANEL_LANG_LABELS, PANEL_LANGS, panelLang, pickHomeLang } from "@/lib/home-lang";
+import { htmlLang, localeInfo } from "@/lib/locales";
 
 export { msg } from "@/lib/msg";
 
-// The dashboard speaks English and Polish and follows the homepage's choice: the qs_lang cookie, then the
-// visitor's country, then the browser. Any of the homepage's other 17 languages reads the dashboard in English.
+// The dashboard speaks the homepage's 19 languages and follows its choice: the qs_lang cookie, then the visitor's
+// country, then the browser.
 export const LANGS = PANEL_LANGS;
 export const LANG_COOKIE = HOME_LANG_COOKIE;
 export const LANG_COOKIE_MAX_AGE = HOME_LANG_MAX_AGE;
@@ -20,8 +21,10 @@ export function pickLang(input) {
   return panelLang(pickHomeLang(input));
 }
 
+/** The Intl locale of a language. English, and any code the site does not speak, takes the English variant asked for. */
 export function intlLocale(lang, english = "en-GB") {
-  return lang === "pl" ? "pl-PL" : english;
+  const tag = htmlLang(lang);
+  return tag === "en" ? english : tag;
 }
 
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -80,37 +83,52 @@ function cached(kind, locale, options, build) {
 }
 
 function moneyIn(lang, amount, code = "PLN") {
-  if (lang !== "pl") return formatMoney(amount, code);
+  if (lang === "en") return formatMoney(amount, code);
   const currency = String(code || "PLN").toUpperCase();
   const digits = ZERO_DECIMAL.has(currency) ? 0 : 2;
+  const locale = intlLocale(lang);
   try {
-    const format = cached("money", "pl-PL", { currency }, () => new Intl.NumberFormat("pl-PL", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }));
+    const format = cached("money", locale, { currency }, () => new Intl.NumberFormat(locale, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }));
     return format.format(Number(amount) || 0);
   } catch {
     return formatMoney(amount, code);
   }
 }
 
+/** A currency's name in a language: English from the currency list, the others from Intl's own names. */
+export function currencyName(lang, currency) {
+  if (panelLang(lang) === "en") return currency.label;
+  const locale = intlLocale(lang);
+  try {
+    const name = cached("currency", locale, null, () => new Intl.DisplayNames([locale], { type: "currency" })).of(currency.code);
+    return name ? name[0].toLocaleUpperCase(locale) + name.slice(1) : currency.label;
+  } catch {
+    return currency.label;
+  }
+}
+
 const warned = new Set();
-function warnMissing(key) {
-  if (typeof process === "undefined" || process.env?.NODE_ENV === "production" || warned.has(key)) return;
-  warned.add(key);
-  console.warn(`missing Polish text: ${JSON.stringify(key)}`);
+function warnMissing(lang, key) {
+  const id = `${lang}|${key}`;
+  if (typeof process === "undefined" || process.env?.NODE_ENV === "production" || warned.has(id)) return;
+  warned.add(id);
+  console.warn(`missing ${localeInfo(lang).english} text: ${JSON.stringify(key)}`);
 }
 
 /**
- * The dashboard's t(). English needs no messages: the key is the English text. Polish reads `messages` and falls back
- * to the English text where one is missing. t.n picks a plural form, t.api translates a message the API sent.
+ * The dashboard's t(). English needs no messages: the key is the English text. Every other language reads `messages`
+ * and falls back to the English text where one is missing. t.n picks a plural form, t.api translates a message the
+ * API sent.
  */
 export function createT(lang = "en", messages = null) {
-  const code = lang === "pl" ? "pl" : "en";
-  const pl = code === "pl" ? messages ?? {} : null;
+  const code = panelLang(lang);
+  const words = code === "en" ? null : messages ?? {};
   let patterns = null;
 
   function t(text, vars) {
-    if (!pl) return fill(shown(text), vars);
-    const entry = pl[text];
-    if (typeof entry !== "string") warnMissing(text);
+    if (!words) return fill(shown(text), vars);
+    const entry = words[text];
+    if (typeof entry !== "string") warnMissing(code, text);
     return fill(typeof entry === "string" ? entry : shown(text), vars);
   }
 
@@ -118,10 +136,10 @@ export function createT(lang = "en", messages = null) {
 
   t.n = (count, one, other, vars) => {
     const all = { count, ...vars };
-    if (!pl) return fill(shown(Number(count) === 1 ? one : other), all);
-    const entry = pl[one];
+    if (!words) return fill(shown(Number(count) === 1 ? one : other), all);
+    const entry = words[one];
     if (!entry || typeof entry !== "object") {
-      warnMissing(one);
+      warnMissing(code, one);
       return fill(shown(Number(count) === 1 ? one : other), all);
     }
     return fill(entry[pluralForm(code, count)] ?? entry.other ?? entry.many, all);
@@ -131,21 +149,21 @@ export function createT(lang = "en", messages = null) {
   t.api = (message, fallback) => {
     const text = typeof message === "string" && message.trim() ? message : null;
     if (!text) return fallback ? t(fallback) : "";
-    if (!pl) return text;
-    if (typeof pl[text] === "string") return pl[text];
-    patterns ??= compilePatterns(pl);
+    if (!words) return text;
+    if (typeof words[text] === "string") return words[text];
+    patterns ??= compilePatterns(words);
     for (const pattern of patterns) {
       const match = text.match(pattern.regex);
       if (!match) continue;
       const vars = Object.fromEntries(
         pattern.names.map((name, index) => {
           const value = match[index + 1];
-          return [name, typeof pl[value] === "string" ? pl[value] : value];
+          return [name, typeof words[value] === "string" ? words[value] : value];
         }),
       );
       return fill(pattern.value, vars);
     }
-    warnMissing(text);
+    warnMissing(code, text);
     return text;
   };
 
@@ -160,7 +178,11 @@ export function createT(lang = "en", messages = null) {
     const number = Number(value);
     if (!Number.isFinite(number)) return "";
     const rounded = Number(number.toFixed(2));
-    return code === "pl" ? `${String(rounded).replace(".", ",")}%` : `${rounded}%`;
+    if (code === "en") return `${rounded}%`;
+    // Each language writes percentages its own way: "2,5%" in Polish, "2,5 %" in German, "%2,5" in Turkish.
+    const locale = intlLocale(code);
+    const options = { style: "percent", maximumFractionDigits: 2 };
+    return cached("number", locale, options, () => new Intl.NumberFormat(locale, options)).format(rounded / 100);
   };
 
   t.date = (value, options, english = "en-GB") => {
@@ -172,7 +194,7 @@ export function createT(lang = "en", messages = null) {
     const seconds = Math.round((new Date(date).getTime() - now) / 1000);
     const abs = Math.abs(seconds);
     if (abs < 60) return t("just now");
-    const locale = code === "pl" ? "pl-PL" : "en";
+    const locale = intlLocale(code, "en");
     const format = cached("relative", locale, null, () => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }));
     if (abs < 3600) return format.format(Math.round(seconds / 60), "minute");
     if (abs < 86400) return format.format(Math.round(seconds / 3600), "hour");

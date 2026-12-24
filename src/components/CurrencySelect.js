@@ -4,20 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronDown, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { CURRENCIES } from "@/lib/currencies";
+import { currencyName } from "@/lib/i18n";
 import { useT } from "@/components/i18n/I18nProvider";
-
-let polishNames = null;
-
-// The currency's name in the dashboard's language: English from the list, Polish from the browser's own names.
-function currencyName(lang, currency) {
-  if (lang !== "pl") return currency.label;
-  try {
-    polishNames ??= new Intl.DisplayNames(["pl-PL"], { type: "currency" });
-    return polishNames.of(currency.code) ?? currency.label;
-  } catch {
-    return currency.label;
-  }
-}
 
 export default function CurrencySelect({ value, onChange }) {
   const t = useT();

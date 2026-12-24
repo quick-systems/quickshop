@@ -147,8 +147,10 @@ test('every docs language states the limits, prices and fees the code has', asyn
     has('119 PLN / €29 / $29', 'Network prices');
     has('5%', 'Free fee');
     has('1.5%', 'Pro fee');
-    // The dashboard is in English, so its labels are quoted as they are.
-    for (const label of ['Mark as delivered', 'Load older orders', '<order id>~<part>']) has(label, 'dashboard label');
+    // The dashboard speaks this language too, so its labels are quoted as it shows them.
+    const { default: messages } = await load(`content/i18n/${code}/index.js`);
+    for (const label of ['Mark as delivered', 'Load older orders', 'Save changes', 'Connect Stripe']) has(messages[label], 'dashboard label');
+    has('<order id>~<part>', 'order part');
     const themes = JSON.stringify(docs.find((article) => article.slug === 'themes'));
     for (const theme of ['Forge', 'Nebula', 'Obsidian', 'Prism', 'Realm']) assert.ok(themes.includes(theme), `${code}: theme ${theme}`);
     assert.doesNotMatch(text, /apiBaseUrl are|Basic plan|0% fees/, code);

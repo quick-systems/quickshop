@@ -1,6 +1,6 @@
 // Dutch documentation. Same articles, slugs, order and block structure as docs.js;
-// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels stay in English
-// (the dashboard is English) and are quoted, store messages are the Dutch ones.
+// tests/docs-languages.test.mjs keeps the two in step. Dashboard labels and store messages
+// are quoted as the Dutch versions show them.
 import { ANALYTICS_DAYS, PLATFORM_FEE_PERCENT } from "@/lib/config";
 import { CURRENCIES, formatMoney, minimumOrder } from "@/lib/currencies";
 import { LOCALES } from "@/lib/locales";
@@ -111,12 +111,12 @@ const CUSTOM_DOMAIN = {
     {
       type: "steps",
       items: [
-        "Open de “Settings” van je shop, zoek “Custom domain”, vul je domein in en klik op “Add domain”. Het dashboard laat zien waar je de DNS van dat domein beheert, bijvoorbeeld bij Cloudflare.",
+        "Open de “Instellingen” van je shop, zoek “Eigen domein”, vul je domein in en klik op “Domein toevoegen”. Het dashboard laat zien waar je de DNS van dat domein beheert, bijvoorbeeld bij Cloudflare.",
         DOMAIN_CONNECT
-          ? "Biedt het dashboard “Connect with Cloudflare” aan, klik er dan op, log zo nodig in bij Cloudflare en keur de wijziging goed. Cloudflare voegt beide records toe met “DNS only” en stuurt je terug naar “Settings”, waar de DNS zichzelf controleert. Anders, of als je dat liever doet, klik je op “Add records by hand”."
+          ? "Biedt het dashboard “Koppelen met Cloudflare” aan, klik er dan op, log zo nodig in bij Cloudflare en keur de wijziging goed. Cloudflare voegt beide records toe met “DNS only” en stuurt je terug naar “Instellingen”, waar de DNS zichzelf controleert. Anders, of als je dat liever doet, klik je op “Records handmatig toevoegen”."
           : "Log in waar je de DNS van dat domein beheert (bij je registrar, Cloudflare, OVH enzovoort).",
         `${DOMAIN_CONNECT ? "Om de records handmatig toe te voegen, maak je" : "Maak"} elk record precies zo aan als in de tabel in het dashboard: type, naam, waarde en, bij Cloudflare, “Proxy status” op “DNS only”.`,
-        "Wacht een paar minuten en klik op “Check DNS”. Zodra beide controles slagen, krijgt het domein de status “Live”.",
+        "Wacht een paar minuten en klik op “DNS controleren”. Zodra beide controles slagen, krijgt het domein de status “Live”.",
         "Open het domein. Het eerste bezoek kan een paar seconden duren, want dan wordt het HTTPS-certificaat uitgegeven.",
       ],
     },
@@ -136,7 +136,7 @@ const CUSTOM_DOMAIN = {
     },
     {
       type: "note",
-      text: "Bij Cloudflare moet het CNAME- of A-record op “DNS only” staan (grijs wolkje), nooit op “Proxied” (oranje wolkje). Het oranje wolkje verbergt het quickshop-adres, waardoor “Check DNS” niet slaagt en het domein geen HTTPS-certificaat krijgt. Het dashboard schrijft “DNS only” bij elk record dat een proxyschakelaar heeft.",
+      text: "Bij Cloudflare moet het CNAME- of A-record op “DNS only” staan (grijs wolkje), nooit op “Proxied” (oranje wolkje). Het oranje wolkje verbergt het quickshop-adres, waardoor “DNS controleren” niet slaagt en het domein geen HTTPS-certificaat krijgt. Het dashboard schrijft “DNS only” bij elk record dat een proxyschakelaar heeft.",
     },
     {
       type: "note",
@@ -145,7 +145,7 @@ const CUSTOM_DOMAIN = {
     { type: "heading", text: "Hoe lang het duurt" },
     {
       type: "p",
-      text: "De meeste providers publiceren nieuwe records binnen een paar minuten, sommige pas na een paar uur, en in zeldzame gevallen duurt het tot 48 uur. “Check DNS” controleert de records elke keer opnieuw, dus slaagt een controle nog niet, klik er dan later nog eens op. Een gewijzigd record kan in de cache blijven zolang zijn oude TTL duurt, daarom helpt een TTL van 300 seconden tijdens het instellen.",
+      text: "De meeste providers publiceren nieuwe records binnen een paar minuten, sommige pas na een paar uur, en in zeldzame gevallen duurt het tot 48 uur. “DNS controleren” controleert de records elke keer opnieuw, dus slaagt een controle nog niet, klik er dan later nog eens op. Een gewijzigd record kan in de cache blijven zolang zijn oude TTL duurt, daarom helpt een TTL van 300 seconden tijdens het instellen.",
     },
     { type: "heading", text: "Abonnementen en team" },
     {
@@ -156,28 +156,28 @@ const CUSTOM_DOMAIN = {
     },
     { type: "p", text: "Alleen de eigenaar van de shop kan een domein toevoegen, koppelen, controleren of verwijderen. Inloggen, het dashboard en de juridische documenten openen altijd op quickshop zelf." },
     { type: "heading", text: "Een domein verwijderen" },
-    { type: "p", text: "Klik op “Remove” in “Settings”. De shop stopt meteen met werken op dat domein; verwijder daarna de records bij je DNS-provider." },
+    { type: "p", text: "Klik op “Verwijderen” in “Instellingen”. De shop stopt meteen met werken op dat domein; verwijder daarna de records bij je DNS-provider." },
     { type: "heading", text: "Problemen oplossen" },
     {
       type: "table",
       columns: ["Wat je ziet", "Oplossing"],
       rows: [
         ["“Not pointing to quickshop yet: No CNAME record / No A record”", "Het record ontbreekt of is nog niet gepubliceerd. Controleer de naam en wacht een paar minuten."],
-        ["“Proxied by Cloudflare”", "Het record staat op “Proxied” (oranje wolkje). Bewerk het in Cloudflare en zet “Proxy status” op “DNS only” (grijs wolkje)."],
-        ["“Points somewhere else”", "Het CNAME- of A-record heeft een andere waarde. Wijzig die naar de waarde uit het dashboard."],
-        ["“Another record is in the way”", "Een extra A-record of een AAAA-record (IPv6) wijst ergens anders heen, waardoor een deel van de bezoekers niet in de shop terechtkomt. Verwijder het record dat in de melding staat."],
-        ["“Ownership TXT not found yet”", "Maak het TXT-record aan met de naam en waarde uit het dashboard en wacht een paar minuten."],
-        ["“Ownership TXT has another value”", "Kopieer de waarde opnieuw uit het dashboard, zonder aanhalingstekens en spaties."],
+        ["“Via Cloudflare geproxied”", "Het record staat op “Proxied” (oranje wolkje). Bewerk het in Cloudflare en zet “Proxy status” op “DNS only” (grijs wolkje)."],
+        ["“Wijst ergens anders naartoe”", "Het CNAME- of A-record heeft een andere waarde. Wijzig die naar de waarde uit het dashboard."],
+        ["“Een ander record zit in de weg”", "Een extra A-record of een AAAA-record (IPv6) wijst ergens anders heen, waardoor een deel van de bezoekers niet in de shop terechtkomt. Verwijder het record dat in de melding staat."],
+        ["“Eigendoms-TXT nog niet gevonden”", "Maak het TXT-record aan met de naam en waarde uit het dashboard en wacht een paar minuten."],
+        ["“Eigendoms-TXT heeft een andere waarde”", "Kopieer de waarde opnieuw uit het dashboard, zonder aanhalingstekens en spaties."],
         [
-          "“This domain is connected to another quickshop store”",
+          "“Dit domein is gekoppeld aan een andere quickshop-winkel”",
           "Iemand heeft het eerder toegevoegd. Is het domein van jou, voeg dan het getoonde TXT-record toe, wacht een paar minuten en voeg het domein opnieuw toe: het gaat dan over naar jouw shop.",
         ],
-        ["“Root domains are not available yet”", "Gebruik een subdomein, bijvoorbeeld shop.example.com."],
+        ["“Rootdomeinen zijn nog niet beschikbaar”", "Gebruik een subdomein, bijvoorbeeld shop.example.com."],
         [
           "Een certificaat- of privacywaarschuwing in de browser",
-          "Wacht een minuut en ververs de pagina; het certificaat wordt bij het eerste bezoek uitgegeven. Blijft de waarschuwing, klik dan op “Check DNS”: het domein moet de status “Live” hebben.",
+          "Wacht een minuut en ververs de pagina; het certificaat wordt bij het eerste bezoek uitgegeven. Blijft de waarschuwing, klik dan op “DNS controleren”: het domein moet de status “Live” hebben.",
         ],
-        ["Een gewone pagina “Not found” op het domein", "Het domein heeft niet de status “Live”: het is nog niet geverifieerd, de shop is nog niet open of de eigenaar heeft geen Pro of Network."],
+        ["Een gewone pagina “Niet gevonden” op het domein", "Het domein heeft niet de status “Live”: het is nog niet geverifieerd, de shop is nog niet open of de eigenaar heeft geen Pro of Network."],
       ],
     },
   ],
@@ -204,7 +204,7 @@ export const DOCS_NL = [
       },
       {
         type: "note",
-        text: "Je hebt een Discord-account nodig om in te loggen, een Stripe-account dat betalingen in jouw land kan ontvangen en een Minecraft-server waarop je plugins mag installeren. Het dashboard is Engelstalig, daarom noemt deze documentatie de namen van knoppen in het Engels, tussen aanhalingstekens.",
+        text: "Je hebt een Discord-account nodig om in te loggen, een Stripe-account dat betalingen in jouw land kan ontvangen en een Minecraft-server waarop je plugins mag installeren. Het dashboard is er ook in het Nederlands; namen van knoppen staan hier tussen aanhalingstekens.",
       },
       {
         type: "p",
@@ -218,30 +218,30 @@ export const DOCS_NL = [
     title: "Een shop aanmaken",
     summary: "Je eerste shop open je in een minuut.",
     blocks: [
-      { type: "p", text: "Log in met Discord, open het dashboard en klik op “New shop”. De wizard vraagt om vijf dingen en toont ernaast een live voorbeeld van je shop:" },
+      { type: "p", text: "Log in met Discord, open het dashboard en klik op “Nieuwe winkel”. De wizard vraagt om vijf dingen en toont ernaast een live voorbeeld van je shop:" },
       {
         type: "table",
         columns: ["Stap", "Wat je kiest"],
         rows: [
           ["“Name”", `De naam in de kop van de shop, maximaal ${MAX_SHOP_NAME} tekens.`],
-          ["“Game”", "Minecraft. Andere games volgen later."],
-          ["“Currency”", "De valuta waarin spelers betalen. In die valuta stel je de productprijzen in en die valuta rekent Stripe af. Zie [Valuta's en talen](#currencies-languages)."],
+          ["“Spel”", "Minecraft. Andere games volgen later."],
+          ["“Valuta”", "De valuta waarin spelers betalen. In die valuta stel je de productprijzen in en die valuta rekent Stripe af. Zie [Valuta's en talen](#currencies-languages)."],
           [
-            "“Language”",
+            "“Taal”",
             "De taal van de shop, de winkelwagen, de meldingen en de betaling bij Stripe. In het begin is dat de taal van je browser, en kies je een valuta zoals PLN of JPY, dan stelt de wizard een bijpassende taal voor, tot je er zelf een kiest.",
           ],
-          ["“Review”", "Controleer alles en klik op “Create shop”. “Edit” brengt je terug naar een willekeurige stap."],
+          ["“Controleren”", "Controleer alles en klik op “Winkel maken”. “Bewerken” brengt je terug naar een willekeurige stap."],
         ],
       },
-      { type: "p", text: "De naam, valuta en taal wijzig je later in de “Settings” van de shop." },
+      { type: "p", text: "De naam, valuta en taal wijzig je later in de “Instellingen” van de shop." },
       { type: "heading", text: "Na het aanmaken" },
       {
         type: "p",
-        text: "Je komt op de pagina van de shop. Daar zie je de totale omzet, een verkoopgrafiek, de omzet van de afgelopen 24 uur, 7 en 30 dagen en het raster “Manage”: “Products”, “Server modes”, “Promo codes”, “Vouchers”, “Orders”, “Team”, “MOTD” en “Settings”. “Edit” opent de instellingen en “View” opent de shop in een nieuw tabblad.",
+        text: "Je komt op de pagina van de shop. Daar zie je de totale omzet, een verkoopgrafiek, de omzet van de afgelopen 24 uur, 7 en 30 dagen en het raster “Beheren”: “Producten”, “Servermodi”, “Kortingscodes”, “Tegoedbonnen”, “Bestellingen”, “Team”, “MOTD” en “Instellingen”. “Bewerken” opent de instellingen en “Bekijken” opent de shop in een nieuw tabblad.",
       },
       {
         type: "note",
-        text: "Een nieuwe shop is nog niet open. De pagina antwoordt met “not found” en betalingen worden geweigerd totdat je een thema installeert. De banner “Finish setting up your shop” brengt je daar. Zie [Checklist voor de lancering](#go-live).",
+        text: "Een nieuwe shop is nog niet open. De pagina antwoordt met “not found” en betalingen worden geweigerd totdat je een thema installeert. De banner “Kies een thema” brengt je daar. Zie [Checklist voor de lancering](#go-live).",
       },
       { type: "heading", text: "Hoeveel shops" },
       {
@@ -262,24 +262,24 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Open “Wallet” in het menu van het dashboard en klik op “Connect Stripe”. Stripe vraagt op zijn eigen pagina's om je bedrijfsgegevens en bankrekening en stuurt je daarna terug. Zonder dit verkoop je niets, want betalingen komen rechtstreeks op jouw account binnen.",
+        text: "Open “Portemonnee” in het menu van het dashboard en klik op “Stripe koppelen”. Stripe vraagt op zijn eigen pagina's om je bedrijfsgegevens en bankrekening en stuurt je daarna terug. Zonder dit verkoop je niets, want betalingen komen rechtstreeks op jouw account binnen.",
       },
       {
         type: "table",
         columns: ["Status", "Wat het betekent"],
         rows: [
-          ["“Not connected”", "Je hebt nog geen Stripe-account. Klik op “Connect Stripe”."],
-          ["“Setup unfinished”", "Stripe heeft nog gegevens nodig. Klik op “Finish Stripe setup”; de pagina laat zien op hoeveel punten Stripe nog wacht."],
+          ["“Niet gekoppeld”", "Je hebt nog geen Stripe-account. Klik op “Stripe koppelen”."],
+          ["“Instellen niet afgerond”", "Stripe heeft nog gegevens nodig. Klik op “Stripe-setup afronden”; de pagina laat zien op hoeveel punten Stripe nog wacht."],
           [
-            "“In review”",
+            "“In beoordeling”",
             "De gegevens zijn verstuurd en Stripe controleert ze. Meestal duurt dat hooguit een dag en hoef je niets te doen. Een account in testmodus kan hier blijven staan totdat je het naar de livemodus zet.",
           ],
-          ["“Connected”", "Je kunt verkopen. De pagina toont je land en de valuta van je uitbetalingen."],
+          ["“Gekoppeld”", "Je kunt verkopen. De pagina toont je land en de valuta van je uitbetalingen."],
         ],
       },
       {
         type: "p",
-        text: "De lijst onder de status volgt “Business details sent”, “Card payments enabled” en “Payouts to your bank enabled”. “Stripe dashboard” opent je Stripe-account, waar je betalingen, terugbetalingen, geschillen en uitbetalingen ziet. Na het koppelen zet de schakelaar “Invoices for buyers” daaronder Stripe-facturen aan voor je verkopen (zie [Facturen en bevestigingen](#invoices)).",
+        text: "De lijst onder de status volgt “Bedrijfsgegevens verstuurd”, “Kaartbetalingen ingeschakeld” en “Uitbetalingen naar je bank ingeschakeld”. “Stripe-dashboard” opent je Stripe-account, waar je betalingen, terugbetalingen, geschillen en uitbetalingen ziet. Na het koppelen zet de schakelaar “FACTUREN VOOR KOPERS” daaronder Stripe-facturen aan voor je verkopen (zie [Facturen en bevestigingen](#invoices)).",
       },
       {
         type: "note",
@@ -296,17 +296,17 @@ export const DOCS_NL = [
       {
         type: "steps",
         items: [
-          "De pagina “Wallet” toont Stripe als “Connected”.",
-          "De shop heeft een thema. Open “Themes”, kies een thema en installeer het op de shop - daarmee gaat de shop open.",
-          "Er is minstens één product met commando's en “Show in store” aan.",
+          "De pagina “Portemonnee” toont Stripe als “Gekoppeld”.",
+          "De shop heeft een thema. Open “Thema's”, kies een thema en installeer het op de shop - daarmee gaat de shop open.",
+          "Er is minstens één product met commando's en “Tonen in winkel” aan.",
           "De plugin is geïnstalleerd, de shop-ID en de API-sleutel staan in de configuratie en /quickshop test antwoordt met “Connected to the API successfully.”",
-          "De “Settings” van de shop tonen “Plugin connected” onder “Connecting your server”.",
-          "Doe een proeflevering: genereer één voucher, wissel die in op de shop met je eigen naam en kijk hoe de commando's worden uitgevoerd. Het kost niets en in “Orders” verschijnt het als een gratis bestelling.",
+          "De “Instellingen” van de shop tonen “Plugin verbonden” onder “JE SERVER KOPPELEN”.",
+          "Doe een proeflevering: genereer één voucher, wissel die in op de shop met je eigen naam en kijk hoe de commando's worden uitgevoerd. Het kost niets en in “Bestellingen” verschijnt het als een gratis bestelling.",
         ],
       },
       {
         type: "p",
-        text: "Deel daarna de link van de knop “View” op de pagina van de shop: https://quickshop.kotelek.dev/shop/<jouw shop-ID>. Linkvoorbeelden op Discord en elders tonen je logo en de naam van je shop.",
+        text: "Deel daarna de link van de knop “Bekijken” op de pagina van de shop: https://quickshop.kotelek.dev/shop/<jouw shop-ID>. Linkvoorbeelden op Discord en elders tonen je logo en de naam van je shop.",
       },
     ],
   },
@@ -315,26 +315,26 @@ export const DOCS_NL = [
     section: "Jouw shop",
     slug: "shop-settings",
     title: "Shopinstellingen",
-    summary: "Elke optie op de pagina Settings.",
+    summary: "Elke optie op de pagina “Instellingen”.",
     blocks: [
       {
         type: "p",
-        text: "Open je shop en klik op “Settings” (of “Edit”). Wijzigingen verzamelen zich in de balk onderaan het scherm: “Save changes” (of Ctrl+S / Cmd+S) slaat ze op, “Discard” gooit ze weg en verlaat je de pagina met niet-opgeslagen wijzigingen, dan krijg je een vraag.",
+        text: "Open je shop en klik op “Instellingen” (of “Bewerken”). Wijzigingen verzamelen zich in de balk onderaan het scherm: “Wijzigingen opslaan” (of Ctrl+S / Cmd+S) slaat ze op, “Verwerpen” gooit ze weg en verlaat je de pagina met niet-opgeslagen wijzigingen, dan krijg je een vraag.",
       },
       {
         type: "table",
         columns: ["Optie", "Wat het doet", "Limieten"],
         rows: [
-          ["“Shop name”", "Zichtbaar in de kop van de shop en in linkvoorbeelden.", `Maximaal ${MAX_SHOP_NAME} tekens.`],
+          ["“Winkelnaam”", "Zichtbaar in de kop van de shop en in linkvoorbeelden.", `Maximaal ${MAX_SHOP_NAME} tekens.`],
           ["“Logo”", "Zichtbaar in de kop van de shop en in linkvoorbeelden.", "PNG, JPG, WEBP of GIF, maximaal 2 MB."],
-          ["“Currency”", "De valuta waarin spelers betalen. Een nieuwe valuta opslaan rekent de prijzen van alle producten om, details hieronder.", `Eén van de ${CURRENCIES.length} ondersteunde valuta's.`],
+          ["“Valuta”", "De valuta waarin spelers betalen. Een nieuwe valuta opslaan rekent de prijzen van alle producten om, details hieronder.", `Eén van de ${CURRENCIES.length} ondersteunde valuta's.`],
           [
-            "“Store language”",
+            "“Winkeltaal”",
             "In deze taal zien spelers de shop, de winkelwagen en de betaling bij Stripe. Productnamen en beschrijvingen blijven zoals jij ze schrijft.",
             `Eén van de ${LOCALES.length} ondersteunde talen.`,
           ],
           [
-            "“Network address”",
+            "“Netwerkadres”",
             "Het openbare adres waarmee spelers verbinden, bijvoorbeeld play.example.net. De shop toont dan het aantal spelers dat nu online is en de knop “Kopieer IP”. Laat het leeg om beide te verbergen.",
             `Maximaal ${MAX_NETWORK_ADDRESS} tekens.`,
           ],
@@ -352,17 +352,17 @@ export const DOCS_NL = [
       { type: "heading", text: "Thema" },
       {
         type: "p",
-        text: "Het paneel “Theme” toont het geïnstalleerde thema. Heeft het thema meer dan één kleurenpalet, dan kan de eigenaar hier tussen paletten wisselen en gebruikt de shop meteen de nieuwe kleuren. “Change theme” opent de themawinkel en “Customize look” opent de pagina Look van de shop. Zie [Thema's](#themes) en [Look](#look).",
+        text: "Het paneel “THEMA” toont het geïnstalleerde thema. Heeft het thema meer dan één kleurenpalet, dan kan de eigenaar hier tussen paletten wisselen en gebruikt de shop meteen de nieuwe kleuren. “Thema wijzigen” opent de themawinkel en “Uiterlijk aanpassen” opent de pagina Look van de shop. Zie [Thema's](#themes) en [Look](#look).",
       },
       { type: "heading", text: "Je server koppelen" },
       {
         type: "p",
-        text: "Dit gedeelte leidt je door het instellen van de plugin: “Create a key for this shop”, “Copy ID”, beide waarden in de configuratie van de plugin plakken en het commando /quickshop test. De status eronder verandert zodra de plugin verbinding maakt met quickshop. Zie [De plugin installeren](#install-plugin).",
+        text: "Dit gedeelte leidt je door het instellen van de plugin: “Maak een sleutel voor deze winkel”, “ID kopiëren”, beide waarden in de configuratie van de plugin plakken en het commando /quickshop test. De status eronder verandert zodra de plugin verbinding maakt met quickshop. Zie [De plugin installeren](#install-plugin).",
       },
       { type: "heading", text: "Een shop verwijderen" },
       {
         type: "p",
-        text: "Alleen de eigenaar ziet “Danger zone”. “Delete shop” verwijdert de shop definitief, samen met producten, servermodi, promocodes, vouchers, bestellingen en geüploade afbeeldingen. Wil je de bestelgeschiedenis bewaren, gebruik dan eerst “Request your data” op de pagina “Account”. Verwijderen wordt geweigerd wanneer:",
+        text: "Alleen de eigenaar ziet “GEVAARLIJKE ZONE”. “Winkel verwijderen” verwijdert de shop definitief, samen met producten, servermodi, promocodes, vouchers, bestellingen en geüploade afbeeldingen. Wil je de bestelgeschiedenis bewaren, gebruik dan eerst “Vraag je gegevens op” op de pagina “Account”. Verwijderen wordt geweigerd wanneer:",
       },
       {
         type: "list",
@@ -402,7 +402,7 @@ export const DOCS_NL = [
         ],
       },
       { type: "heading", text: "Talen" },
-      { type: "p", text: `De shop spreekt de taal die je in “Settings” instelt: ${LANGUAGE_LIST}. Spelers kunnen die niet wijzigen.` },
+      { type: "p", text: `De shop spreekt de taal die je in “Instellingen” instelt: ${LANGUAGE_LIST}. Spelers kunnen die niet wijzigen.` },
       {
         type: "p",
         text: "Vertaald worden: knoppen, de winkelwagen, meldingen en fouten en de betaalpagina van Stripe (voor Oekraïens kiest Stripe zelf de taal). Niet vertaald worden: alles wat je zelf invult (shopnaam, producten, servermodi, MOTD), bevestigingsmails en linkvoorbeelden. Juridische documenten bestaan in het Engels en het Pools; de andere talen linken naar de Engelse versie.",
@@ -417,15 +417,15 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: `Open je shop en klik op “Team” (in het menu van de shop of in het raster “Manage”) om iemand uit te nodigen om te helpen. Je nodigt uit via een e-mailadres of een Discord-gebruikersnaam - die met de @ waarmee je inlogt, niet de weergavenaam. Teamplekken horen bij het abonnement van de eigenaar van de shop: geen op Free, tot ${PRO_LIMITS.teamMembers} mensen per shop op Pro en ${NETWORK_LIMITS.teamMembers} op Network, openstaande uitnodigingen meegeteld. Wie al in het team zit, blijft na een overstap naar een kleiner abonnement.`,
+        text: `Open je shop en klik op “Team” (in het menu van de shop of in het raster “Beheren”) om iemand uit te nodigen om te helpen. Je nodigt uit via een e-mailadres of een Discord-gebruikersnaam - die met de @ waarmee je inlogt, niet de weergavenaam. Teamplekken horen bij het abonnement van de eigenaar van de shop: geen op Free, tot ${PRO_LIMITS.teamMembers} mensen per shop op Pro en ${NETWORK_LIMITS.teamMembers} op Network, openstaande uitnodigingen meegeteld. Wie al in het team zit, blijft na een overstap naar een kleiner abonnement.`,
       },
       {
         type: "steps",
         items: [
           "Open je shop en dan “Team”.",
-          "Vul een e-mailadres of een Discord-gebruikersnaam in en klik op “Invite”.",
-          "De uitgenodigde persoon krijgt een e-mail met een link. Is er geen adres om een e-mail naar te sturen, dan komt de link op je klembord en stuur je hem zelf door. “Pending invitations” toont elke link met een kopieerknop.",
-          "De persoon logt in met Discord en accepteert de uitnodiging. De shop verschijnt dan in haar of zijn dashboard met het label “Shared with you”.",
+          "Vul een e-mailadres of een Discord-gebruikersnaam in en klik op “Uitnodigen”.",
+          "De uitgenodigde persoon krijgt een e-mail met een link. Is er geen adres om een e-mail naar te sturen, dan komt de link op je klembord en stuur je hem zelf door. “Openstaande uitnodigingen” toont elke link met een kopieerknop.",
+          "De persoon logt in met Discord en accepteert de uitnodiging. De shop verschijnt dan in haar of zijn dashboard met het label “Met je gedeeld”.",
         ],
       },
       {
@@ -447,8 +447,8 @@ export const DOCS_NL = [
         rows: [
           ["“This invitation was sent to ...”", "De persoon is ingelogd met een ander Discord-account. Laat haar of hem inloggen met het uitgenodigde account."],
           ["“Sign out and sign in with Discord again ...”", "quickshop kon de huidige Discord-gebruikersnaam niet uitlezen. Opnieuw inloggen ververst die."],
-          ["“More than one account matches this Discord username”", "Nodig deze persoon uit via e-mail."],
-          ["“This invitation is no longer valid”", "De uitnodiging is verlopen, gebruikt of ingetrokken. Stuur een nieuwe."],
+          ["“Meer dan één account komt overeen met deze Discord-gebruikersnaam”", "Nodig deze persoon uit via e-mail."],
+          ["“Deze uitnodiging is niet meer geldig”", "De uitnodiging is verlopen, gebruikt of ingetrokken. Stuur een nieuwe."],
         ],
       },
     ],
@@ -461,20 +461,20 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Open je shop en klik op “MOTD”. Zet “Show on my store” aan, vul de velden in die je nodig hebt en sla op (Ctrl+S / Cmd+S). Het voorbeeld toont het bericht op desktop en mobiel. Er wordt niets getoond als de schakelaar uit staat of alle velden leeg zijn.",
+        text: "Open je shop en klik op “MOTD”. Zet “Tonen in mijn winkel” aan, vul de velden in die je nodig hebt en sla op (Ctrl+S / Cmd+S). Het voorbeeld toont het bericht op desktop en mobiel. Er wordt niets getoond als de schakelaar uit staat of alle velden leeg zijn.",
       },
       {
         type: "table",
         columns: ["Veld", "Wat het is", "Limiet"],
         rows: [
-          ["“Highlight”", "Een korte regel op de banner met een toon: “Info”, “Success”, “Warning” of “Danger”.", `${MOTD_LIMITS.highlight} tekens`],
-          ["“Title”", "Een kop van één regel.", `${MOTD_LIMITS.title} tekens`],
+          ["“Markering”", "Een korte regel op de banner met een toon: “Info”, “Succes”, “Waarschuwing” of “Gevaar”.", `${MOTD_LIMITS.highlight} tekens`],
+          ["“Titel”", "Een kop van één regel.", `${MOTD_LIMITS.title} tekens`],
           [
-            "“Message”",
+            "“BERICHT”",
             "De hoofdtekst. Ondersteunt **vet**, *cursief*, [label](https://example.com) en regeleinden; al het andere wordt als gewone tekst getoond.",
             `${MOTD_LIMITS.body} tekens`,
           ],
-          ["“Notice”", "Een kleinere notitie, bijvoorbeeld de uren van onderhoud. Ondersteunt vet, cursief en links.", `${MOTD_LIMITS.notice} tekens`],
+          ["“MELDING”", "Een kleinere notitie, bijvoorbeeld de uren van onderhoud. Ondersteunt vet, cursief en links.", `${MOTD_LIMITS.notice} tekens`],
           ["“Links”", "Knoppen, bijvoorbeeld Discord of Regels.", `Maximaal ${MOTD_LIMITS.links}, labels maximaal ${MOTD_LIMITS.linkLabel} tekens`],
         ],
       },
@@ -488,32 +488,32 @@ export const DOCS_NL = [
     title: "Producten toevoegen",
     summary: "Maak de items die spelers kunnen kopen.",
     blocks: [
-      { type: "p", text: `Open “Products” in je shop en klik op “Add a product”. Een product heeft een naam, een prijs en meestal commando's nodig die het leveren. Free toont tot ${FREE_LIMITS.activeProductsPerShop} producten in een shop en Pro tot ${PRO_LIMITS.activeProductsPerShop}; Network heeft geen limiet in het abonnement. Verborgen producten tellen niet mee.` },
+      { type: "p", text: `Open “Producten” in je shop en klik op “Product toevoegen”. Een product heeft een naam, een prijs en meestal commando's nodig die het leveren. Free toont tot ${FREE_LIMITS.activeProductsPerShop} producten in een shop en Pro tot ${PRO_LIMITS.activeProductsPerShop}; Network heeft geen limiet in het abonnement. Verborgen producten tellen niet mee.` },
       {
         type: "table",
         columns: ["Veld", "Wat het doet", "Limieten"],
         rows: [
           ["“Name”", "Dit ziet de speler, bijvoorbeeld “VIP-rank”.", `Verplicht, maximaal ${PRODUCT_LIMITS.name} tekens.`],
-          ["“Description”", "Zichtbaar onder de naam in de shop. Regeleinden blijven behouden.", `Optioneel, maximaal ${PRODUCT_LIMITS.description} tekens.`],
-          ["“Product image”", "Zichtbaar naast het product op de pagina van de shop.", "Optioneel. PNG, JPG, WEBP of GIF, maximaal 2 MB."],
+          ["“Beschrijving”", "Zichtbaar onder de naam in de shop. Regeleinden blijven behouden.", `Optioneel, maximaal ${PRODUCT_LIMITS.description} tekens.`],
+          ["“Productafbeelding”", "Zichtbaar naast het product op de pagina van de shop.", "Optioneel. PNG, JPG, WEBP of GIF, maximaal 2 MB."],
           [
-            "“Server mode”",
-            "Verschijnt als de shop servermodi heeft. Bestellingen gaan naar de server van die modus. Standaard “No specific mode, shows in All”.",
+            "“Servermodus”",
+            "Verschijnt als de shop servermodi heeft. Bestellingen gaan naar de server van die modus. Standaard “Geen specifieke modus, verschijnt onder Alle”.",
             "Zie [Servermodi en netwerken](#server-modes).",
           ],
-          ["“Commands”", "Consolecommando's die de aankoop leveren. Zie [Commando's en variabelen](#commands).", `Tot ${PRODUCT_LIMITS.commands} commando's, samen maximaal ${PRODUCT_LIMITS.action} tekens.`],
+          ["“Commando's”", "Consolecommando's die de aankoop leveren. Zie [Commando's en variabelen](#commands).", `Tot ${PRODUCT_LIMITS.commands} commando's, samen maximaal ${PRODUCT_LIMITS.action} tekens.`],
           [
-            "“Price”",
+            "“Prijs”",
             "De prijs van één stuk in de valuta van de shop. Scheid centen met een punt, bijvoorbeeld 9.99; JPY accepteert hele yen. Het formulier waarschuwt als één stuk minder kost dan de kleinste betaalde bestelling.",
             "Van de kleinste eenheid tot ongeveer 100.000 Amerikaanse dollar in jouw valuta, zie [Valuta's en talen](#currencies-languages).",
           ],
-          ["“Original price”", "Bij een aanbieding zichtbaar naast de prijs, doorgestreept.", "Optioneel, moet hoger zijn dan de prijs."],
+          ["“Oorspronkelijke prijs”", "Bij een aanbieding zichtbaar naast de prijs, doorgestreept.", "Optioneel, moet hoger zijn dan de prijs."],
           [
-            "“Limit per order”",
+            "“Limiet per bestelling”",
             "Het maximale aantal stuks van dit product in één bestelling. Vul 1 in voor ranks die een speler maar één keer nodig heeft.",
             `Optioneel, van 1 tot ${PRODUCT_LIMITS.maxPerOrder}. Een leeg veld staat 64 toe.`,
           ],
-          ["“Show in store”", "Uitgeschakeld verbergt het product: spelers kunnen het niet zien of kopen, maar de vouchers ervan werken nog.", "Standaard aan."],
+          ["“Tonen in winkel”", "Uitgeschakeld verbergt het product: spelers kunnen het niet zien of kopen, maar de vouchers ervan werken nog.", "Standaard aan."],
         ],
       },
       { type: "p", text: "Een product zonder commando's kun je verkopen, maar de levering doet dan niets op de server - gebruik dat alleen voor dingen die je zelf uitdeelt." },
@@ -521,8 +521,8 @@ export const DOCS_NL = [
       {
         type: "list",
         items: [
-          "De pagina “Products” toont elk product met prijs, aanbiedingsprijs, het eerste commando en de labels “Hidden” en “Max” (limiet per bestelling). Met het zoekveld vind je producten op naam of commando.",
-          "“Edit” opent het formulier. “Duplicate” bovenaan het formulier opent een kopie met ingevulde velden en de toevoeging “ (copy)” in de naam; de kopie ontstaat pas nadat je hebt opgeslagen.",
+          "De pagina “Producten” toont elk product met prijs, aanbiedingsprijs, het eerste commando en de labels “Verborgen” en “Max” (limiet per bestelling). Met het zoekveld vind je producten op naam of commando.",
+          "“Bewerken” opent het formulier. “Dupliceren” bovenaan het formulier opent een kopie met ingevulde velden en de toevoeging “ (kopie)” in de naam; de kopie ontstaat pas nadat je hebt opgeslagen.",
           "Een prijswijziging staat meteen in de shop. Een speler die het item al in de winkelwagen heeft, betaalt de nieuwe prijs op de pagina van Stripe.",
           "Een product verbergen of verwijderen haalt het meteen uit de verkoop. Een speler die het in de winkelwagen heeft, ziet “Niet meer beschikbaar en uit je winkelwagen gehaald” en kan de rest afrekenen.",
           "Een product verwijderen verwijdert ook de vouchers ervan. Geplaatste bestellingen blijven bestaan en niet-geleverde bestellingen worden nog steeds geleverd met de commando's waarmee ze zijn gekocht.",
@@ -538,15 +538,15 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Kom je over van Tebex of CraftingStore? Open “Products” in je shop en klik op “Import”. quickshop leest je catalogus met je sleutel, toont wat het heeft gevonden en kopieert de gekozen pakketten als verborgen producten naar je shop.",
+        text: "Kom je over van Tebex of CraftingStore? Open “Producten” in je shop en klik op “Importeren”. quickshop leest je catalogus met je sleutel, toont wat het heeft gevonden en kopieert de gekozen pakketten als verborgen producten naar je shop.",
       },
       {
         type: "steps",
         items: [
           "Kies Tebex of CraftingStore en plak je sleutel. Bij Tebex is dat het “Public token” in je creatordashboard, onder “Developers”, “API keys”. Bij CraftingStore is het het token van een van je servers, onder “Servers” in zijn dashboard.",
-          "Klik op “Load packages”. De lijst toont de naam, prijs, beschrijving en afbeelding van elk pakket, gegroepeerd per categorie, samen met wat quickshop niet kan kopiëren.",
-          "Vink de pakketten aan die je wilt en klik op “Import”. Pakketten met dezelfde naam als een product dat al in de shop staat, zijn in het begin uitgevinkt.",
-          "De volgende pagina toont wat elk product nog nodig heeft. Open ze één voor één, voeg commando's toe, controleer de prijs en zet “Show in store” aan.",
+          "Klik op “Pakketten laden”. De lijst toont de naam, prijs, beschrijving en afbeelding van elk pakket, gegroepeerd per categorie, samen met wat quickshop niet kan kopiëren.",
+          "Vink de pakketten aan die je wilt en klik op “Importeren”. Pakketten met dezelfde naam als een product dat al in de shop staat, zijn in het begin uitgevinkt.",
+          "De volgende pagina toont wat elk product nog nodig heeft. Open ze één voor één, voeg commando's toe, controleer de prijs en zet “Tonen in winkel” aan.",
         ],
       },
       { type: "heading", text: "Wat er wordt gekopieerd" },
@@ -579,7 +579,7 @@ export const DOCS_NL = [
       },
       {
         type: "note",
-        text: `De sleutel dient alleen voor deze import. quickshop slaat hem niet op en logt hem niet en verandert niets in je oude shop. Geïmporteerde producten blijven verborgen totdat je “Show in store” aanzet, dus spelers zien nooit een product zonder commando's. Tot ${MAX_IMPORT_PACKAGES} pakketten per import.`,
+        text: `De sleutel dient alleen voor deze import. quickshop slaat hem niet op en logt hem niet en verandert niets in je oude shop. Geïmporteerde producten blijven verborgen totdat je “Tonen in winkel” aanzet, dus spelers zien nooit een product zonder commando's. Tot ${MAX_IMPORT_PACKAGES} pakketten per import.`,
       },
     ],
   },
@@ -595,7 +595,7 @@ export const DOCS_NL = [
       },
       { type: "code", text: "lp user {player} parent add vip\nbroadcast &a{player} &7just bought &a{product}&7. Thank you!" },
       { type: "heading", text: "Variabelen" },
-      { type: "p", text: "Typ { in een commando of open “Variables” om een variabele in te voegen. Onder elk commando toont de editor hoe het wordt uitgevoerd met voorbeeldwaarden." },
+      { type: "p", text: "Typ { in een commando of open “Variabelen” om een variabele in te voegen. Onder elk commando toont de editor hoe het wordt uitgevoerd met voorbeeldwaarden." },
       {
         type: "table",
         columns: ["Variabele", "Wordt vervangen door", "Voorbeeld"],
@@ -608,7 +608,7 @@ export const DOCS_NL = [
       { type: "heading", text: "Sjablonen" },
       {
         type: "p",
-        text: "Sjablonen (“Presets”) voegen een kant-en-klaar commando in met het deel geselecteerd dat je meestal aanpast, zodat je alleen hoeft te beginnen met typen. Ze vereisen de plugin die ernaast staat op je server. De namen zijn zoals in het dashboard.",
+        text: "Sjablonen (“Voorinstellingen”) voegen een kant-en-klaar commando in met het deel geselecteerd dat je meestal aanpast, zodat je alleen hoeft te beginnen met typen. Ze vereisen de plugin die ernaast staat op je server. De namen zijn zoals in het dashboard.",
       },
       {
         type: "table",
@@ -635,19 +635,19 @@ export const DOCS_NL = [
     title: "Promocodes",
     summary: "Geef korting met codes.",
     blocks: [
-      { type: "p", text: "Open “Promo codes” in je shop. Vul “Code”, “Discount %” en, als je wilt, “Max uses” in en maak de code aan. Hij werkt meteen in de shop." },
+      { type: "p", text: "Open “Kortingscodes” in je shop. Vul “Code”, “Korting %” en, als je wilt, “Max. gebruik” in en maak de code aan. Hij werkt meteen in de shop." },
       {
         type: "table",
         columns: ["Veld", "Regels"],
         rows: [
           ["“Code”", `Maximaal ${MAX_CODE_LENGTH} tekens, zonder spaties, uniek in de shop. Wordt in hoofdletters opgeslagen; spelers mogen hem met elke hoofdlettergrootte invoeren.`],
-          ["“Discount %”", "Een geheel getal van 1 tot 100."],
-          ["“Max uses”", `Leeg betekent onbeperkt, anders van 1 tot ${MAX_USES}. Een gebruik telt mee zodra de betaling met de code start en komt terug als die betaling onbetaald verloopt.`],
+          ["“Korting %”", "Een geheel getal van 1 tot 100."],
+          ["“Max. gebruik”", `Leeg betekent onbeperkt, anders van 1 tot ${MAX_USES}. Een gebruik telt mee zodra de betaling met de code start en komt terug als die betaling onbetaald verloopt.`],
         ],
       },
       {
         type: "p",
-        text: "Elke code heeft de status “Active” of “Used up” en een gebruiksbalk. “Edit” wijzigt de korting en de gebruikslimiet; een code verwijderen schakelt hem meteen uit. Een code kan een einddatum hebben; heeft hij die niet, verwijder hem dan wanneer de actie voorbij is.",
+        text: "Elke code heeft de status “Actief” of “Opgebruikt” en een gebruiksbalk. “Bewerken” wijzigt de korting en de gebruikslimiet; een code verwijderen schakelt hem meteen uit. Een code kan een einddatum hebben; heeft hij die niet, verwijder hem dan wanneer de actie voorbij is.",
       },
       { type: "heading", text: "Bij het afrekenen" },
       {
@@ -677,8 +677,8 @@ export const DOCS_NL = [
       {
         type: "steps",
         items: [
-          "Open “Vouchers” in je shop. De shop moet minstens één product hebben.",
-          "Kies “Product” en “How many”, tot 50 tegelijk, en klik op “Generate”.",
+          "Open “Tegoedbonnen” in je shop. De shop moet minstens één product hebben.",
+          "Kies “Product” en “Hoeveel”, tot 50 tegelijk, en klik op “Genereren”.",
           "Kopieer de code of alle nieuwe codes tegelijk en deel ze uit. Codes zien er zo uit: VCH-1A2B3C4D5E6F.",
         ],
       },
@@ -689,7 +689,7 @@ export const DOCS_NL = [
       {
         type: "list",
         items: [
-          "Elke code werkt één keer. De lijst toont “Ready” of “Redeemed” en door wie; filter op “All”, “Not redeemed” of “Redeemed”.",
+          "Elke code werkt één keer. De lijst toont “Klaar” of “Ingewisseld” en door wie; filter op “Alle”, “Niet ingewisseld” of “Ingewisseld”.",
           "Vouchers werken ook voor verborgen producten, dus beloningen kunnen buiten de shop blijven.",
           "Een voucher verwijderen schakelt hem meteen uit. Een product verwijderen verwijdert zijn vouchers.",
           "De shop moet open zijn (hij heeft een thema nodig) om vouchers te kunnen inwisselen.",
@@ -714,7 +714,7 @@ export const DOCS_NL = [
           "De speler voegt producten toe aan de winkelwagen. De knop + stopt bij de limiet per bestelling van dat product.",
           "In de winkelwagen vult hij zijn naam in het spel in en, als hij er een heeft, een promocode, en klikt dan op “Afrekenen”.",
           "Hij betaalt op de betaalpagina van Stripe, in de taal en valuta van je shop, met de [betaalmethoden](#payment-methods) die Stripe hem aanbiedt.",
-          "Terug in de shop ziet hij “Afrekenen voltooid. Je items worden in-game geleverd zodra de betaling is bevestigd.” De bestelling wordt opgeslagen zodra Stripe de betaling bevestigt, ook als de speler het tabblad sluit, en quickshop stuurt de koper een bevestigingsmail met een link naar het Stripe-bewijs (en naar de factuur als “Invoices for buyers” aan staat).",
+          "Terug in de shop ziet hij “Afrekenen voltooid. Je items worden in-game geleverd zodra de betaling is bevestigd.” De bestelling wordt opgeslagen zodra Stripe de betaling bevestigt, ook als de speler het tabblad sluit, en quickshop stuurt de koper een bevestigingsmail met een link naar het Stripe-bewijs (en naar de factuur als “FACTUREN VOOR KOPERS” aan staat).",
           "De plugin levert de aankoop op je server, meestal binnen een paar seconden. Zie [Hoe levering werkt](#delivery).",
         ],
       },
@@ -750,19 +750,19 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Open “Themes” in het menu van het dashboard om de themawinkel te bekijken. Zoek op naam, auteur, beschrijving of tag, filter op “All”, “Free”, “Premium”, “In use” of een tag en sorteer op “Recommended”, “Name A to Z” of “Newest version”.",
+        text: "Open “Thema's” in het menu van het dashboard om de themawinkel te bekijken. Zoek op naam, auteur, beschrijving of tag, filter op “Alle”, “Free”, “Premium”, “In gebruik” of een tag en sorteer op “Aanbevolen”, “Naam A tot Z” of “Nieuwste versie”.",
       },
       {
         type: "p",
-        text: "Open een thema om schermafbeeldingen, een live voorbeeld en een vergelijking naast elkaar (“Compare”) te zien. Kies bij “Install on a shop” een shop en, als het thema die heeft, een kleurenpalet, en bevestig dan. De shop verandert meteen; producten, bestellingen en instellingen blijven ongewijzigd.",
+        text: "Open een thema om schermafbeeldingen, een live voorbeeld en een vergelijking naast elkaar (“Naast elkaar vergelijken”) te zien. Kies bij “INSTALLEREN OP EEN WINKEL” een shop en, als het thema die heeft, een kleurenpalet, en bevestig dan. De shop verandert meteen; producten, bestellingen en instellingen blijven ongewijzigd.",
       },
       {
         type: "list",
         items: [
           "Het eerste thema installeren opent een nieuwe shop voor spelers.",
           "Alleen de eigenaar van de shop kan een thema installeren of het palet wijzigen. Teamleden kunnen het voorbeeld bekijken, maar niet installeren.",
-          `Een palet is een andere set kleuren voor dezelfde indeling. Een thema heeft een standaardpalet en tot ${MAX_PALETTES} extra. Paletten wissel je op elk moment in de “Settings” van de shop.`,
-          "Een thema met het label “Retired” blijft werken waar het is geïnstalleerd, maar als je naar een ander thema overstapt, kun je er niet meer naar terug.",
+          `Een palet is een andere set kleuren voor dezelfde indeling. Een thema heeft een standaardpalet en tot ${MAX_PALETTES} extra. Paletten wissel je op elk moment in de “Instellingen” van de shop.`,
+          "Een thema met het label “Uit de roulatie” blijft werken waar het is geïnstalleerd, maar als je naar een ander thema overstapt, kun je er niet meer naar terug.",
         ],
       },
       { type: "heading", text: "Premiumthema's" },
@@ -774,7 +774,7 @@ export const DOCS_NL = [
         type: "list",
         items: [
           "Free-accounts kunnen ze openen, het live voorbeeld bekijken en vergelijken, maar niet installeren.",
-          "Geen enkel abonnement laat toe een premiumthema als uitgangspunt in “Design your own” te gebruiken, en een concept dat met zo'n thema is begonnen, kan niet worden ingediend.",
+          "Geen enkel abonnement laat toe een premiumthema als uitgangspunt in “Ontwerp je eigen” te gebruiken, en een concept dat met zo'n thema is begonnen, kan niet worden ingediend.",
           "Look werkt op premiumthema's net zo als op elk ander thema.",
           "Eindigt het betaalde abonnement van de eigenaar, dan houden zijn shops het premiumthema, maar tonen ze het standaarduiterlijk totdat de eigenaar weer Pro of Network heeft.",
           "Hetzelfde geldt als een toegekend Pro of Network eindigt.",
@@ -786,28 +786,28 @@ export const DOCS_NL = [
   {
     section: "Verkopen",
     slug: "look",
-    title: "Look",
+    title: "Uiterlijk (Look)",
     summary: "Maak de shop op elk thema naar je hand.",
     blocks: [
       {
         type: "p",
-        text: "Open “Look” in het menu van de shop of “Customize look” in de “Settings” van de shop. Look verandert alleen die ene shop bovenop het thema, zonder dat je een eigen thema hoeft te bouwen, en werkt met elk thema, ook premium, op elk abonnement. Alleen de eigenaar van de shop kan het wijzigen; teamleden zien het alleen om te lezen.",
+        text: "Open “Uiterlijk” in het menu van de shop of “Uiterlijk aanpassen” in de “Instellingen” van de shop. Look verandert alleen die ene shop bovenop het thema, zonder dat je een eigen thema hoeft te bouwen, en werkt met elk thema, ook premium, op elk abonnement. Alleen de eigenaar van de shop kan het wijzigen; teamleden zien het alleen om te lezen.",
       },
       {
         type: "list",
         items: [
-          "“Colors”: de paletten van het thema en je eigen accent- en markeerkleuren. Bij het accent zie je hoe goed leesbaar het is op de achtergrond van de pagina.",
-          "“Typography”: de lettertypen voor tekst en koppen.",
-          "“Header”: de stijl van de kop, een vastgezette kop en de stijl van het welkomstonderdeel.",
-          "“Products”: indeling, aantal kolommen, kaartstijl, productkaart en prijsbadge.",
-          "“Navigation and buttons”: navigatie per categorie, stijl en vorm van de knoppen.",
-          "“Sections”: de volgorde van de onderdelen van de shop.",
-          "“Footer and motion”: de stijl van de voettekst en de ingangsanimaties.",
+          "“Kleuren”: de paletten van het thema en je eigen accent- en markeerkleuren. Bij het accent zie je hoe goed leesbaar het is op de achtergrond van de pagina.",
+          "“Typografie”: de lettertypen voor tekst en koppen.",
+          "“Koptekst”: de stijl van de kop, een vastgezette kop en de stijl van het welkomstonderdeel.",
+          "“Producten”: indeling, aantal kolommen, kaartstijl, productkaart en prijsbadge.",
+          "“Navigatie en knoppen”: navigatie per categorie, stijl en vorm van de knoppen.",
+          "“Onderdelen”: de volgorde van de onderdelen van de shop.",
+          "“Voettekst en beweging”: de stijl van de voettekst en de ingangsanimaties.",
         ],
       },
       {
         type: "p",
-        text: "Het voorbeeld naast de instellingen is je echte shop met je eigen producten, op desktop of mobiel. Wijzigingen zie je daar meteen, maar spelers zien ze pas nadat je op “Save” (Ctrl+S) hebt geklikt. “Theme default” bij een instelling zet de waarde van het thema terug; “Reset all” wist alle wijzigingen. Verlaat je de pagina met niet-opgeslagen wijzigingen, dan krijg je een vraag.",
+        text: "Het voorbeeld naast de instellingen is je echte shop met je eigen producten, op desktop of mobiel. Wijzigingen zie je daar meteen, maar spelers zien ze pas nadat je op “Opslaan” (Ctrl+S) hebt geklikt. “Thema-standaard” bij een instelling zet de waarde van het thema terug; “Alles terugzetten” wist alle wijzigingen. Verlaat je de pagina met niet-opgeslagen wijzigingen, dan krijg je een vraag.",
       },
       { type: "note", text: "Je Look blijft behouden na een palet- of themaupdate. Hij hoort bij het thema dat de shop op dat moment gebruikt, dus kijk na een themawissel opnieuw naar Look." },
     ],
@@ -820,11 +820,11 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Klik op “Design your own” in de themawinkel. Concepten zie alleen jij en ze veranderen nooit een draaiende shop; je kunt er tot 20 hebben. Begin met “Blank” of met een gratis thema. Premiumthema's kunnen op geen enkel abonnement als uitgangspunt dienen en een concept dat met zo'n thema is begonnen, kan niet worden ingediend.",
+        text: "Klik op “Ontwerp je eigen” in de themawinkel. Concepten zie alleen jij en ze veranderen nooit een draaiende shop; je kunt er tot 20 hebben. Begin met “Leeg” of met een gratis thema. Premiumthema's kunnen op geen enkel abonnement als uitgangspunt dienen en een concept dat met zo'n thema is begonnen, kan niet worden ingediend.",
       },
       {
         type: "p",
-        text: "De editor groepeert alle opties: “Details” (naam, slug, beschrijving, versie, tags), “Colors”, “Palettes”, “Typography”, “Layout” (kop, welkomstonderdeel, productindeling en kolommen, volgorde van de onderdelen), “Components” (knoppen, velden, kaarten, afrondingen, beweging), “Responsive” en “Custom CSS”. Het voorbeeld ernaast gebruikt voorbeeldproducten op desktop-, tablet- en telefoonbreedte. Wijzigingen worden vanzelf opgeslagen, Ctrl+S / Cmd+S slaat meteen op en “Reset to base” gaat terug naar het thema waarmee het concept begon.",
+        text: "De editor groepeert alle opties: “Details” (naam, slug, beschrijving, versie, tags), “Kleuren”, “Paletten”, “Typografie”, “Indeling” (kop, welkomstonderdeel, productindeling en kolommen, volgorde van de onderdelen), “Onderdelen” (knoppen, velden, kaarten, afrondingen, beweging), “Responsief” en “Eigen CSS”. Het voorbeeld ernaast gebruikt voorbeeldproducten op desktop-, tablet- en telefoonbreedte. Wijzigingen worden vanzelf opgeslagen, Ctrl+S / Cmd+S slaat meteen op en “Terugzetten naar basis” gaat terug naar het thema waarmee het concept begon.",
       },
       { type: "heading", text: "Regels voor eigen CSS" },
       {
@@ -839,11 +839,11 @@ export const DOCS_NL = [
       { type: "heading", text: "Hoe je in de themawinkel komt" },
       {
         type: "p",
-        text: "Een concept kun je niet direct op een shop installeren. Koppel GitHub (“Connect GitHub”) en klik dan op “Submit for review”: quickshop opent een pull request naar de openbare repository quickshop-themes onder jouw GitHub-naam. Het thema doorloopt “Submitted”, “In review”, “Approved” en “Published”; een afwijzing komt met een notitie en ontgrendelt het concept voor wijzigingen. Na publicatie is het een gratis thema in de winkel dat iedereen, ook jij, kan installeren. “Refresh status” in “My submissions” controleert de pull request; sluit je hem op GitHub, dan wordt de inzending ingetrokken.",
+        text: "Een concept kun je niet direct op een shop installeren. Koppel GitHub (“GitHub koppelen”) en klik dan op “Indienen ter beoordeling”: quickshop opent een pull request naar de openbare repository quickshop-themes onder jouw GitHub-naam. Het thema doorloopt “Ingediend”, “In beoordeling”, “Goedgekeurd” en “Gepubliceerd”; een afwijzing komt met een notitie en ontgrendelt het concept voor wijzigingen. Na publicatie is het een gratis thema in de winkel dat iedereen, ook jij, kan installeren. “Status verversen” in “Mijn inzendingen” controleert de pull request; sluit je hem op GitHub, dan wordt de inzending ingetrokken.",
       },
       {
         type: "p",
-        text: "Om een thema weg te halen, verwijder je het uit je concepten of gebruik je “Request deletion” in “My submissions”. Een gepubliceerd thema verdwijnt meteen uit de themawinkel en wordt verwijderd nadat een beheerder het heeft bevestigd; shops die het gebruiken, gaan over op het standaarduiterlijk.",
+        text: "Om een thema weg te halen, verwijder je het uit je concepten of gebruik je “Verwijdering aanvragen” in “Mijn inzendingen”. Een gepubliceerd thema verdwijnt meteen uit de themawinkel en wordt verwijderd nadat een beheerder het heeft bevestigd; shops die het gebruiken, gaan over op het standaarduiterlijk.",
       },
     ],
   },
@@ -901,14 +901,14 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "De plugin draait op je server, vraagt quickshop regelmatig om betaalde bestellingen en voert hun commando's uit. Eén JAR-bestand werkt op Spigot, Paper en hun forks vanaf Minecraft 1.8.8, op Folia vanaf 1.20.1 en op Velocity-proxy's (gebouwd voor de Velocity-API 3.4, Java 17). Bij BungeeCord en Waterfall installeer je hem op de backendservers, niet op de proxy (zie [Ondersteunde platforms](#platforms)). Je downloadt hem met de knop “Download” op de pagina van de shop of via de releases van de plugin op GitHub.",
+        text: "De plugin draait op je server, vraagt quickshop regelmatig om betaalde bestellingen en voert hun commando's uit. Eén JAR-bestand werkt op Spigot, Paper en hun forks vanaf Minecraft 1.8.8, op Folia vanaf 1.20.1 en op Velocity-proxy's (gebouwd voor de Velocity-API 3.4, Java 17). Bij BungeeCord en Waterfall installeer je hem op de backendservers, niet op de proxy (zie [Ondersteunde platforms](#platforms)). Je downloadt hem met de knop “Downloaden” op de pagina van de shop of via de releases van de plugin op GitHub.",
       },
       {
         type: "steps",
         items: [
           "Zet het JAR-bestand in de map plugins van de server en start de server één keer, zodat plugins/quickshop/config.yml wordt aangemaakt.",
-          "Maak een API-sleutel aan: “Create a key for this shop” op de pagina “Settings” van de shop (werkt alleen voor die shop) of “New credential” op de pagina “Account” (werkt voor elke shop die je hebt of helpt beheren). Kopieer hem meteen - hij wordt maar één keer getoond.",
-          "Kopieer de ID van de shop met de knop “Copy ID” op dezelfde pagina “Settings”.",
+          "Maak een API-sleutel aan: “Maak een sleutel voor deze winkel” op de pagina “Instellingen” van de shop (werkt alleen voor die shop) of “Nieuwe sleutel” op de pagina “Account” (werkt voor elke shop die je hebt of helpt beheren). Kopieer hem meteen - hij wordt maar één keer getoond.",
+          "Kopieer de ID van de shop met de knop “ID kopiëren” op dezelfde pagina “Instellingen”.",
           "Plak beide in config.yml als shopId en apiKey.",
           "Typ /quickshop reload of herstart de server.",
           "Typ /quickshop test. Het antwoord “Connected to the API successfully.” betekent dat het klaar is.",
@@ -921,7 +921,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "“Settings” en de pagina “Account” tonen wanneer de plugin voor het laatst met quickshop verbinding maakte: “Plugin connected, last seen ...”, “Last contact ...” (meer dan een dag geleden, dus de server staat waarschijnlijk uit) of “No plugin has connected yet”. Een sleutel met het label “Never used” heeft quickshop nooit bereikt.",
+        text: "“Instellingen” en de pagina “Account” tonen wanneer de plugin voor het laatst met quickshop verbinding maakte: “Plugin connected, last seen ...”, “Last contact ...” (meer dan een dag geleden, dus de server staat waarschijnlijk uit) of “Er is nog geen plugin verbonden”. Een sleutel met het label “Nooit gebruikt” heeft quickshop nooit bereikt.",
       },
       {
         type: "note",
@@ -961,7 +961,7 @@ export const DOCS_NL = [
         type: "table",
         columns: ["Sleutel", "Wat het doet", "Standaard"],
         rows: [
-          ["shopId", "De shop waarvoor deze server bestellingen levert. Kopieer hem uit de “Settings” van de shop.", "leeg"],
+          ["shopId", "De shop waarvoor deze server bestellingen levert. Kopieer hem uit de “Instellingen” van de shop.", "leeg"],
           ["apiKey", "De API-sleutel van deze shop. Zolang een van beide leeg is, vraagt de plugin nergens om.", "leeg"],
           [
             "serverInternalIp",
@@ -1035,10 +1035,10 @@ export const DOCS_NL = [
         type: "list",
         items: [
           "deliverToOfflinePlayers: true, de standaardinstelling, voert de commando's uit, ook als de koper niet online is. Een commando dat een speler in het spel nodig heeft, bijvoorbeeld give, werkt niet als de speler offline is, dus gebruik commando's die ook voor offline spelers werken, zoals LuckPerms-commando's.",
-          "Bij false controleert de plugin dit vóór het claimen: de bestelling van een offline koper blijft bij quickshop als “Waiting” staan en wordt bij volgende verzoeken opnieuw bekeken, en geleverd zodra de plugin erop stuit terwijl de koper online is.",
+          "Bij false controleert de plugin dit vóór het claimen: de bestelling van een offline koper blijft bij quickshop als “Wachtend” staan en wordt bij volgende verzoeken opnieuw bekeken, en geleverd zodra de plugin erop stuit terwijl de koper online is.",
           "Op Spigot, Paper en Folia betekent online op deze server, dus in een netwerk moet de koper op de backend zitten die de bestelling levert. Op een Velocity-proxy betekent het op een willekeurige server van het netwerk.",
           "Deze instelling geldt per server, in zijn config.yml, en dekt elke bestelling die die server levert. Je kunt haar niet per product instellen.",
-          "Verlaat de koper het spel tussen het claimen en het uitvoeren van de commando's, dan wacht de bestelling in het leveringslogboek van de plugin, ook al toont het dashboard al “Delivered”, en wordt ze uitgevoerd als de koper terugkomt. Vullen 256 van zulke bestellingen het logboek, dan worden de oudste toch geleverd, met een waarschuwing in de console.",
+          "Verlaat de koper het spel tussen het claimen en het uitvoeren van de commando's, dan wacht de bestelling in het leveringslogboek van de plugin, ook al toont het dashboard al “Afgeleverd”, en wordt ze uitgevoerd als de koper terugkomt. Vullen 256 van zulke bestellingen het logboek, dan worden de oudste toch geleverd, met een waarschuwing in de console.",
         ],
       },
       { type: "heading", text: "Eén keer geclaimd" },
@@ -1048,9 +1048,9 @@ export const DOCS_NL = [
       },
       {
         type: "note",
-        text: "De plugin leest bestellingen in pagina's van maximaal 50 stuks en maximaal 512 KiB. Een bestelling die te groot is voor één pagina wordt zonder commando's weergegeven en nooit geclaimd: voer haar commando's zelf uit en gebruik dan “Mark as delivered” in de bestelling. De bestellingen erna worden gewoon geleverd.",
+        text: "De plugin leest bestellingen in pagina's van maximaal 50 stuks en maximaal 512 KiB. Een bestelling die te groot is voor één pagina wordt zonder commando's weergegeven en nooit geclaimd: voer haar commando's zelf uit en gebruik dan “Markeren als afgeleverd” in de bestelling. De bestellingen erna worden gewoon geleverd.",
       },
-      { type: "p", text: "De pagina van de bestelling in het dashboard toont “Delivered” met de tijd of “Not delivered”, de server waarheen de bestelling wordt gestuurd en de exacte commando's die erin zitten." },
+      { type: "p", text: "De pagina van de bestelling in het dashboard toont “Afgeleverd” met de tijd of “Niet afgeleverd”, de server waarheen de bestelling wordt gestuurd en de exacte commando's die erin zitten." },
     ],
   },
   {
@@ -1061,7 +1061,7 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Heb je een netwerk met meerdere backendservers - SkyBlock, BedWars enzovoort - achter BungeeCord, Waterfall of Velocity? Open “Server modes” in je shop (“Modes” in het menu van de shop) en voeg voor elk een modus toe: een logo, “Mode name” en “Internal address” van die backendserver.",
+        text: "Heb je een netwerk met meerdere backendservers - SkyBlock, BedWars enzovoort - achter BungeeCord, Waterfall of Velocity? Open “Servermodi” in je shop en voeg voor elk een modus toe: een logo, “Naam van de modus” en “Intern adres” van die backendserver.",
       },
       {
         type: "steps",
@@ -1069,7 +1069,7 @@ export const DOCS_NL = [
           "Voeg één modus per backendserver toe, elk met zijn interne adres, bijvoorbeeld 10.0.0.5:25565.",
           "Installeer de plugin op elke backendserver, met dezelfde shopId.",
           "Zet in de configuratie van elke server serverInternalIp op het adres van die server. Het moet precies met de modus overeenkomen - dezelfde tekst, dezelfde hoofdletters, dezelfde poort.",
-          "Wijs elk product een “Server mode” toe.",
+          "Wijs elk product een “Servermodus” toe.",
         ],
       },
       {
@@ -1078,7 +1078,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Verandert een modus tijdens het betalen, dan kan een betaalde bestelling producten voor meerdere servers bevatten. quickshop splitst haar dan: elke server krijgt alleen de commando's van zijn eigen producten, als aparte levering, en de bestelling heeft de status “Delivered” zodra elk deel is geleverd. De pagina van de bestelling toont de delen onder “Deliveries”. Dit werkt met elke pluginversie.",
+        text: "Verandert een modus tijdens het betalen, dan kan een betaalde bestelling producten voor meerdere servers bevatten. quickshop splitst haar dan: elke server krijgt alleen de commando's van zijn eigen producten, als aparte levering, en de bestelling heeft de status “Afgeleverd” zodra elk deel is geleverd. De pagina van de bestelling toont de delen onder “LEVERINGEN”. Dit werkt met elke pluginversie.",
       },
       { type: "heading", text: "Leveren op een Velocity-proxy" },
       {
@@ -1093,15 +1093,15 @@ export const DOCS_NL = [
       {
         type: "list",
         items: [
-          "Een product zonder modus (“No specific mode, shows in All”) heeft geen adres. Zijn bestellingen gaan naar de backend die ze als eerste claimt. Wijs in een netwerk elk product een modus toe, tenzij elke server het kan leveren.",
+          "Een product zonder modus (“Geen specifieke modus, verschijnt onder Alle”) heeft geen adres. Zijn bestellingen gaan naar de backend die ze als eerste claimt. Wijs in een netwerk elk product een modus toe, tenzij elke server het kan leveren.",
           "Een backend met een lege serverInternalIp voert elke bestelling uit, ook die voor andere servers. Stel hem in een netwerk op elke backend in.",
           "Een modus zonder intern adres werkt als geen modus: zijn bestellingen worden door elke server geleverd. Gebruik dat om producten in de shop te groeperen zonder bestellingen te sturen.",
           "Het adres van een modus wijzigen verplaatst zijn wachtende bestellingen naar het nieuwe adres en het dashboard meldt hoeveel dat er waren. Bestellingen die de plugin al heeft geclaimd, blijven waar ze zijn uitgevoerd. Zet ook serverInternalIp op de server op het nieuwe adres. Gebruikt een andere modus nog het oude adres, dan worden alleen bestellingen verplaatst die uitsluitend uit producten van deze modus bestaan.",
-          "Een modus verwijderen verplaatst zijn producten naar “All”, zonder modus.",
+          "Een modus verwijderen verplaatst zijn producten naar “Alle”, zonder modus.",
           "Tot 30 modi per shop, namen tot 40 tekens, adressen tot 100.",
         ],
       },
-      { type: "note", text: "Een losse server heeft hier niets van nodig - laat “Server modes” leeg en serverInternalIp leeg, en elke bestelling wordt op die ene server geleverd." },
+      { type: "note", text: "Een losse server heeft hier niets van nodig - laat “Servermodi” leeg en serverInternalIp leeg, en elke bestelling wordt op die ene server geleverd." },
     ],
   },
   {
@@ -1112,7 +1112,7 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Stel in de “Settings” van de shop het “Network address” in - het openbare adres waarmee spelers verbinden (in een netwerk je proxy, bijvoorbeeld play.example.net). De pagina van de shop toont dan hoeveel spelers online zijn, en de knop “Kopieer IP”. Laat leeg om beide te verbergen.",
+        text: "Stel in de “Instellingen” van de shop het “Netwerkadres” in - het openbare adres waarmee spelers verbinden (in een netwerk je proxy, bijvoorbeeld play.example.net). De pagina van de shop toont dan hoeveel spelers online zijn, en de knop “Kopieer IP”. Laat leeg om beide te verbergen.",
       },
       {
         type: "p",
@@ -1131,15 +1131,15 @@ export const DOCS_NL = [
         type: "table",
         columns: ["Sleutel", "Waar", "Werkt voor"],
         rows: [
-          ["Shopsleutel", "“Settings” van de shop, “Create a key for this shop”", "Alleen die shop."],
-          ["Accountsleutel", "“Account”, “Credentials”, “New credential”", "Elke shop die je hebt of helpt beheren, nu en in de toekomst."],
+          ["Shopsleutel", "“Instellingen” van de shop, “Maak een sleutel voor deze winkel”", "Alleen die shop."],
+          ["Accountsleutel", "“Account”, “Sleutels”, “Nieuwe sleutel”", "Elke shop die je hebt of helpt beheren, nu en in de toekomst."],
         ],
       },
       {
         type: "list",
         items: [
           "Je kunt tot 10 sleutels hebben en er tot 10 per uur aanmaken. Een sleutel heeft 64 tekens; quickshop bewaart alleen de vingerafdruk en de eerste 8 tekens, daarom zie je hem maar één keer volledig.",
-          "De pagina “Account” toont elke sleutel met zijn bereik (“All your shops” of “Only” en de naam van een shop) en de datum van het laatste gebruik. Een sleutel die je daar verwijdert, werkt meteen niet meer.",
+          "De pagina “Account” toont elke sleutel met zijn bereik (“Al je winkels” of “Alleen” en de naam van een shop) en de datum van het laatste gebruik. Een sleutel die je daar verwijdert, werkt meteen niet meer.",
           "Een sleutel kan alleen niet-geleverde bestellingen opvragen, ze claimen, een mislukt commando melden en de verbinding testen. Hij verandert geen producten, doet geen terugbetaling en ziet geen uitbetalingen.",
           "Toegang wordt bij elk verzoek gecontroleerd: een sleutel werkt niet meer voor een shop die je verlaat. Sleutels worden samen met het account verwijderd en shopsleutels samen met de shop.",
         ],
@@ -1181,7 +1181,7 @@ export const DOCS_NL = [
           ["version", "De pluginversie: tot 32 letters, cijfers en . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail meldt dat het uitvoeren van een bestelling is mislukt: JSON { shop_id, order_id, claim_token, error }, waarbij order_id ook een vermelding <order id>~<part> mag zijn. Met het token van de claim op een bestelling of deel gaat de bestelling met de fout terug naar niet geleverd en wordt ze niet opnieuw uitgevoerd totdat de verkoper de levering opnieuw probeert of haar als geleverd markeert. Zonder token blijft een bestelling die nog niet geclaimd is openstaan, dus de plugin probeert het bij een volgende opvraging opnieuw. De verkoper ziet de fout op de pagina van de bestelling als “LAST ERROR” en in de geschiedenis. Dezelfde fout die opnieuw wordt gemeld, wordt maar één keer vastgelegd. Het antwoord is recorded: true of false, 409 already_delivered, refunded of disputed, of 404 Order not found, en er zijn 120 meldingen per minuut per shop toegestaan." },
+      { type: "p", text: "POST /api/plugin/orders/fail meldt dat het uitvoeren van een bestelling is mislukt: JSON { shop_id, order_id, claim_token, error }, waarbij order_id ook een vermelding <order id>~<part> mag zijn. Met het token van de claim op een bestelling of deel gaat de bestelling met de fout terug naar niet geleverd en wordt ze niet opnieuw uitgevoerd totdat de verkoper de levering opnieuw probeert of haar als geleverd markeert. Zonder token blijft een bestelling die nog niet geclaimd is openstaan, dus de plugin probeert het bij een volgende opvraging opnieuw. De verkoper ziet de fout op de pagina van de bestelling als “LAATSTE FOUT” en in de geschiedenis. Dezelfde fout die opnieuw wordt gemeld, wordt maar één keer vastgelegd. Het antwoord is recorded: true of false, 409 already_delivered, refunded of disputed, of 404 Order not found, en er zijn 120 meldingen per minuut per shop toegestaan." },
     ],
   },
 
@@ -1193,17 +1193,17 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Open “Orders” in je shop om de bestellingen ervan te zien, nieuwste eerst, of “Last orders” op de startpagina van het dashboard voor al je shops. Er worden er 100 tegelijk geladen; “Load older orders” onderaan de lijst haalt de volgende 100 op. Zoek op product, speler of bestelling-ID en filter op status, binnen de geladen bestellingen. De tegels tellen de bestellingen uit de lijst en “Kept revenue in this list” telt de niet-terugbetaalde op, per valuta apart.",
+        text: "Open “Bestellingen” in je shop om de bestellingen ervan te zien, nieuwste eerst, of “Laatste bestellingen” op de startpagina van het dashboard voor al je shops. Er worden er 100 tegelijk geladen; “Oudere bestellingen laden” onderaan de lijst haalt de volgende 100 op. Zoek op product, speler of bestelling-ID en filter op status, binnen de geladen bestellingen. De tegels tellen de bestellingen uit de lijst en “Behouden omzet in deze lijst” telt de niet-terugbetaalde op, per valuta apart.",
       },
       {
         type: "table",
         columns: ["Status", "Betekenis"],
         rows: [
-          ["“Waiting”", "Betaald, wacht tot de plugin haar levert."],
-          ["“Delivered”", "De plugin heeft de bestelling geclaimd en voert de commando's ervan in het spel uit."],
-          ["“Failed”", "Een commando is mislukt op de server. Los de oorzaak op en gebruik dan “Retry delivery” of markeer de bestelling als geleverd."],
-          ["“Held”", "Vastgehouden omdat de betaling in een geschil zit. De plugin levert haar niet totdat Stripe het geschil sluit."],
-          ["“Refunded”", "Het geld is naar de koper teruggegaan. Telt niet mee in de totalen en wordt nooit geleverd."],
+          ["“Wachtend”", "Betaald, wacht tot de plugin haar levert."],
+          ["“Afgeleverd”", "De plugin heeft de bestelling geclaimd en voert de commando's ervan in het spel uit."],
+          ["“Mislukt”", "Een commando is mislukt op de server. Los de oorzaak op en gebruik dan “Levering opnieuw proberen” of markeer de bestelling als geleverd."],
+          ["“Vastgehouden”", "Vastgehouden omdat de betaling in een geschil zit. De plugin levert haar niet totdat Stripe het geschil sluit."],
+          ["“Terugbetaald”", "Het geld is naar de koper teruggegaan. Telt niet mee in de totalen en wordt nooit geleverd."],
         ],
       },
       {
@@ -1213,9 +1213,9 @@ export const DOCS_NL = [
       { type: "heading", text: "Markeren als geleverd" },
       {
         type: "p",
-        text: "De eigenaar van de shop kan een wachtende bestelling met de hand afhandelen: als hij de items zelf heeft uitgedeeld of de plugin haar niet kan leveren (te groot voor de plugin of een bestelling voor meerdere servers van vóór het splitsen van bestellingen). “Mark as delivered” vraagt om bevestiging en slaat de bestelling daarna op als “Delivered by hand”, met datum en persoon. De plugin voert haar daarna nooit meer uit, ook niet als hij haar al in de wachtrij had, en de bestelling blokkeert het verwijderen van de shop niet meer. Dit kan niet ongedaan worden gemaakt en terugbetaalde bestellingen en bestellingen met een open geschil kun je zo niet markeren.",
+        text: "De eigenaar van de shop kan een wachtende bestelling met de hand afhandelen: als hij de items zelf heeft uitgedeeld of de plugin haar niet kan leveren (te groot voor de plugin of een bestelling voor meerdere servers van vóór het splitsen van bestellingen). “Markeren als afgeleverd” vraagt om bevestiging en slaat de bestelling daarna op als “Handmatig afgeleverd”, met datum en persoon. De plugin voert haar daarna nooit meer uit, ook niet als hij haar al in de wachtrij had, en de bestelling blokkeert het verwijderen van de shop niet meer. Dit kan niet ongedaan worden gemaakt en terugbetaalde bestellingen en bestellingen met een open geschil kun je zo niet markeren.",
       },
-      { type: "note", text: "Een bestelling die op “Waiting” blijft hangen, heeft een eigen onderdeel in [Problemen oplossen](#troubleshooting)." },
+      { type: "note", text: "Een bestelling die op “Wachtend” blijft hangen, heeft een eigen onderdeel in [Problemen oplossen](#troubleshooting)." },
     ],
   },
   {
@@ -1226,7 +1226,7 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Op de pagina van een bestelling betaalt “Refund order” de koper het volledige bedrag terug vanaf je Stripe-account en geeft quickshop je zijn commissie over dat bedrag terug. Dit kan niet ongedaan worden gemaakt. Een niet-geleverde bestelling wordt nooit meer geleverd; items die al in het spel zijn uitgedeeld, worden niet automatisch afgepakt, dus verwijder ze zo nodig zelf.",
+        text: "Op de pagina van een bestelling betaalt “Bestelling terugbetalen” de koper het volledige bedrag terug vanaf je Stripe-account en geeft quickshop je zijn commissie over dat bedrag terug. Dit kan niet ongedaan worden gemaakt. Een niet-geleverde bestelling wordt nooit meer geleverd; items die al in het spel zijn uitgedeeld, worden niet automatisch afgepakt, dus verwijder ze zo nodig zelf.",
       },
       {
         type: "list",
@@ -1241,7 +1241,7 @@ export const DOCS_NL = [
       { type: "heading", text: "Geschillen" },
       {
         type: "p",
-        text: "Betwist een koper de betaling bij zijn bank, dan krijgt de bestelling de status “Disputed” en wordt ze, als ze nog niet was geleverd, vastgehouden, zodat er niets wordt uitgedeeld zolang het geld in een geschil zit. Reageer in het Stripe-dashboard vóór de deadline van Stripe. Winnen of sluiten als vraag geeft de vastgehouden bestelling vrij en levert haar; verliezen zorgt ervoor dat de bestelling als terugbetaald telt. Een al geleverde bestelling blijft in beide gevallen geleverd.",
+        text: "Betwist een koper de betaling bij zijn bank, dan krijgt de bestelling de status “Betwist” en wordt ze, als ze nog niet was geleverd, vastgehouden, zodat er niets wordt uitgedeeld zolang het geld in een geschil zit. Reageer in het Stripe-dashboard vóór de deadline van Stripe. Winnen of sluiten als vraag geeft de vastgehouden bestelling vrij en levert haar; verliezen zorgt ervoor dat de bestelling als terugbetaald telt. Een al geleverde bestelling blijft in beide gevallen geleverd.",
       },
       { type: "note", text: "Jij bent de verkoper van alles wat je shop verkoopt, dus terugbetalingen en chargebacks handel je zelf af, op je eigen Stripe-account." },
     ],
@@ -1254,7 +1254,7 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: `Een shop openen is gratis. quickshop rekent over elke verkoop een platformcommissie die afhangt van het abonnement van de eigenaar van de shop: ${FEE} op Free, ${PRO_FEE} op Pro en ${PLANS.NETWORK.feePercent === 0 ? "geen" : NETWORK_FEE} op Network. Stripe rekent daar zijn eigen verwerkingskosten bovenop, die van je Stripe-saldo worden afgeschreven. De pagina “Wallet” toont de commissie die voor jou geldt, ook een individueel tarief als dat met je is afgesproken.`,
+        text: `Een shop openen is gratis. quickshop rekent over elke verkoop een platformcommissie die afhangt van het abonnement van de eigenaar van de shop: ${FEE} op Free, ${PRO_FEE} op Pro en ${PLANS.NETWORK.feePercent === 0 ? "geen" : NETWORK_FEE} op Network. Stripe rekent daar zijn eigen verwerkingskosten bovenop, die van je Stripe-saldo worden afgeschreven. De pagina “Portemonnee” toont de commissie die voor jou geldt, ook een individueel tarief als dat met je is afgesproken.`,
       },
       {
         type: "p",
@@ -1262,7 +1262,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Stripe betaalt het saldo automatisch uit op je bankrekening volgens zijn gewone schema. Je hoeft geen uitbetaling aan te vragen en niet op quickshop te wachten. “Wallet” toont je omzet in elke valuta na terugbetalingen en je laatste 30 dagen.",
+        text: "Stripe betaalt het saldo automatisch uit op je bankrekening volgens zijn gewone schema. Je hoeft geen uitbetaling aan te vragen en niet op quickshop te wachten. “Portemonnee” toont je omzet in elke valuta na terugbetalingen en je laatste 30 dagen.",
       },
       { type: "note", text: "Jij bent de verkoper van alles wat je shop verkoopt, dus belastingen, terugbetalingen en chargebacks regel je zelf en in je eigen Stripe-dashboard." },
     ],
@@ -1287,7 +1287,7 @@ export const DOCS_NL = [
         ],
       },
       { type: "heading", text: "Facturen voor kopers" },
-      { type: "p", text: "Standaard uit. Zet “Invoices for buyers” aan op de pagina “Wallet” en Stripe maakt vanaf je Stripe-account bij elke betaling een betaalde factuur." },
+      { type: "p", text: "Standaard uit. Zet “FACTUREN VOOR KOPERS” aan op de pagina “Portemonnee” en Stripe maakt vanaf je Stripe-account bij elke betaling een betaalde factuur." },
       {
         type: "list",
         items: [
@@ -1308,9 +1308,9 @@ export const DOCS_NL = [
       {
         type: "list",
         items: [
-          "Elke betaling voor Pro of Network krijgt een factuur in de valuta die je bij het betalen kiest: PLN, EUR of USD. “Account”, “Invoices” toont ze met pdf en een link naar de factuurpagina van Stripe, plus een creditnota voor elk terugbetaald bedrag, ook een gedeeltelijk.",
+          "Elke betaling voor Pro of Network krijgt een factuur in de valuta die je bij het betalen kiest: PLN, EUR of USD. “Account”, “Facturen” toont ze met pdf en een link naar de factuurpagina van Stripe, plus een creditnota voor elk terugbetaald bedrag, ook een gedeeltelijk.",
           "Overstappen tussen Pro en Network verrekent Stripe naar verhouding, en de factuur laat dat zien.",
-          "De betaling vraagt om je voor- en achternaam en een factuuradres. Bedrijfsnaam en belastingnummer zijn optioneel: als particulier laat je ze leeg en tonen de documenten alleen je naam en adres. “Billing details” opent de factuurpagina van Stripe, waar je ze voor volgende documenten wijzigt.",
+          "De betaling vraagt om je voor- en achternaam en een factuuradres. Bedrijfsnaam en belastingnummer zijn optioneel: als particulier laat je ze leeg en tonen de documenten alleen je naam en adres. “Factuurgegevens” opent de factuurpagina van Stripe, waar je ze voor volgende documenten wijzigt.",
         ],
       },
       { type: "heading", text: "Documenten met platformcommissies" },
@@ -1320,7 +1320,7 @@ export const DOCS_NL = [
           "Op de tweede dag van elke maand krijgt elke verkoper die de maand ervoor commissies heeft betaald een document dat ze apart opsomt per app, quickshop en quickpay, en per valuta.",
           "De commissies zijn al ingehouden op elke verkoop, dus het document wordt als betaald uitgegeven. Er valt niets te betalen.",
           "Een Stripe-document betreft één valuta, dus bij verkopen in meerdere valuta's krijg je per valuta één document.",
-          "Je ziet ze in “Invoices” op de pagina “Account”, onder de abonnementsfacturen, met pdf.",
+          "Je ziet ze in “Facturen” op de pagina “Account”, onder de abonnementsfacturen, met pdf.",
         ],
       },
       {
@@ -1370,7 +1370,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "De pagina “Wallet” toont de methoden die op je account actief zijn en de methoden die zijn ingeschakeld maar nog op Stripe wachten. “Turn on more in Stripe” opent het Stripe-dashboard onder “Settings”, “Payment methods”. Voor sommige methoden heeft Stripe extra gegevens van je nodig voordat het ze activeert.",
+        text: "De pagina “Portemonnee” toont de methoden die op je account actief zijn en de methoden die zijn ingeschakeld maar nog op Stripe wachten. “Meer aanzetten in Stripe” opent het Stripe-dashboard onder “Settings”, “Payment methods”. Voor sommige methoden heeft Stripe extra gegevens van je nodig voordat het ze activeert.",
       },
       {
         type: "table",
@@ -1422,7 +1422,7 @@ export const DOCS_NL = [
           "Duidelijke producten. Schrijf precies op wat een pakket geeft, op welke server en voor hoelang. “VIP voor 30 dagen op Survival: /hat en een gouden naam” is beter dan “VIP”.",
           "Terugbetalingsbeleid. Zet het in je shop en in de regels van je server en houd je eraan. Zie [Minderjarigen en terugbetalingen](#minors-and-refunds).",
           "Bewijs van levering. Elke bestelling bewaart de naam van de speler, het e-mailadres van de koper, het tijdstip van levering en de uitgevoerde commando's. Bewaar ook de logs van je server. Dat is je bewijs als een betaling in een geschil terechtkomt.",
-          "Reageer op Stripe. Vraagt Stripe om documenten of gegevens, reageer dan snel. De pagina “Wallet” toont wanneer Stripe ergens op wacht.",
+          "Reageer op Stripe. Vraagt Stripe om documenten of gegevens, reageer dan snel. De pagina “Portemonnee” toont wanneer Stripe ergens op wacht.",
           "Houd geschillen zeldzaam. Kaartorganisaties nemen bedrijven met veel geschillen op in monitoringprogramma's. Betaal bij een eerlijke vergissing het geld terug voordat de koper naar zijn bank stapt.",
         ],
       },
@@ -1441,7 +1441,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Kopers kunnen meestal tot ongeveer 120 dagen na de betaling een geschil aanmaken. quickshop markeert de bestelling als “Disputed” en houdt haar, als ze nog niet was geleverd, vast totdat Stripe het geschil sluit.",
+        text: "Kopers kunnen meestal tot ongeveer 120 dagen na de betaling een geschil aanmaken. quickshop markeert de bestelling als “Betwist” en houdt haar, als ze nog niet was geleverd, vast totdat Stripe het geschil sluit.",
       },
       { type: "heading", text: "Zo reageer je op een geschil" },
       {
@@ -1497,13 +1497,13 @@ export const DOCS_NL = [
           "Schrijf je terugbetalingsbeleid op en toon het in je shop en in de regels van je server. Noem wanneer je geld terugbetaalt, bijvoorbeeld bij een betaling zonder toestemming van de kaarthouder, een bestelling die nooit is aangekomen of een dubbele betaling.",
           "Vermeld dat spelers onder de 18 vóór een aankoop toestemming van een ouder of voogd nodig hebben.",
           "Vertelt een ouder je over een aankoop waarvoor geen toestemming was, betaal de bestelling dan terug en verwijder daarna de items in het spel. Een snelle terugbetaling stopt een geschil meestal.",
-          "Reageer snel op verzoeken om terugbetaling, per e-mail. De richtlijnen van Mojang vereisen ook dat kopers toegang hebben tot hun betalings- en aankoopgeschiedenis; op de pagina “Orders” vind je elke bestelling van een speler op naam.",
+          "Reageer snel op verzoeken om terugbetaling, per e-mail. De richtlijnen van Mojang vereisen ook dat kopers toegang hebben tot hun betalings- en aankoopgeschiedenis; op de pagina “Bestellingen” vind je elke bestelling van een speler op naam.",
           "In sommige landen hebben consumenten het recht een online aankoop te herroepen, met bijzondere regels voor digitale inhoud die direct wordt geleverd. Wat geldt, hangt af van waar jij en je kopers zijn, dus controleer de lokale consumentenwetgeving.",
         ],
       },
       {
         type: "note",
-        text: "“Refund order” op de pagina van een bestelling betaalt de koper het volledige bedrag terug en quickshop geeft je zijn commissie terug. Dit kan niet ongedaan worden gemaakt en items die al zijn geleverd, blijven in het spel tenzij je ze verwijdert.",
+        text: "“Bestelling terugbetalen” op de pagina van een bestelling betaalt de koper het volledige bedrag terug en quickshop geeft je zijn commissie terug. Dit kan niet ongedaan worden gemaakt en items die al zijn geleverd, blijven in het spel tenzij je ze verwijdert.",
       },
     ],
   },
@@ -1587,7 +1587,7 @@ export const DOCS_NL = [
           "Een vermelding als “NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT” in je shop, op je website en in aankondigingen. De quickshop-shop toont die in de voettekst; zet haar ook op je eigen pagina's.",
           "Wie de server beheert en de items verkoopt en hoe je te bereiken bent over aankopen. Een link naar een chat of forum is niet genoeg, dus geef een e-mailadres.",
           "Alle inhoud en prijzen voordat een speler de server betreedt of zich registreert.",
-          "De betalings- en aankoopgeschiedenis voor iedereen die je heeft betaald. De bevestigingsmails en je pagina “Orders” zorgen daarvoor.",
+          "De betalings- en aankoopgeschiedenis voor iedereen die je heeft betaald. De bevestigingsmails en je pagina “Bestellingen” zorgen daarvoor.",
           "Dat jij verantwoordelijk bent voor de gegevens en de privacy van je spelers.",
         ],
       },
@@ -1612,9 +1612,9 @@ export const DOCS_NL = [
         type: "list",
         items: [
           "Of regelmatig verkopen je een ondernemer maakt waar je woont en of je je moet registreren.",
-          "Hoe je winst wordt belast en welke administratie je moet bijhouden. De rapporten van Stripe en je pagina “Orders” helpen daarbij.",
+          "Hoe je winst wordt belast en welke administratie je moet bijhouden. De rapporten van Stripe en je pagina “Bestellingen” helpen daarbij.",
           "Of je btw, GST of omzetbelasting moet berekenen, vanaf welk bedrag en voor welke kopers.",
-          "Of kopers een factuur of bon in een bepaalde vorm moeten krijgen. “Invoices for buyers” op de pagina “Wallet” laat Stripe de facturen voor je maken.",
+          "Of kopers een factuur of bon in een bepaalde vorm moeten krijgen. “FACTUREN VOOR KOPERS” op de pagina “Portemonnee” laat Stripe de facturen voor je maken.",
           "Ben je jonger dan 18, praat dan eerst met een ouder of voogd. Of je een Stripe-account mag hebben of een bedrijf mag drijven, hangt af van de voorwaarden van Stripe en de lokale wet.",
         ],
       },
@@ -1714,14 +1714,14 @@ export const DOCS_NL = [
       { type: "heading", text: "Van abonnement wisselen" },
       {
         type: "p",
-        text: "Open “Account” en dan “See plans” of “Manage plan”. Vanaf Free opent het kiezen van Pro of Network een betaling bij Stripe die om een factuuradres vraagt; bedrijfsnaam en belastingnummer zijn optioneel. Het abonnement verandert zodra de betaling is bevestigd en wordt elke maand verlengd totdat je het opzegt.",
+        text: "Open “Account” en dan “Plannen bekijken” of “Plan beheren”. Vanaf Free opent het kiezen van Pro of Network een betaling bij Stripe die om een factuuradres vraagt; bedrijfsnaam en belastingnummer zijn optioneel. Het abonnement verandert zodra de betaling is bevestigd en wordt elke maand verlengd totdat je het opzegt.",
       },
       {
         type: "p",
-        text: "Op een betaald abonnement opent “Switch to Pro” of “Switch to Network” een pagina van Stripe die vóór de bevestiging het bedrag toont dat naar verhouding bij de rest van de factuurperiode hoort. Het abonnement behoudt zijn valuta; om in een andere valuta te betalen, zeg je het abonnement op en begin je een nieuw als het oude afloopt.",
+        text: "Op een betaald abonnement opent “Overstappen naar Pro” of “Overstappen naar Network” een pagina van Stripe die vóór de bevestiging het bedrag toont dat naar verhouding bij de rest van de factuurperiode hoort. Het abonnement behoudt zijn valuta; om in een andere valuta te betalen, zeg je het abonnement op en begin je een nieuw als het oude afloopt.",
       },
-      { type: "p", text: "“Switch to Free” opent de factuurpagina van Stripe, waar je het abonnement opzegt. Het abonnement loopt door tot het einde van de betaalde periode en de pagina “Account” toont tot wanneer." },
-      { type: "p", text: "Elke betaling krijgt een factuur, zichtbaar in “Invoices” op de pagina “Account” met pdf. Zie [Facturen en bevestigingen](#invoices)." },
+      { type: "p", text: "“Overstappen naar Free” opent de factuurpagina van Stripe, waar je het abonnement opzegt. Het abonnement loopt door tot het einde van de betaalde periode en de pagina “Account” toont tot wanneer." },
+      { type: "p", text: "Elke betaling krijgt een factuur, zichtbaar in “Facturen” op de pagina “Account” met pdf. Zie [Facturen en bevestigingen](#invoices)." },
       {
         type: "p",
         text: `Overstappen naar een kleiner abonnement verwijdert niets. Shops, servers, producten en teamleden boven de nieuwe limieten blijven werken; je kunt alleen niets meer toevoegen zolang je boven een limiet zit. Na terugkeer naar Free betaal je op nieuwe verkopen ${FEE} commissie, worden langere verkoopgrafieken vergrendeld${DOMAINS && !DOMAINS_ON_BASIC ? ", openen eigen domeinen de shop niet meer, maar blijven ze opgeslagen" : ""}, gaan shops met een premiumthema over op het standaarduiterlijk en wordt eigen CSS niet meer toegepast. Geplande acties die je al hebt ingesteld, blijven lopen.`,
@@ -1737,7 +1737,7 @@ export const DOCS_NL = [
     blocks: [
       { type: "p", text: "Het Network-abonnement bevat een alleen-lezen REST-API voor de shops die van jou zijn. Gebruik hem voor een Discord-bot, een spreadsheet of je eigen dashboard. Hij verandert nooit iets in je shops." },
       { type: "heading", text: "API-sleutels" },
-      { type: "p", text: `Open “Account” in het dashboard en zoek “Network API”. Kies “All your stores” of één shop en klik op “New API key”. De sleutel begint met qsa_ en wordt maar één keer volledig getoond, dus kopieer hem meteen. Je kunt tot ${MAX_API_KEYS} API-sleutels hebben, zien wanneer elke sleutel voor het laatst is gebruikt en elke sleutel intrekken.` },
+      { type: "p", text: `Open “Account” in het dashboard en zoek “Network API”. Kies “Al je winkels” of één shop en klik op “Nieuwe API-sleutel”. De sleutel begint met qsa_ en wordt maar één keer volledig getoond, dus kopieer hem meteen. Je kunt tot ${MAX_API_KEYS} API-sleutels hebben, zien wanneer elke sleutel voor het laatst is gebruikt en elke sleutel intrekken.` },
       { type: "note", text: "API-sleutels en pluginsleutels staan los van elkaar. Een pluginsleutel werkt nooit op de REST-API en een API-sleutel werkt nooit in de plugin. Behandel API-sleutels als wachtwoorden." },
       { type: "p", text: "Alleen de eigenaar van een shop kan er een sleutel voor maken. Shops die je alleen als teamlid helpt beheren, vallen niet onder de API. De sleutel controleert je abonnement bij elk verzoek: als je abonnement geen API-toegang meer bevat, worden verzoeken geweigerd met 403 en code plan_feature, tot je weer op Network zit. Een sleutel intrekken kan met elk abonnement." },
       { type: "heading", text: "Verzoeken doen" },
@@ -1785,17 +1785,17 @@ export const DOCS_NL = [
     blocks: [
       {
         type: "p",
-        text: "Je logt in met Discord; er is geen wachtwoord. De pagina “Account” bevat je abonnement, abonnementsfacturen, documenten met commissies en creditnota's in “Invoices”, API-sleutels in “Credentials”, “Request your data” en “Delete account”.",
+        text: "Je logt in met Discord; er is geen wachtwoord. De pagina “Account” bevat je abonnement, abonnementsfacturen, documenten met commissies en creditnota's in “Facturen”, API-sleutels in “Sleutels”, “Vraag je gegevens op” en “Account verwijderen”.",
       },
       { type: "heading", text: "Facturen" },
       {
         type: "p",
-        text: "“Invoices” toont je nieuwste documenten, tot 24 facturen en 24 creditnota's: abonnementsfacturen met nummer, datum, totaal en status (“Paid”, “Due”, “Void” of “Unpaid”), de maandelijkse documenten onder “Platform fees” en daaronder de creditnota's, elk met pdf. “Billing details” opent de factuurpagina van Stripe, waar je je naam of bedrijfsnaam, adres, belastingnummer of e-mailadres op volgende documenten wijzigt; bedrijfsnaam en belastingnummer zijn optioneel. De knop verschijnt zodra je een factuurprofiel hebt, dus na je eerste abonnementsbetaling of het eerste document met commissies.",
+        text: "“Facturen” toont je nieuwste documenten, tot 24 facturen en 24 creditnota's: abonnementsfacturen met nummer, datum, totaal en status (“Betaald”, “Openstaand”, “Geannuleerd” of “Onbetaald”), de maandelijkse documenten onder “PLATFORMVERGOEDINGEN” en daaronder de creditnota's, elk met pdf. “Factuurgegevens” opent de factuurpagina van Stripe, waar je je naam of bedrijfsnaam, adres, belastingnummer of e-mailadres op volgende documenten wijzigt; bedrijfsnaam en belastingnummer zijn optioneel. De knop verschijnt zodra je een factuurprofiel hebt, dus na je eerste abonnementsbetaling of het eerste document met commissies.",
       },
       { type: "heading", text: "Je gegevens downloaden" },
       {
         type: "p",
-        text: "“Email me my data” stuurt naar je Discord-e-mailadres een bestand met alles wat quickshop en quickpay over je account hebben opgeslagen - shops, producten, bestellingen, servers, pagina's, verkopen en aankopen. Je kunt dit twee keer per uur aanvragen.",
+        text: "“Mail me mijn gegevens” stuurt naar je Discord-e-mailadres een bestand met alles wat quickshop en quickpay over je account hebben opgeslagen - shops, producten, bestellingen, servers, pagina's, verkopen en aankopen. Je kunt dit twee keer per uur aanvragen.",
       },
       { type: "heading", text: "Je account verwijderen" },
       {
@@ -1829,7 +1829,7 @@ export const DOCS_NL = [
       { type: "p", text: "Jij bent de verkoper: je kopers kopen van jou en quickshop verzorgt de betaling op je Stripe-account. De shop zegt dat tegen kopers naast de betaalknop." },
       {
         type: "p",
-        text: "quickshop gebruikt noodzakelijke cookies om het inloggen te laten werken. Bezoeken tellen met Vercel Analytics wordt pas ingeschakeld nadat je op “Accept analytics” klikt; “Reject analytics” laat het uit. Je wijzigt je keuze op elk moment met de knop “Cookie settings” op de pagina van het Cookiebeleid.",
+        text: "quickshop gebruikt noodzakelijke cookies om het inloggen te laten werken. Bezoeken tellen met Vercel Analytics wordt pas ingeschakeld nadat je op “Analytics accepteren” klikt; “Analytics weigeren” laat het uit. Je wijzigt je keuze op elk moment met de knop “Cookie settings” op de pagina van het Cookiebeleid.",
       },
       {
         type: "note",
@@ -1844,17 +1844,17 @@ export const DOCS_NL = [
     title: "Problemen oplossen",
     summary: "Veelvoorkomende problemen en wat je eraan doet.",
     blocks: [
-      { type: "heading", text: "Een bestelling blijft op “Waiting” staan" },
+      { type: "heading", text: "Een bestelling blijft op “Wachtend” staan" },
       {
         type: "list",
         items: [
-          "Draait de server en tonen de “Settings” van de shop “Plugin connected”? Zo niet, controleer dan shopId en apiKey en typ /quickshop test, en op Velocity /quickshopv test.",
-          "Open de pagina “Servers” van de shop: daar staat elke server waarvan de plugin bestellingen opvraagt, wanneer elke server voor het laatst contact had en welke bestellingen op hem wachten. De pagina van de bestelling zelf toont de leveringsgeschiedenis (verstuurd, geleverd, opnieuw geprobeerd of met de hand gemarkeerd), de laatste fout die een nieuwere plugin meldde en, als het kan, “Retry delivery”.",
-          "In een netwerk: komt de SERVER van de bestelling precies overeen met de serverInternalIp van een backend, met dezelfde hoofdletters en poort? Een backend krijgt alleen bestellingen voor zijn eigen adres, dus een verschil laat de bestelling op “Waiting” staan zonder een regel in het log. Het adres van een modus wijzigen verplaatst zijn wachtende bestellingen, dus zet ook serverInternalIp op het nieuwe adres.",
+          "Draait de server en tonen de “Instellingen” van de shop “Plugin verbonden”? Zo niet, controleer dan shopId en apiKey en typ /quickshop test, en op Velocity /quickshopv test.",
+          "Open de pagina “Servers” van de shop: daar staat elke server waarvan de plugin bestellingen opvraagt, wanneer elke server voor het laatst contact had en welke bestellingen op hem wachten. De pagina van de bestelling zelf toont de leveringsgeschiedenis (verstuurd, geleverd, opnieuw geprobeerd of met de hand gemarkeerd), de laatste fout die een nieuwere plugin meldde en, als het kan, “Levering opnieuw proberen”.",
+          "In een netwerk: komt de SERVER van de bestelling precies overeen met de serverInternalIp van een backend, met dezelfde hoofdletters en poort? Een backend krijgt alleen bestellingen voor zijn eigen adres, dus een verschil laat de bestelling op “Wachtend” staan zonder een regel in het log. Het adres van een modus wijzigen verplaatst zijn wachtende bestellingen, dus zet ook serverInternalIp op het nieuwe adres.",
           "Staat deliverToOfflinePlayers op false en is de koper offline? De bestelling wordt geleverd zodra hij de server betreedt.",
-          "Is de bestelling “Held”? Een betaling in geschil wacht op Stripe.",
-          "Kijk in het serverlog. De plugin vermeldt één keer dat hij een bestelling met een ongeldige naam of een bestelling die te groot is voor de API overslaat (voer de commando's zelf uit en gebruik dan “Mark as delivered”). Bestellingen die voor offline kopers worden vastgehouden, komen alleen met debug: true in het log.",
-          "Zegt de pagina van de bestelling “Deliver by hand”? De bestelling omvat meerdere servers en is opgeslagen voordat bestellingen werden gesplitst. Voer haar commando's uit op de juiste servers en gebruik dan “Mark as delivered”.",
+          "Is de bestelling “Vastgehouden”? Een betaling in geschil wacht op Stripe.",
+          "Kijk in het serverlog. De plugin vermeldt één keer dat hij een bestelling met een ongeldige naam of een bestelling die te groot is voor de API overslaat (voer de commando's zelf uit en gebruik dan “Markeren als afgeleverd”). Bestellingen die voor offline kopers worden vastgehouden, komen alleen met debug: true in het log.",
+          "Zegt de pagina van de bestelling “HANDMATIG AFLEVEREN”? De bestelling omvat meerdere servers en is opgeslagen voordat bestellingen werden gesplitst. Voer haar commando's uit op de juiste servers en gebruik dan “Markeren als afgeleverd”.",
         ],
       },
       { type: "heading", text: "Meldingen die spelers zien" },
@@ -1864,7 +1864,7 @@ export const DOCS_NL = [
         columns: ["Melding", "Waarom", "Wat te doen"],
         rows: [
           ["Deze shop is nog niet open", "De shop heeft nog geen thema.", "Installeer er een thema op."],
-          ["Deze shop kan nog geen betalingen ontvangen", "Stripe is niet gekoppeld of nog niet klaar.", "Rond Stripe af op de pagina “Wallet”."],
+          ["Deze shop kan nog geen betalingen ontvangen", "Stripe is niet gekoppeld of nog niet klaar.", "Rond Stripe af op de pagina “Portemonnee”."],
           ["De minimale bestelwaarde is ...", "Het totaal na promocodes is lager dan het minimum van Stripe voor de valuta.", "Voeg items toe. Gratis items werken via een code van 100% of een voucher."],
           [
             "Deze bestelling is lager dan de kleinste betaling die deze winkel kan aannemen",
@@ -1874,9 +1874,9 @@ export const DOCS_NL = [
           ["Deze winkel is gesloten", "Een voucher van een shop waarvan de eigenaar zijn account heeft verwijderd of net verwijdert.", "Niets te doen; de shop deelt geen items meer uit."],
           ["Niet meer beschikbaar en uit je winkelwagen gehaald", "Een product is verborgen of verwijderd nadat de pagina was geladen.", "Niets; de rest kan nog steeds worden gekocht."],
           ["Vul je in-game gebruikersnaam in: 3 tot 16 letters, cijfers of underscores", "De naam is geen naam uit Java Edition.", "Gebruik de exacte Minecraft-naam."],
-          ["Die code is niet geldig / Die code is opgebruikt", "Een foute code of geen resterende gebruiken.", "Controleer hem op de pagina “Promo codes”."],
+          ["Die code is niet geldig / Die code is opgebruikt", "Een foute code of geen resterende gebruiken.", "Controleer hem op de pagina “Kortingscodes”."],
           ["Je bent al aan het afrekenen met deze code", "Een gebruik wordt vastgehouden voor een onafgeronde betaling.", "Rond die af of wacht ongeveer 30 minuten."],
-          ["Die vouchercode is niet geldig / Deze voucher is al ingewisseld", "Een foute code of al eerder gebruikt.", "Controleer hem op de pagina “Vouchers”."],
+          ["Die vouchercode is niet geldig / Deze voucher is al ingewisseld", "Een foute code of al eerder gebruikt.", "Controleer hem op de pagina “Tegoedbonnen”."],
           ["Kon het afrekenen niet starten", "Stripe heeft de betaling geweigerd.", "Probeer het opnieuw of controleer je Stripe-account."],
           ["Too many requests (altijd in het Engels)", "Te veel pogingen binnen een minuut.", "Wacht een minuut."],
         ],
@@ -1888,15 +1888,15 @@ export const DOCS_NL = [
         rows: [
           [
             "“Couldn't connect. Check your shopId and apiKey.” (in het spel)",
-            "Kopieer beide opnieuw uit “Settings”. Een verwijderde sleutel of een shopsleutel die voor een andere shop wordt gebruikt, werkt ook niet. Zijn beide goed, dan antwoordde quickshop met een fout: probeer het iets later opnieuw.",
+            "Kopieer beide opnieuw uit “Instellingen”. Een verwijderde sleutel of een shopsleutel die voor een andere shop wordt gebruikt, werkt ook niet. Zijn beide goed, dan antwoordde quickshop met een fout: probeer het iets later opnieuw.",
           ],
           ["“quickshop is rate limiting this shop right now. Try again in ...” (in het spel)", "Meer dan 20 tests per minuut voor deze shop. Wacht zo lang als staat aangegeven."],
-          ["“No plugin has connected yet”", "Er heeft nog geen plugin verbinding gemaakt met quickshop voor deze shop. Controleer de configuratie, laad opnieuw en test dan."],
+          ["“Er is nog geen plugin verbonden”", "Er heeft nog geen plugin verbinding gemaakt met quickshop voor deze shop. Controleer de configuratie, laad opnieuw en test dan."],
           ["“... includes up to ... stores. ... raises the limit.”", "De shoplimiet van je abonnement. Je shops blijven werken; verwijder een shop die je niet meer nodig hebt of stap via “Account” over op een groter abonnement."],
-          ["“Today's exchange rate could not be loaded”", "Een nieuwe valuta opslaan vereist een koers. Probeer het over een paar minuten opnieuw."],
+          ["“De koers van vandaag kon niet worden geladen, dus er is niets gewijzigd”", "Een nieuwe valuta opslaan vereist een koers. Probeer het over een paar minuten opnieuw."],
           ["“... have an open Stripe dispute / are not delivered yet / are still open”", "De shop kan nog niet worden verwijderd. Zie [Shopinstellingen](#shop-settings)."],
-          ["“This theme comes with the Pro and Network plans”", "Premiumthema's vereisen Pro of Network op het account van de eigenaar van de shop."],
-          ["“Only the shop owner can change the theme”", "Vraag de eigenaar het te installeren."],
+          ["“Dit thema hoort bij de plannen Pro en Network”", "Premiumthema's vereisen Pro of Network op het account van de eigenaar van de shop."],
+          ["“Alleen de winkeleigenaar kan het thema wijzigen”", "Vraag de eigenaar het te installeren."],
           ["“You can keep at most 10 credentials”", "Verwijder een ongebruikte sleutel op de pagina “Account”."],
         ],
       },

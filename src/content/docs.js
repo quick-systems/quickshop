@@ -144,7 +144,7 @@ export const DOCS = [
       { type: "p", text: "You can change the name, currency and language later in the shop's Settings." },
       { type: "heading", text: "After you create it" },
       { type: "p", text: "You land on the shop's page. It shows the total earned, a sales chart, takings for the last 24 hours, 7 days and 30 days, and a Manage grid: Products, Server modes, Promo codes, Vouchers, Orders, Team, MOTD and Settings. Edit opens Settings and View opens your store page in a new tab." },
-      { type: "note", text: "A new shop is not open yet. Its store page answers \"not found\" and checkout is refused until you install a theme - the Finish setting up your shop banner leads there. See [Go live checklist](#go-live)." },
+      { type: "note", text: "A new shop is not open yet. Its store page answers \"not found\" and checkout is refused until you install a theme - the Pick a theme step on the shop page leads there. See [Go live checklist](#go-live)." },
       { type: "heading", text: "How many shops" },
       { type: "p", text: `Free includes ${SHOP_LIMIT} shop you own, Pro up to ${PRO_LIMITS.shops} and Network has no plan limit, under fair use. Shops other people share with you do not count. One shop per server or network is the usual setup. Shops you already have keep working after a move to a smaller plan; you only cannot open another one.` },
       { type: "p", text: "If quickshop asks you to accept the current terms first, read the listed documents, tick the box and continue. Reading, exporting your data and deleting your account never need this." },
@@ -709,7 +709,7 @@ export const DOCS = [
     title: "Server modes and networks",
     summary: "Route orders across a BungeeCord, Waterfall or Velocity network.",
     blocks: [
-      { type: "p", text: "Running a proxy network with several backend servers - SkyBlock, BedWars and so on - behind BungeeCord, Waterfall or Velocity? Open Server modes in the shop (Modes in the shop menu) and add a mode for each: a logo, a Mode name and the Internal address of that backend server." },
+      { type: "p", text: "Running a proxy network with several backend servers - SkyBlock, BedWars and so on - behind BungeeCord, Waterfall or Velocity? Open Server modes in the shop and add a mode for each: a logo, a Mode name and the Internal address of that backend server." },
       {
         type: "steps",
         items: [
