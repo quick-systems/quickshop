@@ -343,7 +343,7 @@ export const DOCS_IT = [
       { type: "heading", text: "Cambiare valuta" },
       {
         type: "p",
-        text: "Salvare una nuova valuta richiede una conferma, poi ricalcola i prezzi di tutti i prodotti e i prezzi originali (barrati) al cambio di oggi, arrotondando al centesimo (allo yen intero per JPY). I giocatori vedono subito i nuovi prezzi. Gli ordini passati mantengono la loro valuta. I codici promozionali sono percentuali, quindi non richiedono modifiche.",
+        text: "Salvare una nuova valuta richiede una conferma, poi ricalcola i prezzi di tutti i prodotti e i prezzi originali (barrati) al cambio di oggi, arrotondando al centesimo (allo yen intero per JPY). I giocatori vedono subito i nuovi prezzi. Gli ordini passati mantengono la loro valuta. I codici promozionali percentuali non richiedono modifiche. I prezzi delle opzioni, i prezzi fissi in promozione, i codici a importo fisso e i carrelli minimi mantengono il loro numero, quindi aggiornali tu.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_IT = [
     title: "Aggiungi prodotti",
     summary: "Crea gli oggetti che i giocatori possono comprare.",
     blocks: [
-      { type: "p", text: "Nel negozio apri «Products» e clicca «Add a product». Un prodotto ha bisogno di un nome, di un prezzo e di solito dei comandi che lo consegnano. Il numero di prodotti non è limitato." },
+      { type: "p", text: `Nel negozio apri «Products» e clicca «Add a product». Un prodotto ha bisogno di un nome, di un prezzo e di solito dei comandi che lo consegnano. Free mostra fino a ${FREE_LIMITS.activeProductsPerShop} prodotti in un negozio e Pro fino a ${PRO_LIMITS.activeProductsPerShop}; Network non ha limiti di piano. I prodotti nascosti non contano.` },
       {
         type: "table",
         columns: ["Campo", "Cosa fa", "Limiti"],
@@ -647,14 +647,14 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "Ogni codice ha uno stato «Active» o «Used up» e una barra di utilizzo. «Edit» cambia lo sconto e il limite di utilizzi; eliminarlo disattiva subito il codice. I codici non hanno data di scadenza - elimina il codice quando la promozione finisce.",
+        text: "Ogni codice ha uno stato «Active» o «Used up» e una barra di utilizzo. «Edit» cambia lo sconto e il limite di utilizzi; eliminarlo disattiva subito il codice. Un codice può avere una data di scadenza; se non ce l'ha, eliminalo quando la promozione finisce.",
       },
       { type: "heading", text: "Al pagamento" },
       {
         type: "list",
         items: [
           "I giocatori inseriscono il codice nel campo «Codice promo (facoltativo)» del carrello. Lo sconto compare sulla pagina di pagamento di Stripe.",
-          "La percentuale si toglie da ogni prodotto nel carrello, arrotondata per unità. Un codice non si può limitare a prodotti scelti.",
+          "La percentuale si toglie da ogni prodotto nel carrello, arrotondata per unità. Con Pro e Network un codice può anche togliere un importo fisso o valere solo per alcuni prodotti o categorie.",
           "Un codice 100% rende l'ordine gratuito: salta Stripe, non ha minimo e va subito in consegna.",
           "In tutti gli altri casi il totale scontato deve comunque raggiungere il più piccolo ordine a pagamento della tua valuta.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_IT = [
           "Il nickname deve avere da 3 a 16 lettere, cifre o trattini bassi - come i nomi di Java Edition. Il negozio lo controlla prima del pagamento o del riscatto del voucher, nella lingua del negozio; i nomi Bedrock con spazi o con un punto iniziale vengono rifiutati.",
           "Finché il totale del carrello è inferiore al più piccolo ordine a pagamento della tua valuta, la finestra di pagamento lo segnala.",
           "Un ordine può contenere fino a 20 prodotti diversi e fino a 64 unità di ciascuno.",
-          "Il carrello vive solo nella pagina aperta; ricaricare la pagina lo svuota.",
+          "Il carrello viene salvato nel browser del giocatore, quindi resta anche dopo aver ricaricato la pagina.",
           "Quando usi le modalità server, un solo carrello può contenere prodotti di modalità con indirizzi server diversi. L'ordine viene allora diviso in una parte per server e il plugin di ogni server consegna solo la propria parte, quindi imposta serverInternalIp su ogni backend.",
           "I pagamenti che si confermano in alcuni giorni, per esempio gli addebiti diretti, vengono consegnati quando Stripe li conferma.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_IT = [
           "Gli account Free possono aprirli, vedere l'anteprima dal vivo e confrontarli, ma non possono installarli.",
           "Nessun piano permette di usare un tema premium come punto di partenza in «Design your own», e una bozza iniziata da un tema simile non si può inviare.",
           "Look funziona sui temi premium come su ogni altro.",
-          "Quando il piano a pagamento del proprietario finisce, i temi premium vengono tolti dai suoi negozi, che continuano a funzionare con l'aspetto predefinito. Quando passi di nuovo a un piano superiore, installa di nuovo il tema.",
-          "Quando finisce un Pro o Network assegnato, il negozio conserva il tema ma mostra l'aspetto predefinito finché il proprietario non ha di nuovo Pro o Network.",
+          "Quando il piano a pagamento del proprietario finisce, i suoi negozi conservano il tema premium ma mostrano l'aspetto predefinito finché il proprietario non ha di nuovo Pro o Network.",
+          "Lo stesso vale quando finisce un Pro o Network assegnato.",
         ],
       },
       { type: "note", text: "Anche un negozio il cui tema è stato rimosso dall'autore continua a funzionare con l'aspetto predefinito. Puoi installare un altro tema in qualsiasi momento." },
@@ -1074,7 +1074,7 @@ export const DOCS_IT = [
       },
       {
         type: "p",
-        text: "Ogni ordine viene instradato all'indirizzo della modalità dei suoi prodotti, e un backend esegue solo gli ordini instradati a lui. Nel negozio i giocatori scelgono una modalità e vedono i suoi prodotti; le modalità senza prodotti non vengono mostrate. Un solo pagamento non può unire modalità con indirizzi diversi.",
+        text: "Ogni ordine viene instradato all'indirizzo della modalità dei suoi prodotti, e un backend esegue solo gli ordini instradati a lui. Nel negozio i giocatori scelgono una modalità e vedono i suoi prodotti; le modalità senza prodotti non vengono mostrate. Un solo carrello può contenere prodotti di più modalità; l'ordine viene allora diviso in una parte per server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_IT = [
         items: [
           "Puoi avere fino a 10 chiavi e crearne fino a 10 all'ora. Una chiave ha 64 caratteri; quickshop conserva solo la sua impronta e i primi 8 caratteri, per questo la si vede per intero una sola volta.",
           "La pagina «Account» elenca ogni chiave con l'ambito («All your shops» oppure «Only» e il nome del negozio) e la data dell'ultimo utilizzo. Una chiave eliminata lì smette subito di funzionare.",
-          "Una chiave può solo elencare gli ordini non consegnati, prenderli in carico e testare la connessione. Non cambia prodotti, non fa rimborsi e non vede i bonifici.",
+          "Una chiave può solo elencare gli ordini non consegnati, prenderli in carico, segnalare un comando non riuscito e testare la connessione. Non cambia prodotti, non fa rimborsi e non vede i bonifici.",
           "L'accesso viene verificato a ogni richiesta: la chiave smette di funzionare per un negozio che lasci. Le chiavi vengono eliminate insieme all'account e le chiavi del negozio insieme al negozio.",
         ],
       },
       { type: "heading", text: "Per i tuoi strumenti" },
-      { type: "p", text: "Il plugin usa tre endpoint e puoi chiamarli anche tu. Invia la chiave nell'header x-api-key." },
+      { type: "p", text: "Il plugin usa quattro endpoint e puoi chiamarli anche tu. Invia la chiave nell'header x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Cosa fa"],
@@ -1170,7 +1170,7 @@ export const DOCS_IT = [
         text: "Errori: 400 per shop_id, order_id o claim_token mancante o errato, 401 Missing API key o Invalid API key, 404 No shop with that id for this key e 429 con l'header Retry-After (in secondi) quando un negozio chiede troppo spesso: 20 test, 180 elenchi di ordini e 300 prese in carico al minuto, in comune per tutti i server del negozio. Ultimo utilizzo e ultimo contatto cambiano solo per le richieste che superano il controllo della chiave e del limite.",
       },
       { type: "heading", text: "Segnalazioni dai plugin più recenti" },
-      { type: "p", text: "Le versioni più recenti del plugin possono comunicare a quickshop qualcosa in più. È tutto facoltativo: le versioni attuali del plugin non inviano nulla di tutto ciò e funzionano come prima. La richiesta degli ordini può aggiungere questi parametri, che quickshop salva al massimo una volta al minuto per server e mostra nella pagina «Servers» del negozio. Un valore che non riesce a leggere viene scartato e la richiesta risponde come al solito." },
+      { type: "p", text: "Le versioni più recenti del plugin possono comunicare a quickshop qualcosa in più. È tutto facoltativo: le versioni del plugin precedenti alla 1.10.0 non inviano nulla di tutto ciò e funzionano come prima. La richiesta degli ordini può aggiungere questi parametri, che quickshop salva al massimo una volta al minuto per server e mostra nella pagina «Servers» del negozio. Un valore che non riesce a leggere viene scartato e la richiesta risponde come al solito." },
       {
         type: "table",
         columns: ["Parametro", "Valore"],
@@ -1181,7 +1181,7 @@ export const DOCS_IT = [
           ["version", "La versione del plugin: fino a 32 lettere, cifre e . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail segnala che l'esecuzione di un ordine non è riuscita: JSON { shop_id, order_id, error }, dove order_id può essere una voce <order id>~<part>. L'ordine resta in attesa, quindi il plugin lo riprova a una richiesta successiva, e il venditore vede l'errore nella pagina dell'ordine come «LAST ERROR» e nella sua cronologia. Lo stesso errore segnalato di nuovo viene registrato una sola volta. Risponde recorded: true o false, 409 already_delivered, refunded o disputed, oppure 404 Order not found, e accetta 120 segnalazioni al minuto per negozio. I plugin che non lo chiamano mai lasciano in attesa un ordine che non riesce, come prima." },
+      { type: "p", text: "POST /api/plugin/orders/fail segnala che l'esecuzione di un ordine non è riuscita: JSON { shop_id, order_id, claim_token, error }, dove order_id può essere una voce <order id>~<part>. Con il token della presa in carico di un ordine o di una parte, l'ordine torna non consegnato con l'errore e non viene eseguito di nuovo finché il venditore non ritenta la consegna o non lo segna come consegnato. Senza token, un ordine non ancora preso in carico resta in attesa, quindi il plugin lo riprova a una richiesta successiva. Il venditore vede l'errore nella pagina dell'ordine come «LAST ERROR» e nella sua cronologia. Lo stesso errore segnalato di nuovo viene registrato una sola volta. Risponde recorded: true o false, 409 already_delivered, refunded o disputed, oppure 404 Order not found, e accetta 120 segnalazioni al minuto per negozio." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_IT = [
         rows: [
           ["«Waiting»", "Pagato, in attesa che il plugin lo consegni."],
           ["«Delivered»", "Il plugin ha preso in carico l'ordine ed esegue i suoi comandi nel gioco."],
+          ["«Failed»", "Un comando non è riuscito sul server. Risolvi la causa, poi usa «Retry delivery» o segna l'ordine come consegnato."],
           ["«Held»", "Trattenuto perché il pagamento è contestato. Il plugin non lo consegna finché Stripe non chiude la contestazione."],
           ["«Refunded»", "I soldi sono tornati all'acquirente. Non entra nei totali e non verrà mai consegnato."],
         ],

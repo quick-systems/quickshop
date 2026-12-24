@@ -23,7 +23,7 @@ Researched on 2026-12-22. One target page per intent; no two pages compete for t
   is a dated, sourced /compare/tebex. CraftingStore's site blocked automated reads and its pricing could not be verified,
   so there is no /compare/craftingstore: /migrate covers moving from both.
 - **Polish head term: "itemshop na serwer"** (VIshop.pl, yShop.pl, SpaceIS.pl visible). The Polish landing page uses
-  "itemshop" in the title and "sklep serwera minecraft" in the URL and H1 eyebrow.
+  "itemshop" in the title, the URL (/pl/itemshop-minecraft) and the H1 eyebrow.
 
 ## English
 
@@ -58,7 +58,7 @@ Researched on 2026-12-22. One target page per intent; no two pages compete for t
 | sklep serwera minecraft | mixed | zap-hosting.com/pl (EULA), minecraft.net/pl-pl, disboard | /pl/itemshop-minecraft |
 | sklep minecraft na serwer / sklep do serwera minecraft | mixed | zap-hosting PL, disboard | /pl/itemshop-minecraft |
 | itemshop minecraft | commercial (PL usage: real-money shop) | uncertain without google.pl | /pl/itemshop-minecraft |
-| jak zrobić sklep na serwer minecraft | informational (tutorial gap) | mineguard.pro/pl, zap-hosting PL, shockbyte PL | /pl/itemshop-minecraft ("Jak zacząć" section) and /docs?lang=pl |
+| jak zrobić sklep na serwer minecraft | informational (tutorial gap) | mineguard.pro/pl, zap-hosting PL, shockbyte PL | /pl/jak-zrobic-itemshop-minecraft and /docs?lang=pl |
 | sprzedaż rang minecraft | mixed (account marketplaces add noise) | zap-hosting PL, playerauctions | /pl/itemshop-minecraft ("Zasady Mojang") |
 | cennik itemshop / prowizja sklep minecraft | commercial | builders' own pricing pages | /pl/cennik |
 | alternatywa dla tebex | commercial, open gap | alternativeto, fivemx, leaderos | not yet: candidate for a Polish /pl/porownanie/tebex once the English one is reviewed |
@@ -80,7 +80,7 @@ appeared only on a third-party mirror; do not use it in copy without checking vi
 | /migrate | en | move from tebex / craftingstore alternative | none |
 | /compare/tebex | en | tebex alternative, quickshop vs tebex | none |
 | /blog | en | minecraft server store guides (hub) | none |
-| /blog/how-to-create-a-minecraft-server-store | en | how to make a minecraft server store | none |
+| /blog/how-to-create-a-minecraft-server-store | en | how to make a minecraft server store | /pl/jak-zrobic-itemshop-minecraft |
 | /blog/sell-minecraft-ranks-with-automatic-delivery | en | how to sell ranks on minecraft server | none |
 | /blog/connect-stripe-to-your-minecraft-store | en | minecraft store stripe | none |
 | /blog/minecraft-store-custom-domain | en | minecraft store custom domain | none |
@@ -88,6 +88,7 @@ appeared only on a third-party mirror; do not use it in copy without checking vi
 | /blog/sell-on-a-bungeecord-or-velocity-network | en | minecraft network store, skyblock/bedwars network | none |
 | /pl/itemshop-minecraft | pl | itemshop na serwer, sklep serwera minecraft | /minecraft-server-store |
 | /pl/cennik | pl | cennik sklepu minecraft | /pricing |
+| /pl/jak-zrobic-itemshop-minecraft | pl | jak zrobić itemshop minecraft | /blog/how-to-create-a-minecraft-server-store |
 
 ## Homepage
 

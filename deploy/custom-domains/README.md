@@ -1,7 +1,7 @@
 # Custom domain proxy
 
 A small Ubuntu server running [Caddy](https://caddyserver.com) that lets Pro
-sellers open their store on their own domain. Caddy gets a certificate for each
+and Network sellers open their store on their own domain. Caddy gets a certificate for each
 seller domain on the first visit (on-demand TLS), but only after quickshop's
 `GET /api/domains/check?domain=...` says the domain is verified and its shop is
 allowed to use it. It then proxies the request to `https://quickshop.kotelek.dev`
@@ -62,7 +62,7 @@ In the quickshop project, Settings, Environment Variables, Production:
 | `CUSTOM_DOMAIN_PROXY_SECRET` | the secret from step 1 |
 | `CUSTOM_DOMAIN_PROXY_IP` | the server's public IPv4, plus `,<IPv6>` if you added the AAAA record |
 | `CUSTOM_DOMAIN_PROXY_HOST` | only if you use a host other than `domains.quickshop.kotelek.dev` |
-| `CUSTOM_DOMAINS_BASIC` | `1` only when you want Basic shops to have custom domains too |
+| `CUSTOM_DOMAINS_BASIC` | `1` only when you want Free shops to have custom domains too |
 
 Or from a terminal in the quickshop repo:
 
@@ -114,13 +114,13 @@ curl -sS https://domains.quickshop.kotelek.dev/healthz
 ```
 
 Then connect a test domain you own (not under kotelek.dev, which is reserved)
-to a Pro shop: Settings, Custom domain, add for example `shop.example.com`,
+to a Pro or Network shop: Settings, Custom domain, add for example `shop.example.com`,
 create the CNAME and TXT records shown, and click Check DNS until it says Live.
 
 ```bash
 # quickshop approves the certificate
 curl -s -o /dev/null -w '%{http_code}\n' 'https://quickshop.kotelek.dev/api/domains/check?domain=shop.example.com'
-# -> 200 (404 means not verified, not Pro, or the secret is not set on Vercel)
+# -> 200 (404 means not verified, not on Pro or Network, or the secret is not set on Vercel)
 
 # The store opens through the proxy
 curl -sS -o /dev/null -w '%{http_code} %{ssl_verify_result}\n' https://shop.example.com/
@@ -220,8 +220,8 @@ If the secret leaked, do the same but skip `_PREVIOUS`: custom domains answer
 ## Limits
 
 - **Certificate issuance.** quickshop's ask endpoint approves at most 60
-  certificates a minute across all domains, and only for verified domains of open
-  Pro shops, so random hostnames pointed at the server never get one. Caddy 2.8
+  certificates a minute per caller (Caddy has its own budget), and only for
+  verified domains of open Pro and Network shops, so random hostnames pointed at the server never get one. Caddy 2.8
   and later removed the `interval` and `burst` options of `on_demand_tls` (a
   Caddyfile that still has them fails to load), which is why the global limit
   lives in the ask endpoint. Let's Encrypt adds its own limits: 300 new orders

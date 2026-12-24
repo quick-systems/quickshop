@@ -343,7 +343,7 @@ export const DOCS_ES = [
       { type: "heading", text: "Cambiar la moneda" },
       {
         type: "p",
-        text: "Guardar una moneda nueva exige confirmación y después recalcula los precios de todos los productos y los precios originales (los tachados) al cambio de hoy, redondeando al céntimo (al yen entero en JPY). Los jugadores ven los precios nuevos al instante. Los pedidos antiguos conservan su moneda. Los códigos promocionales son porcentuales, así que no necesitan cambios.",
+        text: "Guardar una moneda nueva exige confirmación y después recalcula los precios de todos los productos y los precios originales (los tachados) al cambio de hoy, redondeando al céntimo (al yen entero en JPY). Los jugadores ven los precios nuevos al instante. Los pedidos antiguos conservan su moneda. Los códigos de porcentaje no necesitan cambios. Los precios de las opciones, los precios de oferta fijos, los códigos de importe fijo y los carritos mínimos conservan su número, así que actualízalos tú.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_ES = [
     title: "Añade productos",
     summary: "Crea los objetos que los jugadores pueden comprar.",
     blocks: [
-      { type: "p", text: "En la tienda abre «Products» y haz clic en «Add a product». Un producto necesita un nombre, un precio y, normalmente, los comandos que lo entregan. El número de productos no tiene límite." },
+      { type: "p", text: `En la tienda abre «Products» y haz clic en «Add a product». Un producto necesita un nombre, un precio y, normalmente, los comandos que lo entregan. Free muestra hasta ${FREE_LIMITS.activeProductsPerShop} productos en una tienda y Pro hasta ${PRO_LIMITS.activeProductsPerShop}; Network no tiene límite de plan. Los productos ocultos no cuentan.` },
       {
         type: "table",
         columns: ["Campo", "Qué hace", "Límites"],
@@ -647,14 +647,14 @@ export const DOCS_ES = [
       },
       {
         type: "p",
-        text: "Cada código tiene el estado «Active» o «Used up» y una barra de uso. «Edit» cambia el descuento y el límite de usos; eliminarlo desactiva el código al instante. Los códigos no tienen fecha de fin: elimina el código cuando termine la promoción.",
+        text: "Cada código tiene el estado «Active» o «Used up» y una barra de uso. «Edit» cambia el descuento y el límite de usos; eliminarlo desactiva el código al instante. Un código puede tener fecha de fin; si no la tiene, elimínalo cuando termine la promoción.",
       },
       { type: "heading", text: "Al pagar" },
       {
         type: "list",
         items: [
           "Los jugadores escriben el código en el campo «Código promocional (opcional)» del carrito. El descuento aparece en la página de pago de Stripe.",
-          "El porcentaje se descuenta de cada producto del carrito, redondeado por unidad. No se puede limitar un código a productos concretos.",
+          "El porcentaje se descuenta de cada producto del carrito, redondeado por unidad. En Pro y Network, un código también puede descontar un importe fijo o aplicarse solo a algunos productos o categorías.",
           "Un código del 100 % hace que el pedido sea gratuito: se salta Stripe, no tiene mínimo y pasa directamente a la entrega.",
           "En los demás casos, el total con descuento aún debe alcanzar el pedido de pago más pequeño de tu moneda.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_ES = [
           "El nick debe tener de 3 a 16 letras, números o guiones bajos, igual que los nombres de Java Edition. La tienda lo comprueba antes del pago o del canje de un cupón, en el idioma de la tienda; los nombres de Bedrock con espacios o con un punto al principio se rechazan.",
           "Mientras el total del carrito sea menor que el pedido de pago más pequeño de tu moneda, la ventana de pago lo indica.",
           "Un pedido puede contener hasta 20 productos distintos y hasta 64 unidades de cada uno.",
-          "El carrito vive solo en la página abierta; recargar la página lo vacía.",
+          "El carrito se guarda en el navegador del jugador, así que se conserva al recargar la página.",
           "Cuando usas modos de servidor, un mismo carrito puede tener productos de modos con direcciones de servidor distintas. El pedido se divide entonces en una parte por servidor y el plugin de cada servidor entrega solo su parte, así que configura serverInternalIp en cada backend.",
           "Los pagos que tardan varios días en confirmarse, como los adeudos directos, se entregan cuando Stripe los confirma.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_ES = [
           "Las cuentas Free pueden abrirlos, ver la vista previa en directo y compararlos, pero no instalarlos.",
           "Ningún plan permite usar un tema premium como punto de partida en «Design your own», y un borrador que parta de uno no se puede enviar.",
           "Look funciona con los temas premium igual que con cualquier otro.",
-          "Cuando termina el plan de pago del propietario, los temas premium se retiran de sus tiendas y las tiendas siguen funcionando con el aspecto por defecto. Si vuelves a pasar a un plan superior, instala el tema otra vez.",
-          "Cuando termina un Pro o Network concedido, la tienda conserva el tema pero muestra el aspecto por defecto hasta que el propietario vuelva a tener Pro o Network.",
+          "Cuando termina el plan de pago del propietario, sus tiendas conservan el tema premium pero muestran el aspecto por defecto hasta que el propietario vuelva a tener Pro o Network.",
+          "Lo mismo ocurre cuando termina un Pro o Network concedido.",
         ],
       },
       { type: "note", text: "Una tienda cuyo tema ha sido eliminado por su autor también sigue funcionando con el aspecto por defecto. Puedes instalar otro tema en cualquier momento." },
@@ -1074,7 +1074,7 @@ export const DOCS_ES = [
       },
       {
         type: "p",
-        text: "Cada pedido se dirige a la dirección del modo de sus productos, y un backend solo ejecuta los pedidos dirigidos a él. En la tienda, los jugadores eligen un modo y ven sus productos; los modos sin productos no se muestran. Un mismo pago no puede mezclar modos con direcciones distintas.",
+        text: "Cada pedido se dirige a la dirección del modo de sus productos, y un backend solo ejecuta los pedidos dirigidos a él. En la tienda, los jugadores eligen un modo y ven sus productos; los modos sin productos no se muestran. Un mismo carrito puede tener productos de varios modos; el pedido se divide entonces en una parte por servidor.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_ES = [
         items: [
           "Puedes tener hasta 10 claves y crear hasta 10 por hora. Una clave tiene 64 caracteres; quickshop solo guarda su huella y los 8 primeros caracteres, por eso solo se ve completa una vez.",
           "La página «Account» lista cada clave con su alcance («All your shops» o «Only» y el nombre de la tienda) y la fecha del último uso. Una clave eliminada allí deja de funcionar al instante.",
-          "Una clave solo puede listar pedidos sin entregar, reclamarlos y probar la conexión. No cambiará productos, no hará reembolsos y no verá los pagos.",
+          "Una clave solo puede listar pedidos sin entregar, reclamarlos, informar de un comando fallido y probar la conexión. No cambiará productos, no hará reembolsos y no verá los pagos.",
           "El acceso se comprueba en cada petición: una clave deja de funcionar para una tienda que abandones. Las claves se eliminan con la cuenta, y las claves de tienda con la tienda.",
         ],
       },
       { type: "heading", text: "Para tus propias herramientas" },
-      { type: "p", text: "El plugin usa tres endpoints y tú también puedes llamarlos. Envía la clave en la cabecera x-api-key." },
+      { type: "p", text: "El plugin usa cuatro endpoints y tú también puedes llamarlos. Envía la clave en la cabecera x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Qué hace"],
@@ -1170,7 +1170,7 @@ export const DOCS_ES = [
         text: "Errores: 400 para un shop_id, order_id o claim_token que falta o es incorrecto, 401 Missing API key o Invalid API key, 404 No shop with that id for this key y 429 con la cabecera Retry-After (en segundos) cuando la tienda consulta con demasiada frecuencia: 20 pruebas, 180 listados de pedidos y 300 reclamos por minuto, en conjunto para todos los servidores de la tienda. El último uso y el último contacto solo cambian con las peticiones que superan la comprobación de la clave y del límite.",
       },
       { type: "heading", text: "Informes de los plugins más nuevos" },
-      { type: "p", text: "Las versiones más nuevas del plugin pueden contarle algo más a quickshop. Todo es opcional: las versiones actuales del plugin no envían nada de esto y siguen funcionando igual. La consulta de pedidos puede añadir estos parámetros, que quickshop guarda como máximo una vez por minuto y servidor y muestra en la página «Servers» de la tienda. Un valor que no puede leer se descarta y la consulta responde como siempre." },
+      { type: "p", text: "Las versiones más nuevas del plugin pueden contarle algo más a quickshop. Todo es opcional: las versiones del plugin anteriores a la 1.10.0 no envían nada de esto y siguen funcionando igual. La consulta de pedidos puede añadir estos parámetros, que quickshop guarda como máximo una vez por minuto y servidor y muestra en la página «Servers» de la tienda. Un valor que no puede leer se descarta y la consulta responde como siempre." },
       {
         type: "table",
         columns: ["Parámetro", "Valor"],
@@ -1181,7 +1181,7 @@ export const DOCS_ES = [
           ["version", "La versión del plugin: hasta 32 letras, dígitos y . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail informa de que la ejecución de un pedido ha fallado: JSON { shop_id, order_id, error }, donde order_id puede ser una entrada <order id>~<part>. El pedido sigue pendiente, así que el plugin lo vuelve a intentar en una consulta posterior, y el vendedor ve el error en la página del pedido como «LAST ERROR» y en su historial. El mismo error informado de nuevo se registra una sola vez. Responde recorded: true o false, 409 already_delivered, refunded o disputed, o 404 Order not found, y admite 120 informes por minuto y tienda. Los plugins que nunca lo llaman dejan pendiente un pedido que falla, como hasta ahora." },
+      { type: "p", text: "POST /api/plugin/orders/fail informa de que la ejecución de un pedido ha fallado: JSON { shop_id, order_id, claim_token, error }, donde order_id puede ser una entrada <order id>~<part>. Con el token del reclamo de un pedido o de una parte, el pedido vuelve a quedar sin entregar, con el error, y no se ejecuta de nuevo hasta que el vendedor reintente la entrega o lo marque como entregado. Sin token, un pedido sin reclamar sigue pendiente, así que el plugin lo vuelve a intentar en una consulta posterior. El vendedor ve el error en la página del pedido como «LAST ERROR» y en su historial. El mismo error informado de nuevo se registra una sola vez. Responde recorded: true o false, 409 already_delivered, refunded o disputed, o 404 Order not found, y admite 120 informes por minuto y tienda." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_ES = [
         rows: [
           ["«Waiting»", "Pagado, esperando a que el plugin lo entregue."],
           ["«Delivered»", "El plugin ha reclamado el pedido y ejecuta sus comandos en el juego."],
+          ["«Failed»", "Un comando ha fallado en el servidor. Corrige la causa y después usa «Retry delivery» o marca el pedido como entregado."],
           ["«Held»", "Retenido porque el pago está en disputa. El plugin no lo entregará hasta que Stripe cierre la disputa."],
           ["«Refunded»", "El dinero ha vuelto al comprador. No cuenta en los totales y nunca se entregará."],
         ],

@@ -343,7 +343,7 @@ export const DOCS_DE = [
       { type: "heading", text: "Währung ändern" },
       {
         type: "p",
-        text: "Das Speichern einer neuen Währung muss bestätigt werden und rechnet dann die Preise aller Produkte und die Originalpreise (durchgestrichen) zum heutigen Kurs um, gerundet auf Cent (auf volle Yen bei JPY). Die Spieler sehen die neuen Preise sofort. Frühere Bestellungen behalten ihre Währung. Rabattcodes sind prozentual und brauchen keine Änderung.",
+        text: "Das Speichern einer neuen Währung muss bestätigt werden und rechnet dann die Preise aller Produkte und die Originalpreise (durchgestrichen) zum heutigen Kurs um, gerundet auf Cent (auf volle Yen bei JPY). Die Spieler sehen die neuen Preise sofort. Frühere Bestellungen behalten ihre Währung. Prozentuale Rabattcodes brauchen keine Änderung. Preise von Optionen, feste Aktionspreise, Codes mit festem Betrag und Mindestwarenkörbe behalten ihre Zahl, passe sie also selbst an.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_DE = [
     title: "Produkte hinzufügen",
     summary: "Erstelle die Artikel, die Spieler kaufen können.",
     blocks: [
-      { type: "p", text: "Öffne im Shop „Products“ und klicke auf „Add a product“. Ein Produkt braucht einen Namen, einen Preis und meist Befehle, die es ausliefern. Die Zahl der Produkte ist nicht begrenzt." },
+      { type: "p", text: `Öffne im Shop „Products“ und klicke auf „Add a product“. Ein Produkt braucht einen Namen, einen Preis und meist Befehle, die es ausliefern. Free zeigt bis zu ${FREE_LIMITS.activeProductsPerShop} Produkte in einem Shop und Pro bis zu ${PRO_LIMITS.activeProductsPerShop}; Network hat kein Tariflimit. Ausgeblendete Produkte zählen nicht mit.` },
       {
         type: "table",
         columns: ["Feld", "Was es bewirkt", "Limits"],
@@ -647,14 +647,14 @@ export const DOCS_DE = [
       },
       {
         type: "p",
-        text: "Jeder Code hat den Status „Active“ oder „Used up“ und einen Nutzungsbalken. „Edit“ ändert den Rabatt und das Nutzungslimit; Löschen schaltet den Code sofort ab. Codes haben kein Enddatum - lösche einen Code, wenn die Aktion vorbei ist.",
+        text: "Jeder Code hat den Status „Active“ oder „Used up“ und einen Nutzungsbalken. „Edit“ ändert den Rabatt und das Nutzungslimit; Löschen schaltet den Code sofort ab. Ein Code kann ein Enddatum haben; hat er keines, lösche ihn, wenn die Aktion vorbei ist.",
       },
       { type: "heading", text: "Beim Bezahlen" },
       {
         type: "list",
         items: [
           "Spieler geben den Code im Feld „Rabattcode (optional)“ im Warenkorb ein. Der Rabatt erscheint auf der Stripe-Zahlungsseite.",
-          "Der Prozentsatz wird von jedem Produkt im Warenkorb abgezogen, pro Stück gerundet. Ein Code lässt sich nicht auf bestimmte Produkte beschränken.",
+          "Ein Prozentsatz wird von jedem Produkt im Warenkorb abgezogen, pro Stück gerundet. Mit Pro und Network kann ein Code auch einen festen Betrag abziehen oder nur für bestimmte Produkte oder Kategorien gelten.",
           "Ein 100%-Code macht die Bestellung kostenlos: Sie umgeht Stripe, hat kein Minimum und geht sofort in die Lieferung.",
           "In allen anderen Fällen muss die Summe nach dem Rabatt weiterhin die kleinste bezahlte Bestellung für deine Währung erreichen.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_DE = [
           "Der Spielername muss 3 bis 16 Buchstaben, Ziffern oder Unterstriche haben - wie Java-Edition-Namen. Der Shop prüft das vor der Zahlung oder Gutscheineinlösung, in der Sprache des Shops; Bedrock-Namen mit Leerzeichen oder einem Punkt am Anfang werden abgelehnt.",
           "Solange die Warenkorbsumme unter der kleinsten bezahlten Bestellung für deine Währung liegt, weist das Zahlungsfenster darauf hin.",
           "Eine Bestellung kann bis zu 20 verschiedene Produkte und bis zu 64 Stück von jedem enthalten.",
-          "Der Warenkorb lebt nur auf der geöffneten Seite; ein Neuladen leert ihn.",
+          "Der Warenkorb wird im Browser des Spielers gespeichert und bleibt beim Neuladen der Seite erhalten.",
           "Bei Servermodi kann ein Warenkorb Produkte aus Modi mit unterschiedlichen Serveradressen enthalten. Die Bestellung wird dann in einen Teil pro Server aufgeteilt, und das Plugin jedes Servers liefert nur seinen eigenen Teil, also setze serverInternalIp auf jedem Backend.",
           "Zahlungen, die erst nach einigen Tagen bestätigt werden, zum Beispiel Lastschriften, werden geliefert, sobald Stripe sie bestätigt.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_DE = [
           "Free-Konten können sie öffnen, die Live-Vorschau ansehen und vergleichen, aber nicht installieren.",
           "Kein Tarif erlaubt es, ein Premium-Theme als Ausgangspunkt in „Design your own“ zu nutzen, und ein Entwurf, der mit einem solchen Theme begonnen wurde, lässt sich nicht einreichen.",
           "Look funktioniert auf Premium-Themes genauso wie auf jedem anderen.",
-          "Endet der bezahlte Tarif des Inhabers, werden Premium-Themes von seinen Shops entfernt, und die Shops laufen mit dem Standard-Aussehen weiter. Wechselst du später wieder zu einem höheren Tarif, installiere das Theme erneut.",
-          "Endet ein gewährtes Pro oder Network, behält der Shop das Theme, zeigt aber das Standard-Aussehen, bis der Inhaber wieder Pro oder Network hat.",
+          "Endet der bezahlte Tarif des Inhabers, behalten seine Shops das Premium-Theme, zeigen aber das Standard-Aussehen, bis der Inhaber wieder Pro oder Network hat.",
+          "Dasselbe gilt, wenn ein gewährtes Pro oder Network endet.",
         ],
       },
       { type: "note", text: "Ein Shop, dessen Theme der Autor entfernt hat, läuft ebenfalls mit dem Standard-Aussehen weiter. Ein anderes Theme kannst du jederzeit installieren." },
@@ -1074,7 +1074,7 @@ export const DOCS_DE = [
       },
       {
         type: "p",
-        text: "Jede Bestellung wird an die Adresse des Modus ihrer Produkte geleitet, und ein Backend führt nur Bestellungen aus, die an es gerichtet sind. Im Shop wählen die Spieler einen Modus und sehen dessen Produkte; Modi ohne Produkte werden nicht angezeigt. Eine Zahlung kann keine Modi mit unterschiedlichen Adressen mischen.",
+        text: "Jede Bestellung wird an die Adresse des Modus ihrer Produkte geleitet, und ein Backend führt nur Bestellungen aus, die an es gerichtet sind. Im Shop wählen die Spieler einen Modus und sehen dessen Produkte; Modi ohne Produkte werden nicht angezeigt. Ein Warenkorb kann Produkte aus mehreren Modi enthalten; die Bestellung wird dann in einen Teil pro Server aufgeteilt.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_DE = [
         items: [
           "Du kannst bis zu 10 Schlüssel haben und bis zu 10 pro Stunde erstellen. Ein Schlüssel hat 64 Zeichen; quickshop speichert nur seinen Fingerabdruck und die ersten 8 Zeichen, deshalb ist er nur einmal vollständig sichtbar.",
           "Die Seite „Account“ listet jeden Schlüssel mit Geltungsbereich („All your shops“ oder „Only“ und der Shop-Name) und dem Datum der letzten Nutzung auf. Ein dort gelöschter Schlüssel funktioniert sofort nicht mehr.",
-          "Ein Schlüssel kann nur nicht gelieferte Bestellungen auflisten, übernehmen und die Verbindung testen. Er ändert keine Produkte, erstattet nichts und sieht keine Auszahlungen.",
+          "Ein Schlüssel kann nur nicht gelieferte Bestellungen auflisten, sie übernehmen, einen fehlgeschlagenen Befehl melden und die Verbindung testen. Er ändert keine Produkte, erstattet nichts und sieht keine Auszahlungen.",
           "Der Zugriff wird bei jeder Anfrage geprüft: Ein Schlüssel funktioniert nicht mehr für einen Shop, den du verlässt. Schlüssel werden mit dem Konto gelöscht und Shop-Schlüssel mit dem Shop.",
         ],
       },
       { type: "heading", text: "Für eigene Tools" },
-      { type: "p", text: "Das Plugin nutzt drei Endpunkte, und du kannst sie ebenfalls aufrufen. Sende den Schlüssel im Header x-api-key." },
+      { type: "p", text: "Das Plugin nutzt vier Endpunkte, und du kannst sie ebenfalls aufrufen. Sende den Schlüssel im Header x-api-key." },
       {
         type: "table",
         columns: ["Endpunkt", "Was er bewirkt"],
@@ -1170,7 +1170,7 @@ export const DOCS_DE = [
         text: "Fehler: 400 bei fehlender oder fehlerhafter shop_id, order_id oder claim_token, 401 Missing API key oder Invalid API key, 404 No shop with that id for this key und 429 mit dem Header Retry-After (in Sekunden), wenn ein Shop zu oft fragt: 20 Tests, 180 Bestelllisten und 300 Übernahmen pro Minute, gemeinsam für alle Server des Shops. Letzte Nutzung und letzter Kontakt ändern sich nur bei Anfragen, die die Prüfung von Schlüssel und Limit bestehen.",
       },
       { type: "heading", text: "Berichte neuerer Plugins" },
-      { type: "p", text: "Neuere Plugin-Versionen können quickshop etwas mehr mitteilen. Das ist alles optional: Aktuelle Plugin-Versionen senden nichts davon und funktionieren unverändert. Die Bestellabfrage kann diese Parameter anhängen; quickshop speichert sie höchstens einmal pro Minute und Server und zeigt sie auf der Seite „Servers“ des Shops. Einen Wert, den quickshop nicht lesen kann, verwirft es, und die Abfrage antwortet trotzdem wie gewohnt." },
+      { type: "p", text: "Neuere Plugin-Versionen können quickshop etwas mehr mitteilen. Das ist alles optional: Plugin-Versionen vor 1.10.0 senden nichts davon und funktionieren unverändert. Die Bestellabfrage kann diese Parameter anhängen; quickshop speichert sie höchstens einmal pro Minute und Server und zeigt sie auf der Seite „Servers“ des Shops. Einen Wert, den quickshop nicht lesen kann, verwirft es, und die Abfrage antwortet trotzdem wie gewohnt." },
       {
         type: "table",
         columns: ["Parameter", "Wert"],
@@ -1181,7 +1181,7 @@ export const DOCS_DE = [
           ["version", "Die Plugin-Version: bis zu 32 Buchstaben, Ziffern und . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail meldet, dass das Ausführen einer Bestellung fehlgeschlagen ist: JSON { shop_id, order_id, error }, wobei order_id auch ein Eintrag <order id>~<part> sein kann. Die Bestellung bleibt offen, das Plugin versucht sie also bei einer späteren Abfrage erneut, und der Verkäufer sieht den Fehler auf der Seite der Bestellung als „LAST ERROR“ und in ihrem Verlauf. Derselbe Fehler wird bei erneuter Meldung nur einmal festgehalten. Die Antwort ist recorded: true oder false, 409 already_delivered, refunded oder disputed oder 404 Order not found; erlaubt sind 120 Meldungen pro Minute und Shop. Plugins, die den Endpunkt nie aufrufen, lassen eine fehlschlagende Bestellung wie bisher offen." },
+      { type: "p", text: "POST /api/plugin/orders/fail meldet, dass das Ausführen einer Bestellung fehlgeschlagen ist: JSON { shop_id, order_id, claim_token, error }, wobei order_id auch ein Eintrag <order id>~<part> sein kann. Mit dem Token der Übernahme einer Bestellung oder eines Teils gilt die Bestellung mit dem Fehler wieder als nicht geliefert und wird nicht erneut ausgeführt, bis der Verkäufer die Lieferung wiederholt oder sie als geliefert markiert. Ohne Token bleibt eine noch nicht übernommene Bestellung offen, das Plugin versucht sie also bei einer späteren Abfrage erneut. Der Verkäufer sieht den Fehler auf der Seite der Bestellung als „LAST ERROR“ und in ihrem Verlauf. Derselbe Fehler wird bei erneuter Meldung nur einmal festgehalten. Die Antwort ist recorded: true oder false, 409 already_delivered, refunded oder disputed oder 404 Order not found; erlaubt sind 120 Meldungen pro Minute und Shop." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_DE = [
         rows: [
           ["„Waiting“", "Bezahlt, wartet auf die Lieferung durch das Plugin."],
           ["„Delivered“", "Das Plugin hat die Bestellung übernommen und führt ihre Befehle im Spiel aus."],
+          ["„Failed“", "Ein Befehl ist auf dem Server fehlgeschlagen. Behebe die Ursache und nutze dann „Retry delivery“ oder markiere die Bestellung als geliefert."],
           ["„Held“", "Angehalten, weil die Zahlung im Streitfall ist. Das Plugin liefert sie nicht, bis Stripe den Streitfall schließt."],
           ["„Refunded“", "Das Geld ging an den Käufer zurück. Zählt nicht in die Summen und wird nie geliefert."],
         ],

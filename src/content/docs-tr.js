@@ -343,7 +343,7 @@ export const DOCS_TR = [
       { type: "heading", text: "Para birimini değiştirme" },
       {
         type: "p",
-        text: "Yeni para birimini kaydetmek onay ister, ardından tüm ürünlerin fiyatlarını ve özgün (üstü çizili) fiyatlarını bugünün kuruyla yeniden hesaplar; sonuç kuruşa (JPY için tam yene) yuvarlanır. Oyuncular yeni fiyatları hemen görür. Eski siparişler kendi para birimini korur. Promosyon kodları yüzdelik olduğu için değişiklik gerekmez.",
+        text: "Yeni para birimini kaydetmek onay ister, ardından tüm ürünlerin fiyatlarını ve özgün (üstü çizili) fiyatlarını bugünün kuruyla yeniden hesaplar; sonuç kuruşa (JPY için tam yene) yuvarlanır. Oyuncular yeni fiyatları hemen görür. Eski siparişler kendi para birimini korur. Yüzdelik promosyon kodlarında değişiklik gerekmez. Seçenek fiyatları, sabit indirimli fiyatlar, sabit tutarlı kodlar ve minimum sepet tutarları aynı sayıyla kalır, bu yüzden bunları kendin güncelle.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_TR = [
     title: "Ürün ekle",
     summary: "Oyuncuların satın alabileceği eşyaları oluştur.",
     blocks: [
-      { type: "p", text: "Mağazanda “Products”ı aç ve “Add a product”a tıkla. Bir ürün için ad, fiyat ve genellikle onu teslim eden komutlar gerekir. Ürün sayısı sınırlı değildir." },
+      { type: "p", text: `Mağazanda “Products”ı aç ve “Add a product”a tıkla. Bir ürün için ad, fiyat ve genellikle onu teslim eden komutlar gerekir. Bir mağazada Free en fazla ${FREE_LIMITS.activeProductsPerShop}, Pro en fazla ${PRO_LIMITS.activeProductsPerShop} ürün gösterir; Network'te plan sınırı yoktur. Gizlenen ürünler sayılmaz.` },
       {
         type: "table",
         columns: ["Alan", "Ne yapar", "Sınırlar"],
@@ -647,14 +647,14 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Her kodun durumu “Active” veya “Used up” olur ve bir kullanım çubuğu vardır. “Edit” indirimi ve kullanım sınırını değiştirir; silmek kodu hemen devre dışı bırakır. Kodların bitiş tarihi yoktur - kampanya bitince kodu sil.",
+        text: "Her kodun durumu “Active” veya “Used up” olur ve bir kullanım çubuğu vardır. “Edit” indirimi ve kullanım sınırını değiştirir; silmek kodu hemen devre dışı bırakır. Bir kodun bitiş tarihi olabilir; yoksa kampanya bitince kodu sil.",
       },
       { type: "heading", text: "Ödeme sırasında" },
       {
         type: "list",
         items: [
           "Oyuncular kodu sepetteki “Promosyon kodu (isteğe bağlı)” alanına yazar. İndirim Stripe ödeme sayfasında görünür.",
-          "Yüzde, sepetteki her üründen düşülür ve adet başına yuvarlanır. Kod belirli ürünlerle sınırlanamaz.",
+          "Yüzde, sepetteki her üründen düşülür ve adet başına yuvarlanır. Pro ve Network'te bir kod sabit bir tutar da düşebilir veya yalnızca bazı ürünler ya da kategoriler için geçerli olabilir.",
           "100% kod siparişi ücretsiz yapar: Stripe atlanır, minimum yoktur ve sipariş hemen teslimata gider.",
           "Diğer durumlarda indirimden sonraki toplam yine de para biriminin en küçük ücretli siparişine ulaşmalıdır.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_TR = [
           "Takma ad 3 ile 16 arası harf, rakam veya alt çizgi içermelidir - Java Edition adları gibi. Mağaza bunu ödemeden veya voucher kullanımından önce, mağazanın dilinde kontrol eder; boşluklu veya başında nokta olan Bedrock adları reddedilir.",
           "Sepet toplamı para biriminin en küçük ücretli siparişinden düşük olduğu sürece ödeme penceresi bunu bildirir.",
           "Bir sipariş en fazla 20 farklı ürün ve her üründen en fazla 64 adet içerebilir.",
-          "Sepet yalnızca açık sayfada yaşar; sayfayı yenilemek onu boşaltır.",
+          "Sepet oyuncunun tarayıcısında saklanır, bu yüzden sayfayı yenilemek onu boşaltmaz.",
           "Sunucu modlarını kullanırken tek bir sepet, farklı sunucu adresli modlardaki ürünleri içerebilir. Sipariş bu durumda her sunucu için bir parçaya bölünür ve her sunucunun eklentisi yalnızca kendi parçasını teslim eder, bu yüzden her backend'de serverInternalIp ayarla.",
           "Birkaç günde onaylanan ödemeler, örneğin otomatik ödeme talimatı, Stripe onayladığında teslim edilir.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_TR = [
           "Free hesaplar onları açabilir, canlı önizleyebilir ve karşılaştırabilir, ancak kuramaz.",
           "Hiçbir plan, “Design your own” içinde premium temayı başlangıç noktası olarak kullanmaya izin vermez ve böyle bir temayla başlayan taslak gönderilemez.",
           "Look premium temalarda diğer temalarla aynı şekilde çalışır.",
-          "Sahibin ücretli planı bittiğinde premium temalar mağazalarından kaldırılır ve mağazalar varsayılan görünümle çalışmaya devam eder. Planı yeniden yükselttiğinde temayı tekrar kur.",
-          "Verilmiş Pro veya Network bittiğinde mağaza temasını korur ama sahibi yeniden Pro veya Network'e sahip olana kadar varsayılan görünümü gösterir.",
+          "Sahibin ücretli planı bittiğinde mağazaları premium temayı korur ama sahibi yeniden Pro veya Network'e sahip olana kadar varsayılan görünümü gösterir.",
+          "Verilmiş Pro veya Network bittiğinde de aynısı olur.",
         ],
       },
       { type: "note", text: "Teması yazarı tarafından kaldırılan bir mağaza da varsayılan görünümle çalışmaya devam eder. Başka bir temayı istediğin zaman kurabilirsin." },
@@ -1074,7 +1074,7 @@ export const DOCS_TR = [
       },
       {
         type: "p",
-        text: "Her sipariş, ürünlerinin modunun adresine yönlendirilir ve bir backend yalnızca kendisine yönlendirilen siparişleri çalıştırır. Mağazada oyuncular bir mod seçer ve onun ürünlerini görür; ürünü olmayan modlar gösterilmez. Tek bir ödeme farklı adresli modları birleştiremez.",
+        text: "Her sipariş, ürünlerinin modunun adresine yönlendirilir ve bir backend yalnızca kendisine yönlendirilen siparişleri çalıştırır. Mağazada oyuncular bir mod seçer ve onun ürünlerini görür; ürünü olmayan modlar gösterilmez. Tek bir sepet birden fazla modun ürünlerini içerebilir; sipariş bu durumda her sunucu için bir parçaya bölünür.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_TR = [
         items: [
           "En fazla 10 anahtarın olabilir ve saatte en fazla 10 tane oluşturabilirsin. Bir anahtar 64 karakterdir; quickshop yalnızca parmak izini ve ilk 8 karakterini saklar, bu yüzden tamamı yalnızca bir kez görünür.",
           "“Account” sayfası her anahtarı kapsamıyla (“All your shops” veya “Only” ve mağaza adı) ve son kullanım tarihiyle listeler. Orada silinen anahtar hemen çalışmayı bırakır.",
-          "Bir anahtar yalnızca teslim edilmemiş siparişleri listeleyebilir, onları üstlenebilir ve bağlantıyı test edebilir. Ürünleri değiştirmez, iade yapmaz ve ödemeleri göremez.",
+          "Bir anahtar yalnızca teslim edilmemiş siparişleri listeleyebilir, onları üstlenebilir, başarısız olan bir komutu bildirebilir ve bağlantıyı test edebilir. Ürünleri değiştirmez, iade yapmaz ve ödemeleri göremez.",
           "Erişim her istekte kontrol edilir: bir anahtar, ayrıldığın mağaza için çalışmayı bırakır. Anahtarlar hesapla, mağaza anahtarları da mağazayla birlikte silinir.",
         ],
       },
       { type: "heading", text: "Kendi araçların için" },
-      { type: "p", text: "Plugin üç endpoint kullanır ve sen de onları çağırabilirsin. Anahtarı x-api-key başlığında gönder." },
+      { type: "p", text: "Plugin dört endpoint kullanır ve sen de onları çağırabilirsin. Anahtarı x-api-key başlığında gönder." },
       {
         type: "table",
         columns: ["Endpoint", "Ne yapar"],
@@ -1170,7 +1170,7 @@ export const DOCS_TR = [
         text: "Hatalar: eksik veya hatalı shop_id, order_id ya da claim_token için 400, Missing API key veya Invalid API key için 401, No shop with that id for this key için 404 ve mağaza çok sık sorduğunda Retry-After başlığıyla (saniye olarak) 429: dakikada 20 test, 180 sipariş listesi ve 300 üstlenme, mağazanın tüm sunucuları için ortak. Son kullanım ve son iletişim yalnızca anahtar ve sınır kontrolünü geçen istekler için güncellenir.",
       },
       { type: "heading", text: "Yeni plugin sürümlerinden gelen raporlar" },
-      { type: "p", text: "Yeni plugin sürümleri quickshop'a biraz daha fazla bilgi verebilir. Bunların hepsi isteğe bağlıdır: mevcut plugin sürümleri bunların hiçbirini göndermez ve hiçbir değişiklik olmadan çalışır. Sipariş sorgusu şu parametreleri ekleyebilir; quickshop bunları sunucu başına en fazla dakikada bir kaydeder ve mağazanın “Servers” sayfasında gösterir. Okuyamadığı bir değer atılır ve sorgu her zamanki gibi yanıt verir." },
+      { type: "p", text: "Yeni plugin sürümleri quickshop'a biraz daha fazla bilgi verebilir. Bunların hepsi isteğe bağlıdır: 1.10.0'dan eski plugin sürümleri bunların hiçbirini göndermez ve hiçbir değişiklik olmadan çalışır. Sipariş sorgusu şu parametreleri ekleyebilir; quickshop bunları sunucu başına en fazla dakikada bir kaydeder ve mağazanın “Servers” sayfasında gösterir. Okuyamadığı bir değer atılır ve sorgu her zamanki gibi yanıt verir." },
       {
         type: "table",
         columns: ["Parametre", "Değer"],
@@ -1181,7 +1181,7 @@ export const DOCS_TR = [
           ["version", "Plugin sürümü: en fazla 32 harf, rakam ve . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail, bir siparişin çalıştırılmasının başarısız olduğunu bildirir: JSON { shop_id, order_id, error }; order_id bir <order id>~<part> kaydı olabilir. Sipariş beklemede kalır, böylece plugin onu sonraki bir sorguda yeniden dener ve satıcı hatayı siparişin sayfasında “LAST ERROR” olarak ve geçmişinde görür. Aynı hata yeniden bildirilirse yalnızca bir kez kaydedilir. recorded: true veya false, 409 already_delivered, refunded veya disputed ya da 404 Order not found yanıtı verir ve mağaza başına dakikada 120 rapora izin verir. Bunu hiç çağırmayan plugin'ler, başarısız olan bir siparişi eskisi gibi beklemede bırakır." },
+      { type: "p", text: "POST /api/plugin/orders/fail, bir siparişin çalıştırılmasının başarısız olduğunu bildirir: JSON { shop_id, order_id, claim_token, error }; order_id bir <order id>~<part> kaydı olabilir. Bir siparişin veya parçanın üstlenme token'ıyla sipariş, hatayla birlikte yeniden teslim edilmemiş duruma döner ve satıcı teslimatı yeniden deneyene ya da siparişi teslim edildi olarak işaretleyene kadar tekrar çalıştırılmaz. Token olmadan, henüz üstlenilmemiş bir sipariş beklemede kalır, böylece plugin onu sonraki bir sorguda yeniden dener. Satıcı hatayı siparişin sayfasında “LAST ERROR” olarak ve geçmişinde görür. Aynı hata yeniden bildirilirse yalnızca bir kez kaydedilir. recorded: true veya false, 409 already_delivered, refunded veya disputed ya da 404 Order not found yanıtı verir ve mağaza başına dakikada 120 rapora izin verir." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_TR = [
         rows: [
           ["“Waiting”", "Ödendi, plugin'in teslim etmesini bekliyor."],
           ["“Delivered”", "Plugin siparişi üstlendi ve komutlarını oyunda çalıştırıyor."],
+          ["“Failed”", "Sunucuda bir komut başarısız oldu. Nedenini gider, ardından “Retry delivery” kullan veya siparişi teslim edildi olarak işaretle."],
           ["“Held”", "Ödeme itirazda olduğu için bekletiliyor. Stripe itirazı kapatana kadar plugin onu teslim etmez."],
           ["“Refunded”", "Para alıcıya döndü. Toplamlara dahil edilmez ve asla teslim edilmez."],
         ],

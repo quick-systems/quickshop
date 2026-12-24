@@ -343,7 +343,7 @@ export const DOCS_FR = [
       { type: "heading", text: "Changer de devise" },
       {
         type: "p",
-        text: "Enregistrer une nouvelle devise demande une confirmation, puis convertit les prix de tous les produits et les prix d'origine (barrés) au taux du jour, arrondis au centime (au yen entier pour JPY). Les joueurs voient aussitôt les nouveaux prix. Les anciennes commandes gardent leur devise. Les codes promo sont en pourcentage : ils n'ont donc pas besoin d'être modifiés.",
+        text: "Enregistrer une nouvelle devise demande une confirmation, puis convertit les prix de tous les produits et les prix d'origine (barrés) au taux du jour, arrondis au centime (au yen entier pour JPY). Les joueurs voient aussitôt les nouveaux prix. Les anciennes commandes gardent leur devise. Les codes promo en pourcentage n'ont pas besoin d'être modifiés. Les prix des options, les prix promotionnels fixes, les codes à montant fixe et les paniers minimums gardent le même chiffre : mettez-les à jour vous-même.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_FR = [
     title: "Ajouter des produits",
     summary: "Créez les objets que les joueurs peuvent acheter.",
     blocks: [
-      { type: "p", text: "Dans la boutique, ouvrez « Products » et cliquez sur « Add a product ». Un produit a besoin d'un nom, d'un prix et, en général, de commandes qui le délivrent. Le nombre de produits n'est pas limité." },
+      { type: "p", text: `Dans la boutique, ouvrez « Products » et cliquez sur « Add a product ». Un produit a besoin d'un nom, d'un prix et, en général, de commandes qui le délivrent. Free affiche jusqu'à ${FREE_LIMITS.activeProductsPerShop} produits dans une boutique et Pro jusqu'à ${PRO_LIMITS.activeProductsPerShop} ; Network n'a pas de limite d'offre. Les produits masqués ne comptent pas.` },
       {
         type: "table",
         columns: ["Champ", "Ce qu'il fait", "Limites"],
@@ -647,14 +647,14 @@ export const DOCS_FR = [
       },
       {
         type: "p",
-        text: "Chaque code a le statut « Active » ou « Used up » et une barre d'utilisation. « Edit » change la réduction et la limite d'utilisations ; supprimer un code le désactive aussitôt. Les codes n'ont pas de date de fin - supprimez le code quand la promotion se termine.",
+        text: "Chaque code a le statut « Active » ou « Used up » et une barre d'utilisation. « Edit » change la réduction et la limite d'utilisations ; supprimer un code le désactive aussitôt. Un code peut avoir une date de fin ; s'il n'en a pas, supprimez-le quand la promotion se termine.",
       },
       { type: "heading", text: "Au paiement" },
       {
         type: "list",
         items: [
           "Les joueurs saisissent le code dans le champ « Code promo (facultatif) » du panier. La réduction apparaît sur la page de paiement Stripe.",
-          "Le pourcentage est retiré de chaque produit du panier, arrondi à l'unité. Un code ne peut pas être limité à certains produits.",
+          "Un pourcentage est retiré de chaque produit du panier, avec un arrondi par unité. Avec Pro et Network, un code peut aussi retirer un montant fixe ou ne s'appliquer qu'à certains produits ou certaines catégories.",
           "Un code à 100 % rend la commande gratuite : elle passe outre Stripe, n'a pas de minimum et part aussitôt en livraison.",
           "Dans les autres cas, le total après réduction doit toujours atteindre la plus petite commande payante de votre devise.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_FR = [
           "Le pseudo doit comporter de 3 à 16 lettres, chiffres ou tirets bas - comme les noms de Java Edition. La boutique le vérifie avant le paiement ou l'utilisation d'un bon, dans la langue de la boutique ; les noms Bedrock avec des espaces ou un point au début sont refusés.",
           "Tant que le total du panier est inférieur à la plus petite commande payante de votre devise, la fenêtre de paiement l'indique.",
           "Une commande peut contenir jusqu'à 20 produits différents et jusqu'à 64 unités de chacun.",
-          "Le panier n'existe que sur la page ouverte ; actualiser la page le vide.",
+          "Le panier est enregistré dans le navigateur du joueur : il est conservé quand la page est actualisée.",
           "Quand vous utilisez des modes de serveur, un même panier peut contenir des produits de modes ayant des adresses de serveur différentes. La commande est alors divisée en une partie par serveur, et le plugin de chaque serveur ne livre que sa partie : définissez donc serverInternalIp sur chaque backend.",
           "Les paiements qui se confirment en plusieurs jours, par exemple les prélèvements, sont livrés quand Stripe les confirme.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_FR = [
           "Les comptes Free peuvent les ouvrir, voir l'aperçu en direct et les comparer, mais pas les installer.",
           "Aucune offre ne permet d'utiliser un thème premium comme point de départ dans « Design your own », et un brouillon commencé à partir d'un tel thème ne peut pas être soumis.",
           "Look fonctionne sur les thèmes premium comme sur n'importe quel autre.",
-          "Quand l'offre payée du propriétaire se termine, les thèmes premium sont retirés de ses boutiques, et les boutiques continuent avec l'apparence par défaut. Si vous repassez à une offre supérieure, installez de nouveau le thème.",
-          "Quand un Pro ou un Network offert se termine, la boutique garde son thème mais affiche l'apparence par défaut tant que le propriétaire n'a pas de nouveau Pro ou Network.",
+          "Quand l'offre payée du propriétaire se termine, ses boutiques gardent le thème premium mais affichent l'apparence par défaut tant que le propriétaire n'a pas de nouveau Pro ou Network.",
+          "Il en va de même quand un Pro ou un Network offert se termine.",
         ],
       },
       { type: "note", text: "Une boutique dont l'auteur a supprimé le thème continue elle aussi de fonctionner avec l'apparence par défaut. Vous pouvez installer un autre thème à tout moment." },
@@ -1074,7 +1074,7 @@ export const DOCS_FR = [
       },
       {
         type: "p",
-        text: "Chaque commande est dirigée vers l'adresse du mode de ses produits, et un backend n'exécute que les commandes qui lui sont destinées. Dans la boutique, les joueurs choisissent un mode et voient ses produits ; les modes sans produits ne sont pas affichés. Un même paiement ne peut pas mélanger des modes d'adresses différentes.",
+        text: "Chaque commande est dirigée vers l'adresse du mode de ses produits, et un backend n'exécute que les commandes qui lui sont destinées. Dans la boutique, les joueurs choisissent un mode et voient ses produits ; les modes sans produits ne sont pas affichés. Un même panier peut contenir des produits de plusieurs modes ; la commande est alors divisée en une partie par serveur.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_FR = [
         items: [
           "Vous pouvez avoir jusqu'à 10 clés et en créer jusqu'à 10 par heure. Une clé fait 64 caractères ; quickshop n'en conserve que l'empreinte et les 8 premiers caractères : elle n'est donc visible en entier qu'une fois.",
           "La page « Account » liste chaque clé avec sa portée (« All your shops » ou « Only » et le nom de la boutique) et sa date de dernière utilisation. Une clé supprimée à cet endroit cesse aussitôt de fonctionner.",
-          "Une clé peut seulement lister les commandes non livrées, les prendre en charge et tester la connexion. Elle ne modifie pas les produits, ne fait pas de remboursement et ne voit pas les versements.",
+          "Une clé peut seulement lister les commandes non livrées, les prendre en charge, signaler l'échec d'une commande de console et tester la connexion. Elle ne modifie pas les produits, ne fait pas de remboursement et ne voit pas les versements.",
           "L'accès est vérifié à chaque requête : une clé cesse de fonctionner pour une boutique que vous quittez. Les clés sont supprimées avec le compte, et les clés de boutique avec la boutique.",
         ],
       },
       { type: "heading", text: "Pour vos propres outils" },
-      { type: "p", text: "Le plugin utilise trois endpoints, et vous pouvez les appeler aussi. Envoyez la clé dans l'en-tête x-api-key." },
+      { type: "p", text: "Le plugin utilise quatre endpoints, et vous pouvez les appeler aussi. Envoyez la clé dans l'en-tête x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Ce qu'il fait"],
@@ -1170,7 +1170,7 @@ export const DOCS_FR = [
         text: "Erreurs : 400 pour un shop_id, order_id ou claim_token manquant ou erroné, 401 Missing API key ou Invalid API key, 404 No shop with that id for this key et 429 avec l'en-tête Retry-After (en secondes) quand la boutique interroge trop souvent : 20 tests, 180 listes de commandes et 300 prises en charge par minute, en commun pour tous les serveurs de la boutique. La dernière utilisation et le dernier contact ne changent que pour les requêtes qui passent la vérification de la clé et de la limite.",
       },
       { type: "heading", text: "Rapports des plugins récents" },
-      { type: "p", text: "Les versions récentes du plugin peuvent en dire un peu plus à quickshop. Tout cela est facultatif : les versions actuelles du plugin n'envoient rien de tout cela et fonctionnent sans changement. La requête des commandes peut ajouter ces paramètres, que quickshop enregistre au plus une fois par minute et par serveur et affiche sur la page « Servers » de la boutique. Une valeur illisible est ignorée et la requête répond comme d'habitude." },
+      { type: "p", text: "Les versions récentes du plugin peuvent en dire un peu plus à quickshop. Tout cela est facultatif : les versions du plugin antérieures à la 1.10.0 n'envoient rien de tout cela et fonctionnent sans changement. La requête des commandes peut ajouter ces paramètres, que quickshop enregistre au plus une fois par minute et par serveur et affiche sur la page « Servers » de la boutique. Une valeur illisible est ignorée et la requête répond comme d'habitude." },
       {
         type: "table",
         columns: ["Paramètre", "Valeur"],
@@ -1181,7 +1181,7 @@ export const DOCS_FR = [
           ["version", "La version du plugin : jusqu'à 32 lettres, chiffres et . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail signale que l'exécution d'une commande a échoué : JSON { shop_id, order_id, error }, où order_id peut être une entrée <order id>~<part>. La commande reste en attente, le plugin la retente donc lors d'une prochaine requête, et le vendeur voit l'erreur sur la page de la commande sous « LAST ERROR » et dans son historique. La même erreur signalée à nouveau n'est enregistrée qu'une fois. La réponse est recorded: true ou false, 409 already_delivered, refunded ou disputed, ou 404 Order not found, avec au plus 120 signalements par minute et par boutique. Les plugins qui ne l'appellent jamais laissent une commande en échec en attente, comme avant." },
+      { type: "p", text: "POST /api/plugin/orders/fail signale que l'exécution d'une commande a échoué : JSON { shop_id, order_id, claim_token, error }, où order_id peut être une entrée <order id>~<part>. Avec le jeton de la prise en charge d'une commande ou d'une partie, la commande redevient non livrée, avec l'erreur, et n'est pas exécutée de nouveau tant que le vendeur ne relance pas la livraison ou ne la marque pas comme livrée. Sans jeton, une commande pas encore prise en charge reste en attente, le plugin la retente donc lors d'une prochaine requête. Le vendeur voit l'erreur sur la page de la commande sous « LAST ERROR » et dans son historique. La même erreur signalée à nouveau n'est enregistrée qu'une fois. La réponse est recorded: true ou false, 409 already_delivered, refunded ou disputed, ou 404 Order not found, avec au plus 120 signalements par minute et par boutique." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_FR = [
         rows: [
           ["« Waiting »", "Payée, attend d'être livrée par le plugin."],
           ["« Delivered »", "Le plugin a pris la commande en charge et exécute ses commandes en jeu."],
+          ["« Failed »", "Une commande de console a échoué sur le serveur. Corrigez la cause, puis utilisez « Retry delivery » ou marquez la commande comme livrée."],
           ["« Held »", "Suspendue, car le paiement est en litige. Le plugin ne la livrera pas tant que Stripe n'a pas clôturé le litige."],
           ["« Refunded »", "L'argent est revenu à l'acheteur. Elle n'est pas comptée dans les totaux et ne sera jamais livrée."],
         ],

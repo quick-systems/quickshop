@@ -343,7 +343,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Schimbarea monedei" },
       {
         type: "p",
-        text: "Salvarea unei monede noi cere confirmare, apoi recalculează prețurile tuturor produselor și prețurile inițiale (tăiate) la cursul de azi, rotunjind la subunitatea monedei (la yeni întregi pentru JPY). Jucătorii văd imediat prețurile noi. Comenzile vechi își păstrează moneda. Codurile promoționale sunt procentuale, deci nu necesită modificări.",
+        text: "Salvarea unei monede noi cere confirmare, apoi recalculează prețurile tuturor produselor și prețurile inițiale (tăiate) la cursul de azi, rotunjind la subunitatea monedei (la yeni întregi pentru JPY). Jucătorii văd imediat prețurile noi. Comenzile vechi își păstrează moneda. Codurile promoționale procentuale nu necesită modificări. Prețurile opțiunilor, prețurile fixe de promoție, codurile cu sumă fixă și valorile minime ale coșului își păstrează numărul, așa că actualizează-le tu.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_RO = [
     title: "Adaugă produse",
     summary: "Creează obiectele pe care le pot cumpăra jucătorii.",
     blocks: [
-      { type: "p", text: "În magazin deschide „Products” și apasă „Add a product”. Un produs are nevoie de un nume, un preț și, de obicei, de comenzile care îl livrează. Numărul de produse nu e limitat." },
+      { type: "p", text: `În magazin deschide „Products” și apasă „Add a product”. Un produs are nevoie de un nume, un preț și, de obicei, de comenzile care îl livrează. Free arată până la ${FREE_LIMITS.activeProductsPerShop} de produse într-un magazin, iar Pro până la ${PRO_LIMITS.activeProductsPerShop}; Network nu are limită de plan. Produsele ascunse nu se numără.` },
       {
         type: "table",
         columns: ["Câmp", "Ce face", "Limite"],
@@ -647,14 +647,14 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Fiecare cod are starea „Active” sau „Used up” și o bară de utilizare. „Edit” schimbă reducerea și limita de utilizări; ștergerea dezactivează imediat codul. Codurile nu au dată de încheiere - șterge codul când promoția s-a terminat.",
+        text: "Fiecare cod are starea „Active” sau „Used up” și o bară de utilizare. „Edit” schimbă reducerea și limita de utilizări; ștergerea dezactivează imediat codul. Un cod poate avea o dată de încheiere; dacă nu are, șterge-l când promoția s-a terminat.",
       },
       { type: "heading", text: "La plată" },
       {
         type: "list",
         items: [
           "Jucătorii scriu codul în câmpul „Cod promoțional (opțional)” din coș. Reducerea apare pe pagina de plată Stripe.",
-          "Procentul se scade din fiecare produs din coș, rotunjit pe bucată. Un cod nu poate fi limitat la anumite produse.",
+          "Procentul se scade din fiecare produs din coș, rotunjit pe bucată. În Pro și Network, un cod poate scădea și o sumă fixă sau poate fi valabil doar pentru anumite produse sau categorii.",
           "Un cod de 100% face comanda gratuită: ocolește Stripe, nu are minim și ajunge imediat la livrare.",
           "În rest, totalul după reducere trebuie să atingă în continuare cea mai mică comandă plătită pentru moneda ta.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_RO = [
           "Numele trebuie să aibă 3 până la 16 litere, cifre sau caractere de subliniere - ca numele din Java Edition. Magazinul verifică asta înaintea plății sau a revendicării voucherului, în limba magazinului; numele Bedrock cu spații sau cu punct la început sunt respinse.",
           "Cât timp totalul coșului e mai mic decât cea mai mică comandă plătită pentru moneda ta, fereastra de plată îți spune asta.",
           "O comandă poate conține până la 20 de produse diferite și până la 64 de bucăți din fiecare.",
-          "Coșul trăiește doar pe pagina deschisă; reîncărcarea paginii îl golește.",
+          "Coșul se salvează în browserul jucătorului, așa că reîncărcarea paginii nu îl golește.",
           "Când folosești moduri de server, un coș poate conține produse din moduri cu adrese de server diferite. Comanda se împarte atunci într-o parte pentru fiecare server, iar pluginul fiecărui server livrează doar partea lui, așa că setează serverInternalIp pe fiecare backend.",
           "Plățile care se confirmă în câteva zile, de exemplu debitările directe, se livrează când Stripe le confirmă.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_RO = [
           "Conturile Free le pot deschide, pot vedea previzualizarea live și le pot compara, dar nu le pot instala.",
           "Niciun plan nu permite folosirea unei teme premium ca punct de plecare în „Design your own”, iar o schiță începută de la o astfel de temă nu poate fi trimisă.",
           "Look funcționează pe temele premium la fel ca pe oricare alta.",
-          "Când planul plătit al proprietarului se încheie, temele premium sunt scoase din magazinele lui, iar magazinele continuă cu aspectul implicit. După ce treci din nou la un plan superior, instalează tema încă o dată.",
-          "Când se încheie un Pro sau Network acordat, magazinul păstrează tema, dar arată aspectul implicit până când proprietarul are din nou Pro sau Network.",
+          "Când planul plătit al proprietarului se încheie, magazinele lui păstrează tema premium, dar arată aspectul implicit până când proprietarul are din nou Pro sau Network.",
+          "Același lucru se întâmplă când se încheie un Pro sau Network acordat.",
         ],
       },
       { type: "note", text: "Un magazin a cărui temă a fost retrasă de autor continuă și el cu aspectul implicit. Poți instala altă temă oricând." },
@@ -1074,7 +1074,7 @@ export const DOCS_RO = [
       },
       {
         type: "p",
-        text: "Fiecare comandă este îndreptată spre adresa modului produselor ei, iar backendul execută doar comenzile îndreptate spre el. În magazin, jucătorii aleg un mod și văd produsele lui; modurile fără produse nu se arată. O plată nu poate combina moduri cu adrese diferite.",
+        text: "Fiecare comandă este îndreptată spre adresa modului produselor ei, iar backendul execută doar comenzile îndreptate spre el. În magazin, jucătorii aleg un mod și văd produsele lui; modurile fără produse nu se arată. Un coș poate conține produse din mai multe moduri; comanda se împarte atunci într-o parte pentru fiecare server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_RO = [
         items: [
           "Poți avea până la 10 chei și poți crea până la 10 pe oră. O cheie are 64 de caractere; quickshop păstrează doar amprenta ei și primele 8 caractere, de aceea o vezi în întregime o singură dată.",
           "Pagina „Account” listează fiecare cheie cu domeniul ei („All your shops” sau „Only” și numele magazinului) și data ultimei folosiri. O cheie ștearsă acolo nu mai funcționează imediat.",
-          "O cheie poate doar să listeze comenzile nelivrate, să le preia și să testeze conexiunea. Nu schimbă produse, nu face rambursări și nu vede viramentele.",
+          "O cheie poate doar să listeze comenzile nelivrate, să le preia, să raporteze o comandă de consolă eșuată și să testeze conexiunea. Nu schimbă produse, nu face rambursări și nu vede viramentele.",
           "Accesul se verifică la fiecare cerere: o cheie nu mai funcționează pentru un magazin pe care îl părăsești. Cheile se șterg odată cu contul, iar cheile magazinului odată cu magazinul.",
         ],
       },
       { type: "heading", text: "Pentru propriile unelte" },
-      { type: "p", text: "Pluginul folosește trei endpointuri și le poți apela și tu. Trimite cheia în antetul x-api-key." },
+      { type: "p", text: "Pluginul folosește patru endpointuri și le poți apela și tu. Trimite cheia în antetul x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Ce face"],
@@ -1170,7 +1170,7 @@ export const DOCS_RO = [
         text: "Erori: 400 pentru shop_id, order_id sau claim_token lipsă sau greșit, 401 Missing API key sau Invalid API key, 404 No shop with that id for this key și 429 cu antetul Retry-After (în secunde), când magazinul întreabă prea des: 20 de teste, 180 de liste de comenzi și 300 de preluări pe minut, în comun pentru toate serverele magazinului. Ultima folosire și ultimul contact se schimbă doar pentru cererile care trec de verificarea cheii și a limitei.",
       },
       { type: "heading", text: "Rapoarte de la pluginurile mai noi" },
-      { type: "p", text: "Versiunile mai noi ale pluginului pot transmite quickshop ceva mai multe informații. Totul este opțional: versiunile actuale ale pluginului nu trimit nimic din acestea și funcționează neschimbat. Interogarea comenzilor poate adăuga acești parametri, pe care quickshop îi salvează cel mult o dată pe minut pentru fiecare server și îi afișează pe pagina „Servers” a magazinului. O valoare pe care nu o poate citi este ignorată, iar interogarea răspunde ca de obicei." },
+      { type: "p", text: "Versiunile mai noi ale pluginului pot transmite quickshop ceva mai multe informații. Totul este opțional: versiunile pluginului mai vechi de 1.10.0 nu trimit nimic din acestea și funcționează neschimbat. Interogarea comenzilor poate adăuga acești parametri, pe care quickshop îi salvează cel mult o dată pe minut pentru fiecare server și îi afișează pe pagina „Servers” a magazinului. O valoare pe care nu o poate citi este ignorată, iar interogarea răspunde ca de obicei." },
       {
         type: "table",
         columns: ["Parametru", "Valoare"],
@@ -1181,7 +1181,7 @@ export const DOCS_RO = [
           ["version", "Versiunea pluginului: până la 32 de litere, cifre și . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail raportează că rularea unei comenzi a eșuat: JSON { shop_id, order_id, error }, unde order_id poate fi o intrare <order id>~<part>. Comanda rămâne în așteptare, așa că pluginul o încearcă din nou la o interogare ulterioară, iar vânzătorul vede eroarea pe pagina comenzii ca „LAST ERROR” și în istoricul ei. Aceeași eroare raportată din nou este înregistrată o singură dată. Răspunde recorded: true sau false, 409 already_delivered, refunded sau disputed ori 404 Order not found și permite 120 de rapoarte pe minut pentru fiecare magazin. Pluginurile care nu îl apelează lasă în așteptare o comandă care eșuează, ca până acum." },
+      { type: "p", text: "POST /api/plugin/orders/fail raportează că rularea unei comenzi a eșuat: JSON { shop_id, order_id, claim_token, error }, unde order_id poate fi o intrare <order id>~<part>. Cu tokenul preluării unei comenzi sau a unei părți, comanda revine la nelivrată, cu eroarea, și nu mai este rulată până când vânzătorul reîncearcă livrarea sau o marchează ca livrată. Fără token, o comandă care nu a fost încă preluată rămâne în așteptare, așa că pluginul o încearcă din nou la o interogare ulterioară. Vânzătorul vede eroarea pe pagina comenzii ca „LAST ERROR” și în istoricul ei. Aceeași eroare raportată din nou este înregistrată o singură dată. Răspunde recorded: true sau false, 409 already_delivered, refunded sau disputed ori 404 Order not found și permite 120 de rapoarte pe minut pentru fiecare magazin." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_RO = [
         rows: [
           ["„Waiting”", "Plătită, așteaptă să fie livrată de plugin."],
           ["„Delivered”", "Pluginul a preluat comanda și îi execută comenzile în joc."],
+          ["„Failed”", "O comandă de consolă a eșuat pe server. Remediază cauza, apoi folosește „Retry delivery” sau marchează comanda ca livrată."],
           ["„Held”", "Oprită, pentru că plata este în dispută. Pluginul n-o va livra până când Stripe închide disputa."],
           ["„Refunded”", "Banii s-au întors la cumpărător. Nu intră în totaluri și nu va fi livrată niciodată."],
         ],

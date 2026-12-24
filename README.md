@@ -66,13 +66,13 @@ player ──▶ storefront ──▶ Stripe Checkout (your connected account)
 The order is recorded from the **Stripe webhook**, not from the browser
 returning to a success page. A player closing the tab still gets their rank.
 
-Checkout refuses a cart that spans server modes with different internal
-addresses. If a mode changes while the buyer pays, the webhook splits the order:
-every action carries its `part`, `server` and `mode`, and the plugin API lists
-one delivery per server as `<order id>~<part>`, which every plugin version
-claims like an ordinary order. Claimed parts are kept as JSON in the order's
-`claimToken` column (a plugin token never starts with `{`), next to the owner's
-"Mark as delivered" record (who and when). Changing a mode's address moves its
+A cart can hold products of server modes with different internal addresses, and
+a mode can also change while the buyer pays. The order is then split into one
+part per server: every action carries its `part`, `server` and `mode`, and the
+plugin API lists one delivery per server as `<order id>~<part>`, which every
+plugin version claims like an ordinary order. Claimed parts are kept as JSON in
+the order's `claimToken` column (a plugin token never starts with `{`), next to
+the owner's "Mark as delivered" record (who and when). Changing a mode's address moves its
 waiting orders and unclaimed parts in the same transaction. No schema change
 was needed for any of this.
 
@@ -80,25 +80,25 @@ was needed for any of this.
 
 | | |
 |---|---|
-| **Storefronts** | A hosted shop page per server, with server modes, item descriptions and images, sale prices, hidden items, per order limits, a cart, top buyers and a live player count. |
-| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching the shop's currency converts every price at the day's rate. |
+| **Storefronts** | A hosted shop page per server, with server modes, item descriptions and images, sale prices, hidden items, per order limits, a cart, top buyers and a live player count. Products can have options, bundles, stock, a minimum per order, scheduled sales, badges and a publish window. The store has search, sort, a saved cart, an announcement bar, a sales goal and recent purchases. |
+| **19 languages, 13 currencies** | The store, cart and Stripe checkout speak the shop's language. Minimum orders and price limits follow Stripe's rules for each currency. Switching the shop's currency converts product prices and original prices at the day's rate; option prices, fixed sale prices and fixed amount codes have to be updated by hand. |
 | **23 themes** | Swap the whole look from the theme store, each theme with its own color palettes, synced from [quickshop-themes](https://github.com/quick-systems/quickshop-themes). Pro themes come with Pro and Network. Sellers can design their own in the theme editor and submit it for review. |
 | **Custom domains** | Pro and Network stores can open on the seller's own domain, with automatic HTTPS through our proxy. Sellers add a CNAME (or A record) and a TXT record. Connect with Cloudflare, which adds both in one click, is built and waits for Cloudflare's onboarding, so it is not live yet. |
 | **Import** | Bring categories and packages over from Tebex or CraftingStore: names, prices, descriptions and images. Neither shares package commands, so sellers add those by hand. |
-| **In game delivery** | The [plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers Spigot, Paper and Folia from 1.8 to latest, and Velocity proxies. Orders the plugin cannot deliver can be marked as delivered by the shop owner. |
+| **In game delivery** | The [plugin](https://github.com/quick-systems/minecraft-plugin) claims paid orders and runs every command of each product, once per unit. One jar covers Spigot, Paper and Folia from 1.8 to latest, and Velocity proxies. Orders the plugin cannot deliver can be marked as delivered by the shop owner. A command that fails leaves the order failed with its error, and Retry delivery runs the commands the products have now. The Servers page shows every server that polls. |
 | **Commands** | Up to 20 commands per product, with `{player}`, `{product}`, `{price}`, `{currency}`, `{shop}` and `{order_id}` and presets for common plugins. |
 | **Proxy networks** | Server modes route each order to the backend that owns it, for BungeeCord, Waterfall and Velocity setups. On Velocity the plugin can also deliver proxy commands on the proxy itself, with a mode of its own. An order spanning servers is split per server, and a mode's new address takes its waiting orders along. |
-| **Promo codes** | Percentage off the whole cart with an optional usage limit, reserved while a checkout is open. |
+| **Promo codes** | Percentage off with an optional usage limit and end date, reserved while a checkout is open. Pro and Network add fixed amounts, start dates, minimum carts, product and category limits and a limit per player. |
 | **Vouchers** | Single-use codes that grant a product for free, redeemed on the store page. |
 | **MOTD** | A message of the day with a highlight, text, notice and links at the top of the store. |
-| **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list, the theme and payouts stay with the owner. |
-| **Analytics** | Revenue and order charts per shop over 7, 30, 90 or 365 days (30 days of history on Free, 90 on Pro, 365 on Network), plus the account's last 30 days. |
+| **Shop teams** | Invite staff by email or Discord username to manage a shop. They get the shop, not the account: deleting it, the team list, the theme and payouts stay with the owner. Seats come with the owner's plan: none on Free, 3 on Pro, 15 on Network, where each person also gets a role (manager, editor, support or viewer). |
+| **Analytics** | Revenue and order charts per shop over 7, 30, 90 or 365 days (30 days of history on Free, 90 on Pro, 365 on Network), plus the account's last 30 days. Pro and Network add reports by product, category, server and code, CSV exports and a store backup. |
 | **Payment methods** | Whatever Stripe offers on the seller's account for the buyer's country and currency: cards, Apple Pay, Google Pay, Link, BLIK, Przelewy24, iDEAL, Bancontact, EPS and more. No PayPal (Stripe does not offer it on direct charges) and no paysafecard (Stripe does not process it). |
 | **Refunds and disputes** | One click refunds on your own connected account; disputed orders are held until Stripe closes the dispute. |
 | **Receipts and invoices** | Buyer receipts linking Stripe's receipt, opt-in Stripe invoices for buyers with VAT ID collection, credit notes on full and partial refunds, plan invoices and monthly platform fee documents with PDFs on the Account page. |
 | **Free items** | A 100% off code or a voucher records the order directly, skipping Stripe and its minimum. |
-| **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. |
-| **Plans** | Start free. Lower fees as you grow. Free (5% per sale, up to 10 shops, 30 days of sales history), Pro (49 PLN, 12 EUR or 12 USD a month: 1.5%, up to 10 shops, Pro themes, a custom domain, 90 days of history) and Network (119 PLN, 29 EUR or 29 USD a month: 0%, no shop limit, 365 days of history, priority support), shared with quickpay. Admins can grant Pro or Network from quickpay's admin, with or without an end date, and the seller gets the higher of the grant and their subscription. A seller's individual fee rate overrides the plan's. |
+| **API credentials** | Per shop or per account keys so the plugin, or your own tooling, can read and claim orders - and only for the shops that account may manage. Network accounts also get a read-only REST API at `/api/v1` with separate `qsa_` keys. |
+| **Plans** | Start free. Lower fees as you grow. Free (5% per sale, 1 shop, 1 server and 25 visible products, no team members, 30 days of sales history), Pro (49 PLN, 12 EUR or 12 USD a month: 1.5%, up to 5 shops, 5 servers and 250 visible products per shop, 3 team members per shop, Pro themes, a custom domain, options, bundles, stock, scheduled sales, advanced promo codes, reports and CSV exports, 90 days of history) and Network (119 PLN, 29 EUR or 29 USD a month: 0%, no plan limit on shops, servers or products under fair use, 15 team members per shop with roles, custom CSS, a read-only API, an overview of all shops, 365 days of history, priority support), shared with quickpay. The limits live in [`src/lib/plans.js`](src/lib/plans.js). Admins can grant Pro or Network from quickpay's admin, with or without an end date, and the seller gets the higher of the grant and their subscription. A seller's individual fee rate overrides the plan's. |
 | **Legal documents** | Terms, seller terms, data processing agreement, privacy and cookie policies in Polish and English at `/terms`, `/seller-terms`, `/dpa`, `/privacy` and `/cookies` (`?lang=en` for English), shared word for word with quickpay. Sellers accept the current versions before creating a shop, connecting Stripe or changing a paid plan, a banner asks again after a new version, and analytics load only after cookie consent. |
 | **Seller guide** | Payment methods, a healthy Stripe account, disputes, minors and refunds, fraud, Mojang's rules and taxes, in the docs and linked from the dashboard. |
 
@@ -118,9 +118,11 @@ was needed for any of this.
 ```
 img/banner.png       repo banner
 deploy/              custom domain proxy and Domain Connect templates
+docs/                plans and SEO notes
 prisma/schema.prisma shared with quickpay
 public/              static assets
 scripts/             theme preview generator
+vercel.json          status page schedule
 src/
   app/
     api/             route handlers
@@ -128,11 +130,13 @@ src/
       storefront/    the public shop and checkout endpoints
       webhooks/      Stripe webhook, where orders are recorded
       themes/        theme sync from quickshop-themes
+      v1/            read-only REST API for Network
     app/             the seller dashboard
     shop/            the public storefront pages
     docs/            public documentation
+    blog/, features/, pricing/, compare/, migrate/, pl/   marketing pages
   components/        UI, including onboarding and storefront pieces
-  content/           docs, seller guide and the legal documents
+  content/           docs, seller guide, homepage and marketing copy, legal documents
   lib/               stripe, plans, config, currencies, locales, auth, theme sync
   proxy.js           custom domain routing and same origin checks for the API
 tests/               node:test suite
@@ -169,8 +173,9 @@ Every environment variable is documented in detail in
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | yes | Discord OAuth app for sign-in. |
 | `STRIPE_SECRET_KEY` | for payments | Platform Stripe key. Without it checkout, Connect and paid plans are switched off. |
 | `STRIPE_WEBHOOK_SECRET`, `STRIPE_WEBHOOK_SECRET_CONNECT` | for payments | Signing secrets of the platform and the connected accounts webhook endpoints, both at `/api/webhooks/stripe`. The events each needs are listed under Release checks. |
+| `CHECKOUT_SIGNING_SECRET`, `CHECKOUT_SIGNING_SECRET_PREVIOUS` | no | Signs the metadata of every shop checkout. Empty derives a key from `STRIPE_SECRET_KEY`. Keep the old value in `_PREVIOUS` for a few days after a change. |
 | `STRIPE_SHOP_PAYMENT_METHOD_CONFIGURATION` | no | A payment method configuration for connected accounts (`pmc_...`), made in Settings, Connect, Payment methods, used for shop checkouts instead of the default one. |
-| `STRIPE_CONNECT_APPLICATION_ID` | no | The platform's Connect client id (`ca_...`). Without a configuration above, it helps the dashboard pick quickshop's payment method configuration on the seller's account. Not in `.env.example`. |
+| `STRIPE_CONNECT_APPLICATION_ID` | no | The platform's Connect client id (`ca_...`). Without a configuration above, it helps the dashboard pick quickshop's payment method configuration on the seller's account. |
 | `STRIPE_PRO_PRICE_ID` | no | The Pro price sold before Network existed; subscriptions on it stay Pro. New plan prices are found or created by lookup key `quicksystems_{pro,network}_monthly_{pln,eur,usd}`. |
 | `STRIPE_PORTAL_CONFIG_ID` | no | Pins the Billing Portal configuration behind Manage plan and Billing details. Turn on Customer information (name, email, address, tax ID) and Invoice history in it. |
 | `NEXT_PUBLIC_PLAN_FEE_PERCENT_FREE`, `_PRO`, `_NETWORK` | no | Platform fee per plan, in percent. Defaults `5`, `1.5`, `0`. A per-account `feePercentOverride` wins. Keep equal to quickpay's `PLAN_FEE_PERCENT_*`. |
@@ -178,6 +183,7 @@ Every environment variable is documented in detail in
 | `ISSUER_NAME`, `ISSUER_ADDRESS`, `ISSUER_VAT_NOTE`, `ISSUER_ACTIVITY_NOTE` | no | Issuer lines on plan invoices and their credit notes. Empty uses the legal documents' name and address and the VAT exemption and działalność nierejestrowana notes. Keep equal to quickpay. |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | no | Cloudflare R2 for logos and product images. All five or uploads are off. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | no | Mail for buyer receipts, shop invitations, data exports, account deletion and deleted-shop notices. Host, user and password are required for any mail; the port defaults to 465 (TLS) when unset. |
+| `CRON_SECRET`, `STATUS_DISPATCH_TOKEN` | no | Let the Vercel schedule in `vercel.json` start the status page's checks every 15 minutes. |
 | `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` | no | The `/admin` panel. Without a password `/admin` is a 404. |
 | `GITHUB_TOKEN` | no | Raises GitHub API limits for theme sync and previews. |
 | `THEME_SYNC_SECRET` | no | Bearer secret for `POST /api/themes/sync`. Empty closes the route. |
@@ -225,7 +231,8 @@ buyer -> shop.example.com (CNAME domains.quickshop.kotelek.dev)
   domain gets a 404 and never another shop.
 - `/api/domains/check` answers 200 only for a verified domain of an open shop
   whose owner is on a plan that allows it (Pro or Network, or Free too with
-  `CUSTOM_DOMAINS_BASIC=1`), at most 60 approvals a minute across all domains.
+  `CUSTOM_DOMAINS_BASIC=1`), at most 60 approvals a minute per caller, so the
+  proxy has its own budget.
   A downgraded shop keeps its domain, which comes back on a paid plan.
 - A domain is verified when it points at the proxy (CNAME to the proxy host, or
   A/AAAA records on its IPs) and `_quickshop.<domain>` has a TXT record
@@ -298,7 +305,7 @@ endpoint and the custom domain proxy every five minutes.
 
 Apply the quickpay migrations first. This version reads columns and calls SQL
 functions that only exist after quickpay's migrations up to and including
-`20261213200820_product_pages`: everything through
+`20261222200000_quickshop_expansion`: everything through
 `20261205100000_plugin_key_hashes` (`users.deletedAt`, `deletionRequestedAt`
 and `stripeSubscriptionStatus`, `sessions.createdAt`, `orders.claimToken` and
 the dispute columns, `shop_invites.discordUserId`, `promo_code_reservations`,
@@ -307,7 +314,11 @@ the legal, theme draft, GitHub and admin tables, `credentials.keyHash`,
 `account_data_export` functions), then `shops.themePalette`, `locale` and
 `customDomain`, the product options, the `NETWORK` plan, `users.grantedPlan`
 and `grantedPlanUntil`, `users.affiliateCookieDays`, `websites.linkOnly` and
-the role subscription, tip and affiliate tables the data export reads. Run
+the role subscription, tip and affiliate tables the data export reads, then
+`shops.appearance`, the `shops.seo*` columns, `products.config` and `stock`,
+`promo_codes.rules`, the order delivery columns, `shop_members.role`,
+`plugin_servers` and `order_events`. `20261223160000_quickshop_stock_holds`
+turns on stock holds; without it checkout only checks the stock. Run
 `node scripts/migrate.mjs` in quickpay, confirm
 `node scripts/migrate.mjs --status` reports nothing pending, and only then
 deploy quickshop. Deployed before them, every signed-in API route, the plugin
@@ -338,7 +349,7 @@ when Stripe confirms success.
 The connected destination also needs `checkout.session.expired` and
 `checkout.session.async_payment_failed`. A limited promo code reserves one use
 when a checkout starts, and these events hand the use back when the buyer never
-pays. Checkouts expire after 31 minutes, and a full code also reclaims
+pays. The same events give back the stock a checkout held. Checkouts expire after 31 minutes, and a full code also reclaims
 reservations past that age whose session Stripe reports as expired. One client
 address (an IPv6 client counts by its /64) holds at most one open use of a code
 at a time, or two for codes with 20 or more uses. A checkout that carries a code
@@ -351,7 +362,9 @@ If such a checkout still completes unpaid, its use stays held until
 above its limit.
 
 The connected destination also needs `charge.refunded`,
-`charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed`.
+`charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed` and
+`account.application.deauthorized` (a deleted or disconnected Stripe account is
+unlinked).
 A full refund made anywhere, including the Stripe Dashboard, marks the order
 refunded, so the plugin never delivers it. An open dispute holds an undelivered
 order, a won or closed inquiry releases it, and a lost dispute marks the order
@@ -365,7 +378,8 @@ Deleting a shop also deletes its orders, so the delete is refused while an order
 has an open dispute or a recent paid order is undelivered, and while a Stripe
 Checkout of the shop is still open or completed but waiting for a delayed
 payment (checked on the seller's Stripe account; when Stripe cannot be reached
-the delete is refused with 503). A payment, refund or dispute that still
+the delete is refused with 503, and when the account itself was deleted or
+disconnected it is unlinked and the delete goes on). A payment, refund or dispute that still
 arrives for a deleted shop is acked, logged and mailed to the seller who owns
 the Stripe account, so they can refund or answer it in the Stripe Dashboard.
 
@@ -407,14 +421,14 @@ quickshop.
 
 Discord sign-in adopts an existing `users` row by its verified, unique email
 only when that row has no linked account, API key or live session and its
-stored Discord avatar, if it has one, names the same Discord id (quickpay does
-the same). A legacy row without such an avatar is still adopted by its verified
-email. Whether to close that remaining case, for example with a manual claim
-step, is an open owner decision.
+stored Discord avatar names the same Discord id. A row without such an avatar is
+refused, so a verified email alone never claims an account.
 
-Rate limits key on the client address from `x-vercel-forwarded-for`, then
-`x-real-ip`, then the last `x-forwarded-for` hop, with IPv6 addresses grouped by
-their /64. Run the app on Vercel or behind a proxy that overwrites those headers. The admin login, data export and
+On Vercel, rate limits key on the client address from `x-vercel-forwarded-for`,
+then `x-real-ip`. Anywhere else those two are ignored and only the last
+`x-forwarded-for` hop counts. IPv6 addresses are grouped by their /64. Run the
+app on Vercel or behind a proxy that appends the client address to
+`x-forwarded-for`. The admin login, data export and
 Stripe account lookups fail closed when the limiter cannot reach the database.
 
 The full test suite needs a local scratch Postgres with the shared schema:
@@ -432,7 +446,7 @@ local host, so a production URL can never be used by mistake.
 |---|---|
 | [**quickshop**](https://github.com/quick-systems/quickshop) | This repo. Storefronts for Minecraft servers. |
 | [**minecraft-plugin**](https://github.com/quick-systems/minecraft-plugin) | The plugin for Spigot, Paper, Folia and Velocity that delivers paid orders in game. |
-| [**quickshop-themes**](https://github.com/quick-systems/quickshop-themes) | Community CSS themes for storefronts. |
+| [**quickshop-themes**](https://github.com/quick-systems/quickshop-themes) | Themes for storefronts: design tokens plus optional, checked CSS. |
 | [**quickpay**](https://github.com/quick-systems/quickpay) | Payments for Discord servers and websites, on the same Stripe Connect plumbing. |
 | [**quickpay-bot**](https://github.com/quick-systems/quickpay-bot) | The Discord bot half of quickpay. |
 

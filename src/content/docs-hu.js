@@ -343,7 +343,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Pénznem váltása" },
       {
         type: "p",
-        text: "Az új pénznem mentése megerősítést kér, majd a mai árfolyamon átszámolja az összes termék árát és az eredeti (áthúzott) árakat, kerekítve a legkisebb váltópénzre (JPY esetén egész jenre). A játékosok azonnal az új árakat látják. A korábbi rendelések megtartják a saját pénznemüket. A promóciós kódok százalékosak, ezért nem igényelnek módosítást.",
+        text: "Az új pénznem mentése megerősítést kér, majd a mai árfolyamon átszámolja az összes termék árát és az eredeti (áthúzott) árakat, kerekítve a legkisebb váltópénzre (JPY esetén egész jenre). A játékosok azonnal az új árakat látják. A korábbi rendelések megtartják a saját pénznemüket. A százalékos promóciós kódok nem igényelnek módosítást. Az opciók árai, a fix akciós árak, a fix összegű kódok és a minimális kosárértékek megtartják a számértéküket, ezért ezeket neked kell frissítened.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_HU = [
     title: "Termékek hozzáadása",
     summary: "Hozd létre azokat a tárgyakat, amelyeket a játékosok megvehetnek.",
     blocks: [
-      { type: "p", text: "A boltban nyisd meg a „Products” oldalt, és kattints az „Add a product” gombra. Egy termékhez név, ár és általában az őt kézbesítő parancsok kellenek. A termékek száma nincs korlátozva." },
+      { type: "p", text: `A boltban nyisd meg a „Products” oldalt, és kattints az „Add a product” gombra. Egy termékhez név, ár és általában az őt kézbesítő parancsok kellenek. A Free boltonként legfeljebb ${FREE_LIMITS.activeProductsPerShop} terméket mutat, a Pro legfeljebb ${PRO_LIMITS.activeProductsPerShop} terméket; a Networkben nincs csomagkorlát. A rejtett termékek nem számítanak.` },
       {
         type: "table",
         columns: ["Mező", "Mit csinál", "Korlátok"],
@@ -647,14 +647,14 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "Minden kódnak „Active” vagy „Used up” állapota és kihasználtságjelzője van. Az „Edit” módosítja a kedvezményt és a felhasználási korlátot; a törlés azonnal kikapcsolja a kódot. A kódoknak nincs lejárati dátumuk - töröld a kódot, amikor az akció véget ér.",
+        text: "Minden kódnak „Active” vagy „Used up” állapota és kihasználtságjelzője van. Az „Edit” módosítja a kedvezményt és a felhasználási korlátot; a törlés azonnal kikapcsolja a kódot. Egy kódnak lehet lejárati dátuma; ha nincs, töröld a kódot, amikor az akció véget ér.",
       },
       { type: "heading", text: "Fizetésnél" },
       {
         type: "list",
         items: [
           "A játékosok a kosárban a „Promóciós kód (nem kötelező)” mezőbe írják be a kódot. A kedvezmény a Stripe fizetési oldalán jelenik meg.",
-          "A százalék a kosár minden termékéből levonódik, darabonként kerekítve. A kódot nem lehet kiválasztott termékekre korlátozni.",
+          "A százalék a kosár minden termékéből levonódik, darabonként kerekítve. Pro és Network csomagban egy kód fix összeget is levonhat, vagy vonatkozhat csak bizonyos termékekre vagy kategóriákra.",
           "A 100%-os kód ingyenessé teszi a rendelést: kihagyja a Stripe-ot, nincs minimuma, és azonnal kézbesítésre kerül.",
           "Minden más esetben a kedvezményes összegnek is el kell érnie a pénznemed legkisebb fizetős rendelését.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_HU = [
           "A játékosnévnek 3-16 betűből, számból vagy aláhúzásjelből kell állnia - mint a Java Edition nevek. A bolt ezt a fizetés vagy az utalvány beváltása előtt ellenőrzi, a bolt nyelvén; a szóközt vagy az elején pontot tartalmazó Bedrock-neveket elutasítja.",
           "Amíg a kosár összege kisebb a pénznemed legkisebb fizetős rendelésénél, a fizetési ablak jelzi ezt.",
           "Egy rendelésben legfeljebb 20 különböző termék és mindegyikből legfeljebb 64 darab lehet.",
-          "A kosár csak a megnyitott oldalon él; az oldal frissítése kiüríti.",
+          "A kosarat a játékos böngészője tárolja, így az oldal frissítése után is megmarad.",
           "Szervermódok használatakor egy kosárban különböző szervercímű módok termékei is lehetnek. A rendelés ilyenkor szerverenként egy részre oszlik, és minden szerver pluginja csak a saját részét adja ki, ezért minden backenden állítsd be a serverInternalIp értéket.",
           "A több napig megerősítésre váró fizetések, például a csoportos beszedési megbízások, akkor kerülnek kézbesítésre, amikor a Stripe megerősíti őket.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_HU = [
           "A Free fiókok megnyithatják őket, megnézhetik az élő előnézetet és összehasonlíthatják őket, de nem telepíthetik.",
           "Egyik csomag sem engedi prémium téma használatát kiindulópontként a „Design your own” részben, és az ilyen témával indított vázlatot nem lehet beküldeni.",
           "A Look a prémium témákon ugyanúgy működik, mint bármelyik másikon.",
-          "Amikor a tulajdonos fizetett csomagja lejár, a prémium témák lekerülnek a boltjairól, a boltok pedig az alapértelmezett kinézettel működnek tovább. Ha újra magasabb csomagra váltasz, telepítsd újra a témát.",
-          "Amikor az adományozott Pro vagy Network véget ér, a bolt megtartja a témát, de az alapértelmezett kinézetet mutatja, amíg a tulajdonosnak újra nincs Pro vagy Network csomagja.",
+          "Amikor a tulajdonos fizetett csomagja lejár, a boltjai megtartják a prémium témát, de az alapértelmezett kinézetet mutatják, amíg a tulajdonosnak újra nincs Pro vagy Network csomagja.",
+          "Ugyanez történik, amikor az adományozott Pro vagy Network véget ér.",
         ],
       },
       { type: "note", text: "Az a bolt, amelynek témáját a szerzője törölte, szintén az alapértelmezett kinézettel működik tovább. Másik témát bármikor telepíthetsz." },
@@ -1074,7 +1074,7 @@ export const DOCS_HU = [
       },
       {
         type: "p",
-        text: "Minden rendelés a termékei módjának címére irányul, a backend pedig csak a hozzá irányított rendeléseket futtatja. A boltban a játékosok kiválasztják a módot, és látják a termékeit; a termék nélküli módok nem jelennek meg. Egy fizetés nem keverhet különböző című módokat.",
+        text: "Minden rendelés a termékei módjának címére irányul, a backend pedig csak a hozzá irányított rendeléseket futtatja. A boltban a játékosok kiválasztják a módot, és látják a termékeit; a termék nélküli módok nem jelennek meg. Egy kosárban több mód termékei is lehetnek; a rendelés ilyenkor szerverenként egy részre oszlik.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_HU = [
         items: [
           "Legfeljebb 10 kulcsod lehet, és óránként legfeljebb 10-et hozhatsz létre. A kulcs 64 karakteres; a quickshop csak az ujjlenyomatát és az első 8 karakterét tárolja, ezért teljes egészében csak egyszer látható.",
           "Az „Account” oldal minden kulcsot felsorol a hatókörével („All your shops” vagy „Only” és a bolt neve) és az utolsó használat dátumával. Az ott törölt kulcs azonnal megszűnik működni.",
-          "A kulcs csak a nem kézbesített rendeléseket sorolhatja fel, veheti át, és tesztelheti a kapcsolatot. Nem módosít termékeket, nem térít vissza, és nem lát kifizetéseket.",
+          "A kulcs csak a nem kézbesített rendeléseket sorolhatja fel és veheti át, sikertelen parancsot jelenthet, és tesztelheti a kapcsolatot. Nem módosít termékeket, nem térít vissza, és nem lát kifizetéseket.",
           "A hozzáférést minden kérésnél ellenőrzi: a kulcs megszűnik működni azon a boltnál, amelyet elhagysz. A kulcsok a fiókkal együtt törlődnek, a boltkulcsok pedig a bolttal együtt.",
         ],
       },
       { type: "heading", text: "A saját eszközeidhez" },
-      { type: "p", text: "A plugin három végpontot használ, és te is hívhatod őket. A kulcsot az x-api-key fejlécben küldd." },
+      { type: "p", text: "A plugin négy végpontot használ, és te is hívhatod őket. A kulcsot az x-api-key fejlécben küldd." },
       {
         type: "table",
         columns: ["Végpont", "Mit csinál"],
@@ -1170,7 +1170,7 @@ export const DOCS_HU = [
         text: "Hibák: 400 a hiányzó vagy hibás shop_id, order_id vagy claim_token esetén, 401 Missing API key vagy Invalid API key, 404 No shop with that id for this key, valamint 429 Retry-After fejléccel (másodpercben), ha a bolt túl gyakran kérdez: percenként 20 teszt, 180 rendeléslista és 300 átvétel, a bolt összes szerverére együtt. Az utolsó használat és az utolsó kapcsolat csak azoknál a kéréseknél változik, amelyek átmennek a kulcs- és korlátellenőrzésen.",
       },
       { type: "heading", text: "Az újabb pluginok jelentései" },
-      { type: "p", text: "Az újabb pluginkiadások valamivel többet is elárulhatnak a quickshopnak. Mindez opcionális: a jelenlegi pluginverziók semmit sem küldenek ebből, és változatlanul működnek. A rendelések lekérdezése hozzáadhatja ezeket a paramétereket, amelyeket a quickshop szerverenként legfeljebb percenként egyszer tárol, és a bolt „Servers” oldalán mutat. A nem olvasható értéket eldobja, a lekérdezés pedig ugyanúgy válaszol, mint máskor." },
+      { type: "p", text: "Az újabb pluginkiadások valamivel többet is elárulhatnak a quickshopnak. Mindez opcionális: az 1.10.0-nál régebbi pluginverziók semmit sem küldenek ebből, és változatlanul működnek. A rendelések lekérdezése hozzáadhatja ezeket a paramétereket, amelyeket a quickshop szerverenként legfeljebb percenként egyszer tárol, és a bolt „Servers” oldalán mutat. A nem olvasható értéket eldobja, a lekérdezés pedig ugyanúgy válaszol, mint máskor." },
       {
         type: "table",
         columns: ["Paraméter", "Érték"],
@@ -1181,7 +1181,7 @@ export const DOCS_HU = [
           ["version", "A plugin verziója: legfeljebb 32 betű, számjegy és a . _ + - karakterek"],
         ],
       },
-      { type: "p", text: "A POST /api/plugin/orders/fail jelenti, hogy egy rendelés végrehajtása nem sikerült: JSON { shop_id, order_id, error }, ahol az order_id egy <order id>~<part> bejegyzés is lehet. A rendelés függőben marad, így a plugin egy későbbi lekérdezéskor újra megpróbálja, az eladó pedig a rendelés oldalán „LAST ERROR” alatt és az előzményei között látja a hibát. Az újra jelentett ugyanazon hibát csak egyszer rögzíti. A válasz recorded: true vagy false, 409 already_delivered, refunded vagy disputed, vagy 404 Order not found, és boltonként percenként 120 jelentést enged. Azok a pluginok, amelyek soha nem hívják, a sikertelen rendelést a korábbiakhoz hasonlóan függőben hagyják." },
+      { type: "p", text: "A POST /api/plugin/orders/fail jelenti, hogy egy rendelés végrehajtása nem sikerült: JSON { shop_id, order_id, claim_token, error }, ahol az order_id egy <order id>~<part> bejegyzés is lehet. Egy rendelés vagy rész átvételének tokenjével a rendelés a hibával együtt visszakerül a nem kézbesítettek közé, és nem fut le újra, amíg az eladó újra nem próbálja a kézbesítést, vagy kézbesítettnek nem jelöli. Token nélkül a még át nem vett rendelés függőben marad, így a plugin egy későbbi lekérdezéskor újra megpróbálja. Az eladó a rendelés oldalán „LAST ERROR” alatt és az előzményei között látja a hibát. Az újra jelentett ugyanazon hibát csak egyszer rögzíti. A válasz recorded: true vagy false, 409 already_delivered, refunded vagy disputed, vagy 404 Order not found, és boltonként percenként 120 jelentést enged." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_HU = [
         rows: [
           ["„Waiting”", "Kifizetve, a plugin általi kézbesítésre vár."],
           ["„Delivered”", "A plugin átvette a rendelést, és lefuttatja a parancsait a játékban."],
+          ["„Failed”", "Egy parancs nem sikerült a szerveren. Javítsd ki az okot, majd használd a „Retry delivery” gombot, vagy jelöld a rendelést kézbesítettnek."],
           ["„Held”", "Visszatartva, mert a fizetés vita alatt áll. A plugin nem kézbesíti, amíg a Stripe le nem zárja a vitát."],
           ["„Refunded”", "A pénz visszakerült a vásárlóhoz. Nem számít bele az összegekbe, és soha nem lesz kézbesítve."],
         ],

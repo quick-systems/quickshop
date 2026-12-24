@@ -343,7 +343,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Valuutan vaihtaminen" },
       {
         type: "p",
-        text: "Uuden valuutan tallentaminen vaatii vahvistuksen, ja sen jälkeen kaikkien tuotteiden hinnat ja alkuperäiset (yliviivatut) hinnat lasketaan uudelleen tämän päivän kurssilla pyöristettynä senttiin (JPY:llä täyteen jeniin). Pelaajat näkevät uudet hinnat heti. Vanhat tilaukset säilyttävät valuuttansa. Alennuskoodit ovat prosenttipohjaisia, joten niihin ei tarvita muutoksia.",
+        text: "Uuden valuutan tallentaminen vaatii vahvistuksen, ja sen jälkeen kaikkien tuotteiden hinnat ja alkuperäiset (yliviivatut) hinnat lasketaan uudelleen tämän päivän kurssilla pyöristettynä senttiin (JPY:llä täyteen jeniin). Pelaajat näkevät uudet hinnat heti. Vanhat tilaukset säilyttävät valuuttansa. Prosenttipohjaisiin alennuskoodeihin ei tarvita muutoksia. Vaihtoehtojen hinnat, kiinteät kampanjahinnat, kiinteän summan koodit ja ostoskorin vähimmäissummat säilyttävät lukunsa, joten päivitä ne itse.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_FI = [
     title: "Lisää tuotteita",
     summary: "Luo tavarat, jotka pelaajat voivat ostaa.",
     blocks: [
-      { type: "p", text: "Avaa kaupassa ”Products” ja napsauta ”Add a product”. Tuote tarvitsee nimen, hinnan ja yleensä komennot, jotka toimittavat sen. Tuotteiden määrää ei ole rajoitettu." },
+      { type: "p", text: `Avaa kaupassa ”Products” ja napsauta ”Add a product”. Tuote tarvitsee nimen, hinnan ja yleensä komennot, jotka toimittavat sen. Free näyttää kaupassa enintään ${FREE_LIMITS.activeProductsPerShop} tuotetta ja Pro enintään ${PRO_LIMITS.activeProductsPerShop}; Networkissa paketti ei rajoita määrää. Piilotettuja tuotteita ei lasketa.` },
       {
         type: "table",
         columns: ["Kenttä", "Mitä se tekee", "Rajat"],
@@ -647,14 +647,14 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Jokaisella koodilla on tila ”Active” tai ”Used up” sekä käyttöpalkki. ”Edit” muuttaa alennusta ja käyttörajaa; poistaminen poistaa koodin käytöstä heti. Koodeilla ei ole päättymispäivää - poista koodi, kun kampanja päättyy.",
+        text: "Jokaisella koodilla on tila ”Active” tai ”Used up” sekä käyttöpalkki. ”Edit” muuttaa alennusta ja käyttörajaa; poistaminen poistaa koodin käytöstä heti. Koodilla voi olla päättymispäivä; jos sitä ei ole, poista koodi, kun kampanja päättyy.",
       },
       { type: "heading", text: "Maksussa" },
       {
         type: "list",
         items: [
           "Pelaajat kirjoittavat koodin ostoskorin kenttään ”Alennuskoodi (valinnainen)”. Alennus näkyy Stripe-maksusivulla.",
-          "Prosentti vähennetään jokaisesta ostoskorin tuotteesta, kappalekohtaisesti pyöristettynä. Koodia ei voi rajata tiettyihin tuotteisiin.",
+          "Prosentti vähennetään jokaisesta ostoskorin tuotteesta, kappalekohtaisesti pyöristettynä. Pro- ja Network-paketeissa koodi voi myös vähentää kiinteän summan tai koskea vain tiettyjä tuotteita tai kategorioita.",
           "100 % koodi tekee tilauksesta ilmaisen: se ohittaa Stripen, sillä ei ole vähimmäismäärää ja se menee suoraan toimitukseen.",
           "Muissa tapauksissa alennuksen jälkeisen summan on silti yllettävä valuuttasi pienimpään maksulliseen tilaukseen.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_FI = [
           "Nimimerkissä on oltava 3-16 kirjainta, numeroa tai alaviivaa - kuten Java Editionin nimissä. Kauppa tarkistaa sen ennen maksua tai lahjakoodin lunastusta kaupan kielellä; Bedrock-nimet, joissa on välilyöntejä tai alussa piste, hylätään.",
           "Kunnes ostoskorin summa ylittää valuuttasi pienimmän maksullisen tilauksen, maksuikkuna kertoo siitä.",
           "Yksi tilaus voi sisältää enintään 20 eri tuotetta ja enintään 64 kappaletta kutakin.",
-          "Ostoskori elää vain avoimella sivulla; sivun päivittäminen tyhjentää sen.",
+          "Ostoskori tallennetaan pelaajan selaimeen, joten se säilyy, kun sivu ladataan uudelleen.",
           "Kun käytät palvelinmuotoja, yhdessä ostoskorissa voi olla tuotteita muodoista, joilla on eri palvelinosoitteet. Tilaus jaetaan silloin osiin, yksi kullekin palvelimelle, ja kunkin palvelimen plugin toimittaa vain oman osansa, joten aseta serverInternalIp jokaiselle backendille.",
           "Maksut, jotka vahvistuvat usean päivän kuluessa, esimerkiksi suoraveloitukset, toimitetaan, kun Stripe vahvistaa ne.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_FI = [
           "Free-tilit voivat avata ne, katsoa reaaliaikaisen esikatselun ja vertailla, mutta eivät asentaa niitä.",
           "Mikään paketti ei salli premium-teeman käyttöä lähtökohtana kohdassa ”Design your own”, eikä tällaisesta teemasta aloitettua luonnosta voi lähettää.",
           "Look toimii premium-teemoilla samoin kuin muillakin.",
-          "Kun omistajan maksettu paketti päättyy, premium-teemat poistetaan hänen kaupoistaan, ja kaupat toimivat edelleen oletusulkoasulla. Kun siirryt takaisin korkeampaan pakettiin, asenna teema uudelleen.",
-          "Kun myönnetty Pro tai Network päättyy, kauppa säilyttää teemansa mutta näyttää oletusulkoasun, kunnes omistajalla on taas Pro tai Network.",
+          "Kun omistajan maksettu paketti päättyy, hänen kauppansa säilyttävät premium-teeman mutta näyttävät oletusulkoasun, kunnes omistajalla on taas Pro tai Network.",
+          "Sama tapahtuu, kun myönnetty Pro tai Network päättyy.",
         ],
       },
       { type: "note", text: "Kauppa, jonka teeman tekijä on poistanut, toimii myös edelleen oletusulkoasulla. Toisen teeman voit asentaa milloin tahansa." },
@@ -1074,7 +1074,7 @@ export const DOCS_FI = [
       },
       {
         type: "p",
-        text: "Jokainen tilaus ohjataan sen tuotteiden muodon osoitteeseen, ja taustapalvelin suorittaa vain sille ohjatut tilaukset. Kaupassa pelaajat valitsevat muodon ja näkevät sen tuotteet; muotoja, joissa ei ole tuotteita, ei näytetä. Yksi maksu ei voi yhdistää muotoja, joilla on eri osoitteet.",
+        text: "Jokainen tilaus ohjataan sen tuotteiden muodon osoitteeseen, ja taustapalvelin suorittaa vain sille ohjatut tilaukset. Kaupassa pelaajat valitsevat muodon ja näkevät sen tuotteet; muotoja, joissa ei ole tuotteita, ei näytetä. Yhdessä ostoskorissa voi olla tuotteita useista muodoista; tilaus jaetaan silloin osiin, yksi kullekin palvelimelle.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_FI = [
         items: [
           "Voit pitää enintään 10 avainta ja luoda enintään 10 tunnissa. Avain on 64 merkkiä; quickshop säilyttää vain sen sormenjäljen ja 8 ensimmäistä merkkiä, siksi koko avain näkyy vain kerran.",
           "”Account”-sivu luettelee jokaisen avaimen laajuuksineen (”All your shops” tai ”Only” ja kaupan nimi) ja viimeisimmän käyttöpäivän kanssa. Siellä poistettu avain lakkaa toimimasta heti.",
-          "Avain voi vain luetella toimittamattomia tilauksia, ottaa ne haltuun ja testata yhteyden. Se ei muuta tuotteita, ei tee hyvityksiä eikä näe tilityksiä.",
+          "Avain voi vain luetella toimittamattomia tilauksia, ottaa ne haltuun, ilmoittaa epäonnistuneesta komennosta ja testata yhteyden. Se ei muuta tuotteita, ei tee hyvityksiä eikä näe tilityksiä.",
           "Pääsy tarkistetaan jokaisella kyselyllä: avain lakkaa toimimasta kaupalle, jonka jätät. Avaimet poistetaan tilin mukana ja kaupan avaimet kaupan mukana.",
         ],
       },
       { type: "heading", text: "Omille työkaluillesi" },
-      { type: "p", text: "Plugin käyttää kolmea rajapintaa, ja voit kutsua niitä myös itse. Lähetä avain otsakkeessa x-api-key." },
+      { type: "p", text: "Plugin käyttää neljää rajapintaa, ja voit kutsua niitä myös itse. Lähetä avain otsakkeessa x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Mitä se tekee"],
@@ -1170,7 +1170,7 @@ export const DOCS_FI = [
         text: "Virheet: 400 puuttuvalle tai virheelliselle shop_id-, order_id- tai claim_token-arvolle, 401 Missing API key tai Invalid API key, 404 No shop with that id for this key sekä 429 otsakkeella Retry-After (sekunteina), kun kauppa kysyy liian usein: 20 testiä, 180 tilauslistaa ja 300 haltuunottoa minuutissa, yhteisesti kaikille kaupan palvelimille. Viimeisin käyttö ja viimeisin yhteys muuttuvat vain kyselyillä, jotka läpäisevät avaimen ja rajan tarkistuksen.",
       },
       { type: "heading", text: "Uudempien pluginien raportit" },
-      { type: "p", text: "Uudemmat plugin-julkaisut voivat kertoa quickshopille hieman enemmän. Kaikki tämä on valinnaista: nykyiset plugin-versiot eivät lähetä mitään siitä ja toimivat ennallaan. Tilauskysely voi lisätä nämä parametrit, jotka quickshop tallentaa enintään kerran minuutissa palvelinta kohti ja näyttää kaupan ”Servers”-sivulla. Arvo, jota se ei pysty lukemaan, jätetään pois, ja kysely vastaa silti tavalliseen tapaan." },
+      { type: "p", text: "Uudemmat plugin-julkaisut voivat kertoa quickshopille hieman enemmän. Kaikki tämä on valinnaista: versiota 1.10.0 vanhemmat plugin-versiot eivät lähetä mitään siitä ja toimivat ennallaan. Tilauskysely voi lisätä nämä parametrit, jotka quickshop tallentaa enintään kerran minuutissa palvelinta kohti ja näyttää kaupan ”Servers”-sivulla. Arvo, jota se ei pysty lukemaan, jätetään pois, ja kysely vastaa silti tavalliseen tapaan." },
       {
         type: "table",
         columns: ["Parametri", "Arvo"],
@@ -1181,7 +1181,7 @@ export const DOCS_FI = [
           ["version", "Pluginin versio: enintään 32 kirjainta, numeroa ja merkkejä . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail ilmoittaa, että tilauksen suorittaminen epäonnistui: JSON { shop_id, order_id, error }, jossa order_id voi olla <order id>~<part>-kirjaus. Tilaus jää odottamaan, joten plugin yrittää sitä uudelleen myöhemmällä kyselyllä, ja myyjä näkee virheen tilauksen sivulla kohdassa ”LAST ERROR” ja sen historiassa. Uudelleen ilmoitettu sama virhe kirjataan vain kerran. Vastaus on recorded: true tai false, 409 already_delivered, refunded tai disputed tai 404 Order not found, ja raportteja sallitaan 120 minuutissa kauppaa kohti. Pluginit, jotka eivät koskaan kutsu sitä, jättävät epäonnistuvan tilauksen odottamaan kuten ennenkin." },
+      { type: "p", text: "POST /api/plugin/orders/fail ilmoittaa, että tilauksen suorittaminen epäonnistui: JSON { shop_id, order_id, claim_token, error }, jossa order_id voi olla <order id>~<part>-kirjaus. Tilauksen tai sen osan haltuunoton tokenilla tilaus palaa virheen kanssa toimittamattomaksi, eikä sitä suoriteta uudelleen, ennen kuin myyjä yrittää toimitusta uudelleen tai merkitsee tilauksen toimitetuksi. Ilman tokenia tilaus, jota ei ole vielä otettu haltuun, jää odottamaan, joten plugin yrittää sitä uudelleen myöhemmällä kyselyllä. Myyjä näkee virheen tilauksen sivulla kohdassa ”LAST ERROR” ja sen historiassa. Uudelleen ilmoitettu sama virhe kirjataan vain kerran. Vastaus on recorded: true tai false, 409 already_delivered, refunded tai disputed tai 404 Order not found, ja raportteja sallitaan 120 minuutissa kauppaa kohti." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_FI = [
         rows: [
           ["”Waiting”", "Maksettu, odottaa pluginin toimitusta."],
           ["”Delivered”", "Plugin otti tilauksen haltuun ja suorittaa sen komennot pelissä."],
+          ["”Failed”", "Komento epäonnistui palvelimella. Korjaa syy ja käytä sitten ”Retry delivery” -toimintoa tai merkitse tilaus toimitetuksi."],
           ["”Held”", "Pidätetty, koska maksu on riidassa. Plugin ei toimita sitä, ennen kuin Stripe sulkee riidan."],
           ["”Refunded”", "Raha palasi ostajalle. Ei lasketa mukaan summiin eikä sitä koskaan toimiteta."],
         ],

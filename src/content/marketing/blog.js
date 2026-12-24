@@ -207,7 +207,7 @@ export const POSTS = [
       { type: "h2", text: "Use sales and codes, not constant discounts" },
       { type: "list", items: [
         "Original price shows a crossed-out price next to the real one, for a sale.",
-        "Promo codes give a percentage off, with an optional limit on uses. Delete a code when the promotion ends.",
+        "Promo codes give a percentage off, with an optional limit on uses and an end date.",
         "Vouchers give one unit of a product free, for giveaways and events.",
       ] },
       { type: "h2", text: "Know what each sale costs you" },
@@ -241,7 +241,7 @@ export const POSTS = [
         "In each backend's config.yml, set serverInternalIp to that server's address, exactly as in the mode: same text, same port.",
         "Give every product a mode.",
       ] },
-      { type: "p", text: "On your store, players pick a mode and see its products. A checkout cannot mix modes with different addresses. If a mode changes while someone is paying, the order is split so every server runs only its own products' commands." },
+      { type: "p", text: "On your store, players pick a mode and see its products. One cart can hold products of several modes: the order is split so every server runs only its own products' commands." },
       { type: "h2", text: "Proxy commands on Velocity" },
       { type: "p", text: "Some commands only exist on the proxy, such as LuckPerms on Velocity:" },
       { type: "code", text: "lpv user {player} parent add vip" },

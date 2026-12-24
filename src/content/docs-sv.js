@@ -343,7 +343,7 @@ export const DOCS_SV = [
       { type: "heading", text: "Byta valuta" },
       {
         type: "p",
-        text: "Att spara en ny valuta kräver bekräftelse och räknar sedan om priserna på alla produkter och de ursprungliga (överstrukna) priserna efter dagens kurs, avrundat till hela cent (till hela yen för JPY). Spelarna ser de nya priserna direkt. Äldre beställningar behåller sin valuta. Rabattkoder är procentuella, så de behöver inga ändringar.",
+        text: "Att spara en ny valuta kräver bekräftelse och räknar sedan om priserna på alla produkter och de ursprungliga (överstrukna) priserna efter dagens kurs, avrundat till hela cent (till hela yen för JPY). Spelarna ser de nya priserna direkt. Äldre beställningar behåller sin valuta. Procentuella rabattkoder behöver inga ändringar. Priser på alternativ, fasta kampanjpriser, koder med fast belopp och minimibelopp för varukorgen behåller sina siffror, så uppdatera dem själv.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_SV = [
     title: "Lägg till produkter",
     summary: "Skapa de föremål som spelarna kan köpa.",
     blocks: [
-      { type: "p", text: "Öppna ”Products” i butiken och klicka på ”Add a product”. En produkt behöver ett namn, ett pris och oftast kommandon som levererar den. Antalet produkter är inte begränsat." },
+      { type: "p", text: `Öppna ”Products” i butiken och klicka på ”Add a product”. En produkt behöver ett namn, ett pris och oftast kommandon som levererar den. Free visar upp till ${FREE_LIMITS.activeProductsPerShop} produkter i en butik och Pro upp till ${PRO_LIMITS.activeProductsPerShop}; Network har ingen gräns i planen. Dolda produkter räknas inte.` },
       {
         type: "table",
         columns: ["Fält", "Vad det gör", "Gränser"],
@@ -647,14 +647,14 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "Varje kod har statusen ”Active” eller ”Used up” och en förbrukningsstapel. ”Edit” ändrar rabatten och gränsen för användningar; när du tar bort en kod slutar den fungera direkt. Koder har inget slutdatum - ta bort koden när kampanjen är över.",
+        text: "Varje kod har statusen ”Active” eller ”Used up” och en förbrukningsstapel. ”Edit” ändrar rabatten och gränsen för användningar; när du tar bort en kod slutar den fungera direkt. En kod kan ha ett slutdatum; har den inget, ta bort den när kampanjen är över.",
       },
       { type: "heading", text: "I kassan" },
       {
         type: "list",
         items: [
           "Spelarna skriver koden i fältet ”Kampanjkod (valfritt)” i varukorgen. Rabatten visas på Stripes betalningssida.",
-          "Procentsatsen dras från varje produkt i varukorgen, avrundad per enhet. Det går inte att begränsa en kod till vissa produkter.",
+          "Procentsatsen dras från varje produkt i varukorgen, avrundad per enhet. Med Pro och Network kan en kod också dra av ett fast belopp eller bara gälla vissa produkter eller kategorier.",
           "En kod på 100 % gör beställningen gratis: den hoppar över Stripe, har inget minimum och går direkt till leverans.",
           "I övriga fall måste summan efter rabatt fortfarande nå den minsta betalda beställningen för din valuta.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_SV = [
           "Spelnamnet måste vara 3 till 16 bokstäver, siffror eller understreck - som namnen i Java Edition. Butiken kontrollerar det före betalningen eller inlösen av en kupong, på butikens språk; Bedrock-namn med mellanslag eller en punkt i början avvisas.",
           "Så länge varukorgens summa är lägre än den minsta betalda beställningen för din valuta säger kassan det.",
           "En beställning kan innehålla upp till 20 olika produkter och upp till 64 av varje.",
-          "Varukorgen finns bara på den öppna sidan; om du laddar om sidan töms den.",
+          "Varukorgen sparas i spelarens webbläsare, så den finns kvar när sidan laddas om.",
           "När du använder serverlägen kan en varukorg innehålla produkter från lägen med olika serveradresser. Beställningen delas då upp i en del per server, och varje servers plugin levererar bara sin egen del, så ställ in serverInternalIp på varje backend.",
           "Betalningar som bekräftas först efter flera dagar, till exempel autogiro, levereras när Stripe bekräftar dem.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_SV = [
           "Free-konton kan öppna dem, se liveförhandsvisningen och jämföra dem, men inte installera dem.",
           "Ingen plan låter dig använda ett premiumtema som utgångspunkt i ”Design your own”, och ett utkast som startats från ett sådant tema går inte att skicka in.",
           "Look fungerar på premiumteman precis som på alla andra.",
-          "När ägarens betalda plan upphör tas premiumtemana bort från ägarens butiker, och butikerna fortsätter med standardutseendet. När du går upp till en högre plan igen, installera temat på nytt.",
-          "När ett beviljat Pro eller Network upphör behåller butiken temat men visar standardutseendet tills ägaren har Pro eller Network igen.",
+          "När ägarens betalda plan upphör behåller ägarens butiker premiumtemat men visar standardutseendet tills ägaren har Pro eller Network igen.",
+          "Samma sak händer när ett beviljat Pro eller Network upphör.",
         ],
       },
       { type: "note", text: "En butik vars tema har tagits bort av upphovspersonen fortsätter också med standardutseendet. Du kan installera ett annat tema när som helst." },
@@ -1074,7 +1074,7 @@ export const DOCS_SV = [
       },
       {
         type: "p",
-        text: "Varje beställning styrs till adressen för sina produkters läge, och en backend kör bara beställningar som styrs till den. I butiken väljer spelarna ett läge och ser dess produkter; lägen utan produkter visas inte. En betalning kan inte blanda lägen med olika adresser.",
+        text: "Varje beställning styrs till adressen för sina produkters läge, och en backend kör bara beställningar som styrs till den. I butiken väljer spelarna ett läge och ser dess produkter; lägen utan produkter visas inte. En varukorg kan innehålla produkter från flera lägen; beställningen delas då upp i en del per server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_SV = [
         items: [
           "Du kan ha upp till 10 nycklar och skapa upp till 10 per timme. En nyckel är 64 tecken lång; quickshop lagrar bara ett fingeravtryck av den och de 8 första tecknen, därför syns den i sin helhet bara en gång.",
           "Sidan ”Account” listar varje nyckel med sitt omfång (”All your shops” eller ”Only” och butikens namn) och datum för senaste användning. En nyckel som tas bort där slutar fungera direkt.",
-          "En nyckel kan bara lista ej levererade beställningar, ta över dem och testa anslutningen. Den kan inte ändra produkter, återbetala eller se utbetalningar.",
+          "En nyckel kan bara lista ej levererade beställningar, ta över dem, rapportera ett misslyckat kommando och testa anslutningen. Den kan inte ändra produkter, återbetala eller se utbetalningar.",
           "Åtkomsten kontrolleras vid varje förfrågan: nyckeln slutar fungera för en butik som du lämnar. Nycklar tas bort tillsammans med kontot, och butiksnycklar tillsammans med butiken.",
         ],
       },
       { type: "heading", text: "För egna verktyg" },
-      { type: "p", text: "Pluginet använder tre ändpunkter och du kan anropa dem också. Skicka nyckeln i rubriken x-api-key." },
+      { type: "p", text: "Pluginet använder fyra ändpunkter och du kan anropa dem också. Skicka nyckeln i rubriken x-api-key." },
       {
         type: "table",
         columns: ["Ändpunkt", "Vad den gör"],
@@ -1170,7 +1170,7 @@ export const DOCS_SV = [
         text: "Fel: 400 för saknat eller felaktigt shop_id, order_id eller claim_token, 401 Missing API key eller Invalid API key, 404 No shop with that id for this key samt 429 med rubriken Retry-After (i sekunder) när butiken frågar för ofta: 20 tester, 180 beställningslistor och 300 övertaganden per minut, gemensamt för alla butikens servrar. Senaste användning och senaste kontakt ändras bara för förfrågningar som klarar kontrollen av nyckel och gräns.",
       },
       { type: "heading", text: "Rapporter från nyare pluginversioner" },
-      { type: "p", text: "Nyare versioner av pluginet kan berätta lite mer för quickshop. Allt är valfritt: nuvarande pluginversioner skickar inget av detta och fungerar som förut. När pluginet hämtar beställningar kan det lägga till de här parametrarna, som quickshop sparar högst en gång per minut och server och visar på butikens sida ”Servers”. Ett värde som quickshop inte kan läsa ignoreras, och förfrågan besvaras som vanligt." },
+      { type: "p", text: "Nyare versioner av pluginet kan berätta lite mer för quickshop. Allt är valfritt: pluginversioner äldre än 1.10.0 skickar inget av detta och fungerar som förut. När pluginet hämtar beställningar kan det lägga till de här parametrarna, som quickshop sparar högst en gång per minut och server och visar på butikens sida ”Servers”. Ett värde som quickshop inte kan läsa ignoreras, och förfrågan besvaras som vanligt." },
       {
         type: "table",
         columns: ["Parameter", "Värde"],
@@ -1181,7 +1181,7 @@ export const DOCS_SV = [
           ["version", "Pluginets version: upp till 32 bokstäver, siffror och . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail rapporterar att det misslyckades att köra en beställning: JSON { shop_id, order_id, error }, där order_id kan vara en post <order id>~<part>. Beställningen förblir väntande, så pluginet försöker igen vid en senare hämtning, och säljaren ser felet på beställningens sida som ”LAST ERROR” och i dess historik. Samma fel som rapporteras igen sparas bara en gång. Svaret är recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, och 120 rapporter per minut och butik tillåts. Pluginversioner som aldrig anropar den lämnar en misslyckad beställning väntande, precis som tidigare." },
+      { type: "p", text: "POST /api/plugin/orders/fail rapporterar att det misslyckades att köra en beställning: JSON { shop_id, order_id, claim_token, error }, där order_id kan vara en post <order id>~<part>. Med token från övertagandet av en beställning eller del går beställningen tillbaka till ej levererad med felet och körs inte igen förrän säljaren försöker leverera på nytt eller markerar den som levererad. Utan token förblir en beställning som ännu inte tagits över väntande, så pluginet försöker igen vid en senare hämtning. Säljaren ser felet på beställningens sida som ”LAST ERROR” och i dess historik. Samma fel som rapporteras igen sparas bara en gång. Svaret är recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, och 120 rapporter per minut och butik tillåts." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_SV = [
         rows: [
           ["”Waiting”", "Betald, väntar på att pluginet ska leverera den."],
           ["”Delivered”", "Pluginet har tagit över beställningen och kör dess kommandon i spelet."],
+          ["”Failed”", "Ett kommando misslyckades på servern. Åtgärda orsaken och använd sedan ”Retry delivery” eller markera beställningen som levererad."],
           ["”Held”", "Hållen tillbaka eftersom betalningen är i tvist. Pluginet levererar den inte förrän Stripe har stängt tvisten."],
           ["”Refunded”", "Pengarna har gått tillbaka till köparen. Räknas inte in i summorna och levereras aldrig."],
         ],

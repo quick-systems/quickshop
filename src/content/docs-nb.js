@@ -343,7 +343,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Bytte valuta" },
       {
         type: "p",
-        text: "Å lagre en ny valuta må bekreftes, og så regnes prisene på alle produkter og de opprinnelige (overstrøkne) prisene om etter dagens kurs, avrundet til øre (til hele yen for JPY). Spillerne ser de nye prisene med en gang. Gamle bestillinger beholder valutaen sin. Kampanjekoder er prosentvise og trenger derfor ingen endring.",
+        text: "Å lagre en ny valuta må bekreftes, og så regnes prisene på alle produkter og de opprinnelige (overstrøkne) prisene om etter dagens kurs, avrundet til øre (til hele yen for JPY). Spillerne ser de nye prisene med en gang. Gamle bestillinger beholder valutaen sin. Prosentvise kampanjekoder trenger ingen endring. Priser på valg, faste kampanjepriser, koder med fast beløp og minstebeløp for handlekurven beholder tallet sitt, så dem må du oppdatere selv.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_NB = [
     title: "Legg til produkter",
     summary: "Lag varene spillerne kan kjøpe.",
     blocks: [
-      { type: "p", text: "Åpne «Products» i butikken og klikk «Add a product». Et produkt trenger et navn, en pris og vanligvis kommandoer som leverer det. Antall produkter er ikke begrenset." },
+      { type: "p", text: `Åpne «Products» i butikken og klikk «Add a product». Et produkt trenger et navn, en pris og vanligvis kommandoer som leverer det. Free viser opptil ${FREE_LIMITS.activeProductsPerShop} produkter i en butikk og Pro opptil ${PRO_LIMITS.activeProductsPerShop}; Network har ingen grense i planen. Skjulte produkter teller ikke med.` },
       {
         type: "table",
         columns: ["Felt", "Hva det gjør", "Grenser"],
@@ -647,14 +647,14 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Hver kode har statusen «Active» eller «Used up» og en bruksindikator. «Edit» endrer rabatten og bruksgrensen; å slette en kode slår den av med en gang. Koder har ingen sluttdato - slett koden når kampanjen er over.",
+        text: "Hver kode har statusen «Active» eller «Used up» og en bruksindikator. «Edit» endrer rabatten og bruksgrensen; å slette en kode slår den av med en gang. En kode kan ha en sluttdato; har den ingen, sletter du den når kampanjen er over.",
       },
       { type: "heading", text: "I kassen" },
       {
         type: "list",
         items: [
           "Spillerne skriver inn koden i feltet «Kampanjekode (valgfritt)» i handlekurven. Rabatten vises på Stripe-betalingssiden.",
-          "Prosenten trekkes fra hvert produkt i handlekurven, avrundet per enhet. Det er ikke mulig å begrense en kode til bestemte produkter.",
+          "Prosenten trekkes fra hvert produkt i handlekurven, avrundet per enhet. Med Pro og Network kan en kode også trekke fra et fast beløp eller bare gjelde enkelte produkter eller kategorier.",
           "En kode på 100 % gjør bestillingen gratis: den hopper over Stripe, har ikke noe minimum og går rett til levering.",
           "I alle andre tilfeller må summen etter rabatt fortsatt nå den minste betalte bestillingen for valutaen din.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_NB = [
           "Brukernavnet må ha 3 til 16 bokstaver, tall eller understreker - som Java Edition-navn. Butikken sjekker dette før betaling eller innløsning av kupong, på butikkens språk; Bedrock-navn med mellomrom eller punktum i begynnelsen avvises.",
           "Så lenge handlekurvens sum er lavere enn den minste betalte bestillingen for valutaen din, sier kassevinduet fra om det.",
           "Én bestilling kan inneholde opptil 20 ulike produkter og opptil 64 enheter av hvert.",
-          "Handlekurven lever bare på den åpne siden; å laste siden på nytt tømmer den.",
+          "Handlekurven lagres i nettleseren til spilleren, så den er der fortsatt når siden lastes på nytt.",
           "Når du bruker servermoduser, kan én handlekurv inneholde produkter fra moduser med ulike serveradresser. Bestillingen deles da i én del per server, og pluginen på hver server leverer bare sin egen del, så sett serverInternalIp på hver backend.",
           "Betalinger som bekreftes etter flere dager, for eksempel direkte debitering, leveres når Stripe bekrefter dem.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_NB = [
           "Kontoer på Free kan åpne dem, se den levende forhåndsvisningen og sammenligne, men ikke installere dem.",
           "Ingen plan lar deg bruke et premium-tema som utgangspunkt i «Design your own», og en skisse som er startet fra et slikt tema, kan ikke sendes inn.",
           "Look fungerer på premium-temaer akkurat som på alle andre.",
-          "Når eierens betalte plan tar slutt, tas premium-temaene av butikkene til eieren, og butikkene fortsetter med standardutseendet. Når du går tilbake til en høyere plan, installerer du temaet på nytt.",
-          "Når en tildelt Pro eller Network tar slutt, beholder butikken temaet, men viser standardutseendet helt til eieren har Pro eller Network igjen.",
+          "Når eierens betalte plan tar slutt, beholder butikkene til eieren premium-temaet, men viser standardutseendet helt til eieren har Pro eller Network igjen.",
+          "Det samme skjer når en tildelt Pro eller Network tar slutt.",
         ],
       },
       { type: "note", text: "En butikk hvis tema utvikleren har fjernet, fortsetter også med standardutseendet. Du kan installere et annet tema når som helst." },
@@ -1074,7 +1074,7 @@ export const DOCS_NB = [
       },
       {
         type: "p",
-        text: "Hver bestilling rutes til adressen til modusen for produktene sine, og en backend kjører bare bestillinger som er rutet til den. I butikken velger spillerne en modus og ser produktene i den; moduser uten produkter vises ikke. Én betaling kan ikke blande moduser med ulike adresser.",
+        text: "Hver bestilling rutes til adressen til modusen for produktene sine, og en backend kjører bare bestillinger som er rutet til den. I butikken velger spillerne en modus og ser produktene i den; moduser uten produkter vises ikke. Én handlekurv kan inneholde produkter fra flere moduser; bestillingen deles da i én del per server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_NB = [
         items: [
           "Du kan ha opptil 10 nøkler og opprette opptil 10 i timen. En nøkkel har 64 tegn; quickshop lagrer bare fingeravtrykket og de 8 første tegnene, derfor vises hele nøkkelen bare én gang.",
           "Siden «Account» lister hver nøkkel med omfang («All your shops» eller «Only» og navnet på butikken) og dato for siste bruk. En nøkkel som slettes der, slutter å fungere med en gang.",
-          "En nøkkel kan bare liste opp ikke-leverte bestillinger, overta dem og teste tilkoblingen. Den endrer ikke produkter, gjør ingen refusjoner og ser ikke utbetalinger.",
+          "En nøkkel kan bare liste opp ikke-leverte bestillinger, overta dem, melde fra om en mislykket kommando og teste tilkoblingen. Den endrer ikke produkter, gjør ingen refusjoner og ser ikke utbetalinger.",
           "Tilgangen sjekkes ved hver forespørsel: en nøkkel slutter å fungere for en butikk du forlater. Nøkler slettes sammen med kontoen, og butikknøkler sammen med butikken.",
         ],
       },
       { type: "heading", text: "For egne verktøy" },
-      { type: "p", text: "Pluginen bruker tre endepunkter, og du kan også kalle dem selv. Send nøkkelen i headeren x-api-key." },
+      { type: "p", text: "Pluginen bruker fire endepunkter, og du kan også kalle dem selv. Send nøkkelen i headeren x-api-key." },
       {
         type: "table",
         columns: ["Endepunkt", "Hva det gjør"],
@@ -1170,7 +1170,7 @@ export const DOCS_NB = [
         text: "Feil: 400 for manglende eller feil shop_id, order_id eller claim_token, 401 Missing API key eller Invalid API key, 404 No shop with that id for this key og 429 med headeren Retry-After (i sekunder) når butikken spør for ofte: 20 tester, 180 bestillingslister og 300 overtakelser i minuttet, til sammen for alle serverne i butikken. Siste bruk og siste kontakt endres bare for forespørsler som består nøkkel- og grensekontrollen.",
       },
       { type: "heading", text: "Rapporter fra nyere pluginversjoner" },
-      { type: "p", text: "Nyere versjoner av pluginen kan fortelle quickshop litt mer. Alt dette er valgfritt: dagens pluginversjoner sender ingenting av det og fungerer uendret. Når pluginen henter bestillinger, kan den legge til disse parameterne, som quickshop lagrer høyst én gang i minuttet per server og viser på siden «Servers» for butikken. En verdi quickshop ikke kan lese, blir forkastet, og forespørselen besvares som vanlig." },
+      { type: "p", text: "Nyere versjoner av pluginen kan fortelle quickshop litt mer. Alt dette er valgfritt: pluginversjoner eldre enn 1.10.0 sender ingenting av det og fungerer uendret. Når pluginen henter bestillinger, kan den legge til disse parameterne, som quickshop lagrer høyst én gang i minuttet per server og viser på siden «Servers» for butikken. En verdi quickshop ikke kan lese, blir forkastet, og forespørselen besvares som vanlig." },
       {
         type: "table",
         columns: ["Parameter", "Verdi"],
@@ -1181,7 +1181,7 @@ export const DOCS_NB = [
           ["version", "Pluginversjonen: opptil 32 bokstaver, sifre og . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail melder at kjøringen av en bestilling mislyktes: JSON { shop_id, order_id, error }, der order_id kan være en oppføring <order id>~<part>. Bestillingen forblir ventende, så pluginen prøver igjen ved en senere henting, og selgeren ser feilen på bestillingssiden som «LAST ERROR» og i historikken. Den samme feilen meldt på nytt registreres bare én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og det tillates 120 meldinger i minuttet per butikk. Pluginversjoner som aldri kaller den, lar en mislykket bestilling stå som ventende, som før." },
+      { type: "p", text: "POST /api/plugin/orders/fail melder at kjøringen av en bestilling mislyktes: JSON { shop_id, order_id, claim_token, error }, der order_id kan være en oppføring <order id>~<part>. Med tokenet fra overtakelsen av en bestilling eller del går bestillingen tilbake til ikke levert med feilen og kjøres ikke igjen før selgeren prøver leveringen på nytt eller merker bestillingen som levert. Uten token forblir en bestilling som ikke er overtatt, ventende, så pluginen prøver igjen ved en senere henting. Selgeren ser feilen på bestillingssiden som «LAST ERROR» og i historikken. Den samme feilen meldt på nytt registreres bare én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og det tillates 120 meldinger i minuttet per butikk." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_NB = [
         rows: [
           ["«Waiting»", "Betalt, venter på at pluginen skal levere."],
           ["«Delivered»", "Pluginen har overtatt bestillingen og kjører kommandoene i spillet."],
+          ["«Failed»", "En kommando mislyktes på serveren. Rett årsaken, og bruk deretter «Retry delivery» eller merk bestillingen som levert."],
           ["«Held»", "Holdt tilbake fordi betalingen er i tvist. Pluginen leverer den ikke før Stripe har lukket tvisten."],
           ["«Refunded»", "Pengene er tilbake til kjøperen. Telles ikke med i summene og leveres aldri."],
         ],

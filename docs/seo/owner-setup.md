@@ -34,8 +34,8 @@ ones, and survives redeploys.
 
 ### After verification
 
-1. Sitemaps (left menu): submit `https://quickshop.kotelek.dev/sitemap.xml`. It lists the homepage, docs, legal pages and,
-   once merged, the marketing pages from `src/lib/marketing-pages.js`.
+1. Sitemaps (left menu): submit `https://quickshop.kotelek.dev/sitemap.xml`. It is an index of
+   `/sitemaps/platform.xml` (homepage, docs, legal and marketing pages) and the seller stores.
 2. URL inspection: inspect `/minecraft-server-store`, `/pricing` and `/pl/itemshop-minecraft`, then Request indexing
    for each. Use it sparingly; the sitemap does the rest.
 3. Check Pages (indexing report) after a week. Expected exclusions: `/app/*`, `/api/*`, `/auth/*`, `/admin/*` (blocked in

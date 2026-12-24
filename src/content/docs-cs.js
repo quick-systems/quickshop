@@ -343,7 +343,7 @@ export const DOCS_CS = [
       { type: "heading", text: "Změna měny" },
       {
         type: "p",
-        text: "Uložení nové měny vyžaduje potvrzení a pak přepočítá ceny všech produktů a původní (přeškrtnuté) ceny podle dnešního kurzu, zaokrouhlené na haléře (na celé jeny u JPY). Hráči hned vidí nové ceny. Dřívější objednávky si ponechávají svou měnu. Slevové kódy jsou procentní, takže žádnou změnu nepotřebují.",
+        text: "Uložení nové měny vyžaduje potvrzení a pak přepočítá ceny všech produktů a původní (přeškrtnuté) ceny podle dnešního kurzu, zaokrouhlené na haléře (na celé jeny u JPY). Hráči hned vidí nové ceny. Dřívější objednávky si ponechávají svou měnu. Procentní slevové kódy žádnou změnu nepotřebují. Ceny možností, pevné akční ceny, kódy s pevnou částkou a minimální hodnoty košíku si nechají původní číslo, takže je uprav ručně.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_CS = [
     title: "Přidej produkty",
     summary: "Vytvoř předměty, které mohou hráči koupit.",
     blocks: [
-      { type: "p", text: "V obchodě otevři „Products“ a klikni na „Add a product“. Produkt potřebuje název, cenu a obvykle příkazy, které ho vydávají. Počet produktů není omezen." },
+      { type: "p", text: `V obchodě otevři „Products“ a klikni na „Add a product“. Produkt potřebuje název, cenu a obvykle příkazy, které ho vydávají. Free ukazuje v obchodě až ${FREE_LIMITS.activeProductsPerShop} produktů a Pro až ${PRO_LIMITS.activeProductsPerShop}; Network nemá limit plánu. Skryté produkty se nepočítají.` },
       {
         type: "table",
         columns: ["Pole", "Co dělá", "Limity"],
@@ -647,14 +647,14 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Každý kód má stav „Active“ nebo „Used up“ a ukazatel využití. „Edit“ mění slevu a limit použití; smazání kód okamžitě vypne. Kódy nemají datum konce - smaž kód, když akce skončí.",
+        text: "Každý kód má stav „Active“ nebo „Used up“ a ukazatel využití. „Edit“ mění slevu a limit použití; smazání kód okamžitě vypne. Kód může mít datum konce; pokud ho nemá, smaž ho, když akce skončí.",
       },
       { type: "heading", text: "Při platbě" },
       {
         type: "list",
         items: [
           "Hráči zadávají kód do pole „Slevový kód (nepovinné)“ v košíku. Sleva se objeví na platební stránce Stripe.",
-          "Procento se odečte z každého produktu v košíku, zaokrouhlené na kus. Kód nelze omezit na vybrané produkty.",
+          "Procento se odečte z každého produktu v košíku, zaokrouhlené na kus. V Pro a Network může kód odečíst i pevnou částku nebo platit jen pro některé produkty či kategorie.",
           "Kód 100 % učiní objednávku bezplatnou: obejde Stripe, nemá minimum a hned jde k doručení.",
           "V ostatních případech musí součet po slevě stále dosáhnout nejmenší placené objednávky pro tvou měnu.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_CS = [
           "Herní jméno musí mít 3 až 16 písmen, číslic nebo podtržítek - stejně jako jména v Java Edition. Obchod to kontroluje před platbou nebo uplatněním voucheru, v jazyce obchodu; jména z Bedrocku s mezerami nebo tečkou na začátku se odmítají.",
           "Dokud je součet košíku nižší než nejmenší placená objednávka pro tvou měnu, okno pokladny o tom informuje.",
           "Jedna objednávka může obsahovat až 20 různých produktů a až 64 kusů od každého.",
-          "Košík žije jen na otevřené stránce; obnovení stránky ho vyprázdní.",
+          "Košík se ukládá v prohlížeči hráče, takže po obnovení stránky zůstane.",
           "Když používáš režimy serveru, jeden košík může obsahovat produkty z režimů s různými adresami serveru. Objednávka se pak rozdělí na části, jednu pro každý server, a plugin každého serveru doručí jen svou část, takže nastav serverInternalIp na každém backendu.",
           "Platby, které se potvrzují několik dní, například inkasa, se doručí, až je Stripe potvrdí.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_CS = [
           "Účty Free je mohou otevřít, prohlédnout si živý náhled a porovnat, ale nemohou je nainstalovat.",
           "Žádný plán neumožňuje použít prémiový motiv jako výchozí bod v „Design your own“ a koncept začatý z takového motivu nelze odeslat.",
           "Look funguje na prémiových motivech stejně jako na každém jiném.",
-          "Když placený plán majitele skončí, prémiové motivy se z jeho obchodů odeberou a obchody běží dál s výchozím vzhledem. Po návratu na vyšší plán motiv nainstaluj znovu.",
-          "Když skončí udělené Pro nebo Network, obchod si motiv ponechá, ale ukazuje výchozí vzhled, dokud majitel znovu nemá Pro nebo Network.",
+          "Když placený plán majitele skončí, jeho obchody si prémiový motiv ponechají, ale ukazují výchozí vzhled, dokud majitel znovu nemá Pro nebo Network.",
+          "Totéž platí, když skončí udělené Pro nebo Network.",
         ],
       },
       { type: "note", text: "Obchod, jehož motiv autor odstranil, také běží dál s výchozím vzhledem. Jiný motiv nainstaluješ kdykoli." },
@@ -1074,7 +1074,7 @@ export const DOCS_CS = [
       },
       {
         type: "p",
-        text: "Každá objednávka se směruje na adresu režimu jejích produktů a backend provádí jen objednávky směrované na něj. V obchodě hráči vybírají režim a vidí jeho produkty; režimy bez produktů se nezobrazují. Jedna platba nemůže spojovat režimy s různými adresami.",
+        text: "Každá objednávka se směruje na adresu režimu jejích produktů a backend provádí jen objednávky směrované na něj. V obchodě hráči vybírají režim a vidí jeho produkty; režimy bez produktů se nezobrazují. Jeden košík může obsahovat produkty z více režimů; objednávka se pak rozdělí na části, jednu pro každý server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_CS = [
         items: [
           "Můžeš mít až 10 klíčů a vytvářet až 10 za hodinu. Klíč má 64 znaků; quickshop ukládá jen jeho otisk a prvních 8 znaků, proto je celý vidět jen jednou.",
           "Stránka „Account“ vypisuje každý klíč s rozsahem („All your shops“ nebo „Only“ a název obchodu) a datem posledního použití. Klíč tam smazaný okamžitě přestane fungovat.",
-          "Klíč může jen vypisovat nedoručené objednávky, přebírat je a testovat spojení. Nezmění produkty, neudělá vratku a neuvidí výplaty.",
+          "Klíč může jen vypisovat nedoručené objednávky, přebírat je, hlásit neúspěšný příkaz a testovat spojení. Nezmění produkty, neudělá vratku a neuvidí výplaty.",
           "Přístup se kontroluje při každém dotazu: klíč přestane fungovat pro obchod, který opustíš. Klíče se mažou spolu s účtem a klíče obchodu spolu s obchodem.",
         ],
       },
       { type: "heading", text: "Pro vlastní nástroje" },
-      { type: "p", text: "Plugin používá tři endpointy a můžeš je volat i ty. Klíč posílej v hlavičce x-api-key." },
+      { type: "p", text: "Plugin používá čtyři endpointy a můžeš je volat i ty. Klíč posílej v hlavičce x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Co dělá"],
@@ -1170,7 +1170,7 @@ export const DOCS_CS = [
         text: "Chyby: 400 pro chybějící nebo chybné shop_id, order_id nebo claim_token, 401 Missing API key nebo Invalid API key, 404 No shop with that id for this key a 429 s hlavičkou Retry-After (v sekundách), když se obchod ptá příliš často: 20 testů, 180 výpisů objednávek a 300 převzetí za minutu, společně pro všechny servery obchodu. Poslední použití a poslední kontakt se mění jen u dotazů, které projdou kontrolou klíče a limitu.",
       },
       { type: "heading", text: "Hlášení novějších pluginů" },
-      { type: "p", text: "Novější verze pluginu mohou quickshopu říct o něco víc. Všechno je to volitelné: současné verze pluginu nic z toho neposílají a fungují beze změny. Dotaz na objednávky může přidat tyto parametry, které quickshop ukládá nejvýš jednou za minutu pro každý server a ukazuje na stránce „Servers“ obchodu. Hodnota, kterou nedokáže přečíst, se zahodí a dotaz odpoví jako obvykle." },
+      { type: "p", text: "Novější verze pluginu mohou quickshopu říct o něco víc. Všechno je to volitelné: verze pluginu starší než 1.10.0 nic z toho neposílají a fungují beze změny. Dotaz na objednávky může přidat tyto parametry, které quickshop ukládá nejvýš jednou za minutu pro každý server a ukazuje na stránce „Servers“ obchodu. Hodnota, kterou nedokáže přečíst, se zahodí a dotaz odpoví jako obvykle." },
       {
         type: "table",
         columns: ["Parametr", "Hodnota"],
@@ -1181,7 +1181,7 @@ export const DOCS_CS = [
           ["version", "Verze pluginu: až 32 písmen, číslic a znaků . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail hlásí, že provedení objednávky selhalo: JSON { shop_id, order_id, error }, kde order_id může být záznam <order id>~<part>. Objednávka zůstane čekat, takže ji plugin zkusí znovu při některém dalším dotazu, a prodejce vidí chybu na stránce objednávky jako „LAST ERROR“ a v její historii. Stejná chyba nahlášená znovu se zaznamená jen jednou. Odpoví recorded: true nebo false, 409 already_delivered, refunded nebo disputed, nebo 404 Order not found, a povolí 120 hlášení za minutu na obchod. Pluginy, které ho nikdy nevolají, nechají selhávající objednávku čekat jako dřív." },
+      { type: "p", text: "POST /api/plugin/orders/fail hlásí, že provedení objednávky selhalo: JSON { shop_id, order_id, claim_token, error }, kde order_id může být záznam <order id>~<part>. S tokenem převzetí objednávky nebo její části se objednávka vrátí mezi nedoručené i s chybou a znovu se nespustí, dokud prodejce doručení nezopakuje nebo objednávku neoznačí jako doručenou. Bez tokenu zůstane nepřevzatá objednávka čekat, takže ji plugin zkusí znovu při některém dalším dotazu. Prodejce vidí chybu na stránce objednávky jako „LAST ERROR“ a v její historii. Stejná chyba nahlášená znovu se zaznamená jen jednou. Odpoví recorded: true nebo false, 409 already_delivered, refunded nebo disputed, nebo 404 Order not found, a povolí 120 hlášení za minutu na obchod." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_CS = [
         rows: [
           ["„Waiting“", "Zaplaceno, čeká na doručení pluginem."],
           ["„Delivered“", "Plugin objednávku převzal a spouští její příkazy ve hře."],
+          ["„Failed“", "Příkaz na serveru selhal. Odstraň příčinu a pak použij „Retry delivery“ nebo objednávku označ jako doručenou."],
           ["„Held“", "Pozdrženo, protože platba je ve sporu. Plugin ji nedoručí, dokud Stripe spor neuzavře."],
           ["„Refunded“", "Peníze se vrátily kupujícímu. Nezapočítává se do součtů a nikdy nebude doručeno."],
         ],

@@ -343,7 +343,7 @@ export const DOCS_NL = [
       { type: "heading", text: "De valuta wijzigen" },
       {
         type: "p",
-        text: "Een nieuwe valuta opslaan vraagt om bevestiging en rekent daarna de prijzen van alle producten en de oorspronkelijke (doorgestreepte) prijzen om tegen de koers van vandaag, afgerond op centen (op hele yen voor JPY). Spelers zien de nieuwe prijzen meteen. Oude bestellingen houden hun eigen valuta. Promocodes zijn percentages en hoeven dus niet te veranderen.",
+        text: "Een nieuwe valuta opslaan vraagt om bevestiging en rekent daarna de prijzen van alle producten en de oorspronkelijke (doorgestreepte) prijzen om tegen de koers van vandaag, afgerond op centen (op hele yen voor JPY). Spelers zien de nieuwe prijzen meteen. Oude bestellingen houden hun eigen valuta. Promocodes met een percentage hoeven niet te veranderen. Prijzen van opties, vaste actieprijzen, codes met een vast bedrag en minimumbedragen voor de winkelwagen houden hun getal, dus pas die zelf aan.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_NL = [
     title: "Producten toevoegen",
     summary: "Maak de items die spelers kunnen kopen.",
     blocks: [
-      { type: "p", text: "Open “Products” in je shop en klik op “Add a product”. Een product heeft een naam, een prijs en meestal commando's nodig die het leveren. Het aantal producten is niet beperkt." },
+      { type: "p", text: `Open “Products” in je shop en klik op “Add a product”. Een product heeft een naam, een prijs en meestal commando's nodig die het leveren. Free toont tot ${FREE_LIMITS.activeProductsPerShop} producten in een shop en Pro tot ${PRO_LIMITS.activeProductsPerShop}; Network heeft geen limiet in het abonnement. Verborgen producten tellen niet mee.` },
       {
         type: "table",
         columns: ["Veld", "Wat het doet", "Limieten"],
@@ -647,14 +647,14 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Elke code heeft de status “Active” of “Used up” en een gebruiksbalk. “Edit” wijzigt de korting en de gebruikslimiet; een code verwijderen schakelt hem meteen uit. Codes hebben geen einddatum - verwijder een code wanneer de actie voorbij is.",
+        text: "Elke code heeft de status “Active” of “Used up” en een gebruiksbalk. “Edit” wijzigt de korting en de gebruikslimiet; een code verwijderen schakelt hem meteen uit. Een code kan een einddatum hebben; heeft hij die niet, verwijder hem dan wanneer de actie voorbij is.",
       },
       { type: "heading", text: "Bij het afrekenen" },
       {
         type: "list",
         items: [
           "Spelers voeren de code in het veld “Promocode (optioneel)” in de winkelwagen in. De korting verschijnt op de betaalpagina van Stripe.",
-          "Het percentage gaat van elk product in de winkelwagen af, per stuk afgerond. Een code kun je niet beperken tot bepaalde producten.",
+          "Het percentage gaat van elk product in de winkelwagen af, per stuk afgerond. Met Pro en Network kan een code ook een vast bedrag korting geven of alleen voor bepaalde producten of categorieën gelden.",
           "Een code van 100% maakt de bestelling gratis: Stripe wordt overgeslagen, er is geen minimum en de bestelling gaat meteen naar levering.",
           "In alle andere gevallen moet het totaal na korting nog steeds de kleinste betaalde bestelling voor jouw valuta halen.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_NL = [
           "De naam moet 3 tot 16 letters, cijfers of underscores bevatten - net als namen in Java Edition. De shop controleert dit vóór het betalen of het inwisselen van een voucher, in de taal van de shop; Bedrock-namen met spaties of een punt aan het begin worden geweigerd.",
           "Zolang het totaal van de winkelwagen lager is dan de kleinste betaalde bestelling voor jouw valuta, meldt het betaalvenster dat.",
           "Eén bestelling kan tot 20 verschillende producten en tot 64 stuks van elk bevatten.",
-          "De winkelwagen leeft alleen op de geopende pagina; de pagina verversen maakt hem leeg.",
+          "De winkelwagen wordt opgeslagen in de browser van de speler en blijft dus bewaard als de pagina wordt ververst.",
           "Als je servermodi gebruikt, kan één winkelwagen producten bevatten uit modi met verschillende serveradressen. De bestelling wordt dan gesplitst in één deel per server en de plugin van elke server levert alleen zijn eigen deel, dus stel serverInternalIp in op elke backend.",
           "Betalingen die pas na een paar dagen worden bevestigd, bijvoorbeeld automatische incasso's, worden geleverd zodra Stripe ze bevestigt.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_NL = [
           "Free-accounts kunnen ze openen, het live voorbeeld bekijken en vergelijken, maar niet installeren.",
           "Geen enkel abonnement laat toe een premiumthema als uitgangspunt in “Design your own” te gebruiken, en een concept dat met zo'n thema is begonnen, kan niet worden ingediend.",
           "Look werkt op premiumthema's net zo als op elk ander thema.",
-          "Eindigt het betaalde abonnement van de eigenaar, dan worden premiumthema's van zijn shops gehaald en draaien de shops verder met het standaarduiterlijk. Stap je later weer over op een hoger abonnement, installeer het thema dan opnieuw.",
-          "Eindigt een toegekend Pro of Network, dan houdt de shop het thema, maar toont het standaarduiterlijk totdat de eigenaar weer Pro of Network heeft.",
+          "Eindigt het betaalde abonnement van de eigenaar, dan houden zijn shops het premiumthema, maar tonen ze het standaarduiterlijk totdat de eigenaar weer Pro of Network heeft.",
+          "Hetzelfde geldt als een toegekend Pro of Network eindigt.",
         ],
       },
       { type: "note", text: "Een shop waarvan de auteur het thema heeft verwijderd, draait ook verder met het standaarduiterlijk. Een ander thema installeer je op elk moment." },
@@ -1074,7 +1074,7 @@ export const DOCS_NL = [
       },
       {
         type: "p",
-        text: "Elke bestelling wordt gestuurd naar het adres van de modus van haar producten en een backend voert alleen bestellingen uit die aan hem zijn gericht. In de shop kiezen spelers een modus en zien ze de producten ervan; modi zonder producten worden niet getoond. Eén betaling kan geen modi met verschillende adressen combineren.",
+        text: "Elke bestelling wordt gestuurd naar het adres van de modus van haar producten en een backend voert alleen bestellingen uit die aan hem zijn gericht. In de shop kiezen spelers een modus en zien ze de producten ervan; modi zonder producten worden niet getoond. Eén winkelwagen kan producten uit meerdere modi bevatten; de bestelling wordt dan gesplitst in één deel per server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_NL = [
         items: [
           "Je kunt tot 10 sleutels hebben en er tot 10 per uur aanmaken. Een sleutel heeft 64 tekens; quickshop bewaart alleen de vingerafdruk en de eerste 8 tekens, daarom zie je hem maar één keer volledig.",
           "De pagina “Account” toont elke sleutel met zijn bereik (“All your shops” of “Only” en de naam van een shop) en de datum van het laatste gebruik. Een sleutel die je daar verwijdert, werkt meteen niet meer.",
-          "Een sleutel kan alleen niet-geleverde bestellingen opvragen, claimen en de verbinding testen. Hij verandert geen producten, doet geen terugbetaling en ziet geen uitbetalingen.",
+          "Een sleutel kan alleen niet-geleverde bestellingen opvragen, ze claimen, een mislukt commando melden en de verbinding testen. Hij verandert geen producten, doet geen terugbetaling en ziet geen uitbetalingen.",
           "Toegang wordt bij elk verzoek gecontroleerd: een sleutel werkt niet meer voor een shop die je verlaat. Sleutels worden samen met het account verwijderd en shopsleutels samen met de shop.",
         ],
       },
       { type: "heading", text: "Voor je eigen tools" },
-      { type: "p", text: "De plugin gebruikt drie endpoints en je kunt ze ook zelf aanroepen. Stuur de sleutel mee in de header x-api-key." },
+      { type: "p", text: "De plugin gebruikt vier endpoints en je kunt ze ook zelf aanroepen. Stuur de sleutel mee in de header x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Wat het doet"],
@@ -1170,7 +1170,7 @@ export const DOCS_NL = [
         text: "Fouten: 400 voor een ontbrekende of onjuiste shop_id, order_id of claim_token, 401 Missing API key of Invalid API key, 404 No shop with that id for this key en 429 met de header Retry-After (in seconden) als een shop te vaak vraagt: 20 tests, 180 bestellijsten en 300 claims per minuut, gezamenlijk voor alle servers van de shop. Het laatste gebruik en het laatste contact veranderen alleen bij verzoeken die de controle van sleutel en limiet doorstaan.",
       },
       { type: "heading", text: "Meldingen van nieuwere plugins" },
-      { type: "p", text: "Nieuwere versies van de plugin kunnen quickshop wat meer vertellen. Dat is allemaal optioneel: de huidige pluginversies sturen niets hiervan en werken ongewijzigd. Bij het opvragen van bestellingen kan de plugin deze parameters meesturen. quickshop slaat ze hooguit één keer per minuut per server op en toont ze op de pagina “Servers” van de shop. Een waarde die quickshop niet kan lezen, wordt genegeerd en het verzoek wordt gewoon beantwoord." },
+      { type: "p", text: "Nieuwere versies van de plugin kunnen quickshop wat meer vertellen. Dat is allemaal optioneel: pluginversies ouder dan 1.10.0 sturen niets hiervan en werken ongewijzigd. Bij het opvragen van bestellingen kan de plugin deze parameters meesturen. quickshop slaat ze hooguit één keer per minuut per server op en toont ze op de pagina “Servers” van de shop. Een waarde die quickshop niet kan lezen, wordt genegeerd en het verzoek wordt gewoon beantwoord." },
       {
         type: "table",
         columns: ["Parameter", "Waarde"],
@@ -1181,7 +1181,7 @@ export const DOCS_NL = [
           ["version", "De pluginversie: tot 32 letters, cijfers en . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail meldt dat het uitvoeren van een bestelling is mislukt: JSON { shop_id, order_id, error }, waarbij order_id ook een vermelding <order id>~<part> mag zijn. De bestelling blijft openstaan, dus de plugin probeert het bij een volgende opvraging opnieuw, en de verkoper ziet de fout op de pagina van de bestelling als “LAST ERROR” en in de geschiedenis. Dezelfde fout die opnieuw wordt gemeld, wordt maar één keer vastgelegd. Het antwoord is recorded: true of false, 409 already_delivered, refunded of disputed, of 404 Order not found, en er zijn 120 meldingen per minuut per shop toegestaan. Plugins die dit nooit aanroepen, laten een mislukte bestelling openstaan, net als voorheen." },
+      { type: "p", text: "POST /api/plugin/orders/fail meldt dat het uitvoeren van een bestelling is mislukt: JSON { shop_id, order_id, claim_token, error }, waarbij order_id ook een vermelding <order id>~<part> mag zijn. Met het token van de claim op een bestelling of deel gaat de bestelling met de fout terug naar niet geleverd en wordt ze niet opnieuw uitgevoerd totdat de verkoper de levering opnieuw probeert of haar als geleverd markeert. Zonder token blijft een bestelling die nog niet geclaimd is openstaan, dus de plugin probeert het bij een volgende opvraging opnieuw. De verkoper ziet de fout op de pagina van de bestelling als “LAST ERROR” en in de geschiedenis. Dezelfde fout die opnieuw wordt gemeld, wordt maar één keer vastgelegd. Het antwoord is recorded: true of false, 409 already_delivered, refunded of disputed, of 404 Order not found, en er zijn 120 meldingen per minuut per shop toegestaan." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_NL = [
         rows: [
           ["“Waiting”", "Betaald, wacht tot de plugin haar levert."],
           ["“Delivered”", "De plugin heeft de bestelling geclaimd en voert de commando's ervan in het spel uit."],
+          ["“Failed”", "Een commando is mislukt op de server. Los de oorzaak op en gebruik dan “Retry delivery” of markeer de bestelling als geleverd."],
           ["“Held”", "Vastgehouden omdat de betaling in een geschil zit. De plugin levert haar niet totdat Stripe het geschil sluit."],
           ["“Refunded”", "Het geld is naar de koper teruggegaan. Telt niet mee in de totalen en wordt nooit geleverd."],
         ],

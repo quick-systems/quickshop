@@ -343,7 +343,7 @@ export const DOCS_PL = [
       { type: "heading", text: "Zmiana waluty" },
       {
         type: "p",
-        text: "Zapisanie nowej waluty wymaga potwierdzenia, a potem przelicza ceny wszystkich produktów i ceny pierwotne (przekreślone) po dzisiejszym kursie, z zaokrągleniem do groszy (do pełnych jenów dla JPY). Gracze od razu widzą nowe ceny. Dawne zamówienia zachowują swoją walutę. Kody rabatowe są procentowe, więc nie wymagają zmian.",
+        text: "Zapisanie nowej waluty wymaga potwierdzenia, a potem przelicza ceny wszystkich produktów i ceny pierwotne (przekreślone) po dzisiejszym kursie, z zaokrągleniem do groszy (do pełnych jenów dla JPY). Gracze od razu widzą nowe ceny. Dawne zamówienia zachowują swoją walutę. Procentowe kody rabatowe nie wymagają zmian. Ceny opcji, stałe ceny promocyjne, kody na stałą kwotę i minimalne wartości koszyka zachowują swoją liczbę, więc zaktualizuj je samodzielnie.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_PL = [
     title: "Dodaj produkty",
     summary: "Utwórz przedmioty, które gracze mogą kupić.",
     blocks: [
-      { type: "p", text: "W sklepie otwórz „Products” i kliknij „Add a product”. Produkt potrzebuje nazwy, ceny i zwykle komend, które go wydają. Liczba produktów nie jest ograniczona." },
+      { type: "p", text: `W sklepie otwórz „Products” i kliknij „Add a product”. Produkt potrzebuje nazwy, ceny i zwykle komend, które go wydają. Free pokazuje w sklepie do ${FREE_LIMITS.activeProductsPerShop} produktów, a Pro do ${PRO_LIMITS.activeProductsPerShop}; Network nie ma limitu planu. Ukryte produkty się nie liczą.` },
       {
         type: "table",
         columns: ["Pole", "Co robi", "Limity"],
@@ -647,14 +647,14 @@ export const DOCS_PL = [
       },
       {
         type: "p",
-        text: "Każdy kod ma status „Active” albo „Used up” i pasek wykorzystania. „Edit” zmienia zniżkę i limit użyć; usunięcie od razu wyłącza kod. Kody nie mają daty końca - usuń kod, gdy promocja się skończy.",
+        text: "Każdy kod ma status „Active” albo „Used up” i pasek wykorzystania. „Edit” zmienia zniżkę i limit użyć; usunięcie od razu wyłącza kod. Kod może mieć datę końca; jeśli jej nie ma, usuń go, gdy promocja się skończy.",
       },
       { type: "heading", text: "Przy płatności" },
       {
         type: "list",
         items: [
           "Gracze wpisują kod w polu „Kod rabatowy (opcjonalnie)” w koszyku. Zniżka pojawia się na stronie płatności Stripe.",
-          "Procent schodzi z każdego produktu w koszyku, zaokrąglony na sztukę. Kodu nie da się ograniczyć do wybranych produktów.",
+          "Procent schodzi z każdego produktu w koszyku, zaokrąglony na sztukę. W Pro i Network kod może też odejmować stałą kwotę albo obejmować tylko wybrane produkty lub kategorie.",
           "Kod 100% sprawia, że zamówienie jest darmowe: pomija Stripe, nie ma minimum i od razu trafia do dostarczenia.",
           "W pozostałych przypadkach suma po zniżce nadal musi osiągnąć najmniejsze płatne zamówienie dla twojej waluty.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_PL = [
           "Nick musi mieć od 3 do 16 liter, cyfr lub podkreśleń - tak jak nazwy Java Edition. Sklep sprawdza to przed płatnością lub realizacją vouchera, w języku sklepu; nazwy Bedrock ze spacjami lub kropką na początku są odrzucane.",
           "Dopóki suma koszyka jest niższa niż najmniejsze płatne zamówienie dla twojej waluty, okno płatności o tym informuje.",
           "Jedno zamówienie może zawierać do 20 różnych produktów i do 64 sztuk każdego.",
-          "Koszyk żyje tylko na otwartej stronie; odświeżenie strony go opróżnia.",
+          "Koszyk zapisuje się w przeglądarce gracza, więc odświeżenie strony go nie opróżnia.",
           "Gdy używasz trybów serwerów, jeden koszyk może zawierać produkty z trybów o różnych adresach serwerów. Zamówienie dzieli się wtedy na części, po jednej na serwer, a plugin każdego serwera wydaje tylko swoją część, więc ustaw serverInternalIp na każdym backendzie.",
           "Płatności, które potwierdzają się kilka dni, na przykład polecenia zapłaty, są dostarczane, gdy Stripe je potwierdzi.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_PL = [
           "Konta Free mogą je otworzyć, obejrzeć podgląd na żywo i porównać, ale nie mogą ich zainstalować.",
           "Żaden plan nie pozwala użyć motywu premium jako punktu wyjścia w „Design your own”, a szkicu zaczętego od takiego motywu nie da się zgłosić.",
           "Look działa na motywach premium tak samo jak na każdym innym.",
-          "Gdy opłacony plan właściciela się kończy, motywy premium są zdejmowane z jego sklepów, a sklepy działają dalej z domyślnym wyglądem. Po ponownym przejściu na wyższy plan zainstaluj motyw jeszcze raz.",
-          "Gdy kończy się przyznany Pro lub Network, sklep zachowuje motyw, ale pokazuje domyślny wygląd, dopóki właściciel znowu nie ma Pro lub Network.",
+          "Gdy opłacony plan właściciela się kończy, jego sklepy zachowują motyw premium, ale pokazują domyślny wygląd, dopóki właściciel znowu nie ma Pro lub Network.",
+          "Tak samo jest, gdy kończy się przyznany Pro lub Network.",
         ],
       },
       { type: "note", text: "Sklep, którego motyw autor usunął, też działa dalej z domyślnym wyglądem. Inny motyw zainstalujesz w dowolnej chwili." },
@@ -1074,7 +1074,7 @@ export const DOCS_PL = [
       },
       {
         type: "p",
-        text: "Każde zamówienie jest kierowane na adres trybu jego produktów, a backend wykonuje tylko zamówienia skierowane do niego. W sklepie gracze wybierają tryb i widzą jego produkty; tryby bez produktów nie są pokazywane. Jedna płatność nie może łączyć trybów o różnych adresach.",
+        text: "Każde zamówienie jest kierowane na adres trybu jego produktów, a backend wykonuje tylko zamówienia skierowane do niego. W sklepie gracze wybierają tryb i widzą jego produkty; tryby bez produktów nie są pokazywane. Jeden koszyk może zawierać produkty z kilku trybów; zamówienie dzieli się wtedy na części, po jednej na serwer.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_PL = [
         items: [
           "Możesz mieć do 10 kluczy i tworzyć do 10 na godzinę. Klucz ma 64 znaki; quickshop przechowuje tylko jego odcisk i 8 pierwszych znaków, dlatego w całości widać go tylko raz.",
           "Strona „Account” wypisuje każdy klucz z zakresem („All your shops” albo „Only” i nazwa sklepu) i datą ostatniego użycia. Usunięty tam klucz od razu przestaje działać.",
-          "Klucz może tylko wypisywać niedostarczone zamówienia, przejmować je i testować połączenie. Nie zmieni produktów, nie zrobi zwrotu i nie zobaczy wypłat.",
+          "Klucz może tylko wypisywać niedostarczone zamówienia, przejmować je, zgłaszać nieudaną komendę i testować połączenie. Nie zmieni produktów, nie zrobi zwrotu i nie zobaczy wypłat.",
           "Dostęp jest sprawdzany przy każdym zapytaniu: klucz przestaje działać dla sklepu, który opuścisz. Klucze są usuwane razem z kontem, a klucze sklepu razem ze sklepem.",
         ],
       },
       { type: "heading", text: "Dla własnych narzędzi" },
-      { type: "p", text: "Plugin używa trzech endpointów i ty też możesz je wywoływać. Wysyłaj klucz w nagłówku x-api-key." },
+      { type: "p", text: "Plugin używa czterech endpointów i ty też możesz je wywoływać. Wysyłaj klucz w nagłówku x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Co robi"],
@@ -1172,7 +1172,7 @@ export const DOCS_PL = [
       { type: "heading", text: "Raporty z nowszych pluginów" },
       {
         type: "p",
-        text: "Nowsze wydania pluginu mogą przekazywać quickshop trochę więcej informacji. Wszystko to jest opcjonalne: obecne wersje pluginu niczego z tego nie wysyłają i działają bez zmian. Zapytanie o zamówienia może zawierać poniższe parametry. quickshop zapisuje je najwyżej raz na minutę dla każdego serwera i pokazuje na stronie „Servers” sklepu. Wartość, której nie da się odczytać, jest pomijana, a zapytanie i tak dostaje zwykłą odpowiedź.",
+        text: "Nowsze wydania pluginu mogą przekazywać quickshop trochę więcej informacji. Wszystko to jest opcjonalne: wersje pluginu starsze niż 1.10.0 niczego z tego nie wysyłają i działają bez zmian. Zapytanie o zamówienia może zawierać poniższe parametry. quickshop zapisuje je najwyżej raz na minutę dla każdego serwera i pokazuje na stronie „Servers” sklepu. Wartość, której nie da się odczytać, jest pomijana, a zapytanie i tak dostaje zwykłą odpowiedź.",
       },
       {
         type: "table",
@@ -1186,7 +1186,7 @@ export const DOCS_PL = [
       },
       {
         type: "p",
-        text: "POST /api/plugin/orders/fail zgłasza, że wykonanie zamówienia się nie udało: JSON { shop_id, order_id, error }, gdzie order_id może być wpisem <order id>~<part>. Zamówienie dalej czeka, więc plugin spróbuje ponownie przy kolejnym zapytaniu, a sprzedawca widzi błąd na stronie zamówienia jako „LAST ERROR” i w jego historii. Ten sam błąd zgłoszony ponownie zapisuje się raz. Odpowiedź to recorded: true lub false, 409 already_delivered, refunded lub disputed albo 404 Order not found; sklep może wysłać 120 zgłoszeń na minutę. Pluginy, które tego nie wywołują, zostawiają nieudane zamówienie jako czekające, tak jak dotąd.",
+        text: "POST /api/plugin/orders/fail zgłasza, że wykonanie zamówienia się nie udało: JSON { shop_id, order_id, claim_token, error }, gdzie order_id może być wpisem <order id>~<part>. Z tokenem przejęcia zamówienia lub jego części zamówienie wraca z błędem do niedostarczonych i nie jest wykonywane ponownie, dopóki sprzedawca nie ponowi dostawy albo nie oznaczy go jako dostarczone. Bez tokenu nieprzejęte zamówienie dalej czeka, więc plugin spróbuje ponownie przy kolejnym zapytaniu. Sprzedawca widzi błąd na stronie zamówienia jako „LAST ERROR” i w jego historii. Ten sam błąd zgłoszony ponownie zapisuje się raz. Odpowiedź to recorded: true lub false, 409 already_delivered, refunded lub disputed albo 404 Order not found; sklep może wysłać 120 zgłoszeń na minutę.",
       },
     ],
   },
@@ -1207,6 +1207,7 @@ export const DOCS_PL = [
         rows: [
           ["„Waiting”", "Opłacone, czeka na dostarczenie przez plugin."],
           ["„Delivered”", "Plugin przejął zamówienie i wykonuje jego komendy w grze."],
+          ["„Failed”", "Komenda nie powiodła się na serwerze. Usuń przyczynę, a potem użyj „Retry delivery” albo oznacz zamówienie jako dostarczone."],
           ["„Held”", "Wstrzymane, bo płatność jest w sporze. Plugin go nie dostarczy, dopóki Stripe nie zamknie sporu."],
           ["„Refunded”", "Pieniądze wróciły do kupującego. Nie wlicza się do sum i nigdy nie zostanie dostarczone."],
         ],

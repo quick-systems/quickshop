@@ -83,10 +83,13 @@ bundles of each other, and a product a bundle delivers cannot be deleted until i
 Plugin keys of team members deliver only while the member's role includes deliveries (checked on every request).
 
 Not built on purpose: gift cards with a balance (vouchers already cover free items; a stored balance would make
-quickshop hold value for sellers), stock reservation at checkout (stock is checked at checkout and taken when payment
-lands; a race can oversell by a few units, and the paid order is always recorded), plugin-side changes (the plugin is a
-separate repo; the new heartbeat parameters and `/api/plugin/orders/fail` are optional and documented for its next
-release).
+quickshop hold value for sellers).
+
+Stock is held while a checkout is open: checkout takes the units when it opens the Stripe page, a paid order keeps them,
+and an expired or failed checkout gives them back.
+
+The plugin sends server stats since 1.10.0 and reports failed commands with its claim token since 1.11.0; both stay
+optional for older plugins.
 
 ## Database changes
 
@@ -94,5 +97,6 @@ All additive, written once in `quickpay/prisma/migrations/20261222200000_quicksh
 migrations of the shared `quicksystems` schema): `products.config` JSONB, `products.stock`, `promo_codes.rules` JSONB,
 `orders.promoCodeId`, `orders.discountAmount`, `orders.deliveryAttempts` (default 0), `orders.lastAttemptAt`,
 `orders.deliveryError`, `shops.storefront` JSONB, `shops.customCss`, `shop_members.role`, and the tables
-`plugin_servers` and `order_events`. Nothing renamed or dropped, so the previous quickshop and quickpay versions keep
+`plugin_servers` and `order_events`. Stock holds came later in `20261223160000_quickshop_stock_holds` (table
+`stock_holds`). Nothing renamed or dropped, so the previous quickshop and quickpay versions keep
 working on the new schema. Rollback is a code revert; the columns can stay.

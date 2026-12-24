@@ -343,7 +343,7 @@ export const DOCS_DA = [
       { type: "heading", text: "Skift valuta" },
       {
         type: "p",
-        text: "Når du gemmer en ny valuta, skal du bekræfte, og så omregnes alle produktpriser og oprindelige (overstregede) priser til dagens kurs, afrundet til den mindste enhed (hele yen for JPY). Spillerne ser de nye priser med det samme. Tidligere ordrer beholder deres valuta. Rabatkoder er procentvise, så de behøver ingen ændring.",
+        text: "Når du gemmer en ny valuta, skal du bekræfte, og så omregnes alle produktpriser og oprindelige (overstregede) priser til dagens kurs, afrundet til den mindste enhed (hele yen for JPY). Spillerne ser de nye priser med det samme. Tidligere ordrer beholder deres valuta. Procentvise rabatkoder behøver ingen ændring. Priser på valgmuligheder, faste tilbudspriser, koder med et fast beløb og mindstebeløb for kurven beholder deres tal, så dem skal du selv opdatere.",
       },
       {
         type: "note",
@@ -488,7 +488,7 @@ export const DOCS_DA = [
     title: "Tilføj produkter",
     summary: "Opret de varer, spillerne kan købe.",
     blocks: [
-      { type: "p", text: "I butikken åbner du »Products« og klikker på »Add a product«. Et produkt skal have et navn, en pris og som regel de kommandoer, der leverer det. Antallet af produkter er ikke begrænset." },
+      { type: "p", text: `I butikken åbner du »Products« og klikker på »Add a product«. Et produkt skal have et navn, en pris og som regel de kommandoer, der leverer det. Free viser op til ${FREE_LIMITS.activeProductsPerShop} produkter i en butik og Pro op til ${PRO_LIMITS.activeProductsPerShop}; Network har ingen grænse i planen. Skjulte produkter tæller ikke med.` },
       {
         type: "table",
         columns: ["Felt", "Hvad det gør", "Grænser"],
@@ -647,14 +647,14 @@ export const DOCS_DA = [
       },
       {
         type: "p",
-        text: "Hver kode har status »Active« eller »Used up« og en brugsbjælke. »Edit« ændrer rabatten og brugsgrænsen. Sletter du koden, slås den fra med det samme. Koder har ingen slutdato - slet koden, når tilbuddet er slut.",
+        text: "Hver kode har status »Active« eller »Used up« og en brugsbjælke. »Edit« ændrer rabatten og brugsgrænsen. Sletter du koden, slås den fra med det samme. En kode kan have en slutdato; har den ingen, så slet den, når tilbuddet er slut.",
       },
       { type: "heading", text: "I kassen" },
       {
         type: "list",
         items: [
           "Spillerne skriver koden i feltet »Rabatkode (valgfri)« i kurven. Rabatten vises på Stripes betalingsside.",
-          "Procenten trækkes fra hvert produkt i kurven, afrundet pr. stk. Koden kan ikke begrænses til bestemte produkter.",
+          "Procenten trækkes fra hvert produkt i kurven, afrundet pr. stk. På Pro og Network kan en kode også trække et fast beløb fra eller kun gælde bestemte produkter eller kategorier.",
           "En 100 %-kode gør ordren gratis: den springer Stripe over, har intet minimum og går med det samme til levering.",
           "I alle andre tilfælde skal totalen efter rabat stadig nå den mindste betalte ordre for din valuta.",
         ],
@@ -724,7 +724,7 @@ export const DOCS_DA = [
           "Brugernavnet skal være på 3 til 16 bogstaver, tal eller understreger - ligesom Java Edition-navne. Butikken tjekker det før betaling eller indløsning af en kupon, på butikkens sprog. Bedrock-navne med mellemrum eller et punktum foran afvises.",
           "Så længe kurvens total er lavere end den mindste betalte ordre for din valuta, siger kassevinduet det.",
           "Én ordre kan indeholde op til 20 forskellige produkter og op til 64 stk. af hvert.",
-          "Kurven findes kun på den åbne side. Genindlæser du siden, tømmes den.",
+          "Kurven gemmes i spillerens browser, så den er der stadig, når siden genindlæses.",
           "Når du bruger servermodes, kan én kurv indeholde produkter fra modes med forskellige serveradresser. Ordren deles så i én del pr. server, og hver servers plugin leverer kun sin egen del, så sæt serverInternalIp på hver backend.",
           "Betalinger, der bekræftes over flere dage, for eksempel direkte debitering, leveres, når Stripe bekræfter dem.",
         ],
@@ -776,8 +776,8 @@ export const DOCS_DA = [
           "Free-konti kan åbne dem, se et live-eksempel og sammenligne, men ikke installere dem.",
           "Ingen plan lader dig bruge et premium-tema som udgangspunkt i »Design your own«, og en kladde, der er startet fra sådan et tema, kan ikke indsendes.",
           "Look virker på premium-temaer på samme måde som på alle andre.",
-          "Når ejerens betalte plan slutter, fjernes premium-temaer fra vedkommendes butikker, og butikkerne kører videre med standardudseendet. Når du opgraderer igen, skal du installere temaet påny.",
-          "Når en tildelt Pro eller Network slutter, beholder butikken temaet, men viser standardudseendet, indtil ejeren igen har Pro eller Network.",
+          "Når ejerens betalte plan slutter, beholder vedkommendes butikker premium-temaet, men viser standardudseendet, indtil ejeren igen har Pro eller Network.",
+          "Det samme sker, når en tildelt Pro eller Network slutter.",
         ],
       },
       { type: "note", text: "En butik, hvis tema forfatteren har fjernet, kører også videre med standardudseendet. Du kan til enhver tid installere et andet tema." },
@@ -1074,7 +1074,7 @@ export const DOCS_DA = [
       },
       {
         type: "p",
-        text: "Hver ordre sendes til adressen på dens produkters mode, og en backend kører kun de ordrer, der er sendt til den. I butikken vælger spillerne en mode og ser dens produkter. Modes uden produkter vises ikke. Én betaling kan ikke blande modes med forskellige adresser.",
+        text: "Hver ordre sendes til adressen på dens produkters mode, og en backend kører kun de ordrer, der er sendt til den. I butikken vælger spillerne en mode og ser dens produkter. Modes uden produkter vises ikke. Én kurv kan indeholde produkter fra flere modes; ordren deles så i én del pr. server.",
       },
       {
         type: "p",
@@ -1140,12 +1140,12 @@ export const DOCS_DA = [
         items: [
           "Du kan have op til 10 nøgler og oprette op til 10 i timen. En nøgle har 64 tegn. quickshop gemmer kun dens fingeraftryk og de første 8 tegn, derfor ser du den kun hel én gang.",
           "Siden »Account« viser hver nøgle med dens område (»All your shops« eller »Only« og butiksnavnet) og datoen for sidste brug. En nøgle, du sletter dér, holder op med at virke med det samme.",
-          "En nøgle kan kun vise ikke-leverede ordrer, overtage dem og teste forbindelsen. Den ændrer ikke produkter, refunderer ikke og ser ikke udbetalinger.",
+          "En nøgle kan kun vise ikke-leverede ordrer, overtage dem, melde en mislykket kommando og teste forbindelsen. Den ændrer ikke produkter, refunderer ikke og ser ikke udbetalinger.",
           "Adgang tjekkes ved hver forespørgsel: en nøgle holder op med at virke for en butik, du forlader. Nøgler slettes sammen med kontoen og butiksnøgler sammen med butikken.",
         ],
       },
       { type: "heading", text: "Til dine egne værktøjer" },
-      { type: "p", text: "Pluginet bruger tre endpoints, og du kan også kalde dem. Send nøglen i headeren x-api-key." },
+      { type: "p", text: "Pluginet bruger fire endpoints, og du kan også kalde dem. Send nøglen i headeren x-api-key." },
       {
         type: "table",
         columns: ["Endpoint", "Hvad det gør"],
@@ -1170,7 +1170,7 @@ export const DOCS_DA = [
         text: "Fejl: 400 for manglende eller forkert shop_id, order_id eller claim_token, 401 Missing API key eller Invalid API key, 404 No shop with that id for this key og 429 med headeren Retry-After (i sekunder), når butikken spørger for ofte: 20 tests, 180 ordrelister og 300 overtagelser i minuttet, fælles for alle butikkens servere. Sidste brug og sidste kontakt ændres kun for forespørgsler, der består tjekket af nøgle og grænse.",
       },
       { type: "heading", text: "Rapporter fra nyere pluginversioner" },
-      { type: "p", text: "Nyere versioner af pluginet kan fortælle quickshop lidt mere. Det hele er valgfrit: de nuværende pluginversioner sender intet af det og virker uændret. Når pluginet henter ordrer, kan det tilføje disse parametre, som quickshop gemmer højst én gang i minuttet pr. server og viser på butikkens side »Servers«. En værdi, quickshop ikke kan læse, droppes, og forespørgslen besvares som normalt." },
+      { type: "p", text: "Nyere versioner af pluginet kan fortælle quickshop lidt mere. Det hele er valgfrit: pluginversioner ældre end 1.10.0 sender intet af det og virker uændret. Når pluginet henter ordrer, kan det tilføje disse parametre, som quickshop gemmer højst én gang i minuttet pr. server og viser på butikkens side »Servers«. En værdi, quickshop ikke kan læse, droppes, og forespørgslen besvares som normalt." },
       {
         type: "table",
         columns: ["Parameter", "Værdi"],
@@ -1181,7 +1181,7 @@ export const DOCS_DA = [
           ["version", "Pluginversionen: op til 32 bogstaver, cifre og . _ + -"],
         ],
       },
-      { type: "p", text: "POST /api/plugin/orders/fail melder, at det mislykkedes at køre en ordre: JSON { shop_id, order_id, error }, hvor order_id kan være en post <order id>~<part>. Ordren forbliver ventende, så pluginet prøver igen ved en senere hentning, og sælgeren ser fejlen på ordresiden som »LAST ERROR« og i dens historik. Den samme fejl meldt igen registreres kun én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og der tillades 120 meldinger i minuttet pr. butik. Pluginversioner, der aldrig kalder den, lader en mislykket ordre stå som ventende, som før." },
+      { type: "p", text: "POST /api/plugin/orders/fail melder, at det mislykkedes at køre en ordre: JSON { shop_id, order_id, claim_token, error }, hvor order_id kan være en post <order id>~<part>. Med tokenet fra overtagelsen af en ordre eller en del går ordren tilbage til ikke leveret med fejlen og køres ikke igen, før sælgeren prøver leveringen igen eller markerer ordren som leveret. Uden token forbliver en ordre, der ikke er overtaget, ventende, så pluginet prøver igen ved en senere hentning. Sælgeren ser fejlen på ordresiden som »LAST ERROR« og i dens historik. Den samme fejl meldt igen registreres kun én gang. Svaret er recorded: true eller false, 409 already_delivered, refunded eller disputed, eller 404 Order not found, og der tillades 120 meldinger i minuttet pr. butik." },
     ],
   },
 
@@ -1201,6 +1201,7 @@ export const DOCS_DA = [
         rows: [
           ["»Waiting«", "Betalt, venter på, at pluginet leverer."],
           ["»Delivered«", "Pluginet har overtaget ordren og kører dens kommandoer i spillet."],
+          ["»Failed«", "En kommando mislykkedes på serveren. Ret årsagen, og brug derefter »Retry delivery«, eller markér ordren som leveret."],
           ["»Held«", "Holdt tilbage, fordi betalingen er i tvist. Pluginet leverer den ikke, før Stripe lukker tvisten."],
           ["»Refunded«", "Pengene er gået tilbage til køberen. Tæller ikke med i totalerne og bliver aldrig leveret."],
         ],
