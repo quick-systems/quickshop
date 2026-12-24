@@ -444,7 +444,7 @@ export default Object.freeze({
   "Step {number}:": "Adım {number}:",
   "Next": "Sıradaki",
   "Download the plugin": "Plugin'i indir",
-  "One jar for Spigot, Paper and Folia 1.8 and newer, and for Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Spigot, Paper ve Folia 1.8 ve üzeri ile Velocity için tek bir jar. plugins klasörüne koy ve sunucuyu bir kez başlat, böylece yapılandırmasını yazar.",
+  "One jar for Spigot and Paper 1.8.8 or newer, Folia 1.20.1 or newer, and Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Spigot ve Paper 1.8.8 veya üzeri, Folia 1.20.1 veya üzeri ve Velocity için tek bir jar. plugins klasörüne koy ve sunucuyu bir kez başlat, böylece yapılandırmasını yazar.",
   "your-server": "sunucun",
   "drop it here": "buraya bırak",
   "appears after the first start": "ilk başlatmadan sonra görünür",

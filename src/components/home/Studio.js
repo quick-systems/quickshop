@@ -10,6 +10,7 @@ import { useMedia, useNear, useSize } from "@/components/home/hooks";
 import { PaletteDot } from "@/components/home/StoreStage";
 import { StoreFrame } from "@/components/home/StoreFrame";
 import { PHONE, showcasePath } from "@/components/home/store-frame";
+import SelectMenu from "@/components/ui/SelectMenu";
 
 const VIRTUAL = 1280;
 const DEFAULT_THEME = "aurora";
@@ -301,24 +302,19 @@ export default function Studio({ themes, locale, siteHost, t }) {
               {tab === "store" ? (
                 <>
                   <Field label={t.theme} htmlFor={`${tabsId}-theme`}>
-                    <select
+                    <SelectMenu
                       id={`${tabsId}-theme`}
                       value={themeId}
-                      onChange={(event) => {
-                        const next = themes.find((item) => item.id === event.target.value);
+                      options={themes.map((item) => ({ value: item.id, label: item.name, note: item.proOnly ? "Pro" : null }))}
+                      onChange={(id) => {
+                        const next = themes.find((item) => item.id === id);
                         if (!next) return;
                         setThemeId(next.id);
                         setPalette(next.palettes[0]?.id ?? "default");
                       }}
-                      className={`${input} cursor-pointer`}
-                    >
-                      {themes.map((item) => (
-                        <option key={item.id} value={item.id} className="bg-[#111]">
-                          {item.name}
-                          {item.proOnly ? " · Pro" : ""}
-                        </option>
-                      ))}
-                    </select>
+                      label={t.theme}
+                      className={input}
+                    />
                     {theme && theme.palettes.length > 1 && (
                       <div role="group" aria-label={t.palette} className="flex gap-1.5">
                         {theme.palettes.map((item) => (

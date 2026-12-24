@@ -1044,7 +1044,7 @@ export const DOCS_DA = [
       { type: "heading", text: "Overtages én gang" },
       {
         type: "p",
-        text: "Hver overtagelse har et token, som pluginet gemmer i plugins/quickshop/delivery-journal.json, før det spørger. Hvis svaret på overtagelsen går tabt undervejs, overtager pluginet ordren igen med det samme token. Går serveren ned midt i en ordre, fortsætter pluginet fra den sidst gemte kommando, så en kommando, der kørte under nedbruddet, kan køre en gang til. En ordre, hvis journal går tabt efter overtagelsen, bliver markeret som leveret, men kører ikke, så hold plugins/quickshop på et drev, der overlever en genstart. En anden server eller en overtagelse uden token får svar om, at ordren allerede er leveret. Redigér ikke journalen, mens serveren kører.",
+        text: "Hver overtagelse har et token, som pluginet gemmer i plugins/quickshop/delivery-journal.json, før det spørger. Hvis svaret på overtagelsen går tabt undervejs, overtager pluginet ordren igen med det samme token. Går serveren ned midt i en ordre, fortsætter pluginet fra den sidst gemte kommando, og en kommando, der kørte under nedbruddet, køres ikke igen: den står i serverens log, så du kan tjekke den og køre den selv. En ordre, hvis journal går tabt efter overtagelsen, bliver markeret som leveret, men kører ikke, så hold plugins/quickshop på et drev, der overlever en genstart. En anden server eller en overtagelse uden token får svar om, at ordren allerede er leveret. Redigér ikke journalen, mens serveren kører.",
       },
       {
         type: "note",

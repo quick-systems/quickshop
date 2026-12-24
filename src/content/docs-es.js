@@ -1044,7 +1044,7 @@ export const DOCS_ES = [
       { type: "heading", text: "Se reclama una sola vez" },
       {
         type: "p",
-        text: "Cada reclamo lleva un token que el plugin guarda en plugins/quickshop/delivery-journal.json antes de consultar. Si la respuesta al reclamo se pierde por el camino, el plugin reclama el pedido otra vez con el mismo token. Si el servidor se cae a mitad de un pedido, el plugin continúa desde el último comando registrado, así que el comando que se ejecutaba en el momento de la caída puede ejecutarse una segunda vez. Un pedido cuyo diario se pierda tras el reclamo queda marcado como entregado pero no se ejecutará, por eso conserva plugins/quickshop en un disco que sobreviva a un reinicio. Otro servidor, o un reclamo sin token, recibe la respuesta de que el pedido ya se entregó. No edites el diario mientras el servidor está en marcha.",
+        text: "Cada reclamo lleva un token que el plugin guarda en plugins/quickshop/delivery-journal.json antes de consultar. Si la respuesta al reclamo se pierde por el camino, el plugin reclama el pedido otra vez con el mismo token. Si el servidor se cae a mitad de un pedido, el plugin continúa desde el último comando registrado, y el comando que se ejecutaba en el momento de la caída no se vuelve a ejecutar: aparece en el registro del servidor para que lo compruebes y lo ejecutes tú. Un pedido cuyo diario se pierda tras el reclamo queda marcado como entregado pero no se ejecutará, por eso conserva plugins/quickshop en un disco que sobreviva a un reinicio. Otro servidor, o un reclamo sin token, recibe la respuesta de que el pedido ya se entregó. No edites el diario mientras el servidor está en marcha.",
       },
       {
         type: "note",

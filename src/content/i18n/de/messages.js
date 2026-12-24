@@ -444,7 +444,7 @@ export default Object.freeze({
   "Step {number}:": "Schritt {number}:",
   "Next": "Als Nächstes",
   "Download the plugin": "Plugin herunterladen",
-  "One jar for Spigot, Paper and Folia 1.8 and newer, and for Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Eine Jar-Datei für Spigot, Paper und Folia ab 1.8 sowie für Velocity. Leg sie in den Ordner plugins und starte den Server einmal, damit er seine Konfiguration schreibt.",
+  "One jar for Spigot and Paper 1.8.8 or newer, Folia 1.20.1 or newer, and Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Eine Jar-Datei für Spigot und Paper ab 1.8.8, Folia ab 1.20.1 und Velocity. Leg sie in den Ordner plugins und starte den Server einmal, damit er seine Konfiguration schreibt.",
   "your-server": "dein-server",
   "drop it here": "hier ablegen",
   "appears after the first start": "erscheint nach dem ersten Start",

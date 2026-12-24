@@ -1,8 +1,9 @@
-// A plugin reports that running an order failed. Only newer plugins call this; older ones simply leave the order
-// pending. Without a claim token the order stays pending so the plugin tries it again on a later poll, and the seller
-// sees the error. With the claim token of a delivered order (or the part token of a claimed part) the report comes
-// from the server that claimed it: the order goes back to not delivered with the error, and it is not handed to a
-// plugin again until the seller retries it or marks it delivered, so commands that did work never run twice.
+// A plugin reports that running an order failed. Only newer plugins call this; with older ones the order stays
+// delivered, since they claim it before they run it. Without a claim token the order stays pending, so it is offered
+// again on a later poll, and the seller sees the error. With the claim token of a delivered order (or the part token
+// of a claimed part) the report comes from the server that claimed it: the order goes back to not delivered with the
+// error, and it is not handed to a plugin again until the seller retries it or marks it delivered, so commands that
+// did work never run twice.
 import { prisma } from "@/lib/prisma";
 import { authPluginShop, markPluginSeen } from "@/lib/plugin-auth";
 import { rateLimit, tooMany } from "@/lib/ratelimit";

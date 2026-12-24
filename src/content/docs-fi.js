@@ -1044,7 +1044,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Haltuunotto vain kerran" },
       {
         type: "p",
-        text: "Jokaisella haltuunotolla on token, jonka plugin tallentaa tiedostoon plugins/quickshop/delivery-journal.json ennen kyselyä. Jos vastaus haltuunottoon katoaa matkalla, plugin ottaa tilauksen uudelleen haltuun samalla tokenilla. Jos palvelin kaatuu kesken tilauksen, plugin jatkaa viimeksi tallennetusta komennosta, joten kaatumishetkellä suoritettu komento voi suorittua toisen kerran. Tilaus, jonka päiväkirja katoaa haltuunoton jälkeen, merkitään toimitetuksi mutta sitä ei suoriteta, siksi pidä plugins/quickshop levyllä, joka säilyy uudelleenkäynnistyksessä. Toinen palvelin tai haltuunotto ilman tokenia saa vastauksen, että tilaus on jo toimitettu. Älä muokkaa päiväkirjaa palvelimen ollessa käynnissä.",
+        text: "Jokaisella haltuunotolla on token, jonka plugin tallentaa tiedostoon plugins/quickshop/delivery-journal.json ennen kyselyä. Jos vastaus haltuunottoon katoaa matkalla, plugin ottaa tilauksen uudelleen haltuun samalla tokenilla. Jos palvelin kaatuu kesken tilauksen, plugin jatkaa viimeksi tallennetusta komennosta, eikä kaatumishetkellä ollutta komentoa suoriteta uudelleen: se näkyy palvelimen lokissa, joten voit tarkistaa sen ja suorittaa sen itse. Tilaus, jonka päiväkirja katoaa haltuunoton jälkeen, merkitään toimitetuksi mutta sitä ei suoriteta, siksi pidä plugins/quickshop levyllä, joka säilyy uudelleenkäynnistyksessä. Toinen palvelin tai haltuunotto ilman tokenia saa vastauksen, että tilaus on jo toimitettu. Älä muokkaa päiväkirjaa palvelimen ollessa käynnissä.",
       },
       {
         type: "note",

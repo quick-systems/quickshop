@@ -1044,7 +1044,7 @@ export const DOCS_PL = [
       { type: "heading", text: "Przejmowane raz" },
       {
         type: "p",
-        text: "Każde przejęcie ma token, który plugin zapisuje w plugins/quickshop/delivery-journal.json, zanim zapyta. Jeśli odpowiedź na przejęcie zgubi się po drodze, plugin przejmuje zamówienie ponownie z tym samym tokenem. Jeśli serwer padnie w trakcie zamówienia, plugin kontynuuje od ostatniej zapisanej komendy, więc komenda wykonywana w chwili awarii może wykonać się drugi raz. Zamówienie, którego dziennik zginie po przejęciu, zostaje oznaczone jako dostarczone, ale się nie wykona, dlatego trzymaj plugins/quickshop na dysku, który przetrwa restart. Inny serwer albo przejęcie bez tokenu dostaje odpowiedź, że zamówienie już dostarczono. Nie edytuj dziennika, gdy serwer działa.",
+        text: "Każde przejęcie ma token, który plugin zapisuje w plugins/quickshop/delivery-journal.json, zanim zapyta. Jeśli odpowiedź na przejęcie zgubi się po drodze, plugin przejmuje zamówienie ponownie z tym samym tokenem. Jeśli serwer padnie w trakcie zamówienia, plugin kontynuuje od ostatniej zapisanej komendy, a komendy wykonywanej w chwili awarii nie uruchamia ponownie: podaje ją log serwera, więc możesz ją sprawdzić i wykonać ręcznie. Zamówienie, którego dziennik zginie po przejęciu, zostaje oznaczone jako dostarczone, ale się nie wykona, dlatego trzymaj plugins/quickshop na dysku, który przetrwa restart. Inny serwer albo przejęcie bez tokenu dostaje odpowiedź, że zamówienie już dostarczono. Nie edytuj dziennika, gdy serwer działa.",
       },
       {
         type: "note",

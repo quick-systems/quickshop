@@ -444,7 +444,7 @@ export default Object.freeze({
   "Step {number}:": "{number}. lépés:",
   "Next": "Következő",
   "Download the plugin": "A plugin letöltése",
-  "One jar for Spigot, Paper and Folia 1.8 and newer, and for Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Egy jar a Spigot, Paper és Folia 1.8 és újabb verziókhoz, valamint a Velocityhez. Tedd a plugins mappába, és indítsd el egyszer a szervert, hogy kiírja a konfigurációját.",
+  "One jar for Spigot and Paper 1.8.8 or newer, Folia 1.20.1 or newer, and Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Egy jar a Spigot és Paper 1.8.8 vagy újabb, a Folia 1.20.1 vagy újabb verzióihoz, valamint a Velocityhez. Tedd a plugins mappába, és indítsd el egyszer a szervert, hogy kiírja a konfigurációját.",
   "your-server": "a-te-szervered",
   "drop it here": "ide dobd",
   "appears after the first start": "az első indítás után jelenik meg",

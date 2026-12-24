@@ -1044,7 +1044,7 @@ export const DOCS_SV = [
       { type: "heading", text: "Övertas en gång" },
       {
         type: "p",
-        text: "Varje övertagande har en token som pluginet skriver till plugins/quickshop/delivery-journal.json innan det frågar. Om svaret på övertagandet går förlorat på vägen tar pluginet över beställningen igen med samma token. Om servern kraschar mitt i en beställning fortsätter pluginet från det senast sparade kommandot, så kommandot som kördes vid kraschen kan köras en gång till. En beställning vars journal försvinner efter övertagandet förblir markerad som levererad men körs inte, så håll plugins/quickshop på en disk som överlever en omstart. En annan server eller ett övertagande utan token får svaret att beställningen redan är levererad. Redigera inte journalen medan servern är igång.",
+        text: "Varje övertagande har en token som pluginet skriver till plugins/quickshop/delivery-journal.json innan det frågar. Om svaret på övertagandet går förlorat på vägen tar pluginet över beställningen igen med samma token. Om servern kraschar mitt i en beställning fortsätter pluginet från det senast sparade kommandot, och kommandot som kördes vid kraschen körs inte igen: det står i serverloggen, så att du kan kontrollera det och köra det själv. En beställning vars journal försvinner efter övertagandet förblir markerad som levererad men körs inte, så håll plugins/quickshop på en disk som överlever en omstart. En annan server eller ett övertagande utan token får svaret att beställningen redan är levererad. Redigera inte journalen medan servern är igång.",
       },
       {
         type: "note",

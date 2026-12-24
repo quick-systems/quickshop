@@ -1044,7 +1044,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Preluate o singură dată" },
       {
         type: "p",
-        text: "Fiecare preluare are un token pe care pluginul îl scrie în plugins/quickshop/delivery-journal.json înainte să întrebe. Dacă răspunsul la preluare se pierde pe drum, pluginul preia comanda din nou cu același token. Dacă serverul cade în mijlocul unei comenzi, pluginul continuă de la ultima comandă scrisă, deci comanda în curs de execuție la momentul căderii se poate executa a doua oară. O comandă al cărei jurnal se pierde după preluare este marcată ca livrată, dar nu se execută, de aceea ține plugins/quickshop pe un disc care supraviețuiește unei reporniri. Un alt server sau o preluare fără token primește răspunsul că comanda a fost deja livrată. Nu edita jurnalul cât timp serverul rulează.",
+        text: "Fiecare preluare are un token pe care pluginul îl scrie în plugins/quickshop/delivery-journal.json înainte să întrebe. Dacă răspunsul la preluare se pierde pe drum, pluginul preia comanda din nou cu același token. Dacă serverul cade în mijlocul unei comenzi, pluginul continuă de la ultima comandă scrisă, iar comanda în curs de execuție la momentul căderii nu se mai execută: apare în logul serverului, ca să o poți verifica și rula manual. O comandă al cărei jurnal se pierde după preluare este marcată ca livrată, dar nu se execută, de aceea ține plugins/quickshop pe un disc care supraviețuiește unei reporniri. Un alt server sau o preluare fără token primește răspunsul că comanda a fost deja livrată. Nu edita jurnalul cât timp serverul rulează.",
       },
       {
         type: "note",

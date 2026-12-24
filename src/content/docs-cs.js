@@ -1044,7 +1044,7 @@ export const DOCS_CS = [
       { type: "heading", text: "Převzetí jen jednou" },
       {
         type: "p",
-        text: "Každé převzetí má token, který plugin zapíše do plugins/quickshop/delivery-journal.json dřív, než se zeptá. Pokud se odpověď na převzetí cestou ztratí, plugin objednávku převezme znovu se stejným tokenem. Pokud server spadne uprostřed objednávky, plugin pokračuje od posledního zapsaného příkazu, takže příkaz prováděný v okamžiku pádu se může provést podruhé. Objednávka, jejíž deník se po převzetí ztratí, je označena jako doručená, ale neprovede se, proto drž plugins/quickshop na disku, který přežije restart. Jiný server nebo převzetí bez tokenu dostane odpověď, že objednávka už byla doručena. Deník needituj, když server běží.",
+        text: "Každé převzetí má token, který plugin zapíše do plugins/quickshop/delivery-journal.json dřív, než se zeptá. Pokud se odpověď na převzetí cestou ztratí, plugin objednávku převezme znovu se stejným tokenem. Pokud server spadne uprostřed objednávky, plugin pokračuje od posledního zapsaného příkazu, a příkaz prováděný v okamžiku pádu už znovu nespustí: najdeš ho v logu serveru, takže ho můžeš ověřit a spustit ručně. Objednávka, jejíž deník se po převzetí ztratí, je označena jako doručená, ale neprovede se, proto drž plugins/quickshop na disku, který přežije restart. Jiný server nebo převzetí bez tokenu dostane odpověď, že objednávka už byla doručena. Deník needituj, když server běží.",
       },
       {
         type: "note",

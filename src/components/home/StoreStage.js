@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faChevronDown, faDesktop, faExpand, faMobileScreenButton } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faDesktop, faExpand, faMobileScreenButton } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
 import { fill } from "@/content/home/copy";
@@ -12,11 +12,13 @@ import { useMedia, useReducedMotion, useSize } from "@/components/home/hooks";
 import { ghostCta, primaryCta } from "@/components/home/parts";
 import { StoreFrame, StoreViewer } from "@/components/home/StoreFrame";
 import { DESKTOP, PHONE, scrollStore, showcasePath, storeBusy, storeScrollMax } from "@/components/home/store-frame";
+import SelectMenu from "@/components/ui/SelectMenu";
 import { SHOWCASE_LOCALES } from "@/lib/showcase-locales";
 
 // Share of the pinned scroll spent bringing the store up; the rest scrolls through it.
 const INTRO = 0.2;
 const BEZEL = 10;
+const LANGUAGES = SHOWCASE_LOCALES.map(({ code, label }) => ({ value: code, label, lang: code }));
 
 export function PaletteDot({ palette, active, onClick, label, size = "h-6 w-6" }) {
   const s = palette.swatch ?? {};
@@ -438,21 +440,16 @@ function DockControls({ theme, palette, device, locale, t, onPalette, onDevice, 
           ))}
         </div>
       )}
-      <label className="relative flex items-center border-l border-white/10 pl-1.5">
-        <span className="sr-only">{t.language}</span>
-        <select
-          value={locale}
-          onChange={(event) => onLocale(event.target.value)}
-          className={`h-9 cursor-pointer appearance-none rounded-full bg-transparent pl-3 pr-7 text-[13px] font-semibold text-white/75 hover:text-white ${focusRing}`}
-        >
-          {SHOWCASE_LOCALES.map((item) => (
-            <option key={item.code} value={item.code} className="bg-[#111] text-white">
-              {item.label}
-            </option>
-          ))}
-        </select>
-        <FontAwesomeIcon icon={faChevronDown} className="pointer-events-none absolute right-2.5 text-[9px] text-white/45" aria-hidden="true" />
-      </label>
+      <SelectMenu
+        value={locale}
+        options={LANGUAGES}
+        onChange={onLocale}
+        label={t.language}
+        placement="top"
+        align="right"
+        rootClassName="flex items-center border-l border-white/10 pl-1.5"
+        className={`h-9 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold text-white/75 transition-colors hover:text-white ${focusRing}`}
+      />
     </>
   );
 }

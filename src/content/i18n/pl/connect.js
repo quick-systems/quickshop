@@ -32,8 +32,8 @@ const pl = {
 
   // Step 1: download
   "Download the plugin": "Pobierz plugin",
-  "One jar for Spigot, Paper and Folia 1.8 and newer, and for Velocity. Put it in the plugins folder and start the server once, so it writes its config.":
-    "Jeden plik jar dla Spigot, Paper i Folia od 1.8 wzwyż oraz dla Velocity. Wrzuć go do folderu plugins i uruchom serwer raz, żeby zapisał swoją konfigurację.",
+  "One jar for Spigot and Paper 1.8.8 or newer, Folia 1.20.1 or newer, and Velocity. Put it in the plugins folder and start the server once, so it writes its config.":
+    "Jeden plik jar na Spigota i Papera 1.8.8 lub nowsze, Folię 1.20.1 lub nowszą oraz Velocity. Wrzuć go do folderu plugins i uruchom serwer raz, żeby zapisał swoją konfigurację.",
   "your-server": "twoj-serwer",
   "drop it here": "wrzuć tutaj",
   "appears after the first start": "pojawi się po pierwszym uruchomieniu",

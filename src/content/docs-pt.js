@@ -1044,7 +1044,7 @@ export const DOCS_PT = [
       { type: "heading", text: "Assumido uma só vez" },
       {
         type: "p",
-        text: "Cada pedido assumido tem um token, que o plugin grava em plugins/quickshop/delivery-journal.json antes de consultar. Se a resposta da tomada se perder no caminho, o plugin assume o pedido de novo com o mesmo token. Se o servidor cair no meio de um pedido, o plugin continua a partir do último comando registrado, então o comando em execução na hora da queda pode ser executado uma segunda vez. Um pedido cujo diário se perder depois de assumido fica marcado como entregue, mas não é executado, por isso mantenha plugins/quickshop em um disco que sobreviva a uma reinicialização. Outro servidor, ou uma tomada sem token, recebe a resposta de que o pedido já foi entregue. Não edite o diário com o servidor em funcionamento.",
+        text: "Cada pedido assumido tem um token, que o plugin grava em plugins/quickshop/delivery-journal.json antes de consultar. Se a resposta da tomada se perder no caminho, o plugin assume o pedido de novo com o mesmo token. Se o servidor cair no meio de um pedido, o plugin continua a partir do último comando registrado, e o comando em execução na hora da queda não é executado de novo: ele aparece no log do servidor, para você conferir e executar por conta própria. Um pedido cujo diário se perder depois de assumido fica marcado como entregue, mas não é executado, por isso mantenha plugins/quickshop em um disco que sobreviva a uma reinicialização. Outro servidor, ou uma tomada sem token, recebe a resposta de que o pedido já foi entregue. Não edite o diário com o servidor em funcionamento.",
       },
       {
         type: "note",

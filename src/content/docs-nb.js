@@ -1044,7 +1044,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Overtas én gang" },
       {
         type: "p",
-        text: "Hver overtakelse har et token som pluginen skriver til plugins/quickshop/delivery-journal.json før den spør. Hvis svaret på overtakelsen går tapt underveis, overtar pluginen bestillingen på nytt med det samme tokenet. Hvis serveren kræsjer midt i en bestilling, fortsetter pluginen fra den sist lagrede kommandoen, så kommandoen som kjørte da det skjedde, kan kjøres en gang til. En bestilling der journalen går tapt etter overtakelsen, markeres som levert, men kjøres ikke, så behold plugins/quickshop på en disk som overlever en omstart. En annen server eller en overtakelse uten token får svar om at bestillingen allerede er levert. Ikke rediger journalen mens serveren kjører.",
+        text: "Hver overtakelse har et token som pluginen skriver til plugins/quickshop/delivery-journal.json før den spør. Hvis svaret på overtakelsen går tapt underveis, overtar pluginen bestillingen på nytt med det samme tokenet. Hvis serveren kræsjer midt i en bestilling, fortsetter pluginen fra den sist lagrede kommandoen, og kommandoen som kjørte da det skjedde, kjøres ikke på nytt: den står i serverloggen, så du kan sjekke den og kjøre den selv. En bestilling der journalen går tapt etter overtakelsen, markeres som levert, men kjøres ikke, så behold plugins/quickshop på en disk som overlever en omstart. En annen server eller en overtakelse uten token får svar om at bestillingen allerede er levert. Ikke rediger journalen mens serveren kjører.",
       },
       {
         type: "note",

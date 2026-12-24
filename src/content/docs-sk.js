@@ -1044,7 +1044,7 @@ export const DOCS_SK = [
       { type: "heading", text: "Preberá sa raz" },
       {
         type: "p",
-        text: "Každé prevzatie má token, ktorý plugin zapíše do plugins/quickshop/delivery-journal.json skôr, než sa opýta. Ak sa odpoveď na prevzatie cestou stratí, plugin objednávku prevezme znova s tým istým tokenom. Ak server padne uprostred objednávky, plugin pokračuje od posledného zapísaného príkazu, takže príkaz vykonávaný v momente pádu sa môže vykonať druhýkrát. Objednávka, ktorej denník po prevzatí zmizne, sa označí ako doručená, ale nevykoná sa, preto drž plugins/quickshop na disku, ktorý prežije reštart. Iný server alebo prevzatie bez tokenu dostane odpoveď, že objednávka už bola doručená. Neupravuj denník, kým server beží.",
+        text: "Každé prevzatie má token, ktorý plugin zapíše do plugins/quickshop/delivery-journal.json skôr, než sa opýta. Ak sa odpoveď na prevzatie cestou stratí, plugin objednávku prevezme znova s tým istým tokenom. Ak server padne uprostred objednávky, plugin pokračuje od posledného zapísaného príkazu, a príkaz vykonávaný v momente pádu už znova nespustí: nájdeš ho v logu servera, takže ho môžeš overiť a spustiť ručne. Objednávka, ktorej denník po prevzatí zmizne, sa označí ako doručená, ale nevykoná sa, preto drž plugins/quickshop na disku, ktorý prežije reštart. Iný server alebo prevzatie bez tokenu dostane odpoveď, že objednávka už bola doručená. Neupravuj denník, kým server beží.",
       },
       {
         type: "note",

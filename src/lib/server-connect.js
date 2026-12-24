@@ -2,7 +2,7 @@
 // A store takes orders once it has a theme, a product and Stripe, but nothing reaches a player until a plugin on the
 // seller's Minecraft server polls for this shop. These helpers decide which step the seller is on.
 
-// The newest release of the plugin. One jar runs on Spigot, Paper and Folia 1.8 and newer, and on Velocity.
+// The newest release of the plugin. One jar runs on Spigot and Paper 1.8.8 and newer, Folia 1.20.1 and newer, and Velocity.
 export const PLUGIN_RELEASES_URL = "https://github.com/quick-systems/minecraft-plugin/releases/latest";
 export const PLUGIN_CONFIG_PATH = "plugins/quickshop/config.yml";
 export const PLUGIN_KEY_PLACEHOLDER = "paste-your-key-here";

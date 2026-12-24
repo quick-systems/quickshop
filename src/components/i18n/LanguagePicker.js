@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useId, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { focusRing } from "@/components/dash/ui";
+import { Check, Chevron, menuOptionClass, menuPanelClass, useMenuLeave, useMenuPlace, usePresence } from "@/components/ui/menu";
 import { saveLang } from "@/lib/home-lang";
 import { bestLanguage, findLanguages, foldText } from "@/lib/language-search";
 import { LOCALES, localeInfo } from "@/lib/locales";
-import { menuPosition } from "@/lib/menu-position";
 
 const MENU_WIDTH = 288;
 const MENU_HEIGHT = 352;
-const CLOSE_MS = 160;
 
 const BUTTONS = {
   bar: `h-9 gap-1.5 rounded-lg bg-white/[0.04] px-2.5 font-mono text-[11px] font-bold tracking-wider text-white/75 ring-1 ring-white/[0.08] hover:bg-white/[0.07] hover:text-white [@media(pointer:coarse)]:h-10 ${focusRing}`,
@@ -40,55 +39,11 @@ function useSiteLanguage(value) {
   return { current, change, pending };
 }
 
-/** Keeps the menu on the page for a moment after it closes, so it can fade out. */
-function usePresence(open) {
-  const [closing, setClosing] = useState(false);
-  const [was, setWas] = useState(open);
-  if (was !== open) {
-    setWas(open);
-    setClosing(!open);
-  }
-  useEffect(() => {
-    if (!closing) return undefined;
-    const timer = setTimeout(() => setClosing(false), CLOSE_MS);
-    return () => clearTimeout(timer);
-  }, [closing]);
-  return [open || closing, closing];
-}
-
-function viewport() {
-  const view = window.visualViewport;
-  if (!view) return { top: 0, left: 0, right: document.documentElement.clientWidth, bottom: window.innerHeight };
-  return { top: view.offsetTop, left: view.offsetLeft, right: view.offsetLeft + view.width, bottom: view.offsetTop + view.height };
-}
-
-/** Puts the menu beside its button. False when the button is not on the screen. */
-function placeMenu(button, menu, { variant, align, placement }) {
-  const rect = button.getBoundingClientRect();
-  const width = variant === "field" ? Math.max(rect.width, 256) : MENU_WIDTH;
-  const at = menuPosition({ button: rect, view: viewport(), width, height: MENU_HEIGHT, align, placement });
-  if (!at) return false;
-  menu.dataset.side = at.side;
-  menu.style.width = `${at.width}px`;
-  menu.style.maxHeight = `${at.maxHeight}px`;
-  menu.style.left = `${at.left}px`;
-  menu.style.top = `${at.side === "top" ? at.edge - menu.offsetHeight : at.edge}px`;
-  return true;
-}
-
 function Globe() {
   return (
     <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 text-white/45" fill="none" aria-hidden="true">
       <circle cx="8" cy="8" r="6.25" stroke="currentColor" strokeWidth="1.3" />
       <path d="M1.75 8h12.5M8 1.75c1.7 1.75 2.5 3.83 2.5 6.25S9.7 12.5 8 14.25M8 1.75C6.3 3.5 5.5 5.58 5.5 8s.8 4.5 2.5 6.25" stroke="currentColor" strokeWidth="1.3" />
-    </svg>
-  );
-}
-
-function Chevron({ open }) {
-  return (
-    <svg viewBox="0 0 12 12" className={`h-2.5 w-2.5 shrink-0 text-white/40 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} aria-hidden="true">
-      <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -147,56 +102,19 @@ export default function LanguagePicker({ value, onChange, label, variant = "bar"
     setActive(foldText(text) ? bestLanguage(text, optionsFor(text).filter((option) => option.code))?.code ?? null : selected.code);
   };
 
-  useLayoutEffect(() => {
-    if (!shown) return undefined;
-    const button = buttonRef.current;
-    const menu = menuRef.current;
-    const place = () => placeMenu(button, menu, { variant, align, placement });
-    menu.showPopover?.();
-    place();
-    // Follows the button through scrolling, resizing and a header that slides away.
-    let frame = requestAnimationFrame(function follow() {
-      if (place()) frame = requestAnimationFrame(follow);
-      else setOpen(false);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [shown, variant, align, placement]);
+  const field = variant === "field";
+  useMenuPlace({ shown, buttonRef, menuRef, onHidden: () => setOpen(false), width: field ? 256 : MENU_WIDTH, height: MENU_HEIGHT, wide: field, align, placement });
+  useMenuLeave({ open, rootRef, buttonRef, onLeave: () => setOpen(false) });
 
   useLayoutEffect(() => {
     if (open && activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [open, activeId]);
 
   useLayoutEffect(() => {
-    if (!open) return undefined;
+    if (!open) return;
     const touch = window.matchMedia("(pointer: coarse)").matches;
     (touch ? listRef : filterRef).current?.focus({ preventScroll: true });
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "center", behavior: "instant" });
-
-    const leave = () => {
-      setOpen(false);
-      buttonRef.current?.focus({ preventScroll: true });
-    };
-    const onPointer = (event) => {
-      if (rootRef.current?.contains(event.target)) return;
-      leave();
-      // A press on something that takes no focus would leave it nowhere.
-      setTimeout(() => {
-        if (document.activeElement === document.body) buttonRef.current?.focus({ preventScroll: true });
-      });
-    };
-    // Caught before the menus and dialogs around the picker, which close on Escape too.
-    const onEscape = (event) => {
-      if (event.key !== "Escape" || event.isComposing) return;
-      event.preventDefault();
-      event.stopPropagation();
-      leave();
-    };
-    document.addEventListener("pointerdown", onPointer, true);
-    window.addEventListener("keydown", onEscape, true);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer, true);
-      window.removeEventListener("keydown", onEscape, true);
-    };
   }, [open]);
 
   const onMenuKey = (event) => {
@@ -269,7 +187,7 @@ export default function LanguagePicker({ value, onChange, label, variant = "bar"
           data-closing={closing || undefined}
           data-align={align}
           onKeyDown={onMenuKey}
-          className="qs-menu fixed inset-auto m-0 flex flex-col overflow-hidden rounded-xl border border-white/10 bg-[#0d0d0f] p-0 text-left text-white shadow-2xl shadow-black/60"
+          className={menuPanelClass}
         >
           <div className="relative shrink-0 border-b border-white/[0.06]">
             <svg viewBox="0 0 16 16" className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/30" fill="none" aria-hidden="true">
@@ -314,9 +232,7 @@ export default function LanguagePicker({ value, onChange, label, variant = "bar"
                   role="option"
                   aria-selected={on}
                   onClick={() => choose(option.code)}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm transition-colors duration-150 [@media(pointer:coarse)]:py-2.5 ${
-                    on ? "text-white" : "text-white/70 hover:text-white"
-                  } ${index === activeIndex ? "bg-purple-500/20 text-white" : on ? "bg-purple-500/10" : "hover:bg-white/5"}`}
+                  className={menuOptionClass(on, index === activeIndex)}
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <span className="flex w-6 shrink-0 font-mono text-[11px] font-bold text-white/45" aria-hidden="true">
@@ -325,11 +241,7 @@ export default function LanguagePicker({ value, onChange, label, variant = "bar"
                     <span lang={option.html} className="shrink-0">{option.label}</span>
                     {option.english && option.english !== option.label && <span lang="en" className="truncate text-white/30">{option.english}</span>}
                   </span>
-                  {on && (
-                    <svg viewBox="0 0 12 12" className="h-3 w-3 shrink-0 text-purple-400" aria-hidden="true">
-                      <path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
+                  {on && <Check />}
                 </div>
               );
             })}

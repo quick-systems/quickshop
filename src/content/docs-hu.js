@@ -1044,7 +1044,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Egyszeri átvétel" },
       {
         type: "p",
-        text: "Minden átvételnek van egy tokenje, amelyet a plugin a plugins/quickshop/delivery-journal.json fájlba ír, mielőtt lekérdez. Ha az átvételre adott válasz útközben elvész, a plugin ugyanazzal a tokennel újra átveszi a rendelést. Ha a szerver egy rendelés közben összeomlik, a plugin az utolsó rögzített paranccsal folytatja, így az összeomláskor futó parancs másodszor is lefuthat. Az a rendelés, amelynek naplója az átvétel után elvész, kézbesítettként megjelölődik, de nem fut le, ezért a plugins/quickshop mappát olyan lemezen tartsd, amely túléli az újraindítást. Egy másik szerver vagy a token nélküli átvétel azt a választ kapja, hogy a rendelést már kézbesítették. Ne szerkeszd a naplót, amíg a szerver fut.",
+        text: "Minden átvételnek van egy tokenje, amelyet a plugin a plugins/quickshop/delivery-journal.json fájlba ír, mielőtt lekérdez. Ha az átvételre adott válasz útközben elvész, a plugin ugyanazzal a tokennel újra átveszi a rendelést. Ha a szerver egy rendelés közben összeomlik, a plugin az utolsó rögzített paranccsal folytatja, és az összeomláskor futó parancsot nem futtatja le újra: a szerver naplója megnevezi, így ellenőrizheted és kézzel lefuttathatod. Az a rendelés, amelynek naplója az átvétel után elvész, kézbesítettként megjelölődik, de nem fut le, ezért a plugins/quickshop mappát olyan lemezen tartsd, amely túléli az újraindítást. Egy másik szerver vagy a token nélküli átvétel azt a választ kapja, hogy a rendelést már kézbesítették. Ne szerkeszd a naplót, amíg a szerver fut.",
       },
       {
         type: "note",

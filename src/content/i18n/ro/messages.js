@@ -444,7 +444,7 @@ export default Object.freeze({
   "Step {number}:": "Pasul {number}:",
   "Next": "Următorul",
   "Download the plugin": "Descarcă pluginul",
-  "One jar for Spigot, Paper and Folia 1.8 and newer, and for Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Un singur jar pentru Spigot, Paper și Folia 1.8 și mai noi, și pentru Velocity. Pune-l în folderul plugins și pornește serverul o dată, ca să-și scrie configurația.",
+  "One jar for Spigot and Paper 1.8.8 or newer, Folia 1.20.1 or newer, and Velocity. Put it in the plugins folder and start the server once, so it writes its config.": "Un singur jar pentru Spigot și Paper 1.8.8 sau mai nou, Folia 1.20.1 sau mai nou și Velocity. Pune-l în folderul plugins și pornește serverul o dată, ca să-și scrie configurația.",
   "your-server": "serverul-tau",
   "drop it here": "pune-l aici",
   "appears after the first start": "apare după prima pornire",

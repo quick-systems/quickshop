@@ -1044,7 +1044,7 @@ export const DOCS_TR = [
       { type: "heading", text: "Bir kez üstlenilir" },
       {
         type: "p",
-        text: "Her üstlenmenin, plugin'in sormadan önce plugins/quickshop/delivery-journal.json dosyasına yazdığı bir token'ı vardır. Üstlenme yanıtı yolda kaybolursa plugin siparişi aynı token ile yeniden üstlenir. Sunucu bir siparişin ortasında çökerse plugin son kaydedilen komuttan devam eder, bu yüzden çökme anında çalışan komut ikinci kez çalışabilir. Günlüğü üstlenmeden sonra kaybolan bir sipariş teslim edildi olarak işaretlenir ama çalışmaz, bu yüzden plugins/quickshop klasörünü yeniden başlatmadan sağ çıkan bir diskte tut. Başka bir sunucu ya da token'sız üstlenme, siparişin zaten teslim edildiği yanıtını alır. Sunucu çalışırken günlüğü düzenleme.",
+        text: "Her üstlenmenin, plugin'in sormadan önce plugins/quickshop/delivery-journal.json dosyasına yazdığı bir token'ı vardır. Üstlenme yanıtı yolda kaybolursa plugin siparişi aynı token ile yeniden üstlenir. Sunucu bir siparişin ortasında çökerse plugin son kaydedilen komuttan devam eder, çökme anında çalışan komut ise yeniden çalıştırılmaz: sunucu günlüğünde yazar, böylece kontrol edip kendin çalıştırabilirsin. Günlüğü üstlenmeden sonra kaybolan bir sipariş teslim edildi olarak işaretlenir ama çalışmaz, bu yüzden plugins/quickshop klasörünü yeniden başlatmadan sağ çıkan bir diskte tut. Başka bir sunucu ya da token'sız üstlenme, siparişin zaten teslim edildiği yanıtını alır. Sunucu çalışırken günlüğü düzenleme.",
       },
       {
         type: "note",
