@@ -21,7 +21,7 @@ const RELIABLE = [
   { icon: faArrowsRotate, title: "Claimed exactly once", text: "Each claim carries a token saved in a delivery journal first. A lost answer is retried with the same token, and another server is told the order was already delivered." },
   { icon: faUserClock, title: "Offline buyers handled", text: "Deliver right away (the default) or keep an order waiting until the buyer is online, per server with deliverToOfflinePlayers." },
   { icon: faRoute, title: "Routed on networks", text: "With server modes, each backend runs only the orders routed to it. A Velocity proxy can run proxy commands of its own." },
-  { icon: faCodeBranch, title: "Open source on GitHub", text: "Built for Java 8 so it loads on old and new servers. An optional update check verifies new releases before downloading them." },
+  { icon: faCodeBranch, title: "Code public on GitHub", text: "Built for Java 8 so it loads on old and new servers. An optional update check verifies new releases before downloading them." },
 ];
 
 const COMMANDS = [

@@ -7,7 +7,8 @@ poster runs quickshop.
 
 ## 1. The plugin (highest value, real users)
 
-The delivery plugin is public: https://github.com/quick-systems/minecraft-plugin.
+The delivery plugin's code is public under PolyForm Noncommercial 1.0.0, and every server may run it with quickshop:
+https://github.com/quick-systems/minecraft-plugin. It is not open source, so no listing may call it that.
 It runs on Spigot and Paper 1.8.8+, Folia 1.20.1+ and Velocity (Velocity 3.4 API, Java 17).
 
 | Where | What to publish | Link back to | Notes |
@@ -21,7 +22,7 @@ It runs on Spigot and Paper 1.8.8+, Folia 1.20.1+ and Velocity (Velocity 3.4 API
 
 Keep the version table on every listing in sync with the docs (src/content/docs.js, "Supported platforms").
 
-## 2. GitHub and open source
+## 2. GitHub
 
 - quick-systems organisation profile README: one line about quickshop with a link to the homepage.
 - quickshop-themes repository (public, accepts theme pull requests): link /features and the theme docs (/docs#theme-editor)

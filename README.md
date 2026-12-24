@@ -452,8 +452,10 @@ local host, so a production URL can never be used by mistake.
 
 ## License
 
-See [LICENSE](LICENSE). Copyright 2024 to 2026
-[xKotelek](https://kotelek.dev).
+[PolyForm Noncommercial 1.0.0](LICENSE). You may read, run, change and share the
+code for any noncommercial purpose. Making money with it needs written permission.
+Copyright 2024 to 2026 [xKotelek](https://kotelek.dev). The fonts in
+`public/fonts` keep their own licenses.
 
 Not an official Minecraft product. Not approved by or associated with Mojang or
 Microsoft.
