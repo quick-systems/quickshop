@@ -270,6 +270,7 @@ test('a currency switch writes the currency and every converted price together, 
         return store.products[where.id];
       }),
     },
+    promoCode: { findMany: async () => [] },
     shop: { update: ({ data }) => query(() => Object.assign(store.shop, data)) },
   };
   const route = await load('app/api/shops/[id]/route.js', {

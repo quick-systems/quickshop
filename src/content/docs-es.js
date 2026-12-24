@@ -343,7 +343,7 @@ export const DOCS_ES = [
       { type: "heading", text: "Cambiar la moneda" },
       {
         type: "p",
-        text: "Guardar una moneda nueva exige confirmación y después recalcula los precios de todos los productos y los precios originales (los tachados) al cambio de hoy, redondeando al céntimo (al yen entero en JPY). Los jugadores ven los precios nuevos al instante. Los pedidos antiguos conservan su moneda. Los códigos de porcentaje no necesitan cambios. Los precios de las opciones, los precios de oferta fijos, los códigos de importe fijo y los carritos mínimos conservan su número, así que actualízalos tú.",
+        text: "Guardar una moneda nueva exige confirmación y después recalcula los precios de todos los productos y los precios originales (los tachados) al cambio de hoy, redondeando al céntimo (al yen entero en JPY). Los jugadores ven los precios nuevos al instante. Los pedidos antiguos conservan su moneda. Los códigos de porcentaje no necesitan cambios. También se convierten los precios de las opciones, los precios de oferta fijos, los códigos de importe fijo, los carritos mínimos y la meta mensual.",
       },
       {
         type: "note",

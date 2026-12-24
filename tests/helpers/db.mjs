@@ -59,6 +59,8 @@ export function bridge(target) {
           if (prop === '$transaction' && typeof args[0] === 'function') {
             return object.$transaction((tx) => args[0](bridge(tx)), toHost(args[1]));
           }
+          // A list of queries: the queries themselves must reach Prisma, not copies of them.
+          if (prop === '$transaction') return object.$transaction([...args[0]], toHost(args[1]));
           return value.apply(object, args.map(toHost));
         };
       }

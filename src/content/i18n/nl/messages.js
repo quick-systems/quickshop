@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "hele yen",
   "cents": "centen",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Nieuwe producten krijgen een prijs in {currency}. Eerdere bestellingen behouden hun oorspronkelijke valuta.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Ook prijzen van opties, vaste actieprijzen, codes met een vast bedrag, minimumbedragen voor de winkelwagen en het maanddoel worden omgerekend.",
   "Delete this shop?": "Deze winkel verwijderen?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name} wordt met elk product, elke kortingscode, bestelling en geüploade afbeelding definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
   "Your changes to this shop are not saved yet.": "Je wijzigingen aan deze winkel zijn nog niet opgeslagen.",

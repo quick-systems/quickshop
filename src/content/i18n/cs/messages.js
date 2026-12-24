@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "celé jeny",
   "cents": "centy",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Nové produkty budou mít ceny v {currency}. Dřívější objednávky si ponechají původní měnu.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Přepočítají se také ceny možností, pevné akční ceny, kódy s pevnou částkou, minimální hodnoty košíku a měsíční cíl.",
   "Delete this shop?": "Smazat tento obchod?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name} bude spolu s každým produktem, slevovým kódem, objednávkou a nahraným obrázkem natrvalo odstraněn. Nelze vrátit zpět.",
   "Your changes to this shop are not saved yet.": "Tvé změny tohoto obchodu ještě nejsou uložené.",

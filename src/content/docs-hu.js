@@ -343,7 +343,7 @@ export const DOCS_HU = [
       { type: "heading", text: "Pénznem váltása" },
       {
         type: "p",
-        text: "Az új pénznem mentése megerősítést kér, majd a mai árfolyamon átszámolja az összes termék árát és az eredeti (áthúzott) árakat, kerekítve a legkisebb váltópénzre (JPY esetén egész jenre). A játékosok azonnal az új árakat látják. A korábbi rendelések megtartják a saját pénznemüket. A százalékos promóciós kódok nem igényelnek módosítást. Az opciók árai, a fix akciós árak, a fix összegű kódok és a minimális kosárértékek megtartják a számértéküket, ezért ezeket neked kell frissítened.",
+        text: "Az új pénznem mentése megerősítést kér, majd a mai árfolyamon átszámolja az összes termék árát és az eredeti (áthúzott) árakat, kerekítve a legkisebb váltópénzre (JPY esetén egész jenre). A játékosok azonnal az új árakat látják. A korábbi rendelések megtartják a saját pénznemüket. A százalékos promóciós kódok nem igényelnek módosítást. Az opciók árai, a fix akciós árak, a fix összegű kódok, a minimális kosárértékek és a havi cél is átszámításra kerülnek.",
       },
       {
         type: "note",

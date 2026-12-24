@@ -15,13 +15,49 @@ test('switching currency converts the price and the original price at one rate, 
   assert.deepEqual(plain(convertProductPrices({ price: 1, compareAtPrice: 1.5 }, 0.006, 'JPY')), { price: 1, compareAtPrice: null });
 });
 
-async function currencyRoute({ rate, products }) {
+test('switching currency converts option prices and a fixed sale price too', async () => {
+  const { convertProductPrices } = await load('lib/shop-settings.js');
+  const config = {
+    variantLabel: 'Duration',
+    variants: [{ id: 'v_month', name: 'Month', price: 40, compareAtPrice: 60, commands: 'lp user {player} parent set vip' }, { id: 'v_year', name: 'Year', price: 0.01, compareAtPrice: 0.02 }],
+    minPerOrder: 2,
+  };
+  assert.deepEqual(plain(convertProductPrices({ price: 40, compareAtPrice: null, config }, 0.25, 'EUR')), {
+    price: 10,
+    compareAtPrice: null,
+    config: { ...config, variants: [{ ...config.variants[0], price: 10, compareAtPrice: 15 }, { id: 'v_year', name: 'Year', price: 0.01 }] },
+  });
+  assert.equal(config.variants[0].price, 40, 'the row that was read is left alone');
+
+  const sale = (price, salePrice, rate, currency) => convertProductPrices({ price, config: { sale: { price: salePrice, endsAt: '2027-01-01T00:00:00.000Z' } } }, rate, currency).config.sale.price;
+  assert.equal(sale(40, 30, 0.25, 'EUR'), 7.5);
+  assert.equal(sale(2, 1.9, 1, 'JPY'), 1, 'a sale stays below the price after rounding');
+  assert.equal('config' in convertProductPrices({ price: 40, config: { sale: { percent: 20 }, featured: true } }, 0.25, 'EUR'), false, 'a percent needs no change');
+});
+
+test('switching currency converts the money in discount codes and the sales goal, and nothing else in them', async () => {
+  const { convertCodeRules, convertGoal } = await load('lib/shop-settings.js');
+  assert.deepEqual(plain(convertCodeRules({ amountOff: 15, minCart: 50, perBuyerLimit: 1, productIds: ['prod_1'] }, 0.25, 'EUR')), { amountOff: 3.75, minCart: 12.5, perBuyerLimit: 1, productIds: ['prod_1'] });
+  assert.deepEqual(plain(convertCodeRules({ amountOff: 0.01 }, 0.25, 'EUR')), { amountOff: 0.01 }, 'never rounds to nothing');
+  assert.equal(convertCodeRules({ perBuyerLimit: 1 }, 0.25, 'EUR'), null);
+  assert.equal(convertCodeRules(null, 0.25, 'EUR'), null);
+  const storefront = { goal: { enabled: true, title: 'New server', target: 1000, disclosure: 'full' }, recent: { enabled: true } };
+  assert.deepEqual(plain(convertGoal(storefront, 0.25, 'EUR')), { ...storefront, goal: { ...storefront.goal, target: 250 } });
+  assert.equal(convertGoal({ goal: { enabled: false, target: null } }, 0.25, 'EUR'), null);
+  assert.equal(convertGoal(null, 0.25, 'EUR'), null);
+});
+
+async function currencyRoute({ rate, products, codes = [], storefront = null }) {
   const writes = [];
   const prisma = {
     $transaction: async (ops) => Promise.all(ops),
     product: {
       findMany: async () => products.map((product) => ({ ...product })),
       update: async (args) => { writes.push({ product: args.where.id, ...args.data }); return {}; },
+    },
+    promoCode: {
+      findMany: async () => codes.map((code) => ({ ...code })),
+      update: async (args) => { writes.push({ code: args.where.id, ...args.data }); return {}; },
     },
     shop: { update: async (args) => { writes.push({ shop: args.data }); return { id: 'shop_1', ...args.data }; } },
   };
@@ -31,7 +67,7 @@ async function currencyRoute({ rate, products }) {
       '@/lib/prisma': { prisma },
       '@/lib/api': {
         requireUser: async () => ({ user: { id: 'user_1' } }),
-        requireShop: async () => ({ id: 'shop_1', logo: null, currency: 'PLN', theme: null, themePalette: null, ownerId: 'user_1' }),
+        requireShop: async () => ({ id: 'shop_1', logo: null, currency: 'PLN', theme: null, themePalette: null, ownerId: 'user_1', storefront }),
         requireOwnedShop: async () => null,
         ok: (data, init) => Response.json({ error: false, ...data }, init),
         fail: (message, status = 400) => Response.json({ error: true, message }, { status }),
@@ -69,6 +105,27 @@ test('a currency switch converts every product, original prices included', async
   const empty = await currencyRoute({ rate: null, products: [] });
   assert.equal((await empty.patch({ currency: 'EUR' })).status, 200, 'a shop without products needs no rate');
   assert.deepEqual(plain(empty.writes), [{ shop: { currency: 'EUR' } }]);
+});
+
+test('a currency switch converts options, sales, codes and the goal in the same write as the prices', async () => {
+  const shop = {
+    products: [{ id: 'p1', price: 100, compareAtPrice: null, config: { variants: [{ id: 'v_month', name: 'Month', price: 100 }] } }],
+    codes: [{ id: 'c1', rules: { amountOff: 20, minCart: 80 } }, { id: 'c2', rules: null }],
+    storefront: { goal: { enabled: true, title: '', target: 400, disclosure: 'percent' } },
+  };
+  const { writes, patch } = await currencyRoute({ rate: 0.25, ...shop });
+  assert.equal((await patch({ currency: 'EUR' })).status, 200);
+  assert.deepEqual(plain(writes), [
+    { shop: { currency: 'EUR', storefront: { goal: { enabled: true, title: '', target: 100, disclosure: 'percent' } } } },
+    { product: 'p1', price: 25, compareAtPrice: null, config: { variants: [{ id: 'v_month', name: 'Month', price: 25 }] } },
+    { code: 'c1', rules: { amountOff: 5, minCart: 20 } },
+  ]);
+
+  for (const only of [{ products: [], codes: shop.codes }, { products: [], storefront: shop.storefront }]) {
+    const noRate = await currencyRoute({ rate: null, ...only });
+    assert.equal((await noRate.patch({ currency: 'EUR' })).status, 503, 'a code or a goal needs the rate as well');
+    assert.deepEqual(noRate.writes, []);
+  }
 });
 
 test('plugin connection hints name only the config keys the plugin has', async () => {

@@ -343,7 +343,7 @@ export const DOCS_DA = [
       { type: "heading", text: "Skift valuta" },
       {
         type: "p",
-        text: "Når du gemmer en ny valuta, skal du bekræfte, og så omregnes alle produktpriser og oprindelige (overstregede) priser til dagens kurs, afrundet til den mindste enhed (hele yen for JPY). Spillerne ser de nye priser med det samme. Tidligere ordrer beholder deres valuta. Procentvise rabatkoder behøver ingen ændring. Priser på valgmuligheder, faste tilbudspriser, koder med et fast beløb og mindstebeløb for kurven beholder deres tal, så dem skal du selv opdatere.",
+        text: "Når du gemmer en ny valuta, skal du bekræfte, og så omregnes alle produktpriser og oprindelige (overstregede) priser til dagens kurs, afrundet til den mindste enhed (hele yen for JPY). Spillerne ser de nye priser med det samme. Tidligere ordrer beholder deres valuta. Procentvise rabatkoder behøver ingen ændring. Priser på valgmuligheder, faste tilbudspriser, koder med et fast beløb, mindstebeløb for kurven og det månedlige mål omregnes også.",
       },
       {
         type: "note",

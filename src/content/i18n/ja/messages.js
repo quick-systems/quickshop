@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "1円単位",
   "cents": "1セント単位",
   "New products will be priced in {currency}. Past orders keep their original currency.": "新しい商品は{currency}で価格が設定されます。過去の注文は元の通貨のままです。",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "選択肢の価格、固定のセール価格、定額割引のコード、最低購入額、月間目標も換算されます。",
   "Delete this shop?": "このショップを削除しますか?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name}と、すべての商品、プロモコード、注文、アップロードした画像が完全に削除されます。この操作は元に戻せません。",
   "Your changes to this shop are not saved yet.": "このショップへの変更はまだ保存されていません。",

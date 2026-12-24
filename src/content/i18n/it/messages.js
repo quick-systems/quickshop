@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "yen interi",
   "cents": "centesimi",
   "New products will be priced in {currency}. Past orders keep their original currency.": "I nuovi prodotti avranno il prezzo in {currency}. Gli ordini passati mantengono la valuta originale.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Vengono convertiti anche i prezzi delle opzioni, i prezzi fissi in promozione, i codici a importo fisso, i carrelli minimi e l'obiettivo mensile.",
   "Delete this shop?": "Eliminare questo negozio?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name}, insieme a ogni prodotto, codice sconto, ordine e immagine caricata, verrà rimosso in modo definitivo. L'azione non si può annullare.",
   "Your changes to this shop are not saved yet.": "Le tue modifiche a questo negozio non sono ancora salvate.",

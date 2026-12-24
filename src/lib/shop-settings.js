@@ -45,10 +45,58 @@ export function validateSettings(draft) {
   return errors;
 }
 
-export function convertProductPrices(product, rate, currency) {
+/** Turns an amount into the new currency in its whole minor units, and never into nothing. */
+const converter = (rate, currency) => {
   const unit = minorUnitFactor(currency);
-  const convert = (value) => Math.round(Number(value) * rate * unit) / unit;
-  const price = Math.max(1 / unit, convert(product?.price));
-  const was = product?.compareAtPrice == null ? null : convert(product.compareAtPrice);
-  return { price, compareAtPrice: was !== null && was > price ? was : null };
+  return (value) => Math.max(1, Math.round(Number(value) * rate * unit)) / unit;
+};
+
+const isAmount = (value) => value !== null && value !== undefined && value !== "" && Number(value) > 0;
+
+/** The config of a product with its option prices and fixed sale price converted, or null when it holds neither. */
+function convertConfig(config, price, rate, currency) {
+  const convert = converter(rate, currency);
+  const variants = Array.isArray(config?.variants) ? config.variants : [];
+  const salePrice = config?.sale?.price;
+  if (!variants.length && !isAmount(salePrice)) return null;
+  const next = { ...config };
+  if (variants.length) {
+    next.variants = variants.map((variant) => {
+      if (!isAmount(variant?.price)) return variant;
+      const { compareAtPrice, ...rest } = variant;
+      const now = convert(variant.price);
+      const was = isAmount(compareAtPrice) ? convert(compareAtPrice) : 0;
+      return { ...rest, price: now, ...(was > now ? { compareAtPrice: was } : {}) };
+    });
+  }
+  if (isAmount(salePrice)) {
+    // Rounding must not lift the sale price to the price itself.
+    const unit = minorUnitFactor(currency);
+    const below = Math.max(1, Math.round(price * unit) - 1) / unit;
+    next.sale = { ...config.sale, price: Math.min(convert(salePrice), below) };
+  }
+  return next;
+}
+
+/** Every price of a product in the new currency: its own, the original one, its options and a fixed sale price. */
+export function convertProductPrices(product, rate, currency) {
+  const convert = converter(rate, currency);
+  const price = convert(product?.price);
+  const was = isAmount(product?.compareAtPrice) ? convert(product.compareAtPrice) : 0;
+  const config = convertConfig(product?.config, price, rate, currency);
+  return { price, compareAtPrice: was > price ? was : null, ...(config ? { config } : {}) };
+}
+
+/** The rules of a discount code with the amount off and the minimum cart converted, or null when it has neither. */
+export function convertCodeRules(rules, rate, currency) {
+  const convert = converter(rate, currency);
+  const money = ["amountOff", "minCart"].filter((key) => isAmount(rules?.[key]));
+  if (!money.length) return null;
+  return { ...rules, ...Object.fromEntries(money.map((key) => [key, convert(rules[key])])) };
+}
+
+/** The store widgets with the monthly goal converted, or null when there is no goal amount. */
+export function convertGoal(storefront, rate, currency) {
+  if (!isAmount(storefront?.goal?.target)) return null;
+  return { ...storefront, goal: { ...storefront.goal, target: converter(rate, currency)(storefront.goal.target) } };
 }

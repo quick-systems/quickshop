@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "egész jenre",
   "cents": "két tizedesjegyre",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Az új termékek ára ebben lesz megadva: {currency}. A korábbi rendelések megtartják az eredeti pénznemüket.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Az opciók árai, a fix akciós árak, a fix összegű kódok, a minimális kosárértékek és a havi cél is átszámításra kerülnek.",
   "Delete this shop?": "Törlöd ezt a boltot?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "A(z) {name}, minden termékével, kedvezménykódjával, rendelésével és feltöltött képével együtt véglegesen törlődik. Ez nem vonható vissza.",
   "Your changes to this shop are not saved yet.": "A bolt módosításai még nincsenek mentve.",

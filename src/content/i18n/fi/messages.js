@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "täysiin jeneihin",
   "cents": "kahteen desimaaliin",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Uudet tuotteet hinnoitellaan valuutassa {currency}. Aiemmat tilaukset säilyttävät alkuperäisen valuuttansa.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Myös vaihtoehtojen hinnat, kiinteät kampanjahinnat, kiinteän summan koodit, ostoskorin vähimmäissummat ja kuukausitavoite muunnetaan.",
   "Delete this shop?": "Poistetaanko tämä kauppa?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name} poistetaan pysyvästi kaikkine tuotteineen, alennuskoodeineen, tilauksineen ja ladattuine kuvineen. Tätä ei voi perua.",
   "Your changes to this shop are not saved yet.": "Tämän kaupan muutoksia ei ole vielä tallennettu.",

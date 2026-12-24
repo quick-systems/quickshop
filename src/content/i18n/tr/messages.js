@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "tam yen",
   "cents": "sent",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Yeni ürünler {currency} cinsinden fiyatlandırılır. Geçmiş siparişler asıl para birimlerini korur.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Seçenek fiyatları, sabit indirimli fiyatlar, sabit tutarlı kodlar, minimum sepet tutarları ve aylık hedef de çevrilir.",
   "Delete this shop?": "Bu mağaza silinsin mi?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name}, her ürünü, promosyon kodunu, siparişi ve yüklenen görseliyle birlikte kalıcı olarak kaldırılır. Bu geri alınamaz.",
   "Your changes to this shop are not saved yet.": "Bu mağazadaki değişikliklerin henüz kaydedilmedi.",

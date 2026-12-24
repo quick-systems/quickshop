@@ -343,7 +343,7 @@ export const DOCS_FI = [
       { type: "heading", text: "Valuutan vaihtaminen" },
       {
         type: "p",
-        text: "Uuden valuutan tallentaminen vaatii vahvistuksen, ja sen jälkeen kaikkien tuotteiden hinnat ja alkuperäiset (yliviivatut) hinnat lasketaan uudelleen tämän päivän kurssilla pyöristettynä senttiin (JPY:llä täyteen jeniin). Pelaajat näkevät uudet hinnat heti. Vanhat tilaukset säilyttävät valuuttansa. Prosenttipohjaisiin alennuskoodeihin ei tarvita muutoksia. Vaihtoehtojen hinnat, kiinteät kampanjahinnat, kiinteän summan koodit ja ostoskorin vähimmäissummat säilyttävät lukunsa, joten päivitä ne itse.",
+        text: "Uuden valuutan tallentaminen vaatii vahvistuksen, ja sen jälkeen kaikkien tuotteiden hinnat ja alkuperäiset (yliviivatut) hinnat lasketaan uudelleen tämän päivän kurssilla pyöristettynä senttiin (JPY:llä täyteen jeniin). Pelaajat näkevät uudet hinnat heti. Vanhat tilaukset säilyttävät valuuttansa. Prosenttipohjaisiin alennuskoodeihin ei tarvita muutoksia. Myös vaihtoehtojen hinnat, kiinteät kampanjahinnat, kiinteän summan koodit, ostoskorin vähimmäissummat ja kuukausitavoite muunnetaan.",
       },
       {
         type: "note",

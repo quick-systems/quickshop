@@ -343,7 +343,7 @@ export const DOCS_PT = [
       { type: "heading", text: "Mudar a moeda" },
       {
         type: "p",
-        text: "Salvar uma nova moeda pede confirmação e depois converte os preços de todos os produtos e os preços originais (riscados) pela cotação de hoje, arredondando para o centavo (para o iene inteiro no JPY). Os jogadores veem os novos preços na hora. Os pedidos antigos mantêm a moeda deles. Cupons percentuais não precisam de alteração. Preços de opções, preços promocionais fixos, cupons de valor fixo e carrinhos mínimos mantêm o número, então atualize-os você mesmo.",
+        text: "Salvar uma nova moeda pede confirmação e depois converte os preços de todos os produtos e os preços originais (riscados) pela cotação de hoje, arredondando para o centavo (para o iene inteiro no JPY). Os jogadores veem os novos preços na hora. Os pedidos antigos mantêm a moeda deles. Cupons percentuais não precisam de alteração. Também são convertidos os preços de opções, os preços promocionais fixos, os cupons de valor fixo, os carrinhos mínimos e a meta mensal.",
       },
       {
         type: "note",

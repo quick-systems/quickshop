@@ -343,7 +343,7 @@ export const DOCS_SV = [
       { type: "heading", text: "Byta valuta" },
       {
         type: "p",
-        text: "Att spara en ny valuta kräver bekräftelse och räknar sedan om priserna på alla produkter och de ursprungliga (överstrukna) priserna efter dagens kurs, avrundat till hela cent (till hela yen för JPY). Spelarna ser de nya priserna direkt. Äldre beställningar behåller sin valuta. Procentuella rabattkoder behöver inga ändringar. Priser på alternativ, fasta kampanjpriser, koder med fast belopp och minimibelopp för varukorgen behåller sina siffror, så uppdatera dem själv.",
+        text: "Att spara en ny valuta kräver bekräftelse och räknar sedan om priserna på alla produkter och de ursprungliga (överstrukna) priserna efter dagens kurs, avrundat till hela cent (till hela yen för JPY). Spelarna ser de nya priserna direkt. Äldre beställningar behåller sin valuta. Procentuella rabattkoder behöver inga ändringar. Även priser på alternativ, fasta kampanjpriser, koder med fast belopp, minimibelopp för varukorgen och månadsmålet räknas om.",
       },
       {
         type: "note",

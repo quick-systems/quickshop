@@ -843,7 +843,8 @@ export default function SetupShopPage() {
                     )
                 ) : (
                     t("New products will be priced in {currency}. Past orders keep their original currency.", { currency: draft.currency })
-                )}
+                )}{" "}
+                {t("This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.")}
             </ConfirmDialog>
 
             <ConfirmDialog

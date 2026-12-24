@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "hela yen",
   "cents": "ören",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Nya produkter prissätts i {currency}. Tidigare beställningar behåller sin ursprungliga valuta.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Även priser på alternativ, fasta kampanjpriser, koder med fast belopp, minimibelopp för varukorgen och månadsmålet räknas om.",
   "Delete this shop?": "Ta bort den här butiken?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name} tas bort för alltid, tillsammans med alla produkter, rabattkoder, beställningar och uppladdade bilder. Det går inte att ångra.",
   "Your changes to this shop are not saved yet.": "Dina ändringar i den här butiken är inte sparade ännu.",

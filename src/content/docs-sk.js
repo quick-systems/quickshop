@@ -343,7 +343,7 @@ export const DOCS_SK = [
       { type: "heading", text: "Zmena meny" },
       {
         type: "p",
-        text: "Uloženie novej meny vyžaduje potvrdenie a potom prepočíta ceny všetkých produktov aj pôvodné (preškrtnuté) ceny podľa dnešného kurzu, so zaokrúhlením na centy (na celé jeny pri JPY). Hráči hneď vidia nové ceny. Staré objednávky si ponechajú svoju menu. Percentuálne zľavové kódy nepotrebujú zmenu. Ceny možností, pevné akciové ceny, kódy s pevnou sumou a minimálne hodnoty košíka si nechajú pôvodné číslo, takže ich uprav ručne.",
+        text: "Uloženie novej meny vyžaduje potvrdenie a potom prepočíta ceny všetkých produktov aj pôvodné (preškrtnuté) ceny podľa dnešného kurzu, so zaokrúhlením na centy (na celé jeny pri JPY). Hráči hneď vidia nové ceny. Staré objednávky si ponechajú svoju menu. Percentuálne zľavové kódy nepotrebujú zmenu. Prepočítajú sa aj ceny možností, pevné akciové ceny, kódy s pevnou sumou, minimálne hodnoty košíka a mesačný cieľ.",
       },
       {
         type: "note",

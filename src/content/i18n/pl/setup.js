@@ -107,6 +107,7 @@ const pl = {
   "whole yen": "pełnych jenów",
   "cents": "dwóch miejsc po przecinku",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Nowe produkty będą wyceniane w {currency}. Wcześniejsze zamówienia zachowują swoją walutę.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Przeliczone zostaną też ceny opcji, stałe ceny promocyjne, kody na stałą kwotę, minimalne wartości koszyka i cel miesięczny.",
   "Delete this shop?": "Usunąć ten sklep?",
   "Keep it": "Zostaw",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name} zostanie trwale usunięty razem ze wszystkimi produktami, kodami rabatowymi, zamówieniami i wgranymi obrazami. Tego nie da się cofnąć.",

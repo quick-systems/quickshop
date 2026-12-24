@@ -343,7 +343,7 @@ export const DOCS_CS = [
       { type: "heading", text: "Změna měny" },
       {
         type: "p",
-        text: "Uložení nové měny vyžaduje potvrzení a pak přepočítá ceny všech produktů a původní (přeškrtnuté) ceny podle dnešního kurzu, zaokrouhlené na haléře (na celé jeny u JPY). Hráči hned vidí nové ceny. Dřívější objednávky si ponechávají svou měnu. Procentní slevové kódy žádnou změnu nepotřebují. Ceny možností, pevné akční ceny, kódy s pevnou částkou a minimální hodnoty košíku si nechají původní číslo, takže je uprav ručně.",
+        text: "Uložení nové měny vyžaduje potvrzení a pak přepočítá ceny všech produktů a původní (přeškrtnuté) ceny podle dnešního kurzu, zaokrouhlené na haléře (na celé jeny u JPY). Hráči hned vidí nové ceny. Dřívější objednávky si ponechávají svou měnu. Procentní slevové kódy žádnou změnu nepotřebují. Přepočítají se také ceny možností, pevné akční ceny, kódy s pevnou částkou, minimální hodnoty košíku a měsíční cíl.",
       },
       {
         type: "note",

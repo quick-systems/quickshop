@@ -11,7 +11,7 @@ import { pendingCheckouts } from "@/lib/pending-checkouts";
 import { connectedAccountGone, forgetGoneAccount } from "@/lib/stripe-gone";
 import { isOffered } from "@/lib/theme-public";
 import { hasProThemes } from "@/lib/plans";
-import { cleanShopName, convertProductPrices, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
+import { cleanShopName, convertCodeRules, convertGoal, convertProductPrices, MAX_NETWORK_ADDRESS } from "@/lib/shop-settings";
 import { hasPalette, themeFromData } from "@/lib/theme-schema";
 import { isLocale } from "@/lib/locales";
 import { PLAN_FIELDS } from "@/lib/plans";
@@ -114,7 +114,7 @@ export async function PATCH(request, { params }) {
   if (error) return error;
 
   const { id } = await params;
-  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, themePalette: true, ownerId: true, preferredDomain: true });
+  const current = await requireShop(id, user.id, { id: true, logo: true, currency: true, theme: true, themePalette: true, ownerId: true, preferredDomain: true, storefront: true });
   if (!current) return fail("Unknown shop", 404);
 
   let body;
@@ -204,17 +204,23 @@ export async function PATCH(request, { params }) {
 
   if (Object.keys(data).length === 0) return fail("Nothing to update");
 
-  // Fetch the rate before writing anything, so a failed lookup changes nothing.
-  let conversion = null;
+  // Every amount kept in the store's currency moves with it: product, option and sale prices, fixed amounts and
+  // minimum carts of codes, and the monthly goal. The rate comes before any write, so a failed lookup changes nothing.
+  let products = [];
+  let codes = [];
   if (convertFrom) {
-    const products = await prisma.product.findMany({ where: { shopId: id }, select: { id: true, price: true, compareAtPrice: true } });
-    if (products.length) {
-      const rate = await convertRate(convertFrom, data.currency);
-      if (!(rate > 0)) {
-        return fail("Today's exchange rate could not be loaded, so nothing was changed. Try again in a few minutes.", 503);
-      }
-      conversion = { products, rate };
+    const rate = await convertRate(convertFrom, data.currency);
+    const [productRows, codeRows] = await Promise.all([
+      prisma.product.findMany({ where: { shopId: id }, select: { id: true, price: true, compareAtPrice: true, config: true } }),
+      prisma.promoCode.findMany({ where: { shopId: id }, select: { id: true, rules: true } }),
+    ]);
+    products = productRows.map((row) => ({ id: row.id, data: convertProductPrices(row, rate, data.currency) }));
+    codes = codeRows.map((row) => ({ id: row.id, rules: convertCodeRules(row.rules, rate, data.currency) })).filter((code) => code.rules);
+    const storefront = convertGoal(current.storefront, rate, data.currency);
+    if ((products.length || codes.length || storefront) && !(rate > 0)) {
+      return fail("Today's exchange rate could not be loaded, so nothing was changed. Try again in a few minutes.", 503);
     }
+    if (storefront) data.storefront = storefront;
   }
 
   const update = prisma.shop.update({
@@ -222,24 +228,20 @@ export async function PATCH(request, { params }) {
     data,
     select: { id: true, name: true, logo: true, theme: true, themePalette: true, currency: true, locale: true, networkIp: true, ...STORE_SEO_FIELDS },
   });
-  // The new currency and the converted prices are written in one transaction, so checkout never prices
+  // The new currency and the converted amounts are written in one transaction, so checkout never prices
   // the old numbers in the new currency and a failed write leaves the shop as it was.
-  const [shop] = conversion
+  const [shop] = products.length || codes.length
     ? await prisma.$transaction([
         update,
-        ...conversion.products.map((p) =>
-          prisma.product.update({
-            where: { id: p.id },
-            data: convertProductPrices(p, conversion.rate, data.currency),
-          })
-        ),
+        ...products.map((product) => prisma.product.update({ where: { id: product.id }, data: product.data })),
+        ...codes.map((code) => prisma.promoCode.update({ where: { id: code.id }, data: { rules: code.rules } })),
       ])
     : [await update];
 
   if (oldLogo) await releaseShopUpload(oldLogo, id);
   forgetStoreSeo(id);
 
-  return ok({ shop, converted: conversion ? conversion.products.length : 0 });
+  return ok({ shop, converted: products.length });
 }
 
 export async function DELETE(request, { params }) {

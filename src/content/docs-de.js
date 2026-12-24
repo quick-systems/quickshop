@@ -343,7 +343,7 @@ export const DOCS_DE = [
       { type: "heading", text: "Währung ändern" },
       {
         type: "p",
-        text: "Das Speichern einer neuen Währung muss bestätigt werden und rechnet dann die Preise aller Produkte und die Originalpreise (durchgestrichen) zum heutigen Kurs um, gerundet auf Cent (auf volle Yen bei JPY). Die Spieler sehen die neuen Preise sofort. Frühere Bestellungen behalten ihre Währung. Prozentuale Rabattcodes brauchen keine Änderung. Preise von Optionen, feste Aktionspreise, Codes mit festem Betrag und Mindestwarenkörbe behalten ihre Zahl, passe sie also selbst an.",
+        text: "Das Speichern einer neuen Währung muss bestätigt werden und rechnet dann die Preise aller Produkte und die Originalpreise (durchgestrichen) zum heutigen Kurs um, gerundet auf Cent (auf volle Yen bei JPY). Die Spieler sehen die neuen Preise sofort. Frühere Bestellungen behalten ihre Währung. Prozentuale Rabattcodes brauchen keine Änderung. Umgerechnet werden auch Preise von Optionen, feste Aktionspreise, Codes mit festem Betrag, Mindestwarenkörbe und das Monatsziel.",
       },
       {
         type: "note",

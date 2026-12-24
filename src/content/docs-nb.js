@@ -343,7 +343,7 @@ export const DOCS_NB = [
       { type: "heading", text: "Bytte valuta" },
       {
         type: "p",
-        text: "Å lagre en ny valuta må bekreftes, og så regnes prisene på alle produkter og de opprinnelige (overstrøkne) prisene om etter dagens kurs, avrundet til øre (til hele yen for JPY). Spillerne ser de nye prisene med en gang. Gamle bestillinger beholder valutaen sin. Prosentvise kampanjekoder trenger ingen endring. Priser på valg, faste kampanjepriser, koder med fast beløp og minstebeløp for handlekurven beholder tallet sitt, så dem må du oppdatere selv.",
+        text: "Å lagre en ny valuta må bekreftes, og så regnes prisene på alle produkter og de opprinnelige (overstrøkne) prisene om etter dagens kurs, avrundet til øre (til hele yen for JPY). Spillerne ser de nye prisene med en gang. Gamle bestillinger beholder valutaen sin. Prosentvise kampanjekoder trenger ingen endring. Priser på valg, faste kampanjepriser, koder med fast beløp, minstebeløp for handlekurven og månedsmålet regnes også om.",
       },
       {
         type: "note",

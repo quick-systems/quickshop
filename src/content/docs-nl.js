@@ -343,7 +343,7 @@ export const DOCS_NL = [
       { type: "heading", text: "De valuta wijzigen" },
       {
         type: "p",
-        text: "Een nieuwe valuta opslaan vraagt om bevestiging en rekent daarna de prijzen van alle producten en de oorspronkelijke (doorgestreepte) prijzen om tegen de koers van vandaag, afgerond op centen (op hele yen voor JPY). Spelers zien de nieuwe prijzen meteen. Oude bestellingen houden hun eigen valuta. Promocodes met een percentage hoeven niet te veranderen. Prijzen van opties, vaste actieprijzen, codes met een vast bedrag en minimumbedragen voor de winkelwagen houden hun getal, dus pas die zelf aan.",
+        text: "Een nieuwe valuta opslaan vraagt om bevestiging en rekent daarna de prijzen van alle producten en de oorspronkelijke (doorgestreepte) prijzen om tegen de koers van vandaag, afgerond op centen (op hele yen voor JPY). Spelers zien de nieuwe prijzen meteen. Oude bestellingen houden hun eigen valuta. Promocodes met een percentage hoeven niet te veranderen. Ook prijzen van opties, vaste actieprijzen, codes met een vast bedrag, minimumbedragen voor de winkelwagen en het maanddoel worden omgerekend.",
       },
       {
         type: "note",

@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "yeni întregi",
   "cents": "subunități",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Produsele noi vor avea prețuri în {currency}. Comenzile anterioare își păstrează moneda inițială.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Se convertesc și prețurile opțiunilor, prețurile fixe de promoție, codurile cu sumă fixă, valorile minime ale coșului și obiectivul lunar.",
   "Delete this shop?": "Ștergi acest magazin?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name}, împreună cu fiecare produs, cod de reducere, comandă și imagine încărcată, va fi eliminat definitiv. Acțiunea nu poate fi anulată.",
   "Your changes to this shop are not saved yet.": "Modificările acestui magazin nu sunt încă salvate.",

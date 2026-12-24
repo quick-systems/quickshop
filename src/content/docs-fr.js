@@ -343,7 +343,7 @@ export const DOCS_FR = [
       { type: "heading", text: "Changer de devise" },
       {
         type: "p",
-        text: "Enregistrer une nouvelle devise demande une confirmation, puis convertit les prix de tous les produits et les prix d'origine (barrés) au taux du jour, arrondis au centime (au yen entier pour JPY). Les joueurs voient aussitôt les nouveaux prix. Les anciennes commandes gardent leur devise. Les codes promo en pourcentage n'ont pas besoin d'être modifiés. Les prix des options, les prix promotionnels fixes, les codes à montant fixe et les paniers minimums gardent le même chiffre : mettez-les à jour vous-même.",
+        text: "Enregistrer une nouvelle devise demande une confirmation, puis convertit les prix de tous les produits et les prix d'origine (barrés) au taux du jour, arrondis au centime (au yen entier pour JPY). Les joueurs voient aussitôt les nouveaux prix. Les anciennes commandes gardent leur devise. Les codes promo en pourcentage n'ont pas besoin d'être modifiés. Les prix des options, les prix promotionnels fixes, les codes à montant fixe, les paniers minimums et l'objectif mensuel sont aussi convertis.",
       },
       {
         type: "note",

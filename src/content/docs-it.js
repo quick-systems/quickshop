@@ -343,7 +343,7 @@ export const DOCS_IT = [
       { type: "heading", text: "Cambiare valuta" },
       {
         type: "p",
-        text: "Salvare una nuova valuta richiede una conferma, poi ricalcola i prezzi di tutti i prodotti e i prezzi originali (barrati) al cambio di oggi, arrotondando al centesimo (allo yen intero per JPY). I giocatori vedono subito i nuovi prezzi. Gli ordini passati mantengono la loro valuta. I codici promozionali percentuali non richiedono modifiche. I prezzi delle opzioni, i prezzi fissi in promozione, i codici a importo fisso e i carrelli minimi mantengono il loro numero, quindi aggiornali tu.",
+        text: "Salvare una nuova valuta richiede una conferma, poi ricalcola i prezzi di tutti i prodotti e i prezzi originali (barrati) al cambio di oggi, arrotondando al centesimo (allo yen intero per JPY). I giocatori vedono subito i nuovi prezzi. Gli ordini passati mantengono la loro valuta. I codici promozionali percentuali non richiedono modifiche. Vengono convertiti anche i prezzi delle opzioni, i prezzi fissi in promozione, i codici a importo fisso, i carrelli minimi e l'obiettivo mensile.",
       },
       {
         type: "note",

@@ -343,7 +343,7 @@ export const DOCS_TR = [
       { type: "heading", text: "Para birimini değiştirme" },
       {
         type: "p",
-        text: "Yeni para birimini kaydetmek onay ister, ardından tüm ürünlerin fiyatlarını ve özgün (üstü çizili) fiyatlarını bugünün kuruyla yeniden hesaplar; sonuç kuruşa (JPY için tam yene) yuvarlanır. Oyuncular yeni fiyatları hemen görür. Eski siparişler kendi para birimini korur. Yüzdelik promosyon kodlarında değişiklik gerekmez. Seçenek fiyatları, sabit indirimli fiyatlar, sabit tutarlı kodlar ve minimum sepet tutarları aynı sayıyla kalır, bu yüzden bunları kendin güncelle.",
+        text: "Yeni para birimini kaydetmek onay ister, ardından tüm ürünlerin fiyatlarını ve özgün (üstü çizili) fiyatlarını bugünün kuruyla yeniden hesaplar; sonuç kuruşa (JPY için tam yene) yuvarlanır. Oyuncular yeni fiyatları hemen görür. Eski siparişler kendi para birimini korur. Yüzdelik promosyon kodlarında değişiklik gerekmez. Seçenek fiyatları, sabit indirimli fiyatlar, sabit tutarlı kodlar, minimum sepet tutarları ve aylık hedef de çevrilir.",
       },
       {
         type: "note",

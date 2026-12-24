@@ -211,7 +211,7 @@ export const DOCS = [
         ],
       },
       { type: "heading", text: "Changing the currency" },
-      { type: "p", text: "Saving a new currency asks you to confirm, then converts every product price and every original (crossed out) price at today's exchange rate, rounded to cents (whole yen for JPY). Players see the new prices right away. Past orders keep their original currency. Percentage codes need no change. Option prices, fixed sale prices, fixed amount codes and minimum carts keep their number, so update those yourself." },
+      { type: "p", text: "Saving a new currency asks you to confirm, then converts every product price and every original (crossed out) price at today's exchange rate, rounded to cents (whole yen for JPY). Players see the new prices right away. Past orders keep their original currency. Percentage codes need no change. This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal." },
       { type: "note", text: "If today's exchange rate cannot be loaded, nothing is saved and you see \"Today's exchange rate could not be loaded, so nothing was changed.\" Try again a few minutes later." },
       { type: "heading", text: "Theme" },
       { type: "p", text: "The Theme panel shows the installed theme. If it has more than one color palette, the owner can switch palettes here and the store uses the new colors at once. Change theme opens the theme store, and Customize look opens the shop's Look page. See [Themes](#themes) and [Look](#look)." },

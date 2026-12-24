@@ -1896,6 +1896,7 @@ export default Object.freeze({
   "whole yen": "цілих єн",
   "cents": "центів",
   "New products will be priced in {currency}. Past orders keep their original currency.": "Нові товари матимуть ціни в {currency}. Минулі замовлення зберігають свою початкову валюту.",
+  "This also converts option prices, fixed sale prices, fixed amount codes, minimum carts and the monthly goal.": "Також перераховуються ціни варіантів, фіксовані акційні ціни, коди з фіксованою сумою, мінімальні суми кошика й місячна ціль.",
   "Delete this shop?": "Видалити цей магазин?",
   "{name}, along with every product, promo code, order and uploaded image, will be permanently removed. This cannot be undone.": "{name} разом з усіма товарами, промокодами, замовленнями та завантаженими зображеннями буде видалено назавжди. Це не можна скасувати.",
   "Your changes to this shop are not saved yet.": "Твої зміни цього магазину ще не збережено.",

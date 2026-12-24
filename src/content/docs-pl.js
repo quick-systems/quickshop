@@ -343,7 +343,7 @@ export const DOCS_PL = [
       { type: "heading", text: "Zmiana waluty" },
       {
         type: "p",
-        text: "Zapisanie nowej waluty wymaga potwierdzenia, a potem przelicza ceny wszystkich produktów i ceny pierwotne (przekreślone) po dzisiejszym kursie, z zaokrągleniem do groszy (do pełnych jenów dla JPY). Gracze od razu widzą nowe ceny. Dawne zamówienia zachowują swoją walutę. Procentowe kody rabatowe nie wymagają zmian. Ceny opcji, stałe ceny promocyjne, kody na stałą kwotę i minimalne wartości koszyka zachowują swoją liczbę, więc zaktualizuj je samodzielnie.",
+        text: "Zapisanie nowej waluty wymaga potwierdzenia, a potem przelicza ceny wszystkich produktów i ceny pierwotne (przekreślone) po dzisiejszym kursie, z zaokrągleniem do groszy (do pełnych jenów dla JPY). Gracze od razu widzą nowe ceny. Dawne zamówienia zachowują swoją walutę. Procentowe kody rabatowe nie wymagają zmian. Przeliczone zostaną też ceny opcji, stałe ceny promocyjne, kody na stałą kwotę, minimalne wartości koszyka i cel miesięczny.",
       },
       {
         type: "note",

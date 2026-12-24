@@ -343,7 +343,7 @@ export const DOCS_RO = [
       { type: "heading", text: "Schimbarea monedei" },
       {
         type: "p",
-        text: "Salvarea unei monede noi cere confirmare, apoi recalculează prețurile tuturor produselor și prețurile inițiale (tăiate) la cursul de azi, rotunjind la subunitatea monedei (la yeni întregi pentru JPY). Jucătorii văd imediat prețurile noi. Comenzile vechi își păstrează moneda. Codurile promoționale procentuale nu necesită modificări. Prețurile opțiunilor, prețurile fixe de promoție, codurile cu sumă fixă și valorile minime ale coșului își păstrează numărul, așa că actualizează-le tu.",
+        text: "Salvarea unei monede noi cere confirmare, apoi recalculează prețurile tuturor produselor și prețurile inițiale (tăiate) la cursul de azi, rotunjind la subunitatea monedei (la yeni întregi pentru JPY). Jucătorii văd imediat prețurile noi. Comenzile vechi își păstrează moneda. Codurile promoționale procentuale nu necesită modificări. Se convertesc și prețurile opțiunilor, prețurile fixe de promoție, codurile cu sumă fixă, valorile minime ale coșului și obiectivul lunar.",
       },
       {
         type: "note",
