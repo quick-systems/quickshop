@@ -4,6 +4,8 @@
 import { PLAN_CURRENCIES, PLAN_IDS, planCatalog } from "@/lib/plans";
 
 export const SITE_NAME = "quickshop";
+// "quickshop" alone is a generic name, so the structured data also says what it is for.
+export const ALTERNATE_NAMES = Object.freeze(["quickshop for Minecraft", "quickshop Minecraft"]);
 const DEFAULT_SITE_URL = "https://quickshop.kotelek.dev";
 
 export function marketingSiteUrl(env = process.env) {
@@ -73,6 +75,7 @@ export function organizationLd(env = process.env) {
     "@type": "Organization",
     "@id": `${site}/#organization`,
     name: SITE_NAME,
+    alternateName: ALTERNATE_NAMES,
     url: `${site}/`,
     logo: `${site}/logo.png`,
     founder: { "@type": "Person", name: "xKotelek", url: "https://kotelek.dev" },
@@ -86,6 +89,7 @@ export function websiteLd(env = process.env) {
     "@type": "WebSite",
     "@id": `${site}/#website`,
     name: SITE_NAME,
+    alternateName: ALTERNATE_NAMES,
     url: `${site}/`,
     inLanguage: ["en", "pl"],
     publisher: { "@id": `${site}/#organization` },

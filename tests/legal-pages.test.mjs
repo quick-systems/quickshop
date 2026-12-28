@@ -140,7 +140,7 @@ test('the old v1 documents, their page component, the preview route and the flag
   }
 });
 
-test('the footer and the sitemap list every legal page', async () => {
+test('the footer lists every legal page and the sitemap none of them', async () => {
   const mod = await load('components/Footer.js', {
     jsx: true,
     mocks: {
@@ -156,7 +156,7 @@ test('the footer and the sitemap list every legal page', async () => {
     // Legal documents open in Polish without ?lang, so the footer links name the page language.
     assert.ok(footer.includes(`/${slug}?lang=en`), slug);
     assert.ok(polish.includes(`/${slug}?lang=pl`), slug);
-    assert.ok(sitemap.includes(`/${slug}`), slug);
+    assert.ok(!sitemap.includes(`/${slug}`), slug);
   }
 });
 
