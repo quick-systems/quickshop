@@ -252,7 +252,7 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
 
         <div ref={headRef} className={`qs-stage-head relative z-10 mx-auto flex max-w-4xl flex-col items-center px-5 text-center ${pinned ? "pt-[13svh] sm:pt-[15svh]" : ""}`}>
           <h1 id="hero-title" className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[5.2rem]">
-            <span className="qs-enter block" style={{ "--d": "80ms" }}>{hero.title[0]}</span>
+            <span className="qs-enter block" style={{ "--d": "80ms" }}>{hero.title[0]}</span>{" "}
             <span className="qs-enter qs-sheen block" style={{ "--d": "180ms" }}>{hero.title[1]}</span>
           </h1>
           <p className="qs-enter mt-5 max-w-2xl text-pretty text-base font-medium leading-relaxed text-white/55 sm:text-lg" style={{ "--d": "280ms" }}>

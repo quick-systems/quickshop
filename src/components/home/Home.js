@@ -42,7 +42,7 @@ function PlainHero({ hero }) {
   return (
     <section id="store" aria-labelledby="hero-title" className="relative px-5 pb-20 pt-36 text-center sm:pt-44">
       <h1 id="hero-title" className="text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.045em] text-white sm:text-6xl lg:text-[5.2rem]">
-        <span className="block">{hero.title[0]}</span>
+        <span className="block">{hero.title[0]}</span>{" "}
         <span className="qs-sheen block">{hero.title[1]}</span>
       </h1>
       <p className="mx-auto mt-5 max-w-2xl text-pretty text-base font-medium leading-relaxed text-white/55 sm:text-lg">{hero.sub}</p>
