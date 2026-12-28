@@ -1,7 +1,5 @@
 import { DOCS_LANGS } from "@/lib/docs-lang";
 import { htmlLang } from "@/lib/locales";
-import { LANGUAGES as LEGAL_LANGS } from "@/content/legal-v2";
-import { legalHref } from "@/lib/legal-links";
 import { MARKETING_PAGES } from "@/lib/marketing-pages";
 
 // The platform's own pages in its sitemap (/sitemaps/platform.xml, listed by the index at /sitemap.xml).
@@ -12,8 +10,7 @@ import { MARKETING_PAGES } from "@/lib/marketing-pages";
 //   lastModified     optional: a Date or ISO string of the last real change; leave it out when unknown
 //   alternates       optional: { languages: { <hreflang>: <path> } }, every language version including this one
 // Customer stores are not listed here: they have their own sitemaps (store-seo-server.js).
-
-const LEGAL_SLUGS = ["terms", "privacy", "cookies", "seller-terms", "dpa"];
+// The legal pages are left out on purpose: they stay public and indexable, but nobody searches for them.
 
 // Every docs language at its own address, each listing the others.
 const docsPath = (lang) => `/docs${lang === "en" ? "" : `?lang=${lang}`}`;
@@ -27,11 +24,6 @@ export const PLATFORM_SITEMAP_PAGES = [
     priority: lang === "en" ? 0.7 : 0.5,
     alternates: { languages: docsLanguages },
   })),
-  // Every legal document in each of its languages, each listing the other.
-  ...LEGAL_SLUGS.flatMap((slug) => {
-    const languages = Object.fromEntries(LEGAL_LANGS.map((lang) => [lang, legalHref(slug, lang)]));
-    return LEGAL_LANGS.map((lang) => ({ path: languages[lang], changeFrequency: "yearly", priority: 0.3, alternates: { languages } }));
-  }),
   // The landing pages, the feature pages, the comparison, the blog and the Polish pages (content/marketing/pages.js).
   ...MARKETING_PAGES,
 ];

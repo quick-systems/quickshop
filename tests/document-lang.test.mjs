@@ -253,12 +253,4 @@ test('each legal language has its own canonical address and names the other as i
   assert.deepEqual({ ...english.alternates.languages }, languages);
   const sellerTerms = await pages.legalMetadata('seller_terms', Promise.resolve({ lang: 'en' }));
   assert.equal(sellerTerms.alternates.canonical, '/seller-terms?lang=en');
-
-  const sitemap = (await load('lib/platform-sitemap-pages.js')).platformSitemapEntries('https://quickshop.kotelek.dev');
-  const terms = sitemap.filter((entry) => new URL(entry.url).pathname === '/terms');
-  assert.deepEqual([...terms.map((entry) => new URL(entry.url).search)].sort(), ['', '?lang=en']);
-  for (const entry of terms) {
-    assert.deepEqual([...Object.keys(entry.alternates.languages)].sort(), ['en', 'pl']);
-    assert.ok(entry.alternates.languages.en.endsWith('/terms?lang=en'));
-  }
 });
