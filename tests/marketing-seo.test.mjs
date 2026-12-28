@@ -126,6 +126,7 @@ test('JSON-LD parses, escapes markup and never carries a rating or review', () =
   const parsed = JSON.parse(text);
   assert.equal(parsed['@context'], 'https://schema.org');
   assert.equal(parsed['@graph'].length, nodes.length);
+  for (const node of parsed['@graph'].slice(0, 2)) assert.deepEqual(node.alternateName, ['quickshop for Minecraft', 'quickshop Minecraft'], node['@type']);
   assert.doesNotMatch(text, /aggregateRating|ratingValue|"review"|reviewCount|ratingCount/i);
   assert.doesNotMatch(text, /customers|testimonial/i);
 

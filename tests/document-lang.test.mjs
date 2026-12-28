@@ -229,7 +229,7 @@ test('the homepage title, description and preview cards speak the language the p
   assert.equal(english.openGraph.locale, 'en_US');
   assert.equal(polish.openGraph.locale, 'pl_PL');
   assert.match(polish.title.absolute, /^quickshop - itemshop Minecraft/);
-  assert.match(polish.description, /Otwórz darmowy itemshop/);
+  assert.match(polish.description, /quickshop Minecraft to darmowy itemshop/);
   assert.match(polish.twitter.description, /prowizja od 0%/);
   assert.equal(polish.openGraph.title, polish.title.absolute);
   assert.equal(polish.alternates.canonical, '/');
