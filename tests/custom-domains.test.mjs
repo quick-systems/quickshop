@@ -530,6 +530,7 @@ test('a domain held by another store moves only when DNS carries the new store\'
     const res = await call(route, 'PUT', { domain: DOMAIN });
     assert.equal(res.status, 409, JSON.stringify(ownership));
     assert.equal(res.body.record.value, mine);
+    assert.match(res.body.message, /delete any other quickshop-verify= TXT record with the same name/);
     assert.equal(writes.length, 0);
   }
 

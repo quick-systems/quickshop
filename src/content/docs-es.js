@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["«El TXT de propiedad tiene otro valor»", "Copia otra vez el valor del panel, sin comillas ni espacios."],
         [
           "«Este dominio está conectado a otra tienda de quickshop»",
-          "Alguien lo añadió antes. Si el dominio es tuyo, añade el registro TXT que se muestra, espera unos minutos y añade el dominio de nuevo: pasará a tu tienda.",
+          "Alguien lo añadió antes. Si el dominio es tuyo, añade el registro TXT que se muestra, elimina cualquier otro registro TXT quickshop-verify= con el mismo nombre, espera unos minutos y añade el dominio de nuevo: pasará a tu tienda.",
         ],
         ["«Los dominios raíz aún no están disponibles»", "Usa un subdominio, por ejemplo shop.example.com."],
         [

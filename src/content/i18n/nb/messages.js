@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Legg til et domene først",
   "Only the shop owner can change the custom domain": "Bare butikkeieren kan endre det egne domenet",
   "Custom domains come with the Pro and Network plans": "Egne domener følger med planene Pro og Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Dette domenet er koblet til en annen quickshop-butikk. Hvis domenet er ditt, legger du til TXT-oppføringen nedenfor, venter noen minutter og legger deretter til domenet på nytt.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Dette domenet er koblet til en annen quickshop-butikk. Hvis domenet er ditt, legger du til TXT-oppføringen nedenfor, sletter alle andre quickshop-verify= TXT-oppføringer med samme navn, venter noen minutter og legger deretter til domenet på nytt.",
   "This domain is connected to another quickshop store": "Dette domenet er koblet til en annen quickshop-butikk",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Rotdomener er ikke tilgjengelige ennå. Bruk et underdomene, som shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Oppsett med ett klikk er ikke tilgjengelig for dette domenet. Legg til oppføringene for hånd.",

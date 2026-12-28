@@ -49,7 +49,7 @@ async function takeOver(shop, domain) {
     response: Response.json(
       {
         error: true,
-        message: "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.",
+        message: "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.",
         record: { type: "TXT", name: relativeName(txtHost(domain), domainZone(domain).zone), host: txtHost(domain), value: mine },
       },
       { status: 409 }

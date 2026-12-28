@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Önce bir alan adı ekle",
   "Only the shop owner can change the custom domain": "Özel alan adını yalnızca mağaza sahibi değiştirebilir",
   "Custom domains come with the Pro and Network plans": "Özel alan adları Pro ve Network planlarıyla gelir",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Bu alan adı başka bir quickshop mağazasına bağlı. Alan adı senindeyse aşağıdaki TXT kaydını ekle, birkaç dakika bekle, sonra alan adını tekrar ekle.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Bu alan adı başka bir quickshop mağazasına bağlı. Alan adı senindeyse aşağıdaki TXT kaydını ekle, aynı ada sahip diğer tüm quickshop-verify= TXT kayıtlarını sil, birkaç dakika bekle, sonra alan adını tekrar ekle.",
   "This domain is connected to another quickshop store": "Bu alan adı başka bir quickshop mağazasına bağlı",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Kök alan adları henüz kullanılamıyor. shop.example.com gibi bir alt alan adı kullan.",
   "One-click setup is not available for this domain. Add the records by hand.": "Bu alan adı için tek tıkla kurulum kullanılamıyor. Kayıtları elle ekle.",

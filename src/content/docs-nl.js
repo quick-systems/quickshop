@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["“Eigendoms-TXT heeft een andere waarde”", "Kopieer de waarde opnieuw uit het dashboard, zonder aanhalingstekens en spaties."],
         [
           "“Dit domein is gekoppeld aan een andere quickshop-winkel”",
-          "Iemand heeft het eerder toegevoegd. Is het domein van jou, voeg dan het getoonde TXT-record toe, wacht een paar minuten en voeg het domein opnieuw toe: het gaat dan over naar jouw shop.",
+          "Iemand heeft het eerder toegevoegd. Is het domein van jou, voeg dan het getoonde TXT-record toe, verwijder elk ander quickshop-verify= TXT-record met dezelfde naam, wacht een paar minuten en voeg het domein opnieuw toe: het gaat dan over naar jouw shop.",
         ],
         ["“Rootdomeinen zijn nog niet beschikbaar”", "Gebruik een subdomein, bijvoorbeeld shop.example.com."],
         [

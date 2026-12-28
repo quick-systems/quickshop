@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Adaugă mai întâi un domeniu",
   "Only the shop owner can change the custom domain": "Doar proprietarul magazinului poate schimba domeniul propriu",
   "Custom domains come with the Pro and Network plans": "Domeniile proprii vin cu planurile Pro și Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Acest domeniu este conectat la un alt magazin quickshop. Dacă domeniul e al tău, adaugă înregistrarea TXT de mai jos, așteaptă câteva minute, apoi adaugă din nou domeniul.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Acest domeniu este conectat la un alt magazin quickshop. Dacă domeniul e al tău, adaugă înregistrarea TXT de mai jos, șterge orice altă înregistrare TXT quickshop-verify= cu același nume, așteaptă câteva minute, apoi adaugă din nou domeniul.",
   "This domain is connected to another quickshop store": "Acest domeniu este conectat la un alt magazin quickshop",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Domeniile rădăcină nu sunt încă disponibile. Folosește un subdomeniu, precum shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Configurarea dintr-un clic nu este disponibilă pentru acest domeniu. Adaugă înregistrările manual.",

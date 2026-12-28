@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Спершу додай домен",
   "Only the shop owner can change the custom domain": "Лише власник магазину може змінити власний домен",
   "Custom domains come with the Pro and Network plans": "Власні домени входять у плани Pro і Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Цей домен підключено до іншого магазину quickshop. Якщо домен твій, додай запис TXT нижче, зачекай кілька хвилин, потім додай домен ще раз.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Цей домен підключено до іншого магазину quickshop. Якщо домен твій, додай запис TXT нижче, видали всі інші записи TXT quickshop-verify= з такою самою назвою, зачекай кілька хвилин, потім додай домен ще раз.",
   "This domain is connected to another quickshop store": "Цей домен підключено до іншого магазину quickshop",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Кореневі домени поки недоступні. Використай піддомен, наприклад shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Налаштування в один клік недоступне для цього домену. Додай записи вручну.",

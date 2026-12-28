@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["”Ägandets TXT-post har ett annat värde”", "Kopiera värdet från panelen igen, utan citattecken och mellanslag."],
         [
           "”Den här domänen är ansluten till en annan quickshop-butik”",
-          "Någon har lagt till den tidigare. Om domänen är din, lägg till den visade TXT-posten, vänta några minuter och lägg till domänen igen: den flyttas till din butik.",
+          "Någon har lagt till den tidigare. Om domänen är din, lägg till den visade TXT-posten, ta bort alla andra quickshop-verify= TXT-poster med samma namn, vänta några minuter och lägg till domänen igen: den flyttas till din butik.",
         ],
         ["”Rotdomäner är inte tillgängliga ännu”", "Använd en underdomän, till exempel shop.example.com."],
         [
