@@ -35,7 +35,7 @@ ones, and survives redeploys.
 ### After verification
 
 1. Sitemaps (left menu): submit `https://quickshop.kotelek.dev/sitemap.xml`. It is an index of
-   `/sitemaps/platform.xml` (homepage, docs, legal and marketing pages) and the seller stores.
+   `/sitemaps/platform.xml` (homepage, docs and marketing pages) and the seller stores.
 2. URL inspection: inspect `/minecraft-server-store`, `/pricing` and `/pl/itemshop-minecraft`, then Request indexing
    for each. Use it sparingly; the sitemap does the rest.
 3. Check Pages (indexing report) after a week. Expected exclusions: `/app/*`, `/api/*`, `/auth/*`, `/admin/*` (blocked in
@@ -60,20 +60,16 @@ ones, and survives redeploys.
 
 IndexNow tells participating engines that a URL changed, so they recrawl sooner. Google does not use it.
 
-1. Generate a key: 32 hex characters, for example with `openssl rand -hex 16`.
-2. Host it: create `public/<key>.txt` whose only content is the key. Deploy and check that
-   `https://quickshop.kotelek.dev/<key>.txt` returns it.
-3. After a deploy that changes marketing pages, submit the changed URLs:
+The key is the 32 character name of the `.txt` file in `public/`, and the file contains only that key.
 
-   ```sh
-   curl -X POST https://api.indexnow.org/indexnow \
-     -H 'Content-Type: application/json; charset=utf-8' \
-     --data '{"host":"quickshop.kotelek.dev","key":"<key>","keyLocation":"https://quickshop.kotelek.dev/<key>.txt","urlList":["https://quickshop.kotelek.dev/pricing"]}'
-   ```
+After a deploy that changes the platform's pages, run:
 
-   A 200 or 202 answer means accepted. Submit only URLs that really changed; do not ping on every deploy.
-4. If this becomes routine, a small script or a post-deploy step can read `src/lib/marketing-pages.js` and submit the
-   paths whose `lastModified` changed. Not built yet.
+```sh
+npm run indexnow
+```
+
+It reads the live `/sitemaps/platform.xml` and submits its URLs. Customers' stores are never submitted. A 200 or 202
+answer means accepted. Run it by hand only when pages really changed; it is not part of the build.
 
 ## 4. Analytics notes
 
@@ -94,6 +90,6 @@ IndexNow tells participating engines that a URL changed, so they recrawl sooner.
 - [ ] Search Console: kotelek.dev Domain property verified by DNS TXT (or quickshop URL prefix)
 - [ ] Sitemap submitted in Search Console
 - [ ] Bing: imported from Search Console, sitemap present
-- [ ] IndexNow key hosted (optional)
+- [ ] IndexNow: key file answers after the deploy, then `npm run indexnow` (optional)
 - [ ] Rich results test passes for /minecraft-server-store and one blog guide
 - [ ] Re-check the Tebex facts on /compare/tebex every quarter and update the date in the page

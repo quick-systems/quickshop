@@ -121,7 +121,7 @@ deploy/              custom domain proxy and Domain Connect templates
 docs/                plans and SEO notes
 prisma/schema.prisma shared with quickpay
 public/              static assets
-scripts/             theme preview generator
+scripts/             theme preview generator, IndexNow submission (`npm run indexnow`)
 vercel.json          status page schedule
 src/
   app/
