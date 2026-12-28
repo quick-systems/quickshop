@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "先にドメインを追加してください",
   "Only the shop owner can change the custom domain": "カスタムドメインを変更できるのは、ショップの所有者だけです",
   "Custom domains come with the Pro and Network plans": "カスタムドメインは、ProとNetworkプランに含まれます",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "このドメインは別のquickshopのショップに接続されています。ドメインがあなたのものであれば、下のTXTレコードを追加し、数分待ってから、もう一度ドメインを追加してください。",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "このドメインは別のquickshopのショップに接続されています。ドメインがあなたのものであれば、下のTXTレコードを追加し、同じ名前のほかの quickshop-verify= TXTレコードを削除して、数分待ってから、もう一度ドメインを追加してください。",
   "This domain is connected to another quickshop store": "このドメインは別のquickshopのショップに接続されています",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "ルートドメインはまだ使えません。shop.example.com のようなサブドメインを使ってください。",
   "One-click setup is not available for this domain. Add the records by hand.": "このドメインではワンクリック設定は使えません。レコードを手動で追加してください。",

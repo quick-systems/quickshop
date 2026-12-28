@@ -100,7 +100,7 @@ const CUSTOM_DOMAIN = {
         ["Another record is in the way", "An extra A record, or an AAAA (IPv6) record, points elsewhere, so some visitors would miss your store. Delete the one the message names."],
         ["Ownership TXT not found yet", "Create the TXT record with the name and value from the dashboard, then wait a few minutes."],
         ["Ownership TXT has another value", "Copy the value from the dashboard again, without quotes or spaces."],
-        ["This domain is connected to another quickshop store", "Someone added it first. If it is yours, add the TXT record shown, wait a few minutes and add the domain again: it moves to your shop."],
+        ["This domain is connected to another quickshop store", "Someone added it first. If it is yours, add the TXT record shown, delete any other quickshop-verify= TXT record with the same name, wait a few minutes and add the domain again: it moves to your shop."],
         ["Root domains are not available yet", "Use a subdomain, like shop.example.com."],
         ["A certificate or privacy warning in the browser", "Wait a minute and reload; the certificate is issued on the first visit. If it stays, click Check DNS: the domain must show Live."],
         ["A plain Not found page on the domain", "The domain is not Live: it is not verified yet, the shop is not open yet, or the owner is not on Pro or Network."],

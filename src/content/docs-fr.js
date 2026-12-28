@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["« L'enregistrement TXT de propriété a une autre valeur »", "Recopiez la valeur du tableau de bord, sans guillemets ni espaces."],
         [
           "« Ce domaine est connecté à une autre boutique quickshop »",
-          "Quelqu'un l'a ajouté avant vous. Si le domaine est à vous, ajoutez l'enregistrement TXT indiqué, patientez quelques minutes et ajoutez de nouveau le domaine : il passe à votre boutique.",
+          "Quelqu'un l'a ajouté avant vous. Si le domaine est à vous, ajoutez l'enregistrement TXT indiqué, supprimez tout autre enregistrement TXT quickshop-verify= portant le même nom, patientez quelques minutes et ajoutez de nouveau le domaine : il passe à votre boutique.",
         ],
         ["« Les domaines racine ne sont pas encore disponibles »", "Utilisez un sous-domaine, par exemple shop.example.com."],
         [

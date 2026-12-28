@@ -441,7 +441,7 @@ const pl = {
   "Add a domain first": "Najpierw dodaj domenę",
   "Only the shop owner can change the custom domain": "Tylko właściciel sklepu może zmienić własną domenę",
   "Custom domains come with the Pro and Network plans": "Własne domeny są dostępne w planach Pro i Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Ta domena jest połączona z innym sklepem quickshop. Jeśli domena jest twoja, dodaj poniższy rekord TXT, odczekaj kilka minut i dodaj domenę ponownie.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Ta domena jest połączona z innym sklepem quickshop. Jeśli domena jest twoja, dodaj poniższy rekord TXT, usuń każdy inny rekord TXT quickshop-verify= o tej samej nazwie, odczekaj kilka minut i dodaj domenę ponownie.",
   "This domain is connected to another quickshop store": "Ta domena jest połączona z innym sklepem quickshop",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Domeny główne nie są jeszcze dostępne. Użyj subdomeny, na przykład shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Konfiguracja jednym kliknięciem nie jest dostępna dla tej domeny. Dodaj rekordy ręcznie.",

@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["„Rekord TXT własności ma inną wartość”", "Skopiuj wartość z panelu jeszcze raz, bez cudzysłowów i spacji."],
         [
           "„Ta domena jest połączona z innym sklepem quickshop”",
-          "Ktoś dodał ją wcześniej. Jeśli domena jest twoja, dodaj pokazany rekord TXT, odczekaj kilka minut i dodaj domenę ponownie: przejdzie do twojego sklepu.",
+          "Ktoś dodał ją wcześniej. Jeśli domena jest twoja, dodaj pokazany rekord TXT, usuń każdy inny rekord TXT quickshop-verify= o tej samej nazwie, odczekaj kilka minut i dodaj domenę ponownie: przejdzie do twojego sklepu.",
         ],
         ["„Domeny główne nie są jeszcze dostępne”", "Użyj subdomeny, na przykład shop.example.com."],
         [

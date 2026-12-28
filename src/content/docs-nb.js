@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["«TXT for eierskap har en annen verdi»", "Kopier verdien fra dashbordet på nytt, uten anførselstegn og mellomrom."],
         [
           "«Dette domenet er koblet til en annen quickshop-butikk»",
-          "Noen la det til tidligere. Hvis domenet er ditt, legger du til TXT-posten som vises, venter noen minutter og legger til domenet på nytt: det flyttes til butikken din.",
+          "Noen la det til tidligere. Hvis domenet er ditt, legger du til TXT-posten som vises, sletter alle andre quickshop-verify= TXT-poster med samme navn, venter noen minutter og legger til domenet på nytt: det flyttes til butikken din.",
         ],
         ["«Rotdomener er ikke tilgjengelige ennå»", "Bruk et underdomene, for eksempel shop.example.com."],
         [

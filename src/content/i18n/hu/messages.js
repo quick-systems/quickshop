@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Előbb adj hozzá domaint",
   "Only the shop owner can change the custom domain": "Csak a bolt tulajdonosa módosíthatja a saját domaint",
   "Custom domains come with the Pro and Network plans": "A saját domain a Pro és Network csomagokkal jár",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Ez a domain egy másik quickshop bolthoz van kötve. Ha a domain a tiéd, add hozzá az alábbi TXT-rekordot, várj néhány percet, majd add hozzá újra a domaint.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Ez a domain egy másik quickshop bolthoz van kötve. Ha a domain a tiéd, add hozzá az alábbi TXT-rekordot, törölj minden más, azonos nevű quickshop-verify= TXT-rekordot, várj néhány percet, majd add hozzá újra a domaint.",
   "This domain is connected to another quickshop store": "Ez a domain egy másik quickshop bolthoz van kötve",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "A gyökérdomainek még nem érhetők el. Használj aldomaint, például shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Az egykattintásos beállítás ehhez a domainhez nem érhető el. Add hozzá a rekordokat kézzel.",

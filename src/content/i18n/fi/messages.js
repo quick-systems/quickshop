@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Lisää ensin verkkotunnus",
   "Only the shop owner can change the custom domain": "Vain kaupan omistaja voi vaihtaa oman verkkotunnuksen",
   "Custom domains come with the Pro and Network plans": "Omat verkkotunnukset kuuluvat Pro- ja Network-paketteihin",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Tämä verkkotunnus on yhdistetty toiseen quickshop-kauppaan. Jos verkkotunnus on sinun, lisää alla oleva TXT-tietue, odota muutama minuutti ja lisää verkkotunnus uudelleen.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Tämä verkkotunnus on yhdistetty toiseen quickshop-kauppaan. Jos verkkotunnus on sinun, lisää alla oleva TXT-tietue, poista kaikki muut samannimiset quickshop-verify=-TXT-tietueet, odota muutama minuutti ja lisää verkkotunnus uudelleen.",
   "This domain is connected to another quickshop store": "Tämä verkkotunnus on yhdistetty toiseen quickshop-kauppaan",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Päätunnuksia ei vielä tueta. Käytä aliverkkotunnusta, kuten shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Yhden napsautuksen käyttöönotto ei ole saatavilla tälle verkkotunnukselle. Lisää tietueet käsin.",

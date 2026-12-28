@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Füge zuerst eine Domain hinzu",
   "Only the shop owner can change the custom domain": "Nur der Shop-Inhaber kann die eigene Domain ändern",
   "Custom domains come with the Pro and Network plans": "Eigene Domains gehören zu den Plänen Pro und Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Diese Domain ist mit einem anderen quickshop-Shop verbunden. Gehört die Domain dir, füge den TXT-Eintrag unten hinzu, warte ein paar Minuten und füge die Domain dann erneut hinzu.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Diese Domain ist mit einem anderen quickshop-Shop verbunden. Gehört die Domain dir, füge den TXT-Eintrag unten hinzu, lösche jeden anderen TXT-Eintrag mit quickshop-verify= und demselben Namen, warte ein paar Minuten und füge die Domain dann erneut hinzu.",
   "This domain is connected to another quickshop store": "Diese Domain ist mit einem anderen quickshop-Shop verbunden",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Root-Domains sind noch nicht verfügbar. Nutze eine Subdomain, etwa shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Die Einrichtung per Klick ist für diese Domain nicht verfügbar. Füge die Einträge von Hand hinzu.",

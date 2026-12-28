@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["„TXT vlastnictví má jinou hodnotu“", "Zkopíruj hodnotu z panelu znovu, bez uvozovek a mezer."],
         [
           "„Tato doména je připojena k jinému obchodu quickshop“",
-          "Někdo ji přidal dříve. Pokud je doména tvoje, přidej zobrazený záznam TXT, počkej pár minut a přidej doménu znovu: přejde na tvůj obchod.",
+          "Někdo ji přidal dříve. Pokud je doména tvoje, přidej zobrazený záznam TXT, smaž všechny ostatní záznamy TXT quickshop-verify= se stejným názvem, počkej pár minut a přidej doménu znovu: přejde na tvůj obchod.",
         ],
         ["„Hlavní domény zatím nejsou k dispozici“", "Použij subdoménu, například shop.example.com."],
         [

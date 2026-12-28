@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["„Der TXT-Eintrag zur Inhaberschaft hat einen anderen Wert“", "Kopiere den Wert noch einmal aus dem Dashboard, ohne Anführungszeichen und Leerzeichen."],
         [
           "„Diese Domain ist mit einem anderen quickshop-Shop verbunden“",
-          "Jemand hat sie vorher hinzugefügt. Gehört die Domain dir, lege den angezeigten TXT-Eintrag an, warte ein paar Minuten und füge die Domain erneut hinzu: Sie wechselt zu deinem Shop.",
+          "Jemand hat sie vorher hinzugefügt. Gehört die Domain dir, lege den angezeigten TXT-Eintrag an, lösche jeden anderen TXT-Eintrag mit quickshop-verify= und demselben Namen, warte ein paar Minuten und füge die Domain erneut hinzu: Sie wechselt zu deinem Shop.",
         ],
         ["„Root-Domains sind noch nicht verfügbar“", "Nutze eine Subdomain, zum Beispiel shop.example.com."],
         [

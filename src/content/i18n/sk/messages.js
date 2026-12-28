@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Najprv pridaj doménu",
   "Only the shop owner can change the custom domain": "Vlastnú doménu môže zmeniť iba majiteľ obchodu",
   "Custom domains come with the Pro and Network plans": "Vlastné domény sú súčasťou plánov Pro a Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Táto doména je pripojená k inému obchodu quickshop. Ak je doména tvoja, pridaj nižšie uvedený záznam TXT, počkaj niekoľko minút a potom doménu pridaj znova.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Táto doména je pripojená k inému obchodu quickshop. Ak je doména tvoja, pridaj nižšie uvedený záznam TXT, vymaž všetky ostatné záznamy TXT quickshop-verify= s rovnakým názvom, počkaj niekoľko minút a potom doménu pridaj znova.",
   "This domain is connected to another quickshop store": "Táto doména je pripojená k inému obchodu quickshop",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Hlavné domény zatiaľ nie sú dostupné. Použi subdoménu, napríklad shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Nastavenie jedným kliknutím nie je pre túto doménu dostupné. Pridaj záznamy ručne.",

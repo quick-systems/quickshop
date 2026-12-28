@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["„TXT-ul de proprietate are altă valoare”", "Copiază din nou valoarea din panou, fără ghilimele și fără spații."],
         [
           "„Acest domeniu este conectat la un alt magazin quickshop”",
-          "Cineva l-a adăugat mai devreme. Dacă domeniul e al tău, adaugă înregistrarea TXT afișată, așteaptă câteva minute și adaugă din nou domeniul: se mută la magazinul tău.",
+          "Cineva l-a adăugat mai devreme. Dacă domeniul e al tău, adaugă înregistrarea TXT afișată, șterge orice altă înregistrare TXT quickshop-verify= cu același nume, așteaptă câteva minute și adaugă din nou domeniul: se mută la magazinul tău.",
         ],
         ["„Domeniile rădăcină nu sunt încă disponibile”", "Folosește un subdomeniu, de exemplu shop.example.com."],
         [

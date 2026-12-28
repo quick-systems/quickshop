@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["“Sahiplik TXT kaydında başka bir değer var”", "Değeri panelden bir kez daha kopyala, tırnak işareti ve boşluk olmadan."],
         [
           "“Bu alan adı başka bir quickshop mağazasına bağlı”",
-          "Biri onu daha önce eklemiş. Alan adı senin ise gösterilen TXT kaydını ekle, birkaç dakika bekle ve alan adını yeniden ekle: senin mağazana taşınır.",
+          "Biri onu daha önce eklemiş. Alan adı senin ise gösterilen TXT kaydını ekle, aynı ada sahip diğer tüm quickshop-verify= TXT kayıtlarını sil, birkaç dakika bekle ve alan adını yeniden ekle: senin mağazana taşınır.",
         ],
         ["“Kök alan adları henüz kullanılamıyor”", "Bir alt alan adı kullan, örneğin shop.example.com."],
         [

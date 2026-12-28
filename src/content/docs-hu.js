@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["„A tulajdonjogi TXT másik értéket tartalmaz”", "Másold át újra az értéket a felületről, idézőjelek és szóközök nélkül."],
         [
           "„Ez a domain egy másik quickshop bolthoz van kötve”",
-          "Valaki korábban hozzáadta. Ha a domain a tiéd, add hozzá a megjelenített TXT rekordot, várj néhány percet, és add hozzá újra a domaint: átkerül a te boltodhoz.",
+          "Valaki korábban hozzáadta. Ha a domain a tiéd, add hozzá a megjelenített TXT rekordot, törölj minden más, azonos nevű quickshop-verify= TXT-rekordot, várj néhány percet, és add hozzá újra a domaint: átkerül a te boltodhoz.",
         ],
         ["„A gyökérdomainek még nem érhetők el”", "Használj aldomaint, például shop.example.com címet."],
         [

@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["”Omistajuuden TXT-tietueessa on toinen arvo”", "Kopioi arvo paneelista uudelleen, ilman lainausmerkkejä ja välilyöntejä."],
         [
           "”Tämä verkkotunnus on yhdistetty toiseen quickshop-kauppaan”",
-          "Joku lisäsi sen aiemmin. Jos verkkotunnus on sinun, lisää näytetty TXT-tietue, odota muutama minuutti ja lisää verkkotunnus uudelleen: se siirtyy sinun kauppaasi.",
+          "Joku lisäsi sen aiemmin. Jos verkkotunnus on sinun, lisää näytetty TXT-tietue, poista kaikki muut samannimiset quickshop-verify=-TXT-tietueet, odota muutama minuutti ja lisää verkkotunnus uudelleen: se siirtyy sinun kauppaasi.",
         ],
         ["”Päätunnuksia ei vielä tueta”", "Käytä aliverkkotunnusta, esimerkiksi shop.example.com."],
         [

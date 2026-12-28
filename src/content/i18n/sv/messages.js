@@ -2155,7 +2155,7 @@ export default Object.freeze({
   "Add a domain first": "Lägg först till en domän",
   "Only the shop owner can change the custom domain": "Bara butiksägaren kan ändra den egna domänen",
   "Custom domains come with the Pro and Network plans": "Egna domäner ingår i planerna Pro och Network",
-  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, wait a few minutes, then add the domain again.": "Den här domänen är ansluten till en annan quickshop-butik. Om domänen är din, lägg till TXT-posten nedan, vänta några minuter och lägg sedan till domänen igen.",
+  "This domain is connected to another quickshop store. If the domain is yours, add the TXT record below, delete any other quickshop-verify= TXT record with the same name, wait a few minutes, then add the domain again.": "Den här domänen är ansluten till en annan quickshop-butik. Om domänen är din, lägg till TXT-posten nedan, ta bort alla andra quickshop-verify= TXT-poster med samma namn, vänta några minuter och lägg sedan till domänen igen.",
   "This domain is connected to another quickshop store": "Den här domänen är ansluten till en annan quickshop-butik",
   "Root domains are not available yet. Use a subdomain, like shop.example.com.": "Rotdomäner är inte tillgängliga ännu. Använd en underdomän, som shop.example.com.",
   "One-click setup is not available for this domain. Add the records by hand.": "Konfiguration med ett klick är inte tillgänglig för den här domänen. Lägg till posterna för hand.",

@@ -170,7 +170,7 @@ const CUSTOM_DOMAIN = {
         ["»TXT for ejerskab har en anden værdi«", "Kopiér værdien fra dashboardet igen, uden anførselstegn og mellemrum."],
         [
           "»Dette domæne er forbundet til en anden quickshop-butik«",
-          "Én har tilføjet det før dig. Hvis domænet er dit, så tilføj den viste TXT-record, vent et par minutter, og tilføj domænet igen: det flytter til din butik.",
+          "Én har tilføjet det før dig. Hvis domænet er dit, så tilføj den viste TXT-record, slet alle andre quickshop-verify= TXT-records med samme navn, vent et par minutter, og tilføj domænet igen: det flytter til din butik.",
         ],
         ["»Rodomæner er endnu ikke tilgængelige«", "Brug et subdomæne, for eksempel shop.example.com."],
         [
