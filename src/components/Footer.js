@@ -5,6 +5,8 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-purple-5
 
 const QUICKPAY_URL = (process.env.NEXT_PUBLIC_QUICKPAY_URL || "https://quickpay.kotelek.dev").replace(/\/$/, "");
 
+const SUPPORT_URL = "https://discord.gg/HJJtYx3jJT";
+
 const DEFAULT_COPY = {
   tagline: "Webstores for Minecraft servers.",
   status: "Service status",
@@ -58,6 +60,7 @@ const columns = (copy, lang) => [
     links: [
       { href: "/docs", label: copy.links.docs },
       { href: "https://status.kotelek.dev", label: copy.links.status, external: true },
+      { href: SUPPORT_URL, label: "Discord", external: true },
       { href: QUICKPAY_URL, label: copy.links.quickpay, external: true },
     ],
   },
