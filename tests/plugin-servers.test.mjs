@@ -41,6 +41,12 @@ test('a heartbeat is written at most once a minute per server and never throws',
   assert.equal(await recordHeartbeat(auth, '10.0.0.5', {}, { db, now: at(61), memo }), true);
   assert.equal(calls.length, 3);
   assert.equal(await recordHeartbeat(auth, 'x'.repeat(101), {}, { db, now: at(200), memo }), false, 'an absurd address is not stored');
+  for (const bad of ['<img src=x onerror=alert(1)>', 'a"b', "a'b", 'a`b', 'a\nb']) {
+    assert.equal(await recordHeartbeat(auth, bad, {}, { db, now: at(200), memo }), false, `${JSON.stringify(bad)} is not a server`);
+  }
+  for (const good of ['[2001:db8::1]:25565', 'play.example.com:25565', 'Lobby 1 (EU)', 'serwer-główny']) {
+    assert.equal(await recordHeartbeat(auth, good, {}, { db, now: at(200), memo }), true, `${good} still counts`);
+  }
   assert.equal(await recordHeartbeat({}, '', {}, { db, now: at(300), memo }), false);
 
   const broken = { $executeRaw: async () => { throw new Error('db down'); } };

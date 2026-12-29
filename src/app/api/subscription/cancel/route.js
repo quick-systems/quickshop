@@ -1,7 +1,6 @@
 import { requireUser, ok, fail } from "@/lib/api";
 import { getStripe, isStripeConfigured, getBaseUrl } from "@/lib/stripe";
 import { LIVE_SUBSCRIPTION, cancelPlanUrl, portalConfigId } from "@/lib/plan-billing";
-import { isPaidPlan } from "@/lib/plans";
 import { returnUrlFor } from "@/lib/return-url";
 
 // Opens Stripe's own cancel page for the plan subscription. Nothing ends until the seller confirms there.
@@ -9,7 +8,8 @@ export async function POST(request) {
   const { user, error } = await requireUser();
   if (error) return error;
   if (!isStripeConfigured()) return fail("Payments are not configured", 503);
-  if (!isPaidPlan(user.accountType) || !user.stripeSubscriptionId || !user.stripeCustomerId) return fail("There is no subscription to cancel", 409);
+  // The stored plan is Free while a failed payment is retried; that subscription can still be canceled.
+  if (!user.stripeSubscriptionId || !user.stripeCustomerId) return fail("There is no subscription to cancel", 409);
 
   const body = await request.json().catch(() => null);
   const returnUrl = returnUrlFor(body?.return_to, getBaseUrl(), "/app/account");

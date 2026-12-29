@@ -61,6 +61,8 @@ export function markPluginSeen(auth, { now = new Date(), memo = lastSeen } = {})
 // condition in the upsert keeps other instances from writing again inside the same minute.
 export const HEARTBEAT_EVERY_MS = 60 * 1000;
 export const MAX_SERVER_NAME = 100;
+// Never part of a server address, so a name with one of these is not a server.
+const NOT_A_SERVER_NAME = /[\u0000-\u001f\u007f<>"'`]/;
 // Every distinct ?ip= value becomes a row, so one key cannot grow the table without bound.
 export const MAX_SERVERS_PER_SHOP = 100;
 const MAX_REMEMBERED = 5000;
@@ -103,7 +105,7 @@ export async function recordHeartbeat(auth, server, stats = {}, { db = prisma, n
     const shopId = auth?.shop?.id;
     if (!shopId) return false;
     const name = typeof server === "string" ? server.trim() : "";
-    if (name.length > MAX_SERVER_NAME) return false;
+    if (name.length > MAX_SERVER_NAME || NOT_A_SERVER_NAME.test(name)) return false;
     const key = `${shopId}\n${name}`;
     const at = now.getTime();
     if (at - (memo.get(key) ?? 0) < HEARTBEAT_EVERY_MS) return false;

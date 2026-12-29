@@ -335,7 +335,7 @@ export default function Products() {
                                         <s className="text-sm font-medium text-white/35">{formatMoney(product.compareAtPrice, product.currency)}</s>
                                     )}
                                 </p>
-                                <CommandSummary action={product.action} />
+                                {canEdit && <CommandSummary action={product.action} />}
 
                                 <div className="mt-auto flex items-center gap-2 pt-5">
                                     <Link href={`/app/shop/${id}/products/${product.id}`} className={`${secondaryButton} flex-1`}>

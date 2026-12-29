@@ -14,8 +14,8 @@ export const ROLE_LABELS = Object.freeze({
 });
 
 export const ROLE_DESCRIPTIONS = Object.freeze({
-  manager: msg("Products, codes, orders and refunds"),
-  editor: msg("Products, categories and discount codes"),
+  manager: msg("Products and their console commands, codes, orders and refunds"),
+  editor: msg("Products and their console commands, categories and discount codes"),
   support: msg("Orders and deliveries, no refunds"),
   viewer: msg("Can look, cannot change anything"),
 });

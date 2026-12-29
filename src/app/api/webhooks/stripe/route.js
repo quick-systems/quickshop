@@ -149,13 +149,16 @@ async function recordOrder(event) {
 
   const shop = await prisma.shop.findUnique({
     where: { id: meta.shop_id },
-    select: { name: true, owner: { select: { stripeAccountId: true, feePercentOverride: true, ...PLAN_FIELDS } } },
+    select: { name: true, owner: { select: { email: true, deletedAt: true, stripeAccountId: true, feePercentOverride: true, ...PLAN_FIELDS } } },
   });
   if (!shop) {
     await shopGoneNotice(event, s, typeof s.payment_intent === "string" ? s.payment_intent : null);
     return;
   }
-  if (!event.account || shop.owner?.stripeAccountId !== event.account) return;
+  if (!event.account || shop.owner?.stripeAccountId !== event.account) {
+    await accountChangedNotice(event, s, shop);
+    return;
+  }
 
   // The payment intent is what makes a resent event a no-op (orders.paymentIntentId is unique), so a paid
   // session without one is never turned into an order.
@@ -365,6 +368,39 @@ async function shopGoneNotice(event, session, paymentIntentId) {
     });
   } catch (e) {
     console.error(`deleted shop notice for checkout ${session?.id} failed:`, e);
+  }
+}
+
+/**
+ * A buyer paid a checkout opened before the owner connected another Stripe account. The money is on the old
+ * account, so no order is recorded; the owner has to hear about it, because nothing else shows the payment.
+ */
+async function accountChangedNotice(event, session, shop) {
+  const shopId = session?.metadata?.shop_id;
+  const paymentIntentId = typeof session?.payment_intent === "string" ? session.payment_intent : null;
+  console.error(`${event.type} ${event.id}: checkout ${session?.id} of shop ${shopId} was paid on ${event.account || "the platform"}, not on the account the shop uses now; no order recorded`);
+  // Only a checkout quickshop signed is worth a mail: anyone can put a shop id into their own session.
+  if (!event.account || !session?.metadata?.[CHECKOUT_SIGNATURE]) return;
+  const owner = shop.owner;
+  if (!owner?.email || owner.deletedAt || !isMailConfigured()) return;
+  try {
+    await sendMail({
+      to: owner.email,
+      subject: "A payment arrived on your previous Stripe account",
+      html: renderOrderAlert({
+        shopName: shop.name || "quickshop",
+        title: "A payment on your previous Stripe account",
+        lead: "A buyer paid a checkout that was opened before you connected another Stripe account. No order was recorded and nothing will be delivered. Refund the payment in the Dashboard of the previous account, or hand the items out yourself.",
+        details: [
+          ["Checkout", session?.id],
+          ["Payment", paymentIntentId],
+          ["Player", session?.metadata?.nickname],
+        ].filter(([, value]) => typeof value === "string" && value),
+        link: null,
+      }),
+    });
+  } catch (e) {
+    console.error(`previous account notice for checkout ${session?.id} failed:`, e);
   }
 }
 

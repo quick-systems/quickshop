@@ -152,16 +152,24 @@ export const authOptions = {
     async signIn({ user, account, profile }) {
       if (account?.provider !== "discord" || !user?.id) return;
 
-      await prisma.account.updateMany({
-        where: { userId: user.id, provider: "discord" },
-        data: {
-          access_token: account.access_token,
-          refresh_token: account.refresh_token ?? undefined,
-          expires_at: account.expires_at,
-          scope: account.scope,
-          token_type: account.token_type,
-        },
-      });
+      // quickpay signs in through its own Discord application and shares this row. Its token also lists servers, which
+      // quickshop never asks for, so a valid one stays: replacing it would empty the server list in quickpay. It answers
+      // quickshop's only question (who is this) just as well.
+      const stored = await prisma.account.findMany({ where: { userId: user.id, provider: "discord" }, select: { id: true, scope: true, expires_at: true } });
+      const replaced = stored.filter((row) => !(String(row.scope ?? "").split(" ").includes("guilds") && Number(row.expires_at ?? 0) * 1000 > Date.now()));
+
+      if (replaced.length) {
+        await prisma.account.updateMany({
+          where: { id: { in: replaced.map((row) => row.id) } },
+          data: {
+            access_token: account.access_token,
+            refresh_token: account.refresh_token ?? undefined,
+            expires_at: account.expires_at,
+            scope: account.scope,
+            token_type: account.token_type,
+          },
+        });
+      }
 
       const image = discordAvatarUrl(profile);
       const name = profile?.name || profile?.global_name || profile?.username || user.name;

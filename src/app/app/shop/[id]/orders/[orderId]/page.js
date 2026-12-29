@@ -573,7 +573,7 @@ export default function OrderDetailPage() {
                         )
                     )}
 
-                    {order.price > 0 && (
+                    {order.price > 0 && (order.refunded_at || order.can_refund) && (
                         <div className="rounded-2xl border border-red-500/20 qs-surface p-5 sm:p-8">
                             <p className="font-mono text-[10px] tracking-[0.14em] text-red-400/80">{t("REFUND")}</p>
                             {order.refunded_at ? (

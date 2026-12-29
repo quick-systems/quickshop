@@ -43,6 +43,15 @@ function productJson(product, currency) {
   };
 }
 
+/** A product for a role that cannot edit the catalog: everything but the console commands it runs. */
+function withoutCommands(product) {
+  const variants = product.config?.variants;
+  const config = Array.isArray(variants)
+    ? { ...product.config, variants: variants.map((variant) => ({ ...variant, commands: undefined })) }
+    : product.config;
+  return { ...product, action: null, config };
+}
+
 const SHOP_FIELDS = { id: true, name: true, currency: true, owner: { select: { ...PLAN_FIELDS } } };
 
 export async function GET(request, { params }) {
@@ -62,7 +71,7 @@ export async function GET(request, { params }) {
   const plan = planOf(shop.owner);
 
   return ok({
-    products: products.map((product) => productJson(product, shop.currency)),
+    products: products.map((product) => productJson(access.denied ? withoutCommands(product) : product, shop.currency)),
     canEdit: !access.denied,
     plan: {
       id: plan,

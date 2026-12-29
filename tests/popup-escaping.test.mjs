@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
+import { load } from './helpers/load.mjs';
+
 const SRC = new URL('../src/', import.meta.url);
 
 async function sources(dir = SRC) {
@@ -95,5 +97,22 @@ test('the team page renders the member name in the remove dialog as text, never 
   const source = await readFile(new URL('app/app/shop/[id]/team/page.js', SRC), 'utf8');
   assert.match(source, /t\("\{name\} loses access to this shop straight away\.", \{ name: <b className="text-white">\{confirm\?\.member\?\.name \|\| confirm\?\.member\?\.email\}<\/b> \}\)/);
   assert.equal(source.includes('showPopup('), false);
+  assert.equal(source.includes('dangerouslySetInnerHTML'), false);
+});
+
+test('a popup shows its texts as text: only <b> marks up, whatever a caller forgot to escape', async () => {
+  const { popupParts } = await load('lib/popup-text.js');
+  const { escapeHtml } = await load('lib/utils.js');
+  const plain = (value) => JSON.parse(JSON.stringify(popupParts(value)));
+  const payload = '<img src=x onerror=alert(1)>';
+  assert.deepEqual(plain(`Remove ${payload}?`), [{ text: `Remove ${payload}?`, bold: false }]);
+  assert.deepEqual(plain(`<b>${escapeHtml(`Tom & "Jerry's" ${payload}`)}</b> will be removed.`), [
+    { text: `Tom & "Jerry's" ${payload}`, bold: true },
+    { text: ' will be removed.', bold: false },
+  ]);
+  assert.deepEqual(plain(escapeHtml('&lt;')), [{ text: '&lt;', bold: false }], 'entities are decoded once');
+  assert.deepEqual(plain(null), []);
+
+  const source = await readFile(new URL('components/PopUpContext.js', SRC), 'utf8');
   assert.equal(source.includes('dangerouslySetInnerHTML'), false);
 });
