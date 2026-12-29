@@ -20,6 +20,10 @@ import {
   parseInviteIdentifier,
 } from "@/lib/shop-invites";
 
+// Teammates know each other by name. Someone else's address is for the owner, so the others see only what tells two
+// invitations apart.
+const maskEmail = (email) => (email ? email.replace(/^(.)[^@]*/, "$1***") : email);
+
 export async function GET(request, { params }) {
   const { user, error } = await requireUser();
   if (error) return error;
@@ -59,20 +63,20 @@ export async function GET(request, { params }) {
   const me = members.find((m) => m.user.id === user.id);
 
   return ok({
-    owner: { ...owner, isYou: owner.id === user.id },
+    owner: { ...owner, email: isOwner ? owner.email : null, isYou: owner.id === user.id },
     members: members.map((m) => ({
       id: m.id,
       since: m.createdAt,
       isYou: m.user.id === user.id,
       name: m.user.name,
-      email: m.user.email,
+      email: isOwner || m.user.id === user.id ? m.user.email : null,
       image: m.user.image,
       role: roleOf(m.role),
     })),
     invites: invites.map((invite) => ({
       id: invite.id,
-      label: inviteLabel(invite),
-      email: invite.email,
+      label: inviteLabel(isOwner ? invite : { ...invite, email: maskEmail(invite.email) }),
+      email: isOwner ? invite.email : maskEmail(invite.email),
       discordUsername: invite.discordUsername,
       createdAt: invite.createdAt,
       expiresAt: invite.expiresAt,
