@@ -94,7 +94,8 @@ export function useScrollRow(ref, active) {
   useEffect(() => {
     const row = ref.current;
     const item = row?.querySelector('[data-active="true"]');
-    if (item) scrollTo(item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2);
+    // Centered, but never past its own start: the row can be narrower than the item before the phone layout applies.
+    if (item) scrollTo(Math.min(item.offsetLeft, item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2));
   }, [ref, active, scrollTo]);
 
   const handlers = {
