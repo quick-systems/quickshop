@@ -155,10 +155,17 @@ test('the adapter only resolves a unique email and refuses to link onto a row th
   assert.deepEqual([...linkedAccounts], ['user_legacy']);
 });
 
-async function signInEvents() {
+async function signInEvents({ stored = [{ id: 'acc_1', scope: 'identify email', expires_at: 0 }] } = {}) {
   const writes = [];
+  const tokens = [];
   const prisma = {
-    account: { updateMany: async () => ({ count: 1 }) },
+    account: {
+      findMany: async () => stored,
+      updateMany: async (args) => {
+        tokens.push([...args.where.id.in]);
+        return { count: 1 };
+      },
+    },
     user: {
       updateMany: async (args) => {
         writes.push(['clear', args.where.discordUsername, args.where.id.not]);
@@ -180,8 +187,21 @@ async function signInEvents() {
       '@/lib/stripe': { getBaseUrl: () => 'http://localhost' },
     },
   });
-  return { mod, writes };
+  return { mod, writes, tokens };
 }
+
+test('signing in keeps a valid quickpay token, which lists servers, and replaces any other', async () => {
+  const later = Math.floor(Date.now() / 1000) + 3600;
+  const signIn = async (stored) => {
+    const world = await signInEvents({ stored: [{ id: 'acc_1', ...stored }] });
+    await world.mod.authOptions.events.signIn({ user: { id: 'user_1' }, account: { provider: 'discord', access_token: 'new' }, profile: { id: '222', username: 'bob', discriminator: '0' } });
+    return world.tokens;
+  };
+  assert.deepEqual(await signIn({ scope: 'identify email guilds guilds.members.read', expires_at: later }), []);
+  assert.deepEqual(await signIn({ scope: 'identify email guilds guilds.members.read', expires_at: 1 }), [['acc_1']]);
+  assert.deepEqual(await signIn({ scope: 'identify email', expires_at: later }), [['acc_1']]);
+  assert.deepEqual(await signIn({ scope: null, expires_at: null }), [['acc_1']]);
+});
 
 test('a legacy Discord account never takes or keeps a unique handle on sign-in', async () => {
   const legacy = await signInEvents();

@@ -11,6 +11,7 @@ import { useT } from "@/components/i18n/I18nProvider";
 import { usePopup } from "@/components/PopUpContext";
 import { useToast } from "@/components/ToastContext";
 import { HealthBadge, agoText } from "@/components/dash/ServerStatus";
+import { escapeHtml } from "@/lib/utils";
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, RedirectingNotice, labelClass, pageClass, primaryButton, secondaryButton, textLink } from "@/components/dash/ui";
 
 function Fact({ label, children }) {
@@ -172,7 +173,7 @@ export default function ServersPage() {
             setAttempt((value) => value + 1);
         };
         showPopup(
-            t("Remove {server} from the list?", { server: server.address || t("No address") }),
+            t("Remove {server} from the list?", { server: escapeHtml(server.address || t("No address")) }),
             server.modes.length > 0
                 ? t("Its plugin has not polled for a while. This clears its heartbeat; the address stays listed while a mode uses it. Modes and orders do not change.")
                 : t("Its plugin has not polled for a while. This removes it from the list. Modes and orders do not change, and if the plugin polls again, the server shows up again."),

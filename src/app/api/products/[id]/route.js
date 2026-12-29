@@ -18,6 +18,7 @@ import { CONFIG_MESSAGES, minPerOrder } from "@/lib/product-config";
 import { BundleError, catalogShop, checkBundle, checkProductExtras, guardBundle, guardBundleParts, paidDenial, withVisibleRoom } from "@/lib/product-save";
 import { rateLimit, tooMany } from "@/lib/ratelimit";
 import { shopScopedWhere } from "@/lib/shop-access";
+import { ROLE_DENIED, shopForCapability } from "@/lib/shop-roles";
 import { releaseShopUpload } from "@/lib/uploads";
 import { forgetStoreSeo } from "@/lib/store-seo-server";
 
@@ -50,6 +51,10 @@ export async function GET(request, { params }) {
   const { id } = await params;
   const product = await ownedProduct(id, user.id);
   if (!product) return fail("Unknown product", 404);
+  // The product form reads this, console commands included, so it takes the capability that saving does.
+  const access = await shopForCapability(product.shopId, user.id, "catalog", { id: true });
+  if (!access.shop) return fail("Unknown product", 404);
+  if (access.denied) return fail(ROLE_DENIED, 403);
 
   return ok({
     product: {

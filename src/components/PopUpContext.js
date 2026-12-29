@@ -5,8 +5,13 @@ import { createContext, useCallback, useContext, useId, useMemo, useState } from
 import Dialog from "@/components/Dialog";
 import { useT } from "@/components/i18n/I18nProvider";
 import { dangerSolidButton, primaryButton, secondaryButton } from "@/components/dash/ui";
+import { popupParts } from "@/lib/popup-text";
 
 const PopupContext = createContext();
+
+function PopupText({ value }) {
+    return popupParts(value).map((part, index) => (part.bold ? <b key={index}>{part.text}</b> : <span key={index}>{part.text}</span>));
+}
 
 export function PopupProvider({ children }) {
     const t = useT();
@@ -61,12 +66,13 @@ export function PopupProvider({ children }) {
         <PopupContext.Provider value={contextValue}>
             {children}
             <Dialog open={isShown} onClose={hidePopup} labelledBy={titleId} describedBy={bodyId} className="max-w-md">
-                <h2 id={titleId} className="text-lg font-bold text-white" dangerouslySetInnerHTML={{ __html: title }} />
+                <h2 id={titleId} className="text-lg font-bold text-white"><PopupText value={title} /></h2>
                 <div
                     id={bodyId}
                     className="mt-2 text-sm font-medium text-white/60 [&_b]:font-bold [&_b]:text-white"
-                    dangerouslySetInnerHTML={{ __html: description }}
-                />
+                >
+                    <PopupText value={description} />
+                </div>
                 <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     {cancelText && (
                         <button type="button" onClick={hidePopup} className={secondaryButton}>

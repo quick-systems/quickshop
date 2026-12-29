@@ -243,3 +243,28 @@ test('bulk actions change only this store\'s products: hide, show, set mode and 
   assert.equal(await prisma.product.count({ where: { shopId: shop.id } }), 0);
   assert.ok(await prisma.product.findUnique({ where: { id: theirs.id } }));
 });
+
+test('console commands are shown to catalog roles only', { skip: dbSkip }, async () => {
+  const { user: owner, shop } = await seller('NETWORK');
+  const one = await product(shop, {
+    action: 'lp user {player} parent add vip',
+    config: { variants: [{ id: 'v1', name: '7 days', price: 3, commands: 'give {player} diamond 1' }] },
+  });
+  const read = (user) => as(user, () => routes.one.GET(jsonRequest(`http://localhost/api/products/${one.id}`, { method: 'GET' }), { params: Promise.resolve({ id: one.id }) }));
+
+  for (const user of [owner, await member(shop, 'manager'), await member(shop, 'editor')]) {
+    assert.equal((await read(user)).body.product.action, 'lp user {player} parent add vip');
+    const [row] = (await list(user, shop)).body.products;
+    assert.equal(row.action, 'lp user {player} parent add vip');
+    assert.equal(row.config.variants[0].commands, 'give {player} diamond 1');
+  }
+  for (const role of ['support', 'viewer']) {
+    const user = await member(shop, role);
+    assert.equal((await read(user)).status, 403);
+    const answer = await list(user, shop);
+    assert.equal(answer.status, 200, `${role} still sees the catalog`);
+    assert.equal(answer.body.products[0].action, null);
+    assert.equal(answer.body.products[0].config.variants[0].name, '7 days');
+    assert.equal(/lp user|diamond/.test(JSON.stringify(answer.body)), false);
+  }
+});

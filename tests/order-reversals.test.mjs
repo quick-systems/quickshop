@@ -573,6 +573,30 @@ test('a payment, refund or dispute for a deleted shop is acked and the seller is
   assert.ok(alerts.every((mail) => mail.to === owner.email));
 });
 
+test('a checkout paid on the account the seller used before is mailed to the seller, and an unsigned one is not', { skip: dbSkip }, async () => {
+  const owner = await makeUser(prisma, { stripeAccountId: uid('acct') });
+  users.push(owner.id);
+  const shop = await makeShop(prisma, owner.id, { onboardingCompleted: true });
+  const previous = uid('acct');
+  const pi = uid('pi');
+  const paid = (metadata) => ({
+    type: 'checkout.session.completed',
+    account: previous,
+    data: { object: { id: uid('cs'), mode: 'payment', payment_status: 'paid', payment_intent: pi, amount_total: 1000, currency: 'usd', ...metadata } },
+  });
+  const notices = () => mails.filter((mail) => mail.to === owner.email && mail.subject === 'A payment arrived on your previous Stripe account');
+
+  assert.equal((await send(paid({ metadata: { shop_id: shop.id, nickname: 'Steve', items: '[]' } }))).status, 200);
+  assert.equal(notices().length, 0, 'a session quickshop did not sign mails nobody');
+
+  assert.equal((await send(paid(quickshopCheckout({ shop_id: shop.id, nickname: 'Steve', items: '[]' }, { fee: '50' })))).status, 200);
+  assert.equal(await prisma.order.count({ where: { paymentIntentId: pi } }), 0);
+  assert.equal(notices().length, 1);
+  const alert = JSON.parse(notices()[0].html);
+  assert.match(alert.lead, /No order was recorded/);
+  assert.ok(alert.details.some(([label, value]) => label === 'Payment' && value === pi));
+});
+
 test('a deleted shop of a deleted seller is only logged', { skip: dbSkip }, async () => {
   const owner = await makeUser(prisma, { stripeAccountId: uid('acct') });
   users.push(owner.id);

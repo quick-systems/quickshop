@@ -306,7 +306,7 @@ test('a Pro checkout is refused while the customer has a live quickshop Pro subs
     const route = await checkoutRoute(world.prisma, stripe);
     const response = await startCheckout(route);
     assert.equal(response.status, 409, status);
-    assert.match((await response.json()).message, /already have a plan/);
+    assert.match((await response.json()).message, status === 'past_due' ? /Check your billing details/ : /already have a plan/);
     assert.equal(calls(log, 'checkout.sessions.create').length, 0);
     assert.equal(calls(log, 'customers.create').length, 0);
   }
@@ -328,7 +328,7 @@ test('a quickpay plan on the shared customer blocks a second plan, and its subsc
 
   const blocked = await startCheckout(route);
   assert.equal(blocked.status, 409);
-  assert.match((await blocked.json()).message, /already have a plan/);
+  assert.match((await blocked.json()).message, /Check your billing details/);
   assert.equal(calls(log, 'checkout.sessions.expire').length, 0);
   assert.equal(calls(log, 'checkout.sessions.create').length, 0);
   assert.equal(openSessions.find((row) => row.id === 'cs_pay').status, 'open');

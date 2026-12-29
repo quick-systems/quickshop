@@ -513,6 +513,11 @@ export default function StorefrontProducts({
     const min = Number.isInteger(p.minPerOrder) && p.minPerOrder > 1 ? p.minPerOrder : 1;
     const blocked = !isAddable(p) || needsChoice || !canAddMore(p, units);
     const buyNow = () => {
+      // A full cart takes no new line: show the cart instead of a checkout without this product.
+      if (!cart[key] && addToCart(cart, p, chosen?.id ?? null) === cart) {
+        setDrawer(true);
+        return;
+      }
       if (!cart[key]) add(p.id, chosen?.id ?? null);
       setCheckout(true);
     };
@@ -731,7 +736,7 @@ export default function StorefrontProducts({
             </div>
             <button
               className="qs-btn"
-              disabled={short.length > 0}
+              disabled={short.length > 0 || !lines.length}
               onClick={() => {
                 setDrawer(false);
                 setCheckout(true);
