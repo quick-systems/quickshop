@@ -152,6 +152,29 @@ test('a team over the limit after a downgrade keeps every member, and only addin
   assert.equal(seen.body.members.find((m) => m.name === b.name && m.email === b.email).role, 'viewer', 'a saved role stays after a downgrade');
 });
 
+test('only the owner sees the addresses of the others; a teammate sees names and their own address', { skip: dbSkip }, async () => {
+  const owner = await user('NETWORK');
+  const shop = await makeShop(db, owner.id);
+  const a = await user();
+  const b = await user();
+  await db.shopMember.createMany({ data: [{ shopId: shop.id, userId: a.id }, { shopId: shop.id, userId: b.id, role: 'viewer' }] });
+  assert.equal((await invite(shop, owner, 'waiting@example.test')).status, 201);
+
+  const full = (await team(shop, owner)).body;
+  assert.equal(full.owner.email, owner.email);
+  assert.deepEqual(full.members.map((m) => m.email).sort(), [a.email, b.email].sort());
+  assert.equal(full.invites[0].email, 'waiting@example.test');
+
+  const seen = (await team(shop, a)).body;
+  assert.equal(seen.owner.email, null);
+  assert.equal(seen.owner.name, owner.name);
+  assert.equal(seen.members.find((m) => m.isYou).email, a.email);
+  assert.equal(seen.members.find((m) => !m.isYou).email, null);
+  assert.equal(seen.members.find((m) => !m.isYou).name, b.name);
+  assert.equal(seen.invites[0].label, 'w***@example.test');
+  assert.doesNotMatch(JSON.stringify(seen), /waiting@/);
+});
+
 test('only the owner assigns roles; roles other than manager need Network, manager is always allowed', { skip: dbSkip }, async () => {
   const owner = await user('PRO');
   const shop = await makeShop(db, owner.id);
