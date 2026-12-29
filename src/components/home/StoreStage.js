@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faDesktop, faExpand, faMobileScreenButton } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faChevronLeft, faChevronRight, faDesktop, faExpand, faMobileScreenButton } from "@fortawesome/free-solid-svg-icons";
 
 import { focusRing } from "@/components/dash/ui";
 import { fill } from "@/content/home/copy";
-import { useMedia, useReducedMotion, useSize } from "@/components/home/hooks";
+import { useMedia, useReducedMotion, useScrollRow, useSize } from "@/components/home/hooks";
 import { ghostCta, primaryCta } from "@/components/home/parts";
 import { StoreFrame, StoreViewer } from "@/components/home/StoreFrame";
 import { DESKTOP, PHONE, scrollStore, showcasePath, storeBusy, storeScrollMax } from "@/components/home/store-frame";
@@ -46,7 +46,8 @@ function ThemeChip({ theme, active, onClick, proLabel }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`qs-chip relative inline-flex h-9 [@media(pointer:coarse)]:h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-1.5 pr-3.5 text-[13px] font-semibold transition-colors duration-300 ${
+      data-active={active}
+      className={`qs-chip relative inline-flex h-10 shrink-0 cursor-pointer select-none items-center gap-2 rounded-full pl-2 pr-4 text-sm font-semibold transition-colors duration-300 ${
         active ? "bg-white text-black" : "text-white/65 hover:bg-white/[0.07] hover:text-white"
       } ${focusRing}`}
     >
@@ -385,20 +386,48 @@ export default function StoreStage({ themes, themeCount, locale: initialLocale, 
   );
 }
 
+// Only for the mouse: with the keyboard, focus already brings a theme into view, and touch screens swipe.
+function RowArrow({ icon, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white disabled:cursor-default disabled:bg-transparent disabled:text-white/20 [@media(pointer:coarse)]:hidden"
+    >
+      <FontAwesomeIcon icon={icon} className="text-xs" aria-hidden="true" />
+    </button>
+  );
+}
+
 function Dock({ themes, theme, palette, device, locale, small, pinned, themeCount, t, onTheme, onPalette, onDevice, onLocale }) {
+  const rowRef = useRef(null);
+  const row = useScrollRow(rowRef, theme?.id);
   return (
     <div
-      className={`qs-dock z-30 ${pinned ? "absolute inset-x-0 bottom-0" : "relative mt-4"} flex flex-col items-center justify-center gap-2 px-3 ${small ? "h-[132px]" : "h-[92px]"}`}
+      className={`qs-dock z-30 ${pinned ? "absolute inset-x-0 bottom-0" : "relative mt-4"} flex flex-col items-center justify-center gap-2 px-3 sm:px-6 lg:px-10 ${small ? "h-[132px]" : "h-[92px]"}`}
     >
-      <div className="qs-dock-bar flex max-w-full items-center gap-1 rounded-full p-1">
-        <div role="group" aria-label={t.theme} className="qs-scroll-x flex max-w-[calc(100vw-2rem)] items-center gap-0.5 overflow-x-auto sm:max-w-[34rem]">
+      <div className="qs-dock-bar flex max-w-full items-center gap-1 rounded-full p-1.5">
+        {row.overflows && <RowArrow icon={faChevronLeft} disabled={!row.before} onClick={() => row.step(-1)} />}
+        <div
+          ref={rowRef}
+          {...row.handlers}
+          role="group"
+          aria-label={t.theme}
+          data-before={row.before}
+          data-after={row.after}
+          className="qs-dock-row relative flex min-w-0 items-center gap-1 overflow-x-auto rounded-full"
+        >
           {themes.map((item) => (
             <ThemeChip key={item.id} theme={item} active={item.id === theme?.id} onClick={() => onTheme(item)} proLabel={t.pro} />
           ))}
-          <a href="#themes" className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-semibold text-purple-200/80 hover:text-white ${focusRing}`}>
+          <a href="#themes" className={`inline-flex h-10 shrink-0 select-none items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold text-purple-200/80 hover:text-white ${focusRing}`}>
             {fill(t.allThemes, { count: themeCount })}
           </a>
         </div>
+        {row.overflows && <RowArrow icon={faChevronRight} disabled={!row.after} onClick={() => row.step(1)} />}
         {!small && <DockControls theme={theme} palette={palette} device={device} locale={locale} t={t} onPalette={onPalette} onDevice={onDevice} onLocale={onLocale} />}
       </div>
       {small && (
@@ -414,14 +443,14 @@ function DockControls({ theme, palette, device, locale, t, onPalette, onDevice, 
   return (
     <>
       {theme && theme.palettes.length > 1 && (
-        <div role="group" aria-label={t.palette} className="flex items-center gap-1 border-l border-white/10 pl-2 pr-1">
+        <div role="group" aria-label={t.palette} className="flex shrink-0 items-center gap-1 border-l border-white/10 pl-2 pr-1">
           {theme.palettes.map((item) => (
             <PaletteDot key={item.id} palette={item} active={item.id === palette} onClick={() => onPalette(item.id)} label={`${t.palette}: ${item.name}`} size="h-5 w-5" />
           ))}
         </div>
       )}
       {!hideDevice && (
-        <div role="group" aria-label={t.device} className="flex items-center gap-0.5 border-l border-white/10 pl-1.5">
+        <div role="group" aria-label={t.device} className="flex shrink-0 items-center gap-0.5 border-l border-white/10 pl-1.5">
           {[
             { id: "desktop", icon: faDesktop, label: t.desktop },
             { id: "phone", icon: faMobileScreenButton, label: t.phone },
@@ -447,7 +476,7 @@ function DockControls({ theme, palette, device, locale, t, onPalette, onDevice, 
         label={t.language}
         placement="top"
         align="right"
-        rootClassName="flex items-center border-l border-white/10 pl-1.5"
+        rootClassName="flex shrink-0 items-center border-l border-white/10 pl-1.5"
         className={`h-9 whitespace-nowrap rounded-full px-3 text-[13px] font-semibold text-white/75 transition-colors hover:text-white ${focusRing}`}
       />
     </>
